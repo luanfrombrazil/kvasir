@@ -37,8 +37,8 @@ A **forma é de cada card** (D-105). O tipo só dá a forma inicial: o card cria
 | **Atividade** | Ingresso: canhoto com o dia do prazo, picote, subtarefas e contagem regressiva. Concluída, o canhoto mostra ✓ e o título fica riscado. Expandida, vira um ingresso aberto (veja abaixo). |
 | **Nota** | Papel de vidro na cor escolhida pelo usuário, com o grafo aparecendo por trás, preso com fita translúcida. Expandida, a própria folha cresce (veja abaixo). |
 | **Vídeo** | Miniatura do primeiro vídeo do card ocupando o card, com o play e a duração, um check para marcar como concluído e, embaixo, uma faixa escura com o título e o canal. O play abre o navegador. Expandido, fica estreito, com a miniatura maior e as propriedades embaixo (veja abaixo). |
-| **Baralho** | Capa própria, anel com as cartas do dia e as contagens de novas, aprendendo e revisão; a borda das cartas aparece embaixo. |
-| **Flashcard** | Lombada à esquerda na cor do baralho; pergunta em cima e resposta borrada embaixo até revelar. As notas da revisão (De novo, Difícil, Bom, Fácil) ficam na tela de revisão, fora do card. Só aparece dentro do baralho. |
+| **Baralho** | Capa própria, anel com as cartas do dia e as contagens de novas, aprendendo e revisão; a borda das cartas aparece embaixo. O baralho é um objeto próprio, e não um card (D-115): só aparece num grafo onde foi posto, por Adicionar › Baralho, com links tracejados até os cards ligados. |
+| **Flashcard** | Lombada à esquerda na cor do baralho; pergunta em cima e resposta borrada embaixo até revelar. As notas da revisão (De novo, Difícil, Bom, Fácil) ficam na tela de revisão, fora do card. Só aparece dentro do baralho, nunca no grafo (D-115). |
 | **Projeto** | Aponta para um repositório do GitHub. Fechado: fundo escuro de terminal (só no visual, nada se digita), faixa de estado em cima, dono e nome do repositório, o último commit em fonte mono (mensagem, hash, branch e quando), estrelas, issues e PRs abertos e, embaixo, a barra de linguagens nas cores do GitHub. Expandido: veja abaixo. |
 | **Arquivo** | Cabeçalho com nome e extensão e, embaixo, a miniatura: página atual do PDF, capa do EPUB ou a própria imagem. |
 

@@ -1277,8 +1277,9 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **R2 Resposta** | A resposta embaixo da pergunta e **De novo**, **Difícil**, **Bom** e **Fácil** (teclas **1** a **4**), cada um com o intervalo do FSRS. | Cada resposta é gravada na hora. Uma pergunta que continua aprendendo hoje volta na mesma sessão. |
 | **R3 Fim da sessão** | Anel verde com um visto, **<Baralho> em dia**, revisadas, tempo e acertos (%), **Próxima revisão amanhã · N cartas**, e os botões **Voltar ao baralho** e **Estudar <próximo baralho com pendentes> · N** (principal). | |
 | **E1 Criar** (janela, C1 a C5) | Uma janela com o tipo em chips, os campos do tipo e a prévia; uma variante por tipo: Básico, Lacuna, Resposta, Alternativas, Oclusão. | Sem contador de "adicionados nesta janela". A janela continua aberta para o próximo flashcard. |
-| **E2 Editar** (painel lateral, X1 a X5) | Os mesmos campos de E1, num painel à direita da página do baralho; uma variante por tipo. | |
+| **E2 Editar** (painel lateral, X1 a X5) | Clique duplo num flashcard: os mesmos campos de E1, num painel à direita da página do baralho, com excluir e fechar; uma variante por tipo. | Grava enquanto se digita. |
 | **Tab e troca de tipo** | Tab passa ao próximo campo. Trocar o tipo leva o texto da Frente e do Verso para os campos correspondentes do novo tipo. | Ver 2.3.3. |
+| **Imagens** | Botão de imagem ao lado do campo, ou Ctrl V com uma imagem copiada. | Vão para `Flashcards/` na Biblioteca (D-96); o flashcard guarda o caminho. |
 | **G1 Grafo** | Clique direito no espaço vazio › **Adicionar** › **Baralho** › escolher o baralho: o nó aparece onde foi o clique. Arrastar um link do nó até um card liga os dois, com uma linha tracejada. | Só aparece no grafo onde foi posto. A linha tracejada não é dependência nem link manual. Tirar o nó não apaga o baralho. |
 | **Sepultar** | Tira a pergunta da sessão até amanhã (tecla `-`). | Não mexe no agendamento. |
 
