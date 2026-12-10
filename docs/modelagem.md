@@ -627,7 +627,7 @@ A parte de calendário segue o **iCalendar** (RFC 5545), o padrão que o Google 
 
 #### 2.3.3 Flashcards e baralhos (decidido em 19/11/2026, refeito em 10/12/2026, D-115)
 
-A repetição espaçada é como no Anki e é feita inteiramente no app (D-92): não há exportação para o Anki. **O baralho é um objeto próprio** (D-115), e não uma propriedade do card: os flashcards pertencem a um baralho, e o baralho se liga a **um ou mais cards** da trilha, os assuntos sobre os quais ele pergunta. Um card pode estar ligado a vários baralhos. A trilha não é um baralho: ela contém cards e baralhos.
+A repetição espaçada é como no Anki e é feita inteiramente no app (D-92): não há exportação para o Anki. **O baralho é um objeto próprio** (D-115), e não uma propriedade do card: os flashcards pertencem a um baralho, e o baralho é de uma trilha. Ele **pode se ligar a cards** da trilha, os assuntos sobre os quais pergunta, mas não precisa: a maioria dos baralhos não terá card nenhum. Um card pode estar ligado a vários baralhos. A trilha não é um baralho: ela contém cards e baralhos.
 
 ```mermaid
 classDiagram
@@ -664,7 +664,7 @@ classDiagram
     class SM2
     class FSRS
     Trilha "1" *-- "*" Baralho
-    Baralho "*" --> "1..*" Card : ligado a
+    Baralho "*" --> "*" Card : ligado a (opcional)
     Baralho "1" *-- "*" Flashcard
     Flashcard "1" *-- "1..*" ItemDeRevisao : um por pergunta gerada
     Agendador <|.. SM2
@@ -678,13 +678,14 @@ classDiagram
   - **Alternativas:** múltipla escolha; a frente pergunta e as alternativas ficam embaixo, com a certa marcada.
   - **Oclusão:** o campo **Pergunta** fica acima da imagem e o campo **Resposta** abaixo dela. Cada região tapada vira uma pergunta. O estilo é escolhido por região, nos ícones empilhados à direita da imagem: **Contorno** (quadrado tracejado), **Borrar** (ponto em degradê), **Hachurar** (////) e **Quadricular** (grade); o nome aparece ao passar o mouse.
 - **Imagens:** a frente e o verso aceitam PNG e JPG, pelo botão de imagem ou colando com **Ctrl V**. A imagem vai para a Biblioteca (D-96) e o flashcard guarda o link.
+- **No grafo:** o baralho só aparece num grafo quando o usuário o põe lá: clique direito no espaço vazio › **Adicionar** › **Baralho** › escolher o baralho. O nó fica onde o clique foi. Dele se arrasta um link até um card para ligar os dois; a linha é tracejada e não é dependência nem link manual. Tirar o nó do grafo não apaga o baralho.
 - **Agendamento por pergunta, histórico por flashcard:** cada pergunta gerada (cada sentido, cada lacuna, cada região) tem o seu agendamento FSRS. Mas a **Agenda** e o **Histórico** da página do baralho mostram o flashcard como uma coisa só, sem seletor de pergunta.
 - **Respostas:** **De novo**, **Difícil**, **Bom** e **Fácil** (teclas 1 a 4). Cada botão mostra o próximo intervalo antes do clique.
 - **Fases:** **novo** (nunca estudado), **aprendendo** (passos curtos, 1 min e 10 min), **revisão** (intervalos em dias) e **reaprendendo** (depois de um De novo numa revisão). De novo na revisão conta um **lapso**.
 - **Sepultar:** esconde a pergunta até o dia seguinte, sem mexer no agendamento.
 - **Agendador plugável:** a interface recebe o item e a resposta e devolve o item com a nova fase, intervalo e vencimento. O **FSRS** é o padrão (D-92), com a retenção desejada nas configurações; o **SM-2** fica como opção pela mesma interface.
 - **O estado do card não muda pelo estudo:** estudar não conclui os cards ligados ao baralho.
-- **No disco:** um arquivo por baralho em `.secondbrain/decks/<id>.yaml` (2.5), com o nome, a cor, a trilha, os cards ligados (`cards`) e os flashcards com os itens de revisão. O `.tex` e o `.md` das notas continuam sem nada de flashcard (D-28).
+- **No disco:** um arquivo por baralho em `.secondbrain/decks/<id>.yaml` (2.5), com o nome, a cor, a trilha, os grafos onde o baralho foi posto e a posição em cada um (`placements`), os cards ligados (`cards`) e os flashcards com os itens de revisão. No versionamento (2.7, D-87), os baralhos ficam dentro da pasta da trilha, junto com os cards dela. O `.tex` e o `.md` das notas continuam sem nada de flashcard (D-28).
 - **Substitui a D-114:** a propriedade Flashcard no card (um flashcard por card, com o baralho sendo o conjunto dos cards que a têm) e a visualização do baralho em colunas por fase, como um kanban, saem. Não há flashcards antigos para converter.
 - **Qualidade de vida na edição:** **Tab** passa de um campo para o próximo, como em todos os formulários do app ([interface.md](interface.md)). Trocar o tipo (Básico, Lacuna, Resposta, Alternativas, Oclusão) leva o texto que estava na Frente e no Verso para os campos correspondentes do novo tipo, sem perder nada.
 - **Configurações › Flashcards:** agendador **FSRS** (padrão) ou **SM-2**, **retenção desejada** (70% a 99%, padrão 90%, só no FSRS), **novos por dia** (20) e **revisões por dia** (200). Ficam no `settings.yaml` do acervo e valem para todos os baralhos.
@@ -1278,7 +1279,7 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **E1 Criar** (janela, C1 a C5) | Uma janela com o tipo em chips, os campos do tipo e a prévia; uma variante por tipo: Básico, Lacuna, Resposta, Alternativas, Oclusão. | Sem contador de "adicionados nesta janela". A janela continua aberta para o próximo flashcard. |
 | **E2 Editar** (painel lateral, X1 a X5) | Os mesmos campos de E1, num painel à direita da página do baralho; uma variante por tipo. | |
 | **Tab e troca de tipo** | Tab passa ao próximo campo. Trocar o tipo leva o texto da Frente e do Verso para os campos correspondentes do novo tipo. | Ver 2.3.3. |
-| **G1 Grafo** | O baralho aparece no grafo como um nó próprio, sempre visível, ligado aos seus cards por linhas tracejadas. | A linha tracejada não é conexão de dependência nem link manual. |
+| **G1 Grafo** | Clique direito no espaço vazio › **Adicionar** › **Baralho** › escolher o baralho: o nó aparece onde foi o clique. Arrastar um link do nó até um card liga os dois, com uma linha tracejada. | Só aparece no grafo onde foi posto. A linha tracejada não é dependência nem link manual. Tirar o nó não apaga o baralho. |
 | **Sepultar** | Tira a pergunta da sessão até amanhã (tecla `-`). | Não mexe no agendamento. |
 
 ### 5.12 Estante (decidido em 28/11/2026)
