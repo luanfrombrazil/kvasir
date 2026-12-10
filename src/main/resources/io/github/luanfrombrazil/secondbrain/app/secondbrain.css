@@ -3649,3 +3649,87 @@
 .deck-answer-easy {
     -fx-text-fill: -sb-accent;
 }
+.flashcard-window {
+    -fx-background-color: -sb-app;
+}
+.flashcard-field-label {
+    -fx-text-fill: -sb-text-2;
+    -fx-font-size: 12px;
+}
+.flashcard-field,
+.flashcard-field .content {
+    -fx-background-color: -sb-deep;
+}
+.flashcard-field {
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: -sb-text;
+}
+.flashcard-field:focused {
+    -fx-border-color: -sb-accent;
+}
+.flashcard-inverter {
+    -fx-text-fill: -sb-text-2;
+}
+.flashcard-thumb {
+    -fx-background-color: -sb-deep;
+    -fx-background-radius: 4;
+    -fx-padding: 2;
+}
+.flashcard-thumb-remove {
+    -fx-background-color: -sb-raised;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-padding: 2;
+    -fx-cursor: hand;
+}
+.flashcard-occlusion {
+    -fx-background-color: -sb-deep;
+    -fx-border-color: -sb-border;
+    -fx-cursor: crosshair;
+}
+.flashcard-region {
+    -fx-fill: rgba(53, 116, 240, 0.25);
+    -fx-stroke: -sb-accent;
+    -fx-stroke-width: 1.5;
+}
+.flashcard-region-outline {
+    -fx-fill: rgba(30, 31, 34, 0.85);
+    -fx-stroke-dash-array: 4 3;
+}
+.flashcard-region-blur {
+    -fx-fill: rgba(157, 160, 168, 0.55);
+    -fx-stroke: transparent;
+}
+.flashcard-region-hatch {
+    -fx-fill: rgba(58, 143, 92, 0.45);
+}
+.flashcard-region-grid {
+    -fx-fill: rgba(176, 125, 18, 0.45);
+}
+.flashcard-region-picked {
+    -fx-stroke: -sb-text;
+    -fx-stroke-width: 2;
+}
+.flashcard-cover {
+    -fx-background-color: transparent;
+    -fx-border-color: -sb-border;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 5;
+    -fx-cursor: hand;
+}
+.flashcard-cover:on {
+    -fx-background-color: -sb-selected;
+    -fx-border-color: -sb-accent;
+}
+.flashcard-preview-card {
+    -fx-background-color: -sb-panel;
+    -fx-background-radius: 6;
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 6;
+    -fx-padding: 14;
+    -fx-text-fill: -sb-text;
+    -fx-font-size: 14px;
+}

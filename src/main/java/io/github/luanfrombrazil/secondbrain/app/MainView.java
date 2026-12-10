@@ -317,6 +317,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             public void back() {
                 closeDeck();
             }
+
+            @Override
+            public void add() {
+                addFlashcards();
+            }
+
+            @Override
+            public void edit(String flashcardId) {
+                editFlashcard(flashcardId);
+            }
         });
         listView.setEditor(new io.github.luanfrombrazil.secondbrain.list.ListEditor() {
             @Override
@@ -2668,6 +2678,144 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /** Back to the list of decks. */
     void closeDeck() {
         deckArea.getChildren().setAll(deckView);
+    }
+
+    /** Saves the deck a little after the last change, so typing does not write the file at each key. */
+    private final javafx.animation.PauseTransition deckSave = new javafx.animation.PauseTransition(
+            javafx.util.Duration.millis(400));
+    private io.github.luanfrombrazil.secondbrain.deck.Deck deckToSave;
+
+    private void deckChanged(io.github.luanfrombrazil.secondbrain.deck.Deck deck) {
+        if (deckToSave != null && deckToSave != deck) {
+            saveDeckNow();
+        }
+        deckToSave = deck;
+        deckSave.setOnFinished(e -> saveDeckNow());
+        deckSave.playFromStart();
+    }
+
+    private void saveDeckNow() {
+        deckSave.stop();
+        if (deckToSave != null) {
+            var deck = deckToSave;
+            deckToSave = null;
+            attempt(() -> deckStore.save(deck));
+        }
+    }
+
+    /** Adicionar (E1): the window that creates flashcards in the open deck. */
+    void addFlashcards() {
+        var deck = deckPage.deck();
+        if (deck == null) {
+            return;
+        }
+        var window = new io.github.luanfrombrazil.secondbrain.deck.FlashcardWindow(getScene() == null ? null
+                : getScene().getWindow(), deck.name(), flashcardPictures(), flashcard -> {
+            deck.flashcards().add(flashcard);
+            attempt(() -> deckStore.save(deck));
+            showDeck();
+        }, MainView.class.getResource("secondbrain.css").toExternalForm());
+        window.show();
+    }
+
+    /** A double click on a flashcard (E2): its fields in the side panel, saved as they change. */
+    void editFlashcard(String flashcardId) {
+        var deck = deckPage.deck();
+        var flashcard = deck == null ? null : deck.flashcard(flashcardId);
+        if (flashcard == null) {
+            return;
+        }
+        var fields = new io.github.luanfrombrazil.secondbrain.deck.FlashcardEditor(flashcardPictures(),
+                () -> deckChanged(deck));
+        fields.edit(flashcard);
+        Button close = new Button();
+        close.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon("close", 14));
+        close.getStyleClass().add("deck-back");
+        close.setOnAction(e -> {
+            saveDeckNow();
+            deckPage.select(flashcardId);
+            showDeck();
+        });
+        Button remove = new Button();
+        remove.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon("trash", 14));
+        remove.getStyleClass().add("deck-back");
+        remove.setTooltip(new javafx.scene.control.Tooltip("Excluir"));
+        remove.setOnAction(e -> {
+            deck.flashcards().remove(flashcard);
+            deckToSave = deck;
+            saveDeckNow();
+            deckPage.select(null);
+            showDeck();
+        });
+        javafx.scene.layout.Pane space = new javafx.scene.layout.Pane();
+        HBox.setHgrow(space, javafx.scene.layout.Priority.ALWAYS);
+        HBox head = new HBox(4, space, remove, close);
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(fields);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("shelf-scroll");
+        javafx.scene.layout.VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
+        deckPage.showEditor(new javafx.scene.layout.VBox(8, head, scroll));
+        fields.focusFirst();
+    }
+
+    /** The pictures of the flashcards go to the Biblioteca (D-96), in a folder of their own. */
+    private io.github.luanfrombrazil.secondbrain.deck.FlashcardEditor.Pictures flashcardPictures() {
+        return new io.github.luanfrombrazil.secondbrain.deck.FlashcardEditor.Pictures() {
+            @Override
+            public String store(javafx.scene.image.Image image) {
+                try {
+                    java.nio.file.Path folder = vault.libraryFolder().resolve("Flashcards");
+                    java.nio.file.Files.createDirectories(folder);
+                    java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + ".png");
+                    int w = (int) image.getWidth();
+                    int h = (int) image.getHeight();
+                    java.awt.image.BufferedImage output = new java.awt.image.BufferedImage(w, h,
+                            java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            output.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+                        }
+                    }
+                    javax.imageio.ImageIO.write(output, "png", file.toFile());
+                    return inVault(file);
+                } catch (IOException | RuntimeException e) {
+                    return null;
+                }
+            }
+
+            @Override
+            public String choose() {
+                javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+                chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Imagens",
+                        "*.png", "*.jpg", "*.jpeg"));
+                java.io.File chosen = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+                if (chosen == null) {
+                    return null;
+                }
+                try {
+                    java.nio.file.Path folder = vault.libraryFolder().resolve("Flashcards");
+                    java.nio.file.Files.createDirectories(folder);
+                    java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + "-" + chosen.getName());
+                    java.nio.file.Files.copy(chosen.toPath(), file);
+                    return inVault(file);
+                } catch (IOException e) {
+                    return null;
+                }
+            }
+
+            @Override
+            public javafx.scene.image.Image load(String path) {
+                java.nio.file.Path file = vault.root().resolve(path);
+                return java.nio.file.Files.exists(file) ? new javafx.scene.image.Image(file.toUri().toString()) : null;
+            }
+        };
+    }
+
+    /** A path of the vault, with / as on every system, or the absolute path when it is outside. */
+    private String inVault(java.nio.file.Path file) {
+        java.nio.file.Path absolute = file.toAbsolutePath().normalize();
+        java.nio.file.Path root = vault.root().toAbsolutePath().normalize();
+        return absolute.startsWith(root) ? root.relativize(absolute).toString().replace('\\', '/') : absolute.toString();
     }
 
     /** Novo baralho: in the open track, or the first one. */
