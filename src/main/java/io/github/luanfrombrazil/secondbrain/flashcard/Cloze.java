@@ -2,14 +2,16 @@ package io.github.luanfrombrazil.secondbrain.flashcard;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The text of a cloze: {{c1::resposta}} or {{c1::resposta::dica}}; each number is a question. */
+/**
+ * The text of a Lacuna (2.3.3): each {trecho} is a gap, numbered from 1 in the order of the text,
+ * and each gap is a question. An empty {} is not a gap.
+ */
 public final class Cloze {
 
-    private static final Pattern GAP = Pattern.compile("\\{\\{c(\\d+)::(.*?)(?:::(.*?))?}}", Pattern.DOTALL);
+    private static final Pattern GAP = Pattern.compile("\\{([^{}]+)}");
 
     /** A piece of the shown text; marked when it is the asked gap. */
     public record Piece(String text, boolean marked) {
@@ -18,24 +20,25 @@ public final class Cloze {
     private Cloze() {
     }
 
-    /** The numbers of the gaps, in order, each once. */
-    public static List<Integer> numbers(String text) {
-        TreeSet<Integer> found = new TreeSet<>();
-        if (text != null) {
-            Matcher matcher = GAP.matcher(text);
-            while (matcher.find()) {
-                found.add(Integer.parseInt(matcher.group(1)));
-            }
+    /** How many gaps the text has. */
+    public static int count(String text) {
+        if (text == null) {
+            return 0;
         }
-        return List.copyOf(found);
+        int count = 0;
+        Matcher matcher = GAP.matcher(text);
+        while (matcher.find()) {
+            count++;
+        }
+        return count;
     }
 
-    /** The question of gap n: its gaps as [...] (or [dica]), the other gaps with their answers. */
+    /** The question of gap n: it as [...], the other gaps with their text. */
     public static List<Piece> question(String text, int n) {
         return pieces(text, n, false);
     }
 
-    /** The answer of gap n: every gap with its answer, gap n marked. */
+    /** The answer of gap n: every gap with its text, gap n marked. */
     public static List<Piece> answer(String text, int n) {
         return pieces(text, n, true);
     }
@@ -47,6 +50,25 @@ public final class Cloze {
         return text.toString();
     }
 
+    /** The text with the braces taken away, as it reads. */
+    public static String unmarked(String text) {
+        return text == null ? "" : GAP.matcher(text).replaceAll("$1");
+    }
+
+    /**
+     * Typing { over a selection wraps it (2.3.3): the text with the braces around [start, end).
+     * With nothing selected, it is the text with { at the caret.
+     */
+    public static String wrap(String text, int start, int end) {
+        String value = text == null ? "" : text;
+        int from = Math.max(0, Math.min(start, end));
+        int to = Math.min(value.length(), Math.max(start, end));
+        if (from == to) {
+            return value.substring(0, from) + "{" + value.substring(from);
+        }
+        return value.substring(0, from) + "{" + value.substring(from, to) + "}" + value.substring(to);
+    }
+
     private static List<Piece> pieces(String text, int n, boolean answered) {
         List<Piece> pieces = new ArrayList<>();
         if (text == null) {
@@ -54,16 +76,14 @@ public final class Cloze {
         }
         Matcher matcher = GAP.matcher(text);
         int at = 0;
+        int number = 0;
         while (matcher.find()) {
+            number++;
             if (matcher.start() > at) {
                 pieces.add(new Piece(text.substring(at, matcher.start()), false));
             }
-            boolean asked = Integer.parseInt(matcher.group(1)) == n;
-            if (asked && !answered) {
-                pieces.add(new Piece("[" + (matcher.group(3) != null ? matcher.group(3) : "...") + "]", true));
-            } else {
-                pieces.add(new Piece(matcher.group(2), asked));
-            }
+            boolean asked = number == n;
+            pieces.add(new Piece(asked && !answered ? "[...]" : matcher.group(1), asked));
             at = matcher.end();
         }
         if (at < text.length()) {

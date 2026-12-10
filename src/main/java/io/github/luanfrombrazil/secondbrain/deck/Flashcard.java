@@ -1,0 +1,334 @@
+package io.github.luanfrombrazil.secondbrain.deck;
+
+import io.github.luanfrombrazil.secondbrain.flashcard.Answer;
+import io.github.luanfrombrazil.secondbrain.flashcard.Cloze;
+import io.github.luanfrombrazil.secondbrain.flashcard.FlashcardType;
+import io.github.luanfrombrazil.secondbrain.flashcard.ReviewItem;
+import io.github.luanfrombrazil.secondbrain.flashcard.ReviewItems;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * One flashcard of a deck (2.3.3, D-115). Every type keeps its text in the front and the back, so
+ * changing the type carries the text over: the Lacuna's text is the front, the Oclusão's Pergunta
+ * is the front and its Resposta the back. Each question it asks has its own schedule; the history
+ * is of the flashcard as one thing.
+ */
+public final class Flashcard {
+
+    /** One alternative of Alternativas. */
+    public record Choice(String text, boolean correct) {
+    }
+
+    /** How a region of the Oclusão is covered. */
+    public enum Cover {
+        OUTLINE("Contorno"), BLUR("Borrar"), HATCH("Hachurar"), GRID("Quadricular");
+
+        private final String label;
+
+        Cover(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        static Cover fromKey(Object key) {
+            for (Cover cover : values()) {
+                if (cover.key().equals(key)) {
+                    return cover;
+                }
+            }
+            return OUTLINE;
+        }
+    }
+
+    /** A covered region of the picture, in fractions of its width and height. */
+    public record Region(double x, double y, double width, double height, Cover cover) {
+    }
+
+    /** One answer given, for the Histórico. */
+    public record Review(Instant at, String key, Answer answer, double interval) {
+    }
+
+    private final String id;
+    private FlashcardType type = FlashcardType.BASIC;
+    private String front = "";
+    private String back = "";
+    private boolean inverter;
+    private final List<Choice> choices = new ArrayList<>();
+    private String image;
+    private final List<Region> regions = new ArrayList<>();
+    private final List<String> frontImages = new ArrayList<>();
+    private final List<String> backImages = new ArrayList<>();
+    private final Map<String, ReviewItem> items = new LinkedHashMap<>();
+    private final List<Review> history = new ArrayList<>();
+
+    public Flashcard() {
+        this(UUID.randomUUID().toString());
+    }
+
+    public Flashcard(String id) {
+        this.id = id;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public FlashcardType type() {
+        return type;
+    }
+
+    /** Changes the type; the front and the back stay, so the text goes to the fields of the new type. */
+    public void setType(FlashcardType type) {
+        this.type = type == null ? FlashcardType.BASIC : type;
+    }
+
+    public String front() {
+        return front;
+    }
+
+    public void setFront(String front) {
+        this.front = front == null ? "" : front;
+    }
+
+    public String back() {
+        return back;
+    }
+
+    public void setBack(String back) {
+        this.back = back == null ? "" : back;
+    }
+
+    /** Básico: also asks from the back to the front. */
+    public boolean inverter() {
+        return inverter;
+    }
+
+    public void setInverter(boolean inverter) {
+        this.inverter = inverter;
+    }
+
+    public List<Choice> choices() {
+        return choices;
+    }
+
+    /** The picture of the Oclusão, as a path of the vault, or null. */
+    public String image() {
+        return image;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
+    }
+
+    public List<Region> regions() {
+        return regions;
+    }
+
+    /** Pictures on the front, as paths of the vault. */
+    public List<String> frontImages() {
+        return frontImages;
+    }
+
+    /** Pictures on the back, as paths of the vault. */
+    public List<String> backImages() {
+        return backImages;
+    }
+
+    /** The questions the type asks: the front (and the back, inverted), each gap, or each region. */
+    public List<String> keys() {
+        return switch (type) {
+            case BASIC -> inverter ? List.of("front", "back") : List.of("front");
+            case TYPE_ANSWER, CHOICE -> List.of("front");
+            case CLOZE -> {
+                List<String> keys = new ArrayList<>();
+                for (int n = 1; n <= Cloze.count(front); n++) {
+                    keys.add("c" + n);
+                }
+                yield keys;
+            }
+            case OCCLUSION -> {
+                List<String> keys = new ArrayList<>();
+                for (int i = 0; i < regions.size(); i++) {
+                    keys.add("r" + i);
+                }
+                yield keys;
+            }
+        };
+    }
+
+    /** The item of a question; a question never answered is new. */
+    public ReviewItem item(String key) {
+        return items.getOrDefault(key, ReviewItem.fresh(key));
+    }
+
+    public void setItem(ReviewItem item) {
+        items.put(item.key(), item);
+    }
+
+    /** The items of the questions the type asks now, in order. */
+    public List<ReviewItem> reviewItems() {
+        return keys().stream().map(this::item).toList();
+    }
+
+    /** The question asked first: the earliest due, a new one counting as due now. */
+    public ReviewItem first(Instant now) {
+        return reviewItems().stream()
+                .min(Comparator.comparing((ReviewItem item) -> item.due() == null ? now : item.due()))
+                .orElse(null);
+    }
+
+    /** An answer of the session: the item as the scheduler left it, and the line of the history. */
+    public void answered(ReviewItem item, Answer answer, Instant at) {
+        setItem(item);
+        history.add(new Review(at, item.key(), answer, item.interval()));
+    }
+
+    public List<Review> history() {
+        return history;
+    }
+
+    Map<String, Object> toData() {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", id);
+        data.put("type", type.key());
+        put(data, "front", front);
+        put(data, "back", back);
+        if (inverter) {
+            data.put("inverter", true);
+        }
+        if (!choices.isEmpty()) {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (Choice choice : choices) {
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("text", choice.text());
+                if (choice.correct()) {
+                    c.put("correct", true);
+                }
+                list.add(c);
+            }
+            data.put("choices", list);
+        }
+        if (image != null) {
+            data.put("image", image);
+        }
+        if (!regions.isEmpty()) {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (Region region : regions) {
+                Map<String, Object> r = new LinkedHashMap<>();
+                r.put("x", region.x());
+                r.put("y", region.y());
+                r.put("w", region.width());
+                r.put("h", region.height());
+                r.put("cover", region.cover().key());
+                list.add(r);
+            }
+            data.put("regions", list);
+        }
+        if (!frontImages.isEmpty()) {
+            data.put("frontImages", new ArrayList<>(frontImages));
+        }
+        if (!backImages.isEmpty()) {
+            data.put("backImages", new ArrayList<>(backImages));
+        }
+        Map<String, Object> stored = new LinkedHashMap<>();
+        for (ReviewItem item : items.values()) {
+            if (ReviewItems.worthKeeping(item)) {
+                stored.put(item.key(), ReviewItems.toData(item));
+            }
+        }
+        if (!stored.isEmpty()) {
+            data.put("items", stored);
+        }
+        if (!history.isEmpty()) {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (Review review : history) {
+                Map<String, Object> r = new LinkedHashMap<>();
+                r.put("at", review.at().toString());
+                r.put("key", review.key());
+                r.put("answer", review.answer().grade());
+                r.put("interval", review.interval());
+                list.add(r);
+            }
+            data.put("history", list);
+        }
+        return data;
+    }
+
+    static Flashcard fromData(Map<?, ?> data) {
+        Object id = data.get("id");
+        Flashcard flashcard = id == null ? new Flashcard() : new Flashcard(id.toString());
+        flashcard.type = FlashcardType.fromKey(data.get("type"));
+        flashcard.front = text(data.get("front"));
+        flashcard.back = text(data.get("back"));
+        flashcard.inverter = Boolean.TRUE.equals(data.get("inverter"));
+        if (data.get("choices") instanceof List<?> list) {
+            for (Object entry : list) {
+                if (entry instanceof Map<?, ?> c) {
+                    flashcard.choices.add(new Choice(text(c.get("text")), Boolean.TRUE.equals(c.get("correct"))));
+                }
+            }
+        }
+        flashcard.image = data.get("image") == null ? null : data.get("image").toString();
+        if (data.get("regions") instanceof List<?> list) {
+            for (Object entry : list) {
+                if (entry instanceof Map<?, ?> r) {
+                    flashcard.regions.add(new Region(ReviewItems.number(r.get("x")), ReviewItems.number(r.get("y")),
+                            ReviewItems.number(r.get("w")), ReviewItems.number(r.get("h")), Cover.fromKey(r.get("cover"))));
+                }
+            }
+        }
+        strings(data.get("frontImages"), flashcard.frontImages);
+        strings(data.get("backImages"), flashcard.backImages);
+        if (data.get("items") instanceof Map<?, ?> found) {
+            found.forEach((key, value) -> {
+                if (key != null && value instanceof Map<?, ?> item) {
+                    flashcard.items.put(key.toString(), ReviewItems.fromData(key.toString(), item));
+                }
+            });
+        }
+        if (data.get("history") instanceof List<?> list) {
+            for (Object entry : list) {
+                if (entry instanceof Map<?, ?> r) {
+                    Instant at = ReviewItems.instant(r.get("at"));
+                    int grade = (int) ReviewItems.number(r.get("answer"));
+                    if (at != null && grade >= 1 && grade <= 4) {
+                        flashcard.history.add(new Review(at, text(r.get("key")), Answer.values()[grade - 1],
+                                ReviewItems.number(r.get("interval"))));
+                    }
+                }
+            }
+        }
+        return flashcard;
+    }
+
+    private static void strings(Object value, List<String> into) {
+        if (value instanceof List<?> list) {
+            list.stream().filter(java.util.Objects::nonNull).map(Object::toString).forEach(into::add);
+        }
+    }
+
+    private static String text(Object value) {
+        return value == null ? "" : value.toString();
+    }
+
+    private static void put(Map<String, Object> data, String key, String value) {
+        if (value != null && !value.isEmpty()) {
+            data.put(key, value);
+        }
+    }
+}

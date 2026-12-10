@@ -69,6 +69,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     private final Vault vault;
+    /** The decks of the vault (D-115), each in its own file. */
+    private final io.github.luanfrombrazil.secondbrain.deck.DeckStore deckStore;
+    private final List<io.github.luanfrombrazil.secondbrain.deck.Deck> decks = new ArrayList<>();
     private final List<Layout> layouts = Layouts.createAll();
     private final ViewParameters parameters = new ViewParameters();
     private final GraphView graphView = new GraphView(parameters, layouts.getFirst());
@@ -214,6 +217,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         io.github.luanfrombrazil.secondbrain.ui.WindowFrame.onMaximizedChanged(this, edgeToEdge ->
                 pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("maximized"), edgeToEdge));
         this.vault = vault;
+        this.deckStore = new io.github.luanfrombrazil.secondbrain.deck.DeckStore(vault.root());
+        decks.addAll(deckStore.load());
         startVideos();
         Map<String, Object> saved = vault.readSettings();
         GraphSettingsWindow.apply(saved, layouts, parameters);
@@ -2589,6 +2594,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 .collect(java.util.stream.Collectors.toSet()));
     }
 
+    /** For tests: the decks of the vault. */
+    List<io.github.luanfrombrazil.secondbrain.deck.Deck> decks() {
+        return decks;
+    }
+
     /** Draws the Flashcards module again (5.11). */
     private void showDeck() {
     }
@@ -3207,6 +3217,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             editors.remove(track);
             kanbanChoices.remove(track.id());
             vault.deleteTrack(track);
+            deckStore.forgetTrack(decks, track.id());
             if (showing) {
                 editor = null;
                 if (!vault.tracks().isEmpty()) {

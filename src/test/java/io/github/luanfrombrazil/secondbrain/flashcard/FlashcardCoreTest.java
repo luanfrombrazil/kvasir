@@ -1,6 +1,5 @@
 package io.github.luanfrombrazil.secondbrain.flashcard;
 
-import io.github.luanfrombrazil.secondbrain.property.Properties;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -13,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The spaced repetition of 2.3.3, without the screen: schedulers, cloze, typed answer, the card's file and the line. */
+/** The spaced repetition of 2.3.3, without the screen: schedulers, cloze, typed answer, and the line. */
 class FlashcardCoreTest {
 
     private static final Instant NOW = Instant.parse("2026-12-07T12:00:00Z");
@@ -73,14 +72,17 @@ class FlashcardCoreTest {
     }
 
     @Test
-    void theClozeAsksEachGap() {
-        String text = "A derivada de {{c1::x²}} é {{c2::2x::dobro}}.";
-        assertEquals(List.of(1, 2), Cloze.numbers(text));
-        assertEquals("A derivada de [...] é 2x.", Cloze.plain(Cloze.question(text, 1)));
-        assertEquals("A derivada de x² é [dobro].", Cloze.plain(Cloze.question(text, 2)));
+    void theLacunaAsksEachGap() {
+        String text = "A derivada de {x²} é {2x}{}.";
+        assertEquals(2, Cloze.count(text), "an empty {} is not a gap");
+        assertEquals("A derivada de [...] é 2x{}.", Cloze.plain(Cloze.question(text, 1)));
+        assertEquals("A derivada de x² é [...]{}.", Cloze.plain(Cloze.question(text, 2)));
         List<Cloze.Piece> answer = Cloze.answer(text, 2);
-        assertEquals("A derivada de x² é 2x.", Cloze.plain(answer));
+        assertEquals("A derivada de x² é 2x{}.", Cloze.plain(answer));
         assertTrue(answer.stream().anyMatch(p -> p.marked() && p.text().equals("2x")));
+        assertEquals("a {bc} d", Cloze.wrap("a bc d", 2, 4), "typing { over a selection wraps it");
+        assertEquals("a {bc d", Cloze.wrap("a bc d", 2, 2));
+        assertEquals("A derivada de x² é 2x{}.", Cloze.unmarked(text));
     }
 
     @Test
