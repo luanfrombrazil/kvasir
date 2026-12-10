@@ -107,7 +107,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private boolean showInnerCards;
     private io.github.luanfrombrazil.secondbrain.flashcard.FlashcardSettings flashcardSettings =
             io.github.luanfrombrazil.secondbrain.flashcard.FlashcardSettings.DEFAULT;
-    private io.github.luanfrombrazil.secondbrain.flashcard.StudySession study;
     private Card explorerLevel;
     private LevelEditor editor;
     private final VaultWatcher watcher;
@@ -120,7 +119,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     // The board: another view of the same level, with its grouping and order saved per track.
     private static final String KANBAN = "kanban";
     private final KanbanView kanbanView = new KanbanView();
-    private final io.github.luanfrombrazil.secondbrain.deck.DeckView deckView = new io.github.luanfrombrazil.secondbrain.deck.DeckView();
+    private final io.github.luanfrombrazil.secondbrain.deck.DeckListView deckView = new io.github.luanfrombrazil.secondbrain.deck.DeckListView();
     private final Map<String, Map<String, Object>> kanbanChoices = new HashMap<>();
     private final ComboBox<KanbanBridge.Grouping> grouping = new ComboBox<>();
     private final ComboBox<KanbanBridge.Sort> sorting = new ComboBox<>();
@@ -294,50 +293,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         graphView.setEditor(this);
         kanbanView.setEditor(this);
-        deckView.setActions(new io.github.luanfrombrazil.secondbrain.deck.DeckView.Actions() {
-            @Override
-            public void study() {
-                startStudy(filtered(DECK));
-            }
-
-            @Override
-            public void studyCard(String cardId) {
-                levelCard(cardId).ifPresent(card -> startStudy(List.of(card)));
-            }
-
-            @Override
-            public void openCard(String cardId) {
-                editCard(cardId);
-            }
-
-            @Override
-            public void selectCard(String cardId) {
-                cardSelected(cardId);
-            }
-        });
-        deckView.session().setActions(new io.github.luanfrombrazil.secondbrain.deck.StudyView.Actions() {
-            @Override
-            public void answer(io.github.luanfrombrazil.secondbrain.flashcard.Answer answer) {
-                studyAnswered(answer);
-            }
-
-            @Override
-            public void bury() {
-                studyBuried();
-            }
-
-            @Override
-            public void editCard() {
-                if (study != null && !study.finished()) {
-                    MainView.this.editCard(study.current().cardId());
-                }
-            }
-
-            @Override
-            public void end() {
-                endStudy();
-            }
-        });
         listView.setEditor(new io.github.luanfrombrazil.secondbrain.list.ListEditor() {
             @Override
             public void cardSelected(String cardId) {
@@ -2634,89 +2589,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 .collect(java.util.stream.Collectors.toSet()));
     }
 
+    /** Draws the Flashcards module again (5.11). */
     private void showDeck() {
-        if (editor == null) {
-            return;
-        }
-        deckView.show(DeckBridge.build(editor.track(), filtered(DECK), java.time.Instant.now(),
-                java.time.ZoneId.systemDefault(), flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay()));
-    }
-
-    /**
-     * A study session over the flashcards of these cards (5.11), in the Baralho. One card alone
-     * with nothing due today is studied all the same, each of its questions once.
-     */
-    void startStudy(List<Card> cards) {
-        if (editor == null) {
-            return;
-        }
-        java.time.Instant now = java.time.Instant.now();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        List<io.github.luanfrombrazil.secondbrain.flashcard.Study.Entry> line =
-                io.github.luanfrombrazil.secondbrain.flashcard.Study.queue(DeckBridge.sources(cards), now,
-                        now.atZone(zone).toLocalDate(), flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay());
-        if (line.isEmpty() && cards.size() == 1) {
-            line = DeckBridge.sources(cards).stream().flatMap(source -> source.flashcard().reviewItems().stream()
-                    .map(item -> new io.github.luanfrombrazil.secondbrain.flashcard.Study.Entry(source.cardId(), item)))
-                    .toList();
-        }
-        if (line.isEmpty()) {
-            return;
-        }
-        study = new io.github.luanfrombrazil.secondbrain.flashcard.StudySession(line,
-                flashcardSettings.schedulerInUse(), zone);
-        if (!DECK.equals(openView) || activeDoc != null) {
-            showView(DECK);
-        }
-        deckView.openSession();
-        showQuestion();
-    }
-
-    /** For tests: the session going on, or null. */
-    io.github.luanfrombrazil.secondbrain.flashcard.StudySession study() {
-        return study;
-    }
-
-    private void showQuestion() {
-        java.time.Instant now = java.time.Instant.now();
-        while (study != null && !study.finished()) {
-            Card card = levelCard(study.current().cardId()).orElse(null);
-            var flashcard = card == null ? null
-                    : card.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class).orElse(null);
-            if (flashcard != null && flashcard.keys().contains(study.current().item().key())) {
-                deckView.session().show(StudyBridge.prompt(card, flashcard, study, readNote(card), editor.vaultRoot(), now));
-                return;
-            }
-            // The card left the level, or lost that question, while the session went on.
-            study.bury(now);
-        }
-        endStudy();
-    }
-
-    private void studyAnswered(io.github.luanfrombrazil.secondbrain.flashcard.Answer answer) {
-        if (study == null || study.finished()) {
-            return;
-        }
-        String cardId = study.current().cardId();
-        var next = study.answer(answer, java.time.Instant.now());
-        levelCard(cardId).ifPresent(card -> attempt(() -> editor.studied(card, next.item())));
-        showQuestion();
-    }
-
-    private void studyBuried() {
-        if (study == null || study.finished()) {
-            return;
-        }
-        String cardId = study.current().cardId();
-        var next = study.bury(java.time.Instant.now());
-        levelCard(cardId).ifPresent(card -> attempt(() -> editor.studied(card, next.item())));
-        showQuestion();
-    }
-
-    private void endStudy() {
-        study = null;
-        deckView.closeSession();
-        showDeck();
     }
 
     private javafx.scene.Node flashcardsPage() {
@@ -3389,12 +3263,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 }
             }
             items.add(selection);
-        }
-        if (!entries.contains(TypeTemplate.FLASHCARD)) {
-            javafx.scene.control.MenuItem flashcard = new javafx.scene.control.MenuItem(
-                    TypeTemplate.label(track, TypeTemplate.FLASHCARD));
-            flashcard.setOnAction(e -> choose.accept(TypeTemplate.FLASHCARD));
-            items.add(flashcard);
         }
         return items;
     }
@@ -4718,11 +4586,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 @Override
                 public void openNote(Card card) {
                     openNoteEditor(card);
-                }
-
-                @Override
-                public void studyCard(Card card) {
-                    startStudy(List.of(card));
                 }
 
                 @Override

@@ -16,7 +16,6 @@ public final class Properties {
             DateProperty.KIND, DateProperty::fromData,
             VideosProperty.KIND, VideosProperty::fromData,
             RepositoryProperty.KIND, RepositoryProperty::fromData,
-            FlashcardProperty.KIND, FlashcardProperty::fromData,
             BibliographyProperty.KIND, BibliographyProperty::fromData);
 
     private Properties() {

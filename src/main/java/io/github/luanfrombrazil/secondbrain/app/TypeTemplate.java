@@ -14,7 +14,7 @@ import io.github.luanfrombrazil.secondbrain.track.Track;
 /**
  * The initial properties of a type, one entry each, as kept in the track's file:
  * {@code tasks}, {@code progress}, {@code state}, {@code date:Prova}, {@code text:Professor}
- * {@code selection:<id of the selection>} and {@code flashcard}. Choosing the type adds to the card the ones it
+ * {@code selection:<id of the selection>} . Choosing the type adds to the card the ones it
  * lacks; nothing stays linked to the type afterwards.
  */
 final class TypeTemplate {
@@ -25,7 +25,6 @@ final class TypeTemplate {
     static final String DATE = "date:";
     static final String TEXT = "text:";
     static final String SELECTION = "selection:";
-    static final String FLASHCARD = "flashcard";
 
     private TypeTemplate() {
     }
@@ -45,9 +44,6 @@ final class TypeTemplate {
         } else if (entry.equals(STATE) && card.property(StateProperty.class).isEmpty() && !track.states().isEmpty()) {
             card.properties().add(new StateProperty(
                     track.firstOption(StateOption.Category.AVAILABLE).orElse(track.states().getFirst()).id()));
-        } else if (entry.equals(FLASHCARD)
-                && card.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class).isEmpty()) {
-            card.properties().add(new io.github.luanfrombrazil.secondbrain.property.FlashcardProperty());
         } else if (entry.startsWith(DATE)) {
             String name = entry.substring(DATE.length());
             boolean has = card.properties().stream()
@@ -82,9 +78,6 @@ final class TypeTemplate {
         }
         if (entry.equals(STATE)) {
             return "Estado";
-        }
-        if (entry.equals(FLASHCARD)) {
-            return "Flashcard";
         }
         if (entry.startsWith(DATE)) {
             return "Data: " + entry.substring(DATE.length());

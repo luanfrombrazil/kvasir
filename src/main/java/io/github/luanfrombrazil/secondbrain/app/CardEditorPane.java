@@ -104,10 +104,6 @@ final class CardEditorPane extends BorderPane {
         default void fetchRepository(Card card) {
         }
 
-        /** Estudar este card: a session with only its flashcard (5.11). */
-        default void studyCard(Card card) {
-        }
-
         /** The works of the Biblioteca that a card may cite. */
         default List<io.github.luanfrombrazil.secondbrain.property.BibliographyProperty.Work> libraryWorks() {
             return List.of();
@@ -221,7 +217,6 @@ final class CardEditorPane extends BorderPane {
         box.getChildren().add(collapsible(bibliographySection(), "bibliography"));
         box.getChildren().add(collapsible(videosSection(), "videos"));
         box.getChildren().add(collapsible(repositorySection(), "repository"));
-        box.getChildren().add(collapsible(flashcardSection(), "flashcard"));
         box.getChildren().add(collapsible(propertiesSection(track), "text"));
     }
 
@@ -848,176 +843,6 @@ final class CardEditorPane extends BorderPane {
             }
         })));
         return section;
-    }
-
-    /**
-     * The flashcard (2.3.3): the mode as chips, the texts the mode asks, each question it makes with
-     * its phase, and Estudar este card. Choosing a mode gives the card its flashcard; the x takes it away.
-     */
-    private Node flashcardSection() {
-        var flashcard = card.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class).orElse(null);
-        int count = flashcard == null ? 0 : flashcard.keys().size();
-        VBox section = section("Flashcard", flashcard == null ? "" : count == 1 ? "1 item" : count + " itens");
-        if (flashcard != null) {
-            HBox head = (HBox) section.getChildren().getFirst();
-            head.getChildren().add(removeButton(() -> apply(() -> editor.removeFlashcard(card))));
-        }
-        io.github.luanfrombrazil.secondbrain.flashcard.Mode current = flashcard == null ? null : flashcard.mode();
-        javafx.scene.layout.FlowPane modes = new javafx.scene.layout.FlowPane(6, 6);
-        modes.getStyleClass().add("flashcard-modes");
-        javafx.scene.control.ToggleGroup group = new javafx.scene.control.ToggleGroup();
-        for (var mode : io.github.luanfrombrazil.secondbrain.flashcard.Mode.values()) {
-            javafx.scene.control.ToggleButton chip = new javafx.scene.control.ToggleButton(mode.label());
-            chip.getStyleClass().add("flashcard-mode");
-            chip.setToggleGroup(group);
-            chip.setSelected(mode == current);
-            chip.setOnAction(e -> {
-                if (mode != current) {
-                    apply(() -> editor.editFlashcard(card, f -> f.setMode(mode)));
-                } else {
-                    chip.setSelected(true);
-                }
-            });
-            modes.getChildren().add(chip);
-        }
-        section.getChildren().add(modes);
-        if (flashcard == null) {
-            return section;
-        }
-        switch (flashcard.mode()) {
-            case CLOZE -> section.getChildren().addAll(fieldLabel("Texto do cloze"),
-                    flashcardText(flashcard.cloze(), "{{c1::…}}", true,
-                            text -> apply(() -> editor.editFlashcard(card, f -> f.setCloze(text)))));
-            case IMAGE_OCCLUSION -> section.getChildren().add(occlusion(flashcard));
-            default -> {
-                section.getChildren().addAll(fieldLabel("Frente"), flashcardText(flashcard.front(), card.title(), false,
-                        text -> apply(() -> editor.editFlashcard(card, f -> f.setFront(text)))));
-                section.getChildren().addAll(fieldLabel("Verso"), flashcardText(flashcard.back(), "Nota do card", false,
-                        text -> apply(() -> editor.editFlashcard(card, f -> f.setBack(text)))));
-            }
-        }
-        java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = java.time.LocalDate.now();
-        for (var item : flashcard.reviewItems()) {
-            javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(4,
-                    Color.web(io.github.luanfrombrazil.secondbrain.flashcard.Phases.color(item.phase())));
-            Label key = new Label(item.key());
-            key.getStyleClass().add("flashcard-key");
-            Label where = new Label(io.github.luanfrombrazil.secondbrain.flashcard.Phases.describe(item, now, today));
-            where.getStyleClass().add("row-detail");
-            HBox row = new HBox(10, dot, key, where);
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.getStyleClass().addAll("editor-row", "flashcard-item");
-            section.getChildren().add(row);
-        }
-        Button study = new Button("Estudar este card");
-        study.getStyleClass().add("flashcard-study");
-        study.setDisable(flashcard.keys().isEmpty());
-        study.setOnAction(e -> host.studyCard(card));
-        section.getChildren().add(study);
-        return section;
-    }
-
-    private static Label fieldLabel(String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add("field-label");
-        return label;
-    }
-
-    /** A text of the flashcard, kept when the field is left. */
-    private TextArea flashcardText(String value, String prompt, boolean mono, Consumer<String> keep) {
-        TextArea field = new TextArea(value);
-        field.setWrapText(true);
-        field.setPrefRowCount(mono ? 4 : 2);
-        field.setPromptText(prompt);
-        field.getStyleClass().add(mono ? "flashcard-cloze" : "card-text-field");
-        commitOnLeave(field, () -> {
-            String written = field.getText() == null ? "" : field.getText().strip();
-            if (!written.equals(value)) {
-                keep.accept(written);
-            }
-        });
-        return field;
-    }
-
-    /**
-     * Oclusão de imagem: the picture of the card, chosen from the files; dragging over it covers an
-     * area, a click on an area uncovers it. Each area is a question.
-     */
-    private Node occlusion(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty flashcard) {
-        VBox box = new VBox(6);
-        java.nio.file.Path picture = flashcard.image() == null ? null : editor.vaultRoot().resolve(flashcard.image());
-        Button choose = new Button(flashcard.image() == null ? "Escolher imagem" : "Trocar imagem",
-                Icons.icon("file", 14));
-        choose.getStyleClass().add("flashcard-image-button");
-        choose.setOnAction(e -> {
-            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Imagem",
-                    "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
-            java.io.File chosen = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
-            if (chosen != null) {
-                java.nio.file.Path root = editor.vaultRoot().toAbsolutePath();
-                java.nio.file.Path file = chosen.toPath().toAbsolutePath();
-                String kept = file.startsWith(root) ? root.relativize(file).toString().replace('\\', '/') : file.toString();
-                apply(() -> editor.editFlashcard(card, f -> {
-                    f.setImage(kept);
-                    f.areas().clear();
-                }));
-            }
-        });
-        box.getChildren().add(choose);
-        if (picture == null || !java.nio.file.Files.exists(picture)) {
-            return box;
-        }
-        javafx.scene.image.Image image = new javafx.scene.image.Image(picture.toUri().toString(), 300, 0, true, true);
-        javafx.scene.image.ImageView view = new javafx.scene.image.ImageView(image);
-        Pane areas = new Pane();
-        areas.getStyleClass().add("occlusion-areas");
-        double w = image.getWidth();
-        double h = image.getHeight();
-        for (int i = 0; i < flashcard.areas().size(); i++) {
-            var area = flashcard.areas().get(i);
-            int index = i;
-            Region cover = new Region();
-            cover.getStyleClass().add("occlusion-area");
-            cover.resizeRelocate(area.x() * w, area.y() * h, area.width() * w, area.height() * h);
-            cover.setOnMouseClicked(e -> {
-                e.consume();
-                apply(() -> editor.editFlashcard(card, f -> f.areas().remove(index)));
-            });
-            areas.getChildren().add(cover);
-        }
-        Region drawn = new Region();
-        drawn.getStyleClass().add("occlusion-area");
-        drawn.setVisible(false);
-        areas.getChildren().add(drawn);
-        double[] start = new double[2];
-        areas.setOnMousePressed(e -> {
-            start[0] = e.getX();
-            start[1] = e.getY();
-            drawn.resizeRelocate(e.getX(), e.getY(), 0, 0);
-            drawn.setVisible(true);
-        });
-        areas.setOnMouseDragged(e -> drawn.resizeRelocate(Math.min(start[0], e.getX()), Math.min(start[1], e.getY()),
-                Math.abs(e.getX() - start[0]), Math.abs(e.getY() - start[1])));
-        areas.setOnMouseReleased(e -> {
-            drawn.setVisible(false);
-            double x0 = Math.clamp(Math.min(start[0], e.getX()), 0, w);
-            double y0 = Math.clamp(Math.min(start[1], e.getY()), 0, h);
-            double x1 = Math.clamp(Math.max(start[0], e.getX()), 0, w);
-            double y1 = Math.clamp(Math.max(start[1], e.getY()), 0, h);
-            if (x1 - x0 > 6 && y1 - y0 > 6) {
-                apply(() -> editor.editFlashcard(card, f -> f.areas().add(
-                        new io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.Area(x0 / w, y0 / h,
-                                (x1 - x0) / w, (y1 - y0) / h))));
-            }
-        });
-        StackPane stack = new StackPane(view, areas);
-        stack.setAlignment(Pos.TOP_LEFT);
-        stack.setMaxWidth(w);
-        areas.setPrefSize(w, h);
-        box.getChildren().add(stack);
-        return box;
     }
 
     /**

@@ -72,7 +72,7 @@ public final class StudySession {
         List<Study.Entry> rest = Study.answered(line, entry, next, today, zone);
         done++;
         line = List.copyOf(rest);
-        return new Study.Entry(entry.cardId(), next);
+        return new Study.Entry(entry.flashcardId(), next);
     }
 
     /** Sepultar: the current question waits until tomorrow, with its state as it was. */
@@ -83,6 +83,6 @@ public final class StudySession {
         }
         LocalDate tomorrow = now.atZone(zone).toLocalDate().plusDays(1);
         line = List.copyOf(line.subList(1, line.size()));
-        return new Study.Entry(entry.cardId(), entry.item().buriedUntil(tomorrow));
+        return new Study.Entry(entry.flashcardId(), entry.item().buriedUntil(tomorrow));
     }
 }

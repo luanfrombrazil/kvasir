@@ -984,35 +984,6 @@ public final class LevelEditor {
         return vault.root();
     }
 
-    /** Changes the card's flashcard, giving it one if it has none (2.3.3). */
-    public void editFlashcard(Card card, Consumer<io.github.luanfrombrazil.secondbrain.property.FlashcardProperty> change)
-            throws IOException {
-        editCard(card, c -> change.accept(c.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class)
-                .orElseGet(() -> {
-                    var created = new io.github.luanfrombrazil.secondbrain.property.FlashcardProperty();
-                    c.properties().add(created);
-                    return created;
-                })), false);
-    }
-
-    public void removeFlashcard(Card card) throws IOException {
-        editCard(card, c -> c.properties().removeIf(
-                p -> p instanceof io.github.luanfrombrazil.secondbrain.property.FlashcardProperty), false);
-    }
-
-    /**
-     * An answer of the session: the item as the scheduler left it. Studying is not an edit to
-     * undo, and it never changes the card's state (2.3.3).
-     */
-    public void studied(Card card, io.github.luanfrombrazil.secondbrain.flashcard.ReviewItem item) throws IOException {
-        var flashcard = card.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class).orElse(null);
-        if (flashcard == null) {
-            return;
-        }
-        flashcard.setItem(item);
-        vault.saveCards(track, List.of(card));
-    }
-
     /** Takes a video away; with the last one the card loses Vídeos. */
     public void removeVideo(Card card, int index) throws IOException {
         editCard(card, c -> c.property(io.github.luanfrombrazil.secondbrain.property.VideosProperty.class)

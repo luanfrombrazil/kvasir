@@ -1,7 +1,5 @@
 package io.github.luanfrombrazil.secondbrain.flashcard;
 
-import io.github.luanfrombrazil.secondbrain.property.FlashcardProperty;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,12 +12,12 @@ import java.util.List;
  */
 public final class Study {
 
-    /** A card's flashcard, as the deck sees it. */
-    public record Source(String cardId, FlashcardProperty flashcard) {
+    /** A flashcard, as the session sees it: its id and the item of each question it asks. */
+    public record Source(String flashcardId, List<ReviewItem> items) {
     }
 
-    /** One question to ask: the card and the item. */
-    public record Entry(String cardId, ReviewItem item) {
+    /** One question to ask: the flashcard and the item. */
+    public record Entry(String flashcardId, ReviewItem item) {
     }
 
     /** What the top of the Baralho counts for today. */
@@ -38,11 +36,11 @@ public final class Study {
         List<Entry> reviews = new ArrayList<>();
         List<Entry> fresh = new ArrayList<>();
         for (Source source : sources) {
-            for (ReviewItem item : source.flashcard().reviewItems()) {
+            for (ReviewItem item : source.items()) {
                 if (!item.dueAt(now, today)) {
                     continue;
                 }
-                Entry entry = new Entry(source.cardId(), item);
+                Entry entry = new Entry(source.flashcardId(), item);
                 switch (item.phase()) {
                     case NEW -> fresh.add(entry);
                     case REVIEW -> reviews.add(entry);
@@ -81,7 +79,7 @@ public final class Study {
     public static List<Entry> answered(List<Entry> line, Entry entry, ReviewItem next, LocalDate today,
                                        java.time.ZoneId zone) {
         List<Entry> rest = new ArrayList<>(line);
-        rest.removeIf(e -> e.cardId().equals(entry.cardId()) && e.item().key().equals(entry.item().key()));
+        rest.removeIf(e -> e.flashcardId().equals(entry.flashcardId()) && e.item().key().equals(entry.item().key()));
         if ((next.phase() == Phase.LEARNING || next.phase() == Phase.RELEARNING) && next.due() != null
                 && !next.due().atZone(zone).toLocalDate().isAfter(today)) {
             int at = 0;
@@ -90,7 +88,7 @@ public final class Study {
                 at++;
             }
             // Nothing else before it: it waits behind the others, so the same question is not asked twice in a row.
-            rest.add(rest.isEmpty() ? 0 : Math.max(at, Math.min(rest.size(), 1)), new Entry(entry.cardId(), next));
+            rest.add(rest.isEmpty() ? 0 : Math.max(at, Math.min(rest.size(), 1)), new Entry(entry.flashcardId(), next));
         }
         return rest;
     }

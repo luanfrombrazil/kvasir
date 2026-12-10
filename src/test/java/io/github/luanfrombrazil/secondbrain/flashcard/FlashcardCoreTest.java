@@ -1,6 +1,5 @@
 package io.github.luanfrombrazil.secondbrain.flashcard;
 
-import io.github.luanfrombrazil.secondbrain.property.FlashcardProperty;
 import io.github.luanfrombrazil.secondbrain.property.Properties;
 import org.junit.jupiter.api.Test;
 
@@ -95,43 +94,23 @@ class FlashcardCoreTest {
     }
 
     @Test
-    void theFlashcardIsKeptInTheCard() {
-        FlashcardProperty card = new FlashcardProperty();
-        card.setMode(Mode.CLOZE);
-        card.setCloze("{{c1::a}} e {{c3::b}}");
-        assertEquals(List.of("c1", "c3"), card.keys());
-        card.setItem(new Fsrs(0.9).next(card.item("c1"), Answer.GOOD, NOW));
-        card.setItem(card.item("c3").buriedUntil(LocalDate.of(2026, 12, 8)));
-        FlashcardProperty read = (FlashcardProperty) Properties.fromData(FlashcardProperty.KIND, card.toData()).orElseThrow();
-        assertEquals(Mode.CLOZE, read.mode());
-        assertEquals(card.item("c1"), read.item("c1"));
-        assertEquals(card.item("c3"), read.item("c3"));
-        card.setMode(Mode.BOTH_WAYS);
-        assertEquals(List.of("front", "back"), card.keys());
-    }
-
-    @Test
     void theLineComesInOrderWithinTheLimits() {
         Fsrs fsrs = new Fsrs(0.9);
-        FlashcardProperty a = new FlashcardProperty();
-        a.setItem(new ReviewItem("front", Phase.REVIEW, NOW.minusSeconds(3600), 3, 0, 2.5, 3, 5, 2, 0, null,
+        var a = List.of(new ReviewItem("front", Phase.REVIEW, NOW.minusSeconds(3600), 3, 0, 2.5, 3, 5, 2, 0, null,
                 NOW.minus(Duration.ofDays(3))));
-        FlashcardProperty b = new FlashcardProperty();
-        b.setItem(fsrs.next(ReviewItem.fresh("front"), Answer.AGAIN, NOW.minusSeconds(120)));
-        FlashcardProperty c = new FlashcardProperty();
-        c.setMode(Mode.BOTH_WAYS);
-        FlashcardProperty d = new FlashcardProperty();
-        d.setItem(ReviewItem.fresh("front").buriedUntil(LocalDate.of(2026, 12, 8)));
+        var b = List.of(fsrs.next(ReviewItem.fresh("front"), Answer.AGAIN, NOW.minusSeconds(120)));
+        var c = List.of(ReviewItem.fresh("front"), ReviewItem.fresh("back"));
+        var d = List.of(ReviewItem.fresh("front").buriedUntil(LocalDate.of(2026, 12, 8)));
         List<Study.Source> sources = List.of(new Study.Source("a", a), new Study.Source("b", b), new Study.Source("c", c),
                 new Study.Source("d", d));
         List<Study.Entry> line = Study.queue(sources, NOW, LocalDate.of(2026, 12, 7), 1, 200);
-        assertEquals(List.of("b", "a", "c"), line.stream().map(Study.Entry::cardId).toList(),
+        assertEquals(List.of("b", "a", "c"), line.stream().map(Study.Entry::flashcardId).toList(),
                 "learning first, then reviews, then one new; the buried waits");
         assertEquals(new Study.Today(1, 1, 1), Study.today(line));
         Study.Entry first = line.getFirst();
         ReviewItem again = fsrs.next(first.item(), Answer.AGAIN, NOW);
         List<Study.Entry> after = Study.answered(line, first, again, LocalDate.of(2026, 12, 7), ZoneOffset.UTC);
         assertEquals(3, after.size(), "a learning item due today comes back");
-        assertFalse(after.getFirst().cardId().equals("b"), "not twice in a row");
+        assertFalse(after.getFirst().flashcardId().equals("b"), "not twice in a row");
     }
 }

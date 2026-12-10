@@ -256,9 +256,7 @@ final class TrackGraphBridge {
             return container(track, card);
         }
         return switch (shape(track, card)) {
-            case TOPIC -> card.property(io.github.luanfrombrazil.secondbrain.property.FlashcardProperty.class)
-                    .<Look>map(f -> flashcard(track, card, f, java.time.Instant.now(), java.time.ZoneId.systemDefault()))
-                    .orElse(Look.TOPIC);
+            case TOPIC -> Look.TOPIC;
             case CONTAINER -> container(track, card);
             case TASK -> new Look.Task(due(card), isDone(track, card));
             case NOTE -> new Look.Note(card.noteColor() == null ? null : Color.web(card.noteColor().hex()),
@@ -266,60 +264,6 @@ final class TrackGraphBridge {
             case VIDEO -> video(track, card);
             case PROJECT -> project(card, java.time.Instant.now());
         };
-    }
-
-    /**
-     * A plain card with a flashcard is drawn as one (D-82, D-114): the spine in the color of its
-     * state, the card on top, the question asked first and its answer, blurred until the eye.
-     */
-    static Look.Flashcard flashcard(Track track, Card card,
-                                    io.github.luanfrombrazil.secondbrain.property.FlashcardProperty flashcard,
-                                    java.time.Instant now, java.time.ZoneId zone) {
-        var first = flashcard.first(now);
-        String key = first == null ? "front" : first.key();
-        String front = flashcard.front().isBlank() ? card.title() : flashcard.front().strip();
-        String back = flashcard.back().strip();
-        String question;
-        String answer;
-        switch (flashcard.mode()) {
-            case BOTH_WAYS -> {
-                question = "back".equals(key) && !back.isEmpty() ? back : front;
-                answer = "back".equals(key) ? front : back;
-            }
-            case CLOZE -> {
-                int n = key.startsWith("c") ? parse(key.substring(1)) : 1;
-                question = io.github.luanfrombrazil.secondbrain.flashcard.Cloze.plain(
-                        io.github.luanfrombrazil.secondbrain.flashcard.Cloze.question(flashcard.cloze(), n));
-                answer = io.github.luanfrombrazil.secondbrain.flashcard.Cloze.answer(flashcard.cloze(), n).stream()
-                        .filter(io.github.luanfrombrazil.secondbrain.flashcard.Cloze.Piece::marked)
-                        .map(io.github.luanfrombrazil.secondbrain.flashcard.Cloze.Piece::text).findFirst().orElse("");
-            }
-            case IMAGE_OCCLUSION -> {
-                question = front;
-                int areas = flashcard.areas().size();
-                answer = areas + (areas == 1 ? " área" : " áreas");
-            }
-            default -> {
-                question = front;
-                answer = back;
-            }
-        }
-        int days = 0;
-        if (first != null && first.due() != null && first.due().isAfter(now)) {
-            days = (int) java.time.temporal.ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(),
-                    first.due().atZone(zone).toLocalDate());
-        }
-        String title = card.title() == null || card.title().isBlank() ? flashcard.mode().label() : card.title();
-        return new Look.Flashcard(title, color(track, card), question.replace('\n', ' '),
-                answer.replace('\n', ' '), days);
-    }
-
-    private static int parse(String number) {
-        try {
-            return Integer.parseInt(number);
-        } catch (NumberFormatException e) {
-            return 1;
-        }
     }
 
     /** The repository of a Projeto (D-109); before its data, the name in its link. */
