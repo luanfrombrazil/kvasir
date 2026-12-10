@@ -49,6 +49,20 @@ final class TrackGraphBridge {
         }
     }
 
+    /**
+     * A deck put in this graph (D-115): its node, with the counts of today, and dashed links to
+     * the linked cards of this graph.
+     *
+     * @param id    the id of the node, {@link #DECK_NODE} and the deck's id
+     * @param total how many flashcards it has
+     */
+    record PlacedDeck(String id, String name, Color color, int fresh, int learning, int review, int total,
+                      double[] point, List<String> cards) {
+    }
+
+    /** The ids of the deck nodes start with this, so a deck never takes the id of a card. */
+    static final String DECK_NODE = "deck:";
+
     private TrackGraphBridge() {
     }
 
@@ -63,6 +77,14 @@ final class TrackGraphBridge {
      * @param files the files placed on their own in this graph, with a flag telling whether each still exists
      */
     static View build(Track track, List<Card> level, Function<Card, String> noteText, List<PlacedFile> files) {
+        return build(track, level, noteText, files, List.of());
+    }
+
+    /**
+     * @param decks the decks put in this graph
+     */
+    static View build(Track track, List<Card> level, Function<Card, String> noteText, List<PlacedFile> files,
+                      List<PlacedDeck> decks) {
         Map<String, String> byName = linkNames(level);
         Set<String> ids = new HashSet<>();
         level.forEach(card -> ids.add(card.id()));
@@ -76,6 +98,13 @@ final class TrackGraphBridge {
             nodes.add(new Node(file.id(), null, point == null ? null : new Point(point[0], point[1])));
             cards.put(file.id(), new CardData(file.id(), file.name(), FILE_COLOR, 0, 0.3, List.of(), List.of(),
                     false, false, !file.exists(), true, new Look.File(Look.File.extensionOf(file.name()), file.thumbnail())));
+        }
+        for (PlacedDeck deck : decks) {
+            double[] point = deck.point();
+            nodes.add(new Node(deck.id(), null, point == null ? null : new Point(point[0], point[1])));
+            cards.put(deck.id(), new CardData(deck.id(), deck.name(), deck.color(), 0, 0.5, List.of(), List.of(),
+                    false, false, false, true, new Look.Deck(deck.fresh(), deck.learning(), deck.review(), deck.total())));
+            deck.cards().stream().filter(ids::contains).forEach(card -> links.add(new Edge(deck.id(), card)));
         }
         for (Card card : level) {
             double[] fixed = card.fixedPoint();

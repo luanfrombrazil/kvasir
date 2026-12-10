@@ -14,6 +14,7 @@ import io.github.luanfrombrazil.secondbrain.ui.Menus;
 import io.github.luanfrombrazil.secondbrain.vault.FileElement;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 
 import java.nio.file.Path;
@@ -59,6 +60,11 @@ final class ContextMenus {
 
     private List<MenuItem> graphCardItems(String id, Set<String> selection) {
         List<String> ids = selection.contains(id) ? List.copyOf(selection) : List.of(id);
+        if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
+            String deckId = id.substring(TrackGraphBridge.DECK_NODE.length());
+            return List.of(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.openDeck(deckId)), Menus.line(),
+                    Menus.item("Tirar do grafo", () -> main.unplaceDeck(deckId)));
+        }
         if (main.vault().elements().containsKey(id) && ids.size() == 1) {
             return fileItems(id);
         }
@@ -262,8 +268,15 @@ final class ContextMenus {
         for (Layout layout : main.layouts()) {
             layouts.add(Menus.choice(layout.name(), layout == current, () -> main.chooseLayout(layout)));
         }
+        List<MenuItem> decks = new ArrayList<>();
+        for (var deck : main.decksOf(track)) {
+            decks.add(Menus.withIcon(Menus.item(deck.name(), () -> main.placeDeck(deck.id(), worldX, worldY)), "layers"));
+        }
+        Menu deckMenu = Menus.sub("Baralho", decks);
+        deckMenu.setDisable(decks.isEmpty());
         List<MenuItem> items = new ArrayList<>();
         items.add(Menus.sub("Novo", fresh));
+        items.add(Menus.sub("Adicionar", List.of(deckMenu)));
         items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, this::paste), cut.isEmpty()));
         items.add(Menus.line());
         items.add(Menus.sub("Disposição", layouts));

@@ -129,4 +129,20 @@ class TrackGraphBridgeTest {
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TOPIC, TrackGraphBridge.shape(track, plain));
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER, TrackGraphBridge.shape(track, module));
     }
+
+    @Test
+    void aDeckPutInTheGraphIsANodeWithDashedLinksToItsCards() {
+        Track track = new Track("t", "T", "#fff", "t");
+        Card derivadas = new Card("a", "Derivadas", "t/derivadas.tex");
+        Card integrais = new Card("b", "Integrais", "t/integrais.tex");
+        var deck = new TrackGraphBridge.PlacedDeck(TrackGraphBridge.DECK_NODE + "d", "Fórmulas",
+                javafx.scene.paint.Color.web("#3574f0"), 3, 1, 2, 12, new double[]{40, 60}, List.of("a", "z"));
+        TrackGraphBridge.View view = TrackGraphBridge.build(track, List.of(derivadas, integrais), c -> "",
+                List.of(), List.of(deck));
+        assertEquals(new io.github.luanfrombrazil.secondbrain.graph.Point(40, 60), view.graph().node("deck:d").fixed());
+        assertEquals(new Look.Deck(3, 1, 2, 12), view.cards().get("deck:d").look());
+        assertEquals(List.of(new Edge("deck:d", "a")), view.graph().links(),
+                "a dashed link to the linked card of this graph only");
+        assertEquals(List.of(), view.graph().connections(), "never a dependency");
+    }
 }

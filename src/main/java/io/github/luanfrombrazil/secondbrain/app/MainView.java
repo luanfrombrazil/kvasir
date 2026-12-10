@@ -4101,7 +4101,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** @param fresh true when the level changed, so the camera frames it */
     void showLevel(boolean fresh) {
-        TrackGraphBridge.View data = TrackGraphBridge.build(editor.track(), editor.level(), this::readNote, placedFiles());
+        TrackGraphBridge.View data = TrackGraphBridge.build(editor.track(), editor.level(), this::readNote, placedFiles(),
+                placedDecks());
         if (fresh) {
             composer.stop();
             graphView.show(data.graph(), data.cards(), fileNotes());
@@ -4313,6 +4314,15 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     @Override
     /** Between two cards, a dependency; with a file on either side, only a link. */
     public void connect(String sourceId, String targetId) {
+        if (sourceId.startsWith(TrackGraphBridge.DECK_NODE) != targetId.startsWith(TrackGraphBridge.DECK_NODE)) {
+            boolean fromDeck = sourceId.startsWith(TrackGraphBridge.DECK_NODE);
+            linkDeck((fromDeck ? sourceId : targetId).substring(TrackGraphBridge.DECK_NODE.length()),
+                    fromDeck ? targetId : sourceId);
+            return;
+        }
+        if (sourceId.startsWith(TrackGraphBridge.DECK_NODE)) {
+            return;
+        }
         attempt(() -> {
             Card source = cardIn(sourceId);
             Card target = cardIn(targetId);
@@ -4335,6 +4345,71 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     private Card cardIn(String id) {
         return editor.level().stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** The decks of a track, by name, for Adicionar › Baralho. */
+    List<io.github.luanfrombrazil.secondbrain.deck.Deck> decksOf(Track track) {
+        return decks.stream().filter(d -> track.id().equals(d.track())).toList();
+    }
+
+    /** The decks put in the open graph, with their counts of today. */
+    private List<TrackGraphBridge.PlacedDeck> placedDecks() {
+        String parent = editor.parent() == null ? null : editor.parent().id();
+        java.time.Instant now = java.time.Instant.now();
+        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        List<TrackGraphBridge.PlacedDeck> placed = new ArrayList<>();
+        for (var deck : decksOf(editor.track())) {
+            var where = deck.placementIn(parent);
+            if (where == null) {
+                continue;
+            }
+            var counts = deck.today(now, today, flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay());
+            javafx.scene.paint.Color color = javafx.scene.paint.Color.web(deck.color() == null ? "#3574f0" : deck.color());
+            placed.add(new TrackGraphBridge.PlacedDeck(TrackGraphBridge.DECK_NODE + deck.id(), deck.name(), color,
+                    counts.fresh(), counts.learning(), counts.review(), deck.flashcards().size(),
+                    new double[]{where.x(), where.y()}, List.copyOf(deck.cards())));
+        }
+        return placed;
+    }
+
+    private io.github.luanfrombrazil.secondbrain.deck.Deck deck(String deckId) {
+        return decks.stream().filter(d -> d.id().equals(deckId)).findFirst().orElse(null);
+    }
+
+    /** Adicionar › Baralho: the deck goes where the right click was, in this graph only. */
+    void placeDeck(String deckId, double worldX, double worldY) {
+        var deck = deck(deckId);
+        if (deck == null || editor == null) {
+            return;
+        }
+        deck.place(editor.parent() == null ? null : editor.parent().id(), worldX, worldY);
+        attempt(() -> deckStore.save(deck));
+        showLevel(false);
+    }
+
+    /** Tirar do grafo: the node goes, the deck and its links stay. */
+    void unplaceDeck(String deckId) {
+        var deck = deck(deckId);
+        if (deck == null || editor == null) {
+            return;
+        }
+        deck.unplace(editor.parent() == null ? null : editor.parent().id());
+        attempt(() -> deckStore.save(deck));
+        showLevel(false);
+    }
+
+    /** A link dragged between a deck and a card links them; the same drag again undoes it. */
+    void linkDeck(String deckId, String cardId) {
+        var deck = deck(deckId);
+        if (deck == null || cardIn(cardId) == null) {
+            return;
+        }
+        if (!deck.cards().remove(cardId)) {
+            deck.cards().add(cardId);
+        }
+        attempt(() -> deckStore.save(deck));
+        showLevel(false);
+        showDeck();
     }
 
     private List<TrackGraphBridge.PlacedFile> placedFiles() {
@@ -4756,6 +4831,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /** Double click on a card in the graph: its editor and its note together, as in the explorer. */
     @Override
     public void editCard(String id) {
+        if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
+            openDeck(id.substring(TrackGraphBridge.DECK_NODE.length()));
+            return;
+        }
         if (vault.elements().containsKey(id)) {
             elementClicked(id);
             return;
@@ -5566,7 +5645,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** Deletes every selected card and file; each one can be undone with Ctrl Z. */
-    void deleteSelected(List<String> ids) {
+    void deleteSelected(List<String> chosen) {
+        // A deck in the graph only leaves it: the deck and its flashcards stay.
+        chosen.stream().filter(id -> id.startsWith(TrackGraphBridge.DECK_NODE))
+                .forEach(id -> unplaceDeck(id.substring(TrackGraphBridge.DECK_NODE.length())));
+        List<String> ids = chosen.stream().filter(id -> !id.startsWith(TrackGraphBridge.DECK_NODE)).toList();
+        if (ids.isEmpty()) {
+            return;
+        }
         List<Card> cards = ids.stream().map(this::cardIn).filter(java.util.Objects::nonNull).toList();
         if (!confirmInnerGraphs(cards)) {
             return;
