@@ -123,6 +123,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String KANBAN = "kanban";
     private final KanbanView kanbanView = new KanbanView();
     private final io.github.luanfrombrazil.secondbrain.deck.DeckListView deckView = new io.github.luanfrombrazil.secondbrain.deck.DeckListView();
+    private final io.github.luanfrombrazil.secondbrain.deck.DeckPageView deckPage = new io.github.luanfrombrazil.secondbrain.deck.DeckPageView();
+    /** The Flashcards module: the list of decks, or the page of one (D1). */
+    private final javafx.scene.layout.StackPane deckArea = new javafx.scene.layout.StackPane(deckView);
     private final Map<String, Map<String, Object>> kanbanChoices = new HashMap<>();
     private final ComboBox<KanbanBridge.Grouping> grouping = new ComboBox<>();
     private final ComboBox<KanbanBridge.Sort> sorting = new ComboBox<>();
@@ -302,6 +305,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             @Override
             public void create(String name) {
                 createDeck(name);
+            }
+
+            @Override
+            public void open(String deckId) {
+                openDeck(deckId);
+            }
+        });
+        deckPage.setActions(new io.github.luanfrombrazil.secondbrain.deck.DeckPageView.Actions() {
+            @Override
+            public void back() {
+                closeDeck();
             }
         });
         listView.setEditor(new io.github.luanfrombrazil.secondbrain.list.ListEditor() {
@@ -907,7 +921,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             case "kanban" -> kanbanView;
             case LIST -> listView;
             case SHELF -> shelfView;
-            case DECK -> deckView;
+            case DECK -> deckArea;
             case EXPLORER -> explorerView;
             default -> graphArea;
         };
@@ -935,7 +949,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         // Theater mode (D-86): around the book, the interface goes almost black.
         pseudoClassStateChanged(THEATER, node instanceof io.github.luanfrombrazil.secondbrain.reader.ReaderView);
         // The card editor belongs to the views of the track; the start page and the calendar stand alone.
-        if (node == graphArea || node == kanbanView || node == listView || node == deckView) {
+        if (node == graphArea || node == kanbanView || node == listView) {
             if (workspace.getRight() == null) {
                 workspace.setRight(cardEditor);
             }
@@ -2625,6 +2639,35 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     deck.color(), track.name(), counts.fresh(), counts.learning(), counts.review(), cards));
         }
         deckView.show(rows);
+        if (deckArea.getChildren().contains(deckPage)) {
+            var open = deckPage.deck();
+            if (open == null || !decks.contains(open) || !tracks.containsKey(open.track())) {
+                closeDeck();
+            } else {
+                deckPage.show(open, open.today(now, today, flashcardSettings.newPerDay(),
+                        flashcardSettings.reviewsPerDay()), now, java.time.ZoneId.systemDefault());
+            }
+        }
+    }
+
+    /** The page of a deck (D1) takes the place of the list. */
+    void openDeck(String deckId) {
+        var deck = decks.stream().filter(d -> d.id().equals(deckId)).findFirst().orElse(null);
+        if (deck == null) {
+            return;
+        }
+        java.time.Instant now = java.time.Instant.now();
+        deckPage.show(deck, deck.today(now, now.atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+                flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay()), now, java.time.ZoneId.systemDefault());
+        deckArea.getChildren().setAll(deckPage);
+        if (!DECK.equals(openView) || activeDoc != null) {
+            showView(DECK);
+        }
+    }
+
+    /** Back to the list of decks. */
+    void closeDeck() {
+        deckArea.getChildren().setAll(deckView);
     }
 
     /** Novo baralho: in the open track, or the first one. */
