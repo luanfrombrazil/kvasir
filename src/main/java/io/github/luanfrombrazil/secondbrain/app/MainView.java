@@ -298,6 +298,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         graphView.setEditor(this);
         kanbanView.setEditor(this);
+        deckView.setActions(new io.github.luanfrombrazil.secondbrain.deck.DeckListView.Actions() {
+            @Override
+            public void create(String name) {
+                createDeck(name);
+            }
+        });
         listView.setEditor(new io.github.luanfrombrazil.secondbrain.list.ListEditor() {
             @Override
             public void cardSelected(String cardId) {
@@ -2599,8 +2605,40 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return decks;
     }
 
-    /** Draws the Flashcards module again (5.11). */
+    /** Draws the Flashcards module again (5.11): every deck whose track is still there. */
     private void showDeck() {
+        java.time.Instant now = java.time.Instant.now();
+        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        Map<String, Track> tracks = new java.util.HashMap<>();
+        vault.tracks().forEach(t -> tracks.put(t.id(), t));
+        List<io.github.luanfrombrazil.secondbrain.deck.DeckListView.Row> rows = new ArrayList<>();
+        for (var deck : decks) {
+            Track track = tracks.get(deck.track());
+            if (track == null) {
+                continue;
+            }
+            var counts = deck.today(now, today, flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay());
+            // A deleted card only stops showing, so undoing the deletion brings the link back.
+            List<String> cards = deck.cards().stream().map(this::locate).flatMap(java.util.Optional::stream)
+                    .map(found -> found.card().title()).toList();
+            rows.add(new io.github.luanfrombrazil.secondbrain.deck.DeckListView.Row(deck.id(), deck.name(),
+                    deck.color(), track.name(), counts.fresh(), counts.learning(), counts.review(), cards));
+        }
+        deckView.show(rows);
+    }
+
+    /** Novo baralho: in the open track, or the first one. */
+    void createDeck(String name) {
+        Track track = editor != null ? editor.track() : vault.tracks().isEmpty() ? null : vault.tracks().getFirst();
+        if (track == null) {
+            return;
+        }
+        var deck = new io.github.luanfrombrazil.secondbrain.deck.Deck(track.id(), name);
+        attempt(() -> deckStore.save(deck));
+        decks.add(deck);
+        decks.sort(java.util.Comparator.comparing(io.github.luanfrombrazil.secondbrain.deck.Deck::name,
+                String.CASE_INSENSITIVE_ORDER));
+        showDeck();
     }
 
     private javafx.scene.Node flashcardsPage() {

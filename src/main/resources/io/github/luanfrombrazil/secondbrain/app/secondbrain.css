@@ -3493,3 +3493,98 @@
 .shelf-arrow:hover {
     -fx-background-color: -sb-raised;
 }
+
+/* Flashcards (5.11, D-115): a list of decks (L1) or covers (L2), as in Anki. */
+.deck-new {
+    -fx-background-color: transparent;
+    -fx-border-color: -sb-border;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 6 12 6 10;
+    -fx-text-fill: -sb-text;
+    -fx-graphic-text-gap: 6;
+    -fx-cursor: hand;
+}
+.deck-new:hover {
+    -fx-background-color: -sb-panel;
+}
+.deck-head {
+    -fx-border-color: transparent transparent -sb-border transparent;
+}
+.deck-head-label {
+    -fx-text-fill: -sb-text-3;
+    -fx-font-size: 12px;
+}
+.deck-row {
+    -fx-border-color: transparent transparent -sb-grid transparent;
+    -fx-cursor: hand;
+}
+.deck-row:hover {
+    -fx-background-color: -sb-panel;
+}
+.deck-row:selected {
+    -fx-background-color: -sb-raised;
+}
+.deck-name {
+    -fx-text-fill: -sb-text;
+    -fx-font-size: 14px;
+}
+.deck-count {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.deck-new-count {
+    -fx-text-fill: -sb-accent;
+}
+.deck-learning-count {
+    -fx-text-fill: -sb-blocked;
+}
+.deck-review-count {
+    -fx-text-fill: -sb-done;
+}
+.deck-zero-count {
+    -fx-text-fill: -sb-text-3;
+}
+.deck-card-chip {
+    -fx-background-color: -sb-raised;
+    -fx-background-radius: 4;
+    -fx-padding: 2 8 2 8;
+    -fx-text-fill: -sb-text-2;
+    -fx-font-size: 12px;
+}
+.deck-study {
+    -fx-padding: 4 12 4 12;
+}
+.deck-up-to-date {
+    -fx-text-fill: -sb-done;
+    -fx-font-size: 12px;
+}
+.deck-covers {
+    -fx-padding: 4 0 0 0;
+}
+.deck-cover {
+    -fx-background-color: -sb-panel;
+    -fx-background-radius: 6;
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+.deck-cover:hover {
+    -fx-background-color: -sb-raised;
+}
+.deck-cover .deck-spine {
+    -fx-background-radius: 6 0 0 6;
+}
+.deck-cover-name {
+    -fx-font-family: "Roboto Medium";
+    -fx-font-size: 15px;
+    -fx-text-fill: -sb-text;
+}
+.deck-name-field {
+    -fx-background-color: -sb-deep;
+    -fx-border-color: -sb-accent;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-text-fill: -sb-text;
+}
