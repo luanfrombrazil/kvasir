@@ -311,6 +311,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             public void open(String deckId) {
                 openDeck(deckId);
             }
+
+            @Override
+            public void study(String deckId) {
+                startStudy(List.of(deckId));
+            }
+
+            @Override
+            public void studyAll(List<String> deckIds) {
+                startStudy(deckIds);
+            }
         });
         deckPage.setActions(new io.github.luanfrombrazil.secondbrain.deck.DeckPageView.Actions() {
             @Override
@@ -321,6 +331,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             @Override
             public void add() {
                 addFlashcards();
+            }
+
+            @Override
+            public void study() {
+                if (deckPage.deck() != null) {
+                    startStudy(List.of(deckPage.deck().id()));
+                }
             }
 
             @Override
@@ -2725,6 +2742,22 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (flashcard == null) {
             return;
         }
+        deckPage.showEditor(flashcardPanel(deck, flashcard, () -> {
+            deckPage.select(flashcardId);
+            showDeck();
+        }, () -> {
+            deck.flashcards().remove(flashcard);
+            deckToSave = deck;
+            saveDeckNow();
+            deckPage.select(null);
+            showDeck();
+        }));
+    }
+
+    /** The fields of a flashcard (E2), saved as they change; remove may be null. */
+    private javafx.scene.Node flashcardPanel(io.github.luanfrombrazil.secondbrain.deck.Deck deck,
+                                             io.github.luanfrombrazil.secondbrain.deck.Flashcard flashcard,
+                                             Runnable closed, Runnable remove) {
         var fields = new io.github.luanfrombrazil.secondbrain.deck.FlashcardEditor(flashcardPictures(),
                 () -> deckChanged(deck));
         fields.edit(flashcard);
@@ -2733,29 +2766,240 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         close.getStyleClass().add("deck-back");
         close.setOnAction(e -> {
             saveDeckNow();
-            deckPage.select(flashcardId);
-            showDeck();
-        });
-        Button remove = new Button();
-        remove.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon("trash", 14));
-        remove.getStyleClass().add("deck-back");
-        remove.setTooltip(new javafx.scene.control.Tooltip("Excluir"));
-        remove.setOnAction(e -> {
-            deck.flashcards().remove(flashcard);
-            deckToSave = deck;
-            saveDeckNow();
-            deckPage.select(null);
-            showDeck();
+            closed.run();
         });
         javafx.scene.layout.Pane space = new javafx.scene.layout.Pane();
         HBox.setHgrow(space, javafx.scene.layout.Priority.ALWAYS);
-        HBox head = new HBox(4, space, remove, close);
+        HBox head = new HBox(4, space);
+        if (remove != null) {
+            Button trash = new Button();
+            trash.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon("trash", 14));
+            trash.getStyleClass().add("deck-back");
+            trash.setTooltip(new javafx.scene.control.Tooltip("Excluir"));
+            trash.setOnAction(e -> remove.run());
+            head.getChildren().add(trash);
+        }
+        head.getChildren().add(close);
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(fields);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("shelf-scroll");
         javafx.scene.layout.VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
-        deckPage.showEditor(new javafx.scene.layout.VBox(8, head, scroll));
-        fields.focusFirst();
+        javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(8, head, scroll);
+        javafx.application.Platform.runLater(fields::focusFirst);
+        return panel;
+    }
+
+    // The review (R1 to R3, 5.11): the questions due today of one deck, or of all of them.
+    private final io.github.luanfrombrazil.secondbrain.deck.StudyView studyView =
+            new io.github.luanfrombrazil.secondbrain.deck.StudyView();
+    private io.github.luanfrombrazil.secondbrain.flashcard.StudySession study;
+    private final Map<String, io.github.luanfrombrazil.secondbrain.deck.Deck> studyDecks = new java.util.HashMap<>();
+    private List<String> studyDeckIds = List.of();
+    private java.time.Instant studyStart;
+    private int studyAnswered;
+    private int studyRight;
+
+    /** Estudar: the line of today of these decks, in the place of the list or the page. */
+    void startStudy(List<String> deckIds) {
+        java.time.Instant now = java.time.Instant.now();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate today = now.atZone(zone).toLocalDate();
+        java.util.Set<String> trackIds = new java.util.HashSet<>();
+        vault.tracks().forEach(t -> trackIds.add(t.id()));
+        studyDecks.clear();
+        List<io.github.luanfrombrazil.secondbrain.flashcard.Study.Source> sources = new ArrayList<>();
+        List<String> chosen = new ArrayList<>();
+        for (var deck : decks) {
+            if (deckIds.contains(deck.id()) && trackIds.contains(deck.track())) {
+                chosen.add(deck.id());
+                deck.flashcards().forEach(f -> studyDecks.put(f.id(), deck));
+                sources.addAll(deck.sources());
+            }
+        }
+        var line = io.github.luanfrombrazil.secondbrain.flashcard.Study.queue(sources, now, today,
+                flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay());
+        if (line.isEmpty()) {
+            return;
+        }
+        studyDeckIds = List.copyOf(chosen);
+        study = new io.github.luanfrombrazil.secondbrain.flashcard.StudySession(line,
+                flashcardSettings.schedulerInUse(), zone);
+        studyStart = now;
+        studyAnswered = 0;
+        studyRight = 0;
+        studyView.setActions(new io.github.luanfrombrazil.secondbrain.deck.StudyView.Actions() {
+            @Override
+            public void answer(io.github.luanfrombrazil.secondbrain.flashcard.Answer answer) {
+                studyAnswered(answer);
+            }
+
+            @Override
+            public void bury() {
+                studyBuried();
+            }
+
+            @Override
+            public void edit() {
+                studyEdit();
+            }
+
+            @Override
+            public void end() {
+                endStudy();
+            }
+
+            @Override
+            public void backToDeck() {
+                endStudy();
+            }
+
+            @Override
+            public void studyNext() {
+                String next = nextDueDeck();
+                if (next != null) {
+                    startStudy(List.of(next));
+                }
+            }
+        });
+        deckArea.getChildren().setAll(studyView);
+        if (!DECK.equals(openView) || activeDoc != null) {
+            showView(DECK);
+        }
+        showQuestion();
+    }
+
+    /** For tests: the review on screen. */
+    io.github.luanfrombrazil.secondbrain.deck.StudyView studyView() {
+        return studyView;
+    }
+
+    private void showQuestion() {
+        var entry = study.current();
+        while (entry != null && flashcardOf(entry) == null) {
+            study.bury(java.time.Instant.now());
+            entry = study.current();
+        }
+        if (entry == null) {
+            showStudyEnd();
+            return;
+        }
+        var deck = studyDecks.get(entry.flashcardId());
+        java.time.Instant now = java.time.Instant.now();
+        studyView.show(io.github.luanfrombrazil.secondbrain.deck.StudyPrompts.prompt(deck.name(),
+                flashcardOf(entry), entry.item().key(), study.position() + " de " + study.total() + " hoje",
+                study.waits(now), path -> {
+                    java.nio.file.Path file = vault.root().resolve(path);
+                    return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
+                }));
+        studyView.requestFocus();
+    }
+
+    private io.github.luanfrombrazil.secondbrain.deck.Flashcard flashcardOf(
+            io.github.luanfrombrazil.secondbrain.flashcard.Study.Entry entry) {
+        var deck = studyDecks.get(entry.flashcardId());
+        return deck == null ? null : deck.flashcard(entry.flashcardId());
+    }
+
+    /** Each answer goes into the flashcard and the deck is saved at once. */
+    private void studyAnswered(io.github.luanfrombrazil.secondbrain.flashcard.Answer answer) {
+        if (study == null || study.current() == null) {
+            return;
+        }
+        java.time.Instant now = java.time.Instant.now();
+        var entry = study.current();
+        var deck = studyDecks.get(entry.flashcardId());
+        var flashcard = flashcardOf(entry);
+        var next = study.answer(answer, now);
+        flashcard.answered(next.item(), answer, now);
+        studyAnswered++;
+        if (answer != io.github.luanfrombrazil.secondbrain.flashcard.Answer.AGAIN) {
+            studyRight++;
+        }
+        attempt(() -> deckStore.save(deck));
+        showQuestion();
+    }
+
+    /** Sepultar até amanhã: the question waits, saved as it was. */
+    private void studyBuried() {
+        if (study == null || study.current() == null) {
+            return;
+        }
+        var entry = study.current();
+        var deck = studyDecks.get(entry.flashcardId());
+        var flashcard = flashcardOf(entry);
+        var buried = study.bury(java.time.Instant.now());
+        flashcard.setItem(buried.item());
+        attempt(() -> deckStore.save(deck));
+        showQuestion();
+    }
+
+    /** Editar: the fields of the flashcard beside the review; closing shows the question again. */
+    private void studyEdit() {
+        if (study == null || study.current() == null) {
+            return;
+        }
+        var entry = study.current();
+        var deck = studyDecks.get(entry.flashcardId());
+        var flashcard = flashcardOf(entry);
+        javafx.scene.Node panel = flashcardPanel(deck, flashcard, () -> {
+            deckArea.getChildren().setAll(studyView);
+            showQuestion();
+        }, null);
+        javafx.scene.layout.StackPane side = new javafx.scene.layout.StackPane(panel);
+        side.getStyleClass().add("deck-side");
+        side.setPrefWidth(420);
+        side.setMinWidth(420);
+        HBox.setHgrow(studyView, javafx.scene.layout.Priority.ALWAYS);
+        deckArea.getChildren().setAll(new HBox(studyView, side));
+    }
+
+    /** R3: the decks are up to date. */
+    private void showStudyEnd() {
+        saveDeckNow();
+        java.time.Instant now = java.time.Instant.now();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate tomorrow = now.atZone(zone).toLocalDate().plusDays(1);
+        java.time.Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(1);
+        List<io.github.luanfrombrazil.secondbrain.deck.Deck> studied = decks.stream()
+                .filter(d -> studyDeckIds.contains(d.id())).toList();
+        int dueTomorrow = studied.stream().mapToInt(d -> d.today(endOfTomorrow, tomorrow,
+                flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay()).total()).sum();
+        String name = studied.size() == 1 ? studied.getFirst().name() : "Tudo";
+        String nextId = nextDueDeck();
+        var nextDeck = nextId == null ? null : deck(nextId);
+        int nextDue = nextDeck == null ? 0 : nextDeck.today(now, now.atZone(zone).toLocalDate(),
+                flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay()).total();
+        long minutes = Math.max(1, java.time.Duration.between(studyStart, now).toMinutes());
+        int right = studyAnswered == 0 ? 100 : Math.round(100f * studyRight / studyAnswered);
+        studyView.showEnd(new io.github.luanfrombrazil.secondbrain.deck.StudyView.End(name, studyAnswered, minutes,
+                right, dueTomorrow == 0 ? null
+                : "Próxima revisão amanhã · " + dueTomorrow + (dueTomorrow == 1 ? " carta" : " cartas"),
+                nextDeck == null ? null : nextDeck.name(), nextDue));
+        study = null;
+    }
+
+    /** The first deck, in the order of the list, with something due today. */
+    private String nextDueDeck() {
+        java.time.Instant now = java.time.Instant.now();
+        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.util.Set<String> trackIds = new java.util.HashSet<>();
+        vault.tracks().forEach(t -> trackIds.add(t.id()));
+        return decks.stream().filter(d -> trackIds.contains(d.track()))
+                .filter(d -> d.today(now, today, flashcardSettings.newPerDay(),
+                        flashcardSettings.reviewsPerDay()).total() > 0)
+                .map(io.github.luanfrombrazil.secondbrain.deck.Deck::id).findFirst().orElse(null);
+    }
+
+    /** Encerrar sessão, or Voltar ao baralho: the page of the deck, or the list when there were several. */
+    void endStudy() {
+        saveDeckNow();
+        study = null;
+        if (studyDeckIds.size() == 1 && deck(studyDeckIds.getFirst()) != null) {
+            openDeck(studyDeckIds.getFirst());
+        } else {
+            closeDeck();
+        }
+        showDeck();
     }
 
     /** The pictures of the flashcards go to the Biblioteca (D-96), in a folder of their own. */

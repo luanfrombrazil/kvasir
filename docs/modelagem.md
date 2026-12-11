@@ -1265,7 +1265,7 @@ As Configurações abrem num painel sem a moldura do Windows (Figma, Telas, Conf
 
 ### 5.11 Flashcards e baralhos (decidido em 19/11/2026, refeito em 10/12/2026, D-115)
 
-O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B** de qualquer lugar) e funciona como o Anki: uma lista de baralhos, a página de cada baralho e a revisão. Não há colunas por fase. Figma, Ideias, 291:19313 (Flashcards e baralhos estilo Anki). Nenhuma dessas telas tem texto explicativo. **R1 a R3 aguardam a aprovação do Luan.**
+O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B** de qualquer lugar) e funciona como o Anki: uma lista de baralhos, a página de cada baralho e a revisão. Não há colunas por fase. Figma, Ideias, 291:19313 (Flashcards e baralhos estilo Anki). Nenhuma dessas telas tem texto explicativo.
 
 | Tela | O que mostra | Regra |
 |---|---|---|
@@ -1274,7 +1274,7 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **Filtro** | **Todos**, **Com pendentes** e **Em dia**, um divisor e **Todas as trilhas ▾**, iguais aos da Estante. | Com pendentes = algo vence hoje. |
 | **D1 Página do baralho** | Os flashcards do baralho, **Estudar**, e a Agenda e o Histórico de cada flashcard. | Sem a seção "Ligado a" e sem o gráfico dos 7 dias. Agenda e Histórico mostram o flashcard inteiro, sem seletor de pergunta. |
 | **R1 Pergunta** | A frente do flashcard e **Mostrar resposta** (**Espaço**). | A ordem: aprendendo vencidos, revisões vencidas, novos, respeitando os limites diários. |
-| **R2 Resposta** | A resposta embaixo da pergunta e **De novo**, **Difícil**, **Bom** e **Fácil** (teclas **1** a **4**), cada um com o intervalo do FSRS. | Cada resposta é gravada na hora. Uma pergunta que continua aprendendo hoje volta na mesma sessão. |
+| **R2 Resposta** | A resposta embaixo da pergunta e **De novo**, **Difícil**, **Bom** e **Fácil** (teclas **1** a **4**), cada um com o intervalo do FSRS. | Cada resposta é gravada na hora. Uma pergunta que continua aprendendo hoje volta na mesma sessão. Em **Alternativas**, escolher uma (clique ou número) mostra a resposta, com a escolhida errada em vermelho e a certa em verde. Na **Oclusão**, a região perguntada tem borda vermelha e as outras ficam cobertas no estilo de cada uma. **Editar** abre os campos do flashcard (E2) ao lado, e fechar mostra a pergunta de novo. |
 | **R3 Fim da sessão** | Anel verde com um visto, **<Baralho> em dia**, revisadas, tempo e acertos (%), **Próxima revisão amanhã · N cartas**, e os botões **Voltar ao baralho** e **Estudar <próximo baralho com pendentes> · N** (principal). | |
 | **E1 Criar** (janela, C1 a C5) | Uma janela com o tipo em chips, os campos do tipo e a prévia; uma variante por tipo: Básico, Lacuna, Resposta, Alternativas, Oclusão. | Sem contador de "adicionados nesta janela". A janela continua aberta para o próximo flashcard. |
 | **E2 Editar** (painel lateral, X1 a X5) | Clique duplo num flashcard: os mesmos campos de E1, num painel à direita da página do baralho, com excluir e fechar; uma variante por tipo. | Grava enquanto se digita. |

@@ -3733,3 +3733,70 @@
     -fx-text-fill: -sb-text;
     -fx-font-size: 14px;
 }
+
+/* Review (R1 to R3): the covers of the occlusion, the alternatives and the end. */
+.study-area-blur {
+    -fx-background-color: rgba(222, 222, 228, 0.93);
+}
+
+.study-area-hatch {
+    -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, #8a8f98 0%, #8a8f98 30%, #d9dbe0 30%, #d9dbe0 100%);
+}
+
+.study-area-grid {
+    -fx-background-color: linear-gradient(from 0px 0px to 0px 10px, repeat, #8a8f98 0%, #8a8f98 15%, #e3e5ea 15%),
+                          linear-gradient(from 0px 0px to 10px 0px, repeat, #8a8f98 0%, #8a8f98 15%, transparent 15%);
+}
+
+.study-area-asked.study-area-blur, .study-area-asked.study-area-hatch, .study-area-asked.study-area-grid {
+    -fx-border-color: #e5484d;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+}
+
+.study-choice {
+    -fx-background-color: -sb-raised;
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 10 14;
+    -fx-text-fill: -sb-text;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+
+.study-choice:hover {
+    -fx-border-color: -sb-accent;
+}
+
+.study-choice-right {
+    -fx-border-color: #4caf7a;
+    -fx-background-color: rgba(76, 175, 122, 0.12);
+}
+
+.study-choice-wrong {
+    -fx-border-color: #e5484d;
+    -fx-background-color: rgba(229, 72, 77, 0.10);
+}
+
+.study-end {
+    -fx-padding: 48 0 0 0;
+}
+
+.study-end-ring {
+    -fx-fill: rgba(76, 175, 122, 0.15);
+    -fx-stroke: #4caf7a;
+    -fx-stroke-width: 2;
+}
+
+.study-end-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sb-text;
+}
+
+.study-end-number {
+    -fx-font-family: "JetBrains Mono", monospace;
+    -fx-font-size: 18px;
+    -fx-text-fill: -sb-text;
+}

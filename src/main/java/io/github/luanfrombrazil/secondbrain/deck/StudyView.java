@@ -26,9 +26,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The study session (5.11, Figma 142:14222): the question, Mostrar resposta (Espaço), then the
- * answer under it and the four buttons with how long each sends the question away (1 to 4).
- * Below, Sepultar até amanhã (-), Editar card and Encerrar sessão (Esc).
+ * The review of a deck (R1 to R3, 5.11): the question and Mostrar resposta (Espaço); then the
+ * answer under it and De novo, Difícil, Bom and Fácil with the interval of each (1 to 4); at the
+ * end, the deck up to date. Below the question, Sepultar até amanhã (-), Editar and Encerrar
+ * sessão (Esc).
  */
 public final class StudyView extends StackPane {
 
@@ -38,8 +39,12 @@ public final class StudyView extends StackPane {
     public record Piece(String text, boolean marked) {
     }
 
-    /** An area of the picture, in fractions of its size. */
-    public record Area(double x, double y, double width, double height) {
+    /** An area of the picture, in fractions of its size, and how it is covered. */
+    public record Area(double x, double y, double width, double height, String cover) {
+
+        public Area(double x, double y, double width, double height) {
+            this(x, y, width, height, null);
+        }
     }
 
     /** The picture of an occlusion: the areas and which one is asked. */
@@ -49,13 +54,38 @@ public final class StudyView extends StackPane {
     /**
      * What one question shows.
      *
-     * @param title    the card
-     * @param detail   the mode, and the item among those of the card
-     * @param progress "5 de 23 hoje"
-     * @param expected the answer to type, or null when nothing is typed
+     * @param title          the deck
+     * @param detail         the type, and the question among those of the flashcard
+     * @param progress       "5 de 23 hoje"
+     * @param expected       the answer to type, or null when nothing is typed
+     * @param choices        the alternatives, or empty
+     * @param correct        which alternative is right
+     * @param questionImages the pictures of the front, as URLs
+     * @param answerImages   the pictures of the back, as URLs
      */
     public record Prompt(String title, String detail, String progress, List<Piece> question, List<Piece> answer,
-                         Picture picture, String expected, Map<Answer, String> waits) {
+                         Picture picture, String expected, Map<Answer, String> waits, List<String> choices,
+                         int correct, List<String> questionImages, List<String> answerImages) {
+
+        public Prompt(String title, String detail, String progress, List<Piece> question, List<Piece> answer,
+                      Picture picture, String expected, Map<Answer, String> waits) {
+            this(title, detail, progress, question, answer, picture, expected, waits, List.of(), -1, List.of(),
+                    List.of());
+        }
+    }
+
+    /**
+     * The end of the session (R3).
+     *
+     * @param deck     the deck now up to date
+     * @param reviewed how many answers were given
+     * @param minutes  how long it took
+     * @param right    the share of answers that were not De novo, 0 to 100
+     * @param next     "Próxima revisão amanhã · 8 cartas", or null
+     * @param nextDeck the next deck with something due, or null
+     * @param nextDue  how many are due in it
+     */
+    public record End(String deck, int reviewed, long minutes, int right, String next, String nextDeck, int nextDue) {
     }
 
     /** What the session asks the app to do. */
@@ -64,9 +94,17 @@ public final class StudyView extends StackPane {
 
         void bury();
 
-        void editCard();
+        void edit();
 
         void end();
+
+        /** R3: Voltar ao baralho. */
+        default void backToDeck() {
+        }
+
+        /** R3: Estudar the next deck with something due. */
+        default void studyNext() {
+        }
     }
 
     private final Label title = new Label();
@@ -75,9 +113,11 @@ public final class StudyView extends StackPane {
     private final VBox box = new VBox(16);
     private final HBox bottom = new HBox(10);
     private final TextField typed = new TextField();
+    private final VBox column;
     private Actions actions;
     private Prompt prompt;
     private boolean revealed;
+    private int chosen = -1;
 
     public StudyView() {
         getStyleClass().add("study");
@@ -94,12 +134,12 @@ public final class StudyView extends StackPane {
         typed.getStyleClass().add("study-typed");
         typed.setOnAction(e -> reveal());
         Hyperlink bury = link("Sepultar até amanhã", "-", () -> actions.bury());
-        Hyperlink edit = link("Editar card", null, () -> actions.editCard());
+        Hyperlink edit = link("Editar", null, () -> actions.edit());
         Hyperlink end = link("Encerrar sessão", "Esc", () -> actions.end());
         HBox links = new HBox(14, bury, edit, end);
         links.setAlignment(Pos.CENTER);
         bottom.setAlignment(Pos.CENTER);
-        VBox column = new VBox(12, header, box, bottom, links);
+        column = new VBox(12, header, box, bottom, links);
         column.setMaxWidth(WIDTH);
         column.setPrefWidth(WIDTH);
         column.setMaxHeight(Region.USE_PREF_SIZE);
@@ -118,6 +158,8 @@ public final class StudyView extends StackPane {
     public void show(Prompt prompt) {
         this.prompt = prompt;
         this.revealed = false;
+        this.chosen = -1;
+        getChildren().setAll(column);
         title.setText(prompt.title());
         detail.setText(prompt.detail());
         progress.setText(prompt.progress());
@@ -148,25 +190,33 @@ public final class StudyView extends StackPane {
 
     private void render() {
         box.getChildren().clear();
+        if (!prompt.question().isEmpty()) {
+            box.getChildren().add(flow(prompt.question(), "study-text"));
+        }
         if (prompt.picture() != null) {
             box.getChildren().add(picture(prompt.picture(), revealed));
         }
-        if (!prompt.question().isEmpty()) {
-            box.getChildren().add(flow(prompt.question(), "study-text"));
+        prompt.questionImages().forEach(url -> box.getChildren().add(image(url)));
+        if (!prompt.choices().isEmpty()) {
+            box.getChildren().add(choices());
         }
         if (prompt.expected() != null) {
             box.getChildren().add(typed);
         }
+        boolean more = prompt.expected() != null || !prompt.answer().isEmpty() || !prompt.answerImages().isEmpty();
         if (revealed) {
-            Region line = new Region();
-            line.getStyleClass().add("study-line");
-            box.getChildren().add(line);
+            if (more) {
+                Region line = new Region();
+                line.getStyleClass().add("study-line");
+                box.getChildren().add(line);
+            }
             if (prompt.expected() != null) {
                 box.getChildren().add(comparison(typed.getText(), prompt.expected()));
             }
             if (!prompt.answer().isEmpty()) {
                 box.getChildren().add(flow(prompt.answer(), "study-text"));
             }
+            prompt.answerImages().forEach(url -> box.getChildren().add(image(url)));
             bottom.getChildren().setAll(java.util.Arrays.stream(Answer.values()).map(this::answerButton).toList());
         } else {
             Button show = new Button("Mostrar resposta");
@@ -254,6 +304,9 @@ public final class StudyView extends StackPane {
             }
             Region cover = new Region();
             cover.getStyleClass().add(asked ? "study-area-asked" : "study-area");
+            if (area.cover() != null) {
+                cover.getStyleClass().add("study-area-" + area.cover());
+            }
             place(cover, area, w, h);
             areas.getChildren().add(cover);
         }
@@ -292,6 +345,10 @@ public final class StudyView extends StackPane {
             e.consume();
         } else if (typing) {
             return;
+        } else if (!revealed && !prompt.choices().isEmpty() && choiceKey(e.getCode()) >= 0
+                && choiceKey(e.getCode()) < prompt.choices().size()) {
+            choose(choiceKey(e.getCode()));
+            e.consume();
         } else if (!revealed && (e.getCode() == KeyCode.SPACE || e.getCode() == KeyCode.ENTER)) {
             reveal();
             e.consume();
@@ -311,5 +368,101 @@ public final class StudyView extends StackPane {
                 e.consume();
             }
         }
+    }
+
+    private static int choiceKey(KeyCode code) {
+        return switch (code) {
+            case DIGIT1, NUMPAD1 -> 0;
+            case DIGIT2, NUMPAD2 -> 1;
+            case DIGIT3, NUMPAD3 -> 2;
+            case DIGIT4, NUMPAD4 -> 3;
+            case DIGIT5, NUMPAD5 -> 4;
+            case DIGIT6, NUMPAD6 -> 5;
+            default -> -1;
+        };
+    }
+
+    /** Alternativas: a click (or its number) picks one and shows the answer. */
+    public void choose(int index) {
+        if (prompt == null || revealed) {
+            return;
+        }
+        chosen = index;
+        reveal();
+    }
+
+    private Node choices() {
+        VBox list = new VBox(8);
+        for (int i = 0; i < prompt.choices().size(); i++) {
+            int index = i;
+            Button choice = new Button((i + 1) + "   " + prompt.choices().get(i));
+            choice.getStyleClass().add("study-choice");
+            choice.setMaxWidth(Double.MAX_VALUE);
+            choice.setAlignment(Pos.CENTER_LEFT);
+            choice.setFocusTraversable(false);
+            if (revealed) {
+                if (i == prompt.correct()) {
+                    choice.getStyleClass().add("study-choice-right");
+                } else if (i == chosen) {
+                    choice.getStyleClass().add("study-choice-wrong");
+                }
+            }
+            choice.setOnAction(e -> choose(index));
+            list.getChildren().add(choice);
+        }
+        return list;
+    }
+
+    private static Node image(String url) {
+        ImageView view = new ImageView(new Image(url, WIDTH - 56, 280, true, true));
+        return view;
+    }
+
+    /** R3: the deck up to date, what the session did, and where to go next. */
+    public void showEnd(End end) {
+        prompt = null;
+        javafx.scene.shape.Circle ring = new javafx.scene.shape.Circle(28);
+        ring.getStyleClass().add("study-end-ring");
+        Node check = io.github.luanfrombrazil.secondbrain.ui.Icons.icon("check", 26, javafx.scene.paint.Color.web("#3a8f5c"));
+        StackPane badge = new StackPane(ring, check);
+        Label title = new Label(end.deck() + " em dia");
+        title.getStyleClass().add("study-end-title");
+        HBox stats = new HBox(36, stat(String.valueOf(end.reviewed()), "revisadas"),
+                stat(end.minutes() + " min", "tempo"), stat(end.right() + "%", "acertos"));
+        stats.setAlignment(Pos.CENTER);
+        VBox content = new VBox(18, badge, title, stats);
+        content.setAlignment(Pos.TOP_CENTER);
+        if (end.next() != null) {
+            Label next = new Label(end.next());
+            next.getStyleClass().add("study-detail");
+            content.getChildren().add(next);
+        }
+        Button back = new Button("Voltar ao baralho");
+        back.getStyleClass().add("deck-new");
+        back.setOnAction(e -> actions.backToDeck());
+        HBox buttons = new HBox(10, back);
+        buttons.setAlignment(Pos.CENTER);
+        if (end.nextDeck() != null) {
+            Button more = new Button("Estudar " + end.nextDeck() + " · " + end.nextDue());
+            more.getStyleClass().add("primary-button");
+            more.setOnAction(e -> actions.studyNext());
+            buttons.getChildren().add(more);
+        }
+        content.getChildren().add(buttons);
+        VBox.setMargin(buttons, new Insets(8, 0, 0, 0));
+        content.setMaxWidth(WIDTH);
+        content.setMaxHeight(Region.USE_PREF_SIZE);
+        content.getStyleClass().add("study-end");
+        getChildren().setAll(content);
+    }
+
+    private static Node stat(String value, String label) {
+        Label number = new Label(value);
+        number.getStyleClass().add("study-end-number");
+        Label name = new Label(label);
+        name.getStyleClass().add("study-detail");
+        VBox box = new VBox(2, number, name);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 }
