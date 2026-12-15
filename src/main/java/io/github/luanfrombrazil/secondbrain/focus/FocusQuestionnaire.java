@@ -26,6 +26,7 @@ import java.util.function.Supplier;
 final class FocusQuestionnaire extends VBox {
 
     private FocusQuestionnaire(String title) {
+        io.github.luanfrombrazil.secondbrain.ui.FormTab.install(this);
         Label name = new Label(title, Icons.icon("tomato", 18));
         name.getStyleClass().add("app-dialog-title");
         getChildren().add(name);

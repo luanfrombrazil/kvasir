@@ -70,6 +70,7 @@ public final class AppDialog {
         // A margin of transparent window around the panel, for its shadow.
         StackPane root = new StackPane(panel);
         root.getStyleClass().add("app-dialog-root");
+        FormTab.install(root);
         Scene scene = new Scene(root, Color.TRANSPARENT);
         if (owner != null && owner.getScene() != null) {
             scene.getStylesheets().addAll(owner.getScene().getStylesheets());

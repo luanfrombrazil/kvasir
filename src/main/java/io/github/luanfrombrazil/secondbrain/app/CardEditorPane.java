@@ -179,6 +179,7 @@ final class CardEditorPane extends BorderPane {
         this.editor = editor;
         this.card = card;
         this.host = host;
+        io.github.luanfrombrazil.secondbrain.ui.FormTab.install(this);
         ScrollPane scroll = new ScrollPane(box);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);

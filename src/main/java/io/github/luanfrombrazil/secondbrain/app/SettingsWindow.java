@@ -97,6 +97,7 @@ final class SettingsWindow {
         clip.widthProperty().bind(root.widthProperty());
         clip.heightProperty().bind(root.heightProperty());
         root.setClip(clip);
+        io.github.luanfrombrazil.secondbrain.ui.FormTab.install(root);
         Scene scene = new Scene(root, 1040, 716, javafx.scene.paint.Color.TRANSPARENT);
         scene.getStylesheets().addAll(stylesheets);
         scene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {

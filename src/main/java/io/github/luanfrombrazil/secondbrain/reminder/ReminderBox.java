@@ -21,6 +21,7 @@ public final class ReminderBox extends VBox {
     /** @param save receives the reminder as it is left, or null to take it out; not called by Cancelar */
     public ReminderBox(Reminder reminder, Consumer<Reminder> save, Runnable close) {
         getStyleClass().add("app-dialog");
+        io.github.luanfrombrazil.secondbrain.ui.FormTab.install(this);
         Label title = new Label("Lembrete", Icons.icon("clock", 18));
         title.getStyleClass().add("app-dialog-title");
         TextField text = new TextField(reminder.text());
