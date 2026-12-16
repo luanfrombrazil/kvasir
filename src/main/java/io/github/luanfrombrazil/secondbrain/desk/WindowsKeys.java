@@ -67,7 +67,7 @@ public final class WindowsKeys implements AutoCloseable {
      */
     public static WindowsKeys listen(javafx.scene.input.KeyCombination keys, java.util.function.Consumer<WindowsKeys> action,
                                      java.util.function.Consumer<javafx.scene.input.KeyCombination> taken) {
-        if (!System.getProperty("os.name").startsWith("Windows")) {
+        if (!io.github.luanfrombrazil.secondbrain.system.OperatingSystem.current().isWindows()) {
             return null;
         }
         WindowsKeys listener = new WindowsKeys();

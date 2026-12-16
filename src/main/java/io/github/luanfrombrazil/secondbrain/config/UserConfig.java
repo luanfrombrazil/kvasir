@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.config;
 
+import io.github.luanfrombrazil.secondbrain.system.OperatingSystem;
 import io.github.luanfrombrazil.secondbrain.vault.YamlFiles;
 
 import java.io.IOException;
@@ -10,7 +11,7 @@ import java.util.Map;
 
 /**
  * What belongs to the person on this computer and not to the vault: the secrets, such as the
- * token of GitHub. It lives in %APPDATA%/SecondBrain/user.yaml (or ~/.secondbrain elsewhere),
+ * token of GitHub. It lives in the config folder of the system (see OperatingSystem.configFolder),
  * never in the vault, so it never goes into its settings nor into its versioning.
  */
 public final class UserConfig {
@@ -30,10 +31,7 @@ public final class UserConfig {
         if (forced != null && !forced.isBlank()) {
             return Path.of(forced).resolve(FILE);
         }
-        String appData = System.getenv("APPDATA");
-        Path folder = appData != null && !appData.isBlank() ? Path.of(appData, "SecondBrain")
-                : Path.of(System.getProperty("user.home"), ".secondbrain");
-        return folder.resolve(FILE);
+        return OperatingSystem.current().configFolder().resolve(FILE);
     }
 
     private static synchronized Map<String, Object> read() {

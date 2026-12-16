@@ -764,11 +764,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     void showInFolder(java.nio.file.Path file) {
         Thread.ofVirtual().start(() -> {
             try {
-                if (System.getProperty("os.name", "").startsWith("Windows")) {
-                    new ProcessBuilder("explorer.exe", "/select,", file.toAbsolutePath().toString()).start();
-                } else {
-                    java.awt.Desktop.getDesktop().open((Files.isDirectory(file) ? file : file.getParent()).toFile());
-                }
+                io.github.luanfrombrazil.secondbrain.system.OperatingSystem.current().showInFolder(file);
             } catch (IOException | RuntimeException e) {
                 javafx.application.Platform.runLater(() -> status.setText("Não foi possível abrir: " + e.getMessage()));
             }
@@ -5957,7 +5953,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         Thread.ofVirtual().start(() -> {
             try {
-                java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+                io.github.luanfrombrazil.secondbrain.system.OperatingSystem.current().browse(url);
             } catch (IOException | RuntimeException e) {
                 javafx.application.Platform.runLater(() -> status.setText("Não foi possível abrir: " + e.getMessage()));
             }
@@ -5967,7 +5963,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     void openOutside(java.nio.file.Path file) {
         Thread.ofVirtual().start(() -> {
             try {
-                java.awt.Desktop.getDesktop().open(file.toFile());
+                io.github.luanfrombrazil.secondbrain.system.OperatingSystem.current().open(file);
             } catch (IOException | RuntimeException e) {
                 javafx.application.Platform.runLater(() -> status.setText("Não foi possível abrir: " + e.getMessage()));
             }

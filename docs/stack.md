@@ -20,6 +20,7 @@ mvn javafx:run
 - A classe principal é `io.github.luanfrombrazil.secondbrain.app.SecondBrainApp`.
 - O plugin passa `--enable-native-access` para o JavaFX e para o app, que usam acesso nativo sem aviso no Java 25. O app chama o `user32` do Windows direto, pela API de memória externa do Java, para o atalho global da caixa de entrada.
 - O projeto é um módulo Java (`module-info.java`): `io.github.luanfrombrazil.secondbrain`, que requer `javafx.controls` e exporta o pacote `app` para o `javafx.graphics`.
+- Tudo que muda entre Windows, Linux e Mac passa por `system.OperatingSystem`: a pasta de configuração do usuário, o nome dos executáveis (`tectonic.exe` ou `tectonic`), abrir arquivo e link (`xdg-open` no Linux, `open` no Mac) e mostrar um arquivo na pasta (Explorer com a seleção no Windows, Finder no Mac, o gerenciador de arquivos pelo D-Bus no Linux, ou a pasta aberta). A lixeira segue a especificação do freedesktop no Linux (`vault.Trash`).
 - O visual vem de CSS, em `src/main/resources/.../app/secondbrain.css`.
 
 ## Instalador para Windows

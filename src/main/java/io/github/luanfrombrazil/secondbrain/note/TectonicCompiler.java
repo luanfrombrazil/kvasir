@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.secondbrain.note;
 
+import io.github.luanfrombrazil.secondbrain.system.OperatingSystem;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,7 +36,7 @@ public final class TectonicCompiler {
     private static final Pattern GENERAL_ERROR = Pattern.compile("^error: (.*)$");
     private static final long TIMEOUT_SECONDS = 600;
     private static final String PROPERTY = "secondbrain.tectonic";
-    private static final String EXECUTABLE = System.getProperty("os.name", "").startsWith("Windows") ? "tectonic.exe" : "tectonic";
+    private static final String EXECUTABLE = OperatingSystem.current().executable("tectonic");
     private static final Path TOOL_PATH = Path.of("tools", "tectonic", EXECUTABLE);
 
     /** Who compiles the notes. */
@@ -55,7 +57,6 @@ public final class TectonicCompiler {
         }
     }
 
-    private static final String WINDOWS_SUFFIX = System.getProperty("os.name", "").startsWith("Windows") ? ".exe" : "";
     private static volatile Engine engine = Engine.TECTONIC;
 
     private final Path executable;
@@ -95,7 +96,7 @@ public final class TectonicCompiler {
                     continue;
                 }
                 try {
-                    Path candidate = Path.of(folder.strip()).resolve(program + WINDOWS_SUFFIX);
+                    Path candidate = Path.of(folder.strip()).resolve(OperatingSystem.current().executable(program));
                     if (Files.isRegularFile(candidate)) {
                         return Optional.of(new TectonicCompiler(candidate.toAbsolutePath(), Engine.SYSTEM));
                     }

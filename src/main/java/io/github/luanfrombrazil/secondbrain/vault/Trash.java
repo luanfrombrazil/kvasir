@@ -30,7 +30,7 @@ public final class Trash {
         if (desktop(path)) {
             return;
         }
-        if (System.getProperty("os.name", "").startsWith("Windows") || System.getProperty("os.name", "").startsWith("Mac")) {
+        if (io.github.luanfrombrazil.secondbrain.system.OperatingSystem.current() != io.github.luanfrombrazil.secondbrain.system.OperatingSystem.LINUX) {
             throw new IOException("Could not move to the trash: " + path);
         }
         move(path, home());
