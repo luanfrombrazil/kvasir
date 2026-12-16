@@ -15,7 +15,6 @@ import io.github.luanfrombrazil.secondbrain.track.Selection;
 import io.github.luanfrombrazil.secondbrain.track.StateOption;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 
-import java.awt.Desktop;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -295,10 +294,7 @@ public final class Vault implements AutoCloseable {
     public void deleteTrack(Track track) throws IOException {
         Path folder = root.resolve(track.folder());
         if (Files.exists(folder)) {
-            if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH)
-                    || !Desktop.getDesktop().moveToTrash(folder.toFile())) {
-                throw new IOException("Could not move to the trash: " + folder);
-            }
+            Trash.move(folder);
         }
         List<Card> all = new ArrayList<>();
         collect(track.cards(), all);
@@ -840,10 +836,7 @@ public final class Vault implements AutoCloseable {
             Files.delete(note);
             return;
         }
-        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH)
-                || !Desktop.getDesktop().moveToTrash(note.toFile())) {
-            throw new IOException("Could not move to the trash: " + note);
-        }
+        Trash.move(note);
     }
 
     /** Asks the app that has this vault open to show its window; it deletes the file when it does. */
