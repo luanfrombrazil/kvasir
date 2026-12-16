@@ -109,6 +109,9 @@ class ExpandedFormsTest {
                             folder.resolve("expanded-" + entry.getKey() + ".png").toFile());
                 }
                 ImageIO.write(toBuffered(renderClosed(project())), "png", folder.resolve("closed-project.png").toFile());
+                ImageIO.write(toBuffered(render(module())), "png", folder.resolve("expanded-module.png").toFile());
+                io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedModule.scroll("module", 400);
+                ImageIO.write(toBuffered(render(module())), "png", folder.resolve("expanded-module-scrolled.png").toFile());
             } catch (Throwable e) {
                 failure[0] = e;
             } finally {
@@ -279,6 +282,28 @@ class ExpandedFormsTest {
                         new CardData.Detail("Derivadas", "link entre as notas", "Relacionados", "link", null, "card:d")),
                 false, false, false, false, new Look.Note(Color.web("#F2D16B"), Look.Tape.CENTER, -2), null,
                 new About("Nota", null, "Cálculo II", null, List.of(), List.of(), body));
+    }
+
+    /** A Módulo with more than its column holds and an inner graph wider than its plate, the work at the ninth card. */
+    private static CardData module() {
+        List<Look.Dot> dots = new ArrayList<>();
+        List<Look.Link> links = new ArrayList<>();
+        List<Look.Section> sections = new ArrayList<>();
+        sections.add(new Look.Section(null, null, List.of(
+                new Look.Item("module", -1, "Período", "16/01 – 25/01/2027", false, "calendar"))));
+        for (int i = 0; i < 14; i++) {
+            Color color = i < 8 ? Color.web("#3a8f5c") : i == 8 ? BLUE : Color.web("#e5484d");
+            dots.add(new Look.Dot(color, i, "Tópico " + (i + 1), i == 8));
+            if (i > 0) {
+                links.add(new Look.Link(i - 1, i));
+            }
+            sections.add(new Look.Section("Tópico " + (i + 1), color, List.of(
+                    new Look.Item("t" + i, 0, "Ler a seção no livro-texto", null, i < 8, null),
+                    new Look.Item("t" + i, 1, "Assistir à aula", null, i < 8, null))));
+        }
+        return new CardData("module", "Cálculo com Funções de Várias Variáveis", Color.web("#e5484d"), 0, 0.6,
+                List.of(), List.of(), true, false, false, false,
+                new Look.Container(dots, 8, 14, links, "Período · 16/01", sections), null, null);
     }
 
     private static CardData plain(String id, String title) {

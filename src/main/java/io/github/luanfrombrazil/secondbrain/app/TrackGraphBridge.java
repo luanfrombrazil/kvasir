@@ -426,8 +426,9 @@ final class TrackGraphBridge {
         List<Look.Dot> dots = new ArrayList<>();
         int done = 0;
         List<String> order = new ArrayList<>(inner.keySet());
+        Card current = current(track, inner.values(), columns, inner);
         for (Card c : inner.values()) {
-            dots.add(new Look.Dot(color(track, c), column(c, inner, columns, new HashSet<>()), c.title()));
+            dots.add(new Look.Dot(color(track, c), column(c, inner, columns, new HashSet<>()), c.title(), c == current));
             done += isDone(track, c) ? 1 : 0;
         }
         // The connections inside, so the preview draws the inner graph and not loose dots.
@@ -450,6 +451,30 @@ final class TrackGraphBridge {
             sections.add(new Look.Section(c.title(), color(track, c), items(c)));
         }
         return new Look.Container(dots, done, inner.size(), links, nextDate(card), sections);
+    }
+
+    /**
+     * Where the work inside a Módulo is now: the first card in progress, along the chain; else the
+     * first one that can be done; null when every one is done or blocked.
+     */
+    private static Card current(Track track, java.util.Collection<Card> cards, Map<String, Integer> columns,
+                                Map<String, Card> inner) {
+        Card best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (Card c : cards) {
+            var category = ExplorerOrder.category(track, c);
+            int rank = category == io.github.luanfrombrazil.secondbrain.track.StateOption.Category.IN_PROGRESS ? 0
+                    : category == io.github.luanfrombrazil.secondbrain.track.StateOption.Category.AVAILABLE ? 1 : -1;
+            if (rank < 0) {
+                continue;
+            }
+            int order = rank * 100_000 + column(c, inner, columns, new HashSet<>());
+            if (order < bestRank) {
+                bestRank = order;
+                best = c;
+            }
+        }
+        return best;
     }
 
     /** What one card holds, line by line: its tasks, then its dates, then its texts. */

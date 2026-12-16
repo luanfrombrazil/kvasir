@@ -11,6 +11,8 @@ import javafx.scene.text.TextAlignment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The Módulo expanded (D-95, D-98), as in the screens: it grows in place to the right and down,
@@ -39,7 +41,36 @@ public final class ExpandedModule {
     private static final String LINK = "M10 13A5 5 0 0 0 17.54 13.54L20.54 10.54A5 5 0 0 0 13.46 3.46L11.75 5.16M14 11A5 5 0 0 0 6.46 10.46L3.46 13.46A5 5 0 0 0 10.54 20.54L12.24 18.84";
     private static final String BOOK = "M4 19.5V4.5C4 3.12 5.12 2 6.5 2H20V22H6.5C5.12 22 4 20.88 4 19.5ZM4 19.5C4 18.12 5.12 17 6.5 17H20";
 
+    /** How far each opened Módulo's column is scrolled, in world units, by card id. */
+    private static final Map<String, Double> OFFSET = new ConcurrentHashMap<>();
+    /** How far it can go, as last drawn. */
+    private static final Map<String, Double> LIMIT = new ConcurrentHashMap<>();
+    /** World units per pixel of the scroll bar's thumb, as last drawn, to drag it. */
+    private static final Map<String, Double> PER_PIXEL = new ConcurrentHashMap<>();
+
     private ExpandedModule() {
+    }
+
+    /**
+     * Scrolls the column of the opened Módulo by that many world units, down when positive.
+     *
+     * @return whether it moved
+     */
+    public static boolean scroll(String cardId, double units) {
+        double before = OFFSET.getOrDefault(cardId, 0.0);
+        double after = Math.clamp(before + units, 0, LIMIT.getOrDefault(cardId, 0.0));
+        OFFSET.put(cardId, after);
+        return after != before;
+    }
+
+    /** The thumb of the scroll bar dragged that many pixels. */
+    public static boolean dragThumb(String cardId, double pixels) {
+        return scroll(cardId, pixels * PER_PIXEL.getOrDefault(cardId, 0.0));
+    }
+
+    /** How far the column is scrolled, in world units. */
+    public static double offset(String cardId) {
+        return OFFSET.getOrDefault(cardId, 0.0);
     }
 
     /** Whether the card opens as a Módulo instead of the plain panel. */
@@ -126,7 +157,33 @@ public final class ExpandedModule {
         double columnRight = x + COLUMN * e;
         g.strokeLine(columnRight, top, columnRight, y + h);
 
-        drawColumn(pen, f, look, x + margin, top + 14 * e, COLUMN * e - 2 * margin, y + h - 10 * e);
+        // The column scrolls when its content is taller than the Módulo, with a bar on its right border.
+        double columnTop = top + 14 * e;
+        double columnBottom = y + h - 10 * e;
+        double content = columnHeight(look);
+        double limit = Math.max(0, content - (columnBottom - columnTop) / e);
+        LIMIT.put(card.id(), limit);
+        double offset = Math.clamp(OFFSET.getOrDefault(card.id(), 0.0), 0, limit);
+        OFFSET.put(card.id(), offset);
+        f.control(Control.Kind.SCROLL, -1, x, top, COLUMN * e, y + h - top);
+        g.save();
+        g.beginPath();
+        g.rect(x, top + 1, COLUMN * e, y + h - top - 2);
+        g.clip();
+        drawColumn(pen, f, look, x + margin, columnTop - offset * e, COLUMN * e - 2 * margin, top, columnBottom);
+        g.restore();
+        if (limit > 0) {
+            double trackTop = top + 6 * e;
+            double track = y + h - 6 * e - trackTop;
+            double visible = content - limit;
+            double thumb = Math.max(24 * e, track * visible / content);
+            double thumbY = trackTop + (track - thumb) * offset / limit;
+            PER_PIXEL.put(card.id(), limit / Math.max(1, track - thumb));
+            double bar = Math.max(3, 4 * e);
+            g.setFill(Pen.alpha(Pen.TEXT_DIM, 0.55));
+            g.fillRoundRect(columnRight - bar - 2 * e, thumbY, bar, thumb, bar, bar);
+            f.control(Control.Kind.SCROLL_BAR, -1, columnRight - 12 * e, trackTop, 14 * e, track);
+        }
 
         double plateX = columnRight + 12 * e;
         double plateY = top + 12 * e;
@@ -134,11 +191,19 @@ public final class ExpandedModule {
         double plateH = y + h - 12 * e - plateY;
         g.setFill(PLATE);
         g.fillRoundRect(plateX, plateY, plateW, plateH, 10 * e, 10 * e);
+        // A double click on the preview opens the inner graph.
+        f.control(Control.Kind.MINIGRAPH, -1, plateX, plateY, plateW, plateH);
+        g.save();
+        g.beginPath();
+        g.rect(plateX, plateY, plateW, plateH);
+        g.clip();
         drawInnerGraph(pen, look, plateX, plateY, plateW, plateH, e);
+        g.restore();
     }
 
-    /** The Módulo's own lines first, then a titled block per inner card; what does not fit ends in "…". */
-    private static void drawColumn(Pen pen, Frame f, Look.Container look, double x, double y, double w, double bottom) {
+    /** The Módulo's own lines first, then a titled block per inner card; only what shows is drawn and clickable. */
+    private static void drawColumn(Pen pen, Frame f, Look.Container look, double x, double y, double w, double visibleTop,
+                                   double bottom) {
         GraphicsContext g = pen.g();
         double e = f.e();
         double row = y;
@@ -154,8 +219,7 @@ public final class ExpandedModule {
                     g.setLineWidth(1);
                     g.strokeLine(x - 16 * e, row + 2 * e, x + w + 16 * e, row + 2 * e);
                 }
-                if (row + SECTION_GAP * e > bottom) {
-                    pen.text("…", x, row + 12 * e, w, 12 * e, false, Pen.TEXT_FAINT);
+                if (row > bottom) {
                     return;
                 }
                 double cy = row + 17 * e;
@@ -167,9 +231,12 @@ public final class ExpandedModule {
             first = false;
             for (Look.Item item : section.items()) {
                 double height = (item.task() >= 0 ? ROW : TALL_ROW) * e;
-                if (row + height > bottom) {
-                    pen.text("…", x, row + 8 * e, w, 12 * e, false, Pen.TEXT_FAINT);
+                if (row > bottom) {
                     return;
+                }
+                if (row + height < visibleTop) {
+                    row += height;
+                    continue;
                 }
                 if (item.task() >= 0) {
                     drawTask(pen, f, item, x, row + height / 2, w);
@@ -236,28 +303,17 @@ public final class ExpandedModule {
             }
             columns.get(column).add(i);
         }
-        int tallest = columns.stream().mapToInt(List::size).max().orElse(1);
+        double scale = 1;
         double boxW = BOX_W * e;
         double boxH = BOX_H * e;
-        double gapX = columns.size() <= 1 ? 0 : Math.min(150 * e, (w - 40 * e - boxW) / (columns.size() - 1));
-        double scale = 1;
-        if (gapX < boxW + 26 * e && columns.size() > 1) {
-            // Too many columns for the plate: everything shrinks so the graph still fits whole.
-            scale = Math.max(0.45, (w - 40 * e) / (columns.size() * (boxW + 26 * e)));
-            boxW *= scale;
-            boxH *= scale;
-            gapX = (w - 40 * e - boxW) / (columns.size() - 1);
-        }
-        double gapY = Math.min(54 * e * scale, (h - 30 * e - boxH) / Math.max(1, tallest - 1));
-        double startX = x + (w - (boxW + gapX * Math.max(0, columns.size() - 1))) / 2;
+        double gapX = boxW + 34 * e;
+        double gapY = 40 * e;
         double[] bx = new double[dots.size()];
         double[] by = new double[dots.size()];
-        for (int c = 0; c < columns.size(); c++) {
-            List<Integer> column = columns.get(c);
-            for (int r = 0; r < column.size(); r++) {
-                bx[column.get(r)] = startX + c * gapX;
-                by[column.get(r)] = y + h / 2 + (r - (column.size() - 1) / 2.0) * gapY - boxH / 2;
-            }
+        double[] spot = previewLayout(dots, columns, boxW, boxH, gapX, gapY, w, h, bx, by);
+        for (int i = 0; i < dots.size(); i++) {
+            bx[i] += x + spot[0];
+            by[i] += y + spot[1];
         }
         GraphicsContext g = pen.g();
         int[] outgoing = new int[dots.size()];
@@ -300,6 +356,43 @@ public final class ExpandedModule {
             pen.text(dot.title(), bx[i] + 8 * e * scale, by[i] + boxH / 2 + 1, boxW - 12 * e * scale,
                     10.5 * e * scale, false, Pen.TEXT);
         }
+    }
+
+    /**
+     * Places the boxes of the preview at full size, each column at its place and its cards
+     * stacked around the middle, and says how far to shift them, {x, y}: centered as a whole when
+     * the inner graph fits the plate, else a close up around the card where the work is now,
+     * never past the ends of the graph.
+     */
+    static double[] previewLayout(List<Look.Dot> dots, List<List<Integer>> columns, double boxW, double boxH,
+                                  double gapX, double gapY, double w, double h, double[] bx, double[] by) {
+        int tallest = columns.stream().mapToInt(List::size).max().orElse(1);
+        for (int c = 0; c < columns.size(); c++) {
+            List<Integer> column = columns.get(c);
+            for (int r = 0; r < column.size(); r++) {
+                bx[column.get(r)] = c * gapX;
+                by[column.get(r)] = ((tallest - 1) / 2.0 + r - (column.size() - 1) / 2.0) * gapY;
+            }
+        }
+        double graphW = boxW + gapX * Math.max(0, columns.size() - 1);
+        double graphH = boxH + gapY * Math.max(0, tallest - 1);
+        int focus = 0;
+        for (int i = 0; i < dots.size(); i++) {
+            if (dots.get(i).current()) {
+                focus = i;
+                break;
+            }
+        }
+        return new double[]{shift(graphW, w, bx[focus] + boxW / 2), shift(graphH, h, by[focus] + boxH / 2)};
+    }
+
+    /** Along one axis: the middle of the graph in the middle, or the focus there, kept inside the graph. */
+    private static double shift(double size, double room, double focus) {
+        double pad = 16;
+        if (size + 2 * pad <= room) {
+            return (room - size) / 2;
+        }
+        return Math.clamp(room / 2 - focus, room - pad - size, pad);
     }
 
     private static void drawCollapse(Pen pen, Frame f, double cx, double cy) {

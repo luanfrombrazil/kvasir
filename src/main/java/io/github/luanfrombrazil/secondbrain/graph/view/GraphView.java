@@ -165,6 +165,16 @@ public final class GraphView extends Region {
         canvas.setOnScroll(e -> {
             // With the keys of WheelKeys the wheel moves the view sideways or up and down; alone it zooms.
             double[] move = WheelKeys.move(e);
+            GraphRenderer.Control column = move == null ? scrollArea(e.getX(), e.getY()) : null;
+            if (column != null) {
+                // Over the column of an opened Módulo the wheel scrolls it, as long as there is more to see.
+                if (io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedModule.scroll(column.cardId(),
+                        -e.getDeltaY() / camera.scale())) {
+                    dirty = true;
+                    e.consume();
+                    return;
+                }
+            }
             if (move != null) {
                 camera.drag(move[0], move[1]);
                 followed = null;
@@ -908,6 +918,22 @@ public final class GraphView extends Region {
         camera.frame(minX, minY, maxX, maxY, width, height);
     }
 
+    /** The opened Módulo whose scroll bar is being dragged, or null. */
+    private String thumbOf;
+
+    /** The column of an opened Módulo under the screen point, or null. */
+    private GraphRenderer.Control scrollArea(double screenX, double screenY) {
+        List<GraphRenderer.Control> all = renderer.controls();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            GraphRenderer.Control control = all.get(i);
+            if ((control.kind() == GraphRenderer.Control.Kind.SCROLL || control.kind() == GraphRenderer.Control.Kind.SCROLL_BAR)
+                    && control.contains(screenX, screenY)) {
+                return control;
+            }
+        }
+        return null;
+    }
+
     private void onMouse(MouseEvent e) {
         mouseX = e.getX();
         mouseY = e.getY();
@@ -927,6 +953,12 @@ public final class GraphView extends Region {
                 case SECONDARY -> renderer.cardAt(this, camera, e.getX(), e.getY());
                 default -> null;
             };
+            GraphRenderer.Control bar = e.getButton() == MouseButton.PRIMARY ? renderer.controlAt(e.getX(), e.getY()) : null;
+            thumbOf = bar != null && bar.kind() == GraphRenderer.Control.Kind.SCROLL_BAR ? bar.cardId() : null;
+            if (thumbOf != null) {
+                connectingFrom = null;
+                return;
+            }
             rightDrag = e.getButton() == MouseButton.SECONDARY;
             linking = connectingFrom != null && !rightDrag;
             linked = linking;
@@ -940,6 +972,13 @@ public final class GraphView extends Region {
                     movingGrab = visual.x - camera.worldX(e.getX());
                 }
             }
+        } else if (e.getEventType() == MouseEvent.MOUSE_RELEASED && thumbOf != null) {
+            thumbOf = null;
+        } else if (e.getEventType() == MouseEvent.MOUSE_DRAGGED && thumbOf != null) {
+            dragged = true;
+            io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedModule.dragThumb(thumbOf, e.getY() - lastY);
+            lastY = e.getY();
+            dirty = true;
         } else if (e.getEventType() == MouseEvent.MOUSE_RELEASED) {
             // A right click on the empty space, without dragging, opens the menu to create a card there.
             if (picker == null && e.getButton() == MouseButton.SECONDARY && !dragged && connectingFrom == null
@@ -1037,7 +1076,9 @@ public final class GraphView extends Region {
                 dirty = true;
                 return;
             }
-            if (control != null && control.kind() == GraphRenderer.Control.Kind.MINIGRAPH) {
+            if (control != null && (control.kind() == GraphRenderer.Control.Kind.MINIGRAPH
+                    || control.kind() == GraphRenderer.Control.Kind.SCROLL
+                    || control.kind() == GraphRenderer.Control.Kind.SCROLL_BAR)) {
                 control = null;
             }
             // The title is not a button: the click goes to the card, and a second slow one renames it.
@@ -1056,6 +1097,26 @@ public final class GraphView extends Region {
                     return;
                 }
                 control = null;
+            }
+            String under = e.getClickCount() == 1 ? renderer.cardAt(this, camera, e.getX(), e.getY()) : null;
+            if (under != null && expanded.contains(under) && !under.equals(selected)
+                    && (control == null || control.kind() != GraphRenderer.Control.Kind.EXPAND)) {
+                // The first click on an open card brings all of it to the middle; then its parts can be used.
+                renameWait.stop();
+                multiSelected.clear();
+                selected = under;
+                if (editor != null) {
+                    editor.cardSelected(under);
+                }
+                focusAnchorX = Double.NaN;
+                focusAnchorY = Double.NaN;
+                followed = under;
+                centerOnOpen(under, 0.9);
+                firstClickCard = under;
+                firstClickX = e.getX();
+                firstClickY = e.getY();
+                dirty = true;
+                return;
             }
             if (control != null) {
                 use(control);
@@ -1122,7 +1183,11 @@ public final class GraphView extends Region {
                     focusAnchorX = Double.NaN;
                     focusAnchorY = Double.NaN;
                     followed = clicked;
-                    camera.centerOn(visual.targetX, visual.targetY, getWidth(), getHeight());
+                    if (expanded.contains(clicked)) {
+                        centerOnOpen(clicked, 0.9);
+                    } else {
+                        camera.centerOn(visual.targetX, visual.targetY, getWidth(), getHeight());
+                    }
                 }
             }
             dirty = true;
@@ -1310,23 +1375,31 @@ public final class GraphView extends Region {
         if (camera.scale() < nearScale) {
             camera.zoomAtCursor(getWidth() / 2, getHeight() / 2, nearScale / camera.scale());
         }
-        CardData card = cards.get(id);
-        if (card != null && io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedForms.applies(card)) {
-            // The whole open Módulo on screen: centered on it, closer or farther as needed.
-            double[] size = io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedForms.size(card);
-            double fit = Math.min(getWidth() * 0.55 / size[0], getHeight() * 0.8 / size[1]);
-            if (fit > 0 && fit < camera.scale() - 0.01) {
-                camera.zoomAtCursor(getWidth() / 2, getHeight() / 2, fit / camera.scale());
-            }
-            camera.centerOn(visual.targetX - Node.WIDTH / 2 + size[0] / 2, visual.targetY - heightOf(id) / 2 + size[1] / 2,
-                    getWidth(), getHeight());
-        } else {
-            camera.centerOn(visual.targetX, visual.targetY, getWidth(), getHeight());
-        }
+        centerOnOpen(id, 0.55);
         // At once: on the way the card could be off the screen, and that closes it.
         camera.jumpToTarget();
         updateLevel();
         dirty = true;
+    }
+
+    /**
+     * The camera on the whole open card: centered on it, and farther when it does not fit.
+     *
+     * @param share how much of the width the open card may take
+     */
+    private void centerOnOpen(String id, double share) {
+        Visual visual = visuals.get(id);
+        CardData card = cards.get(id);
+        if (visual == null || card == null) {
+            return;
+        }
+        double[] size = GraphRenderer.openSize(card);
+        double fit = Math.min(getWidth() * share / size[0], getHeight() * 0.8 / size[1]);
+        if (fit > 0 && fit < camera.scale() - 0.01) {
+            camera.zoomAtCursor(getWidth() / 2, getHeight() / 2, fit / camera.scale());
+        }
+        camera.centerOn(visual.targetX - Node.WIDTH / 2 + size[0] / 2, visual.targetY - heightOf(id) / 2 + size[1] / 2,
+                getWidth(), getHeight());
     }
 
     public void setExpanded(String id, boolean value) {

@@ -184,7 +184,8 @@ public final class GraphRenderer {
 
     /** A clickable part of a card, as drawn on screen: the expand button, and each checkbox. */
     public record Control(String cardId, Kind kind, int index, double x, double y, double width, double height) {
-        public enum Kind { EXPAND, TASK, REVEAL, MINIGRAPH, TITLE, LINK, PLAY, DONE, RELATED, OPEN, COLOR }
+        /** SCROLL is the column of an opened Módulo, under the wheel; SCROLL_BAR its bar, to drag. */
+        public enum Kind { EXPAND, TASK, REVEAL, MINIGRAPH, TITLE, LINK, PLAY, DONE, RELATED, OPEN, COLOR, SCROLL, SCROLL_BAR }
 
         boolean contains(double screenX, double screenY) {
             return screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height;

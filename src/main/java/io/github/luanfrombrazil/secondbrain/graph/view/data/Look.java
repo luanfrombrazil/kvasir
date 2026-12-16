@@ -65,11 +65,19 @@ public sealed interface Look {
     record Link(int from, int to) {
     }
 
-    /** One inner card in the binder's preview. */
-    record Dot(Color color, int column, String title) {
+    /**
+     * One inner card in the binder's preview.
+     *
+     * @param current whether it is where the work is now, which the open Módulo's preview centers on
+     */
+    record Dot(Color color, int column, String title, boolean current) {
 
         public Dot(Color color, int column) {
-            this(color, column, "");
+            this(color, column, "", false);
+        }
+
+        public Dot(Color color, int column, String title) {
+            this(color, column, title, false);
         }
     }
 
