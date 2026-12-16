@@ -73,6 +73,7 @@ final class ContainerPainter implements ShapePainter {
         }
         if (f.level() == ZoomLevel.MEDIUM) {
             pen.text(card.title(), x + margin, y + 42 * e, w - 2 * margin, 21 * e, true, Pen.TEXT);
+            f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, y + 28 * e, w - 2 * margin + 8 * e, 28 * e);
             return;
         }
         // As in the screens: the cap and the title, the chip of the next date, then the inner graph
@@ -83,6 +84,7 @@ final class ContainerPainter implements ShapePainter {
         double iconSize = 14 * e;
         icon(pen, COURSE, x + margin, y + 22 * e - iconSize / 2, iconSize, Pen.TEXT_DIM);
         pen.text(card.title(), x + margin + iconSize + 7 * e, y + 22 * e, room - iconSize - 7 * e, 14 * e, true, Pen.TEXT);
+        f.control(Control.Kind.TITLE, -1, x + margin + iconSize + 3 * e, y + 10 * e, room - iconSize - 3 * e, 24 * e);
         double plateTop = y + 34 * e;
         if (look.date() != null) {
             double chipH = 15 * e;

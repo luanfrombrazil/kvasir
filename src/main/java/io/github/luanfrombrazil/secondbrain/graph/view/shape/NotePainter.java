@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.secondbrain.graph.view.shape;
 
 import io.github.luanfrombrazil.secondbrain.graph.view.camera.ZoomLevel;
+import io.github.luanfrombrazil.secondbrain.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.secondbrain.graph.view.data.CardData;
 import io.github.luanfrombrazil.secondbrain.graph.view.data.Look;
 import javafx.scene.canvas.GraphicsContext;
@@ -55,8 +56,10 @@ final class NotePainter implements ShapePainter {
         double margin = 14 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             pen.text(card.title(), x + margin, y + h / 2 + 4 * e, w - 2 * margin, 19 * e, true, ink);
+            f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, y + h / 2 - 12 * e, w - 2 * margin + 8 * e, 32 * e);
         } else if (f.level() == ZoomLevel.NEAR) {
             pen.text(card.title(), x + margin, y + 32 * e, w - 2 * margin, 15 * e, true, ink);
+            f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, y + 20 * e, w - 2 * margin + 8 * e, 24 * e);
             List<CardData.Task> tasks = card.tasks();
             for (int i = 0; i < Math.min(3, tasks.size()); i++) {
                 pen.text("· " + tasks.get(i).text(), x + margin, y + (54 + i * 16) * e, w - 2 * margin, 11.5 * e,

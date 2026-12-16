@@ -72,6 +72,8 @@ final class TaskPainter implements ShapePainter {
         double right = x + w - 14 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             title(pen, card, look, left, y + h / 2, right - left, 17 * e, e);
+            // Where the title is, so renaming types over it, right of the stub.
+            f.control(Control.Kind.TITLE, -1, left - 4 * e, y + h / 2 - 14 * e, right - left + 8 * e, 28 * e);
             return;
         }
 
@@ -90,6 +92,7 @@ final class TaskPainter implements ShapePainter {
         }
         double titleX = left + 2 * radius + 7 * e;
         title(pen, card, look, titleX, circleY, right - titleX, 13 * e, e);
+        f.control(Control.Kind.TITLE, -1, titleX - 4 * e, circleY - 12 * e, right - titleX + 8 * e, 24 * e);
 
         List<CardData.Task> tasks = card.tasks();
         for (int i = 0; i < Math.min(MAX_TASKS, tasks.size()); i++) {
