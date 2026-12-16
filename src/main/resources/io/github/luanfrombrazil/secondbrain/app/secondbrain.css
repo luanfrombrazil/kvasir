@@ -3812,3 +3812,24 @@
     -fx-border-radius: 6;
     -fx-padding: 8 10 8 14;
 }
+
+/* The week: Dia todo above a firm line, the hours below it */
+.calendar-week-head {
+    -fx-border-color: transparent transparent -sb-text-3 transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.calendar-all-day {
+    -fx-background-color: -sb-deep;
+}
+
+.calendar-fold {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+    -fx-cursor: hand;
+}
+
+.calendar-fold:hover {
+    -fx-background-color: -sb-hover;
+    -fx-background-radius: 4;
+}

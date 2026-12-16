@@ -381,6 +381,8 @@ public final class CalendarView extends BorderPane {
     /** The small window of a new card: its title, then Enter creates it with the date shown. */
     /** The next creator opens on Lembrete, as Novo lembrete aqui asks. */
     private boolean asReminder;
+    /** The arrow by Dia todo folded the band of the week. */
+    private boolean allDayHidden;
 
     private void showCreator(Node owner, LocalDate day, LocalTime hour, LocalTime end, double screenX, double screenY) {
         if (creator != null) {
@@ -516,14 +518,34 @@ public final class CalendarView extends BorderPane {
      */
     private Node weekGrid(LocalDate monday) {
         Map<LocalDate, List<CalendarEntry>> entries = byDay(monday, monday.plusDays(6));
-        Label band = new Label("dia todo");
+        // Dia todo above the line, the hours of the day below it; the arrow hides the band.
+        long allDayCount = entries.values().stream().flatMap(List::stream).filter(e -> e.time() == null).count();
+        Label band = new Label(allDayHidden ? (allDayCount > 0 ? "+" + allDayCount : "") : "Dia todo");
         band.getStyleClass().add("calendar-band");
-        band.setMinWidth(HOUR_LABEL_WIDTH);
-        band.setPrefWidth(HOUR_LABEL_WIDTH);
-        band.setMaxWidth(HOUR_LABEL_WIDTH);
-        band.setAlignment(Pos.CENTER_RIGHT);
-        band.setPadding(new Insets(0, 4, 12, 0));
-        WeekHead head = new WeekHead(band);
+        band.setWrapText(true);
+        Button fold = new Button();
+        fold.setGraphic(Icons.icon(allDayHidden ? "chevron-right" : "chevron-down", 12));
+        fold.getStyleClass().add("calendar-fold");
+        fold.setFocusTraversable(false);
+        fold.setOnAction(e -> {
+            allDayHidden = !allDayHidden;
+            refresh();
+        });
+        javafx.scene.layout.Pane bandBox = allDayHidden ? new HBox(4, band, fold) : new VBox(2, fold, band);
+        if (bandBox instanceof HBox line) {
+            line.setAlignment(Pos.CENTER_RIGHT);
+        }
+        if (bandBox instanceof VBox column) {
+            column.setAlignment(Pos.TOP_RIGHT);
+        }
+        bandBox.setMinWidth(HOUR_LABEL_WIDTH);
+        bandBox.setPrefWidth(HOUR_LABEL_WIDTH);
+        bandBox.setMaxWidth(HOUR_LABEL_WIDTH);
+        bandBox.setPadding(new Insets(4, 6, 4, 0));
+        band.setAlignment(Pos.TOP_RIGHT);
+        band.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+        WeekHead head = new WeekHead(bandBox);
+        head.getStyleClass().add("calendar-week-head");
 
         VBox labels = new VBox();
         labels.setMinWidth(HOUR_LABEL_WIDTH);
@@ -552,7 +574,10 @@ public final class CalendarView extends BorderPane {
             VBox allDay = new VBox(3);
             allDay.setPadding(new Insets(3));
             allDay.setMinHeight(34);
-            allDay.getStyleClass().add("calendar-day");
+            allDay.getStyleClass().addAll("calendar-day", "calendar-all-day");
+            VBox.setVgrow(allDay, Priority.ALWAYS);
+            allDay.setVisible(!allDayHidden);
+            allDay.setManaged(!allDayHidden);
             ofDay.stream().filter(e -> e.time() == null).forEach(e -> allDay.getChildren().add(entry(e, false)));
             acceptDrops(allDay, day, null, true, true);
             VBox headColumn = new VBox(name, allDay);
@@ -799,9 +824,18 @@ public final class CalendarView extends BorderPane {
             return new double[]{left, right - left};
         }
 
+        /** The band starts with the cells of Dia todo, under the names of the days. */
+        private double bandTop() {
+            if (!columns.isEmpty() && columns.getFirst() instanceof javafx.scene.layout.Pane column
+                    && !column.getChildren().isEmpty() && column.getChildren().getFirst() instanceof Region name) {
+                return name.prefHeight(-1);
+            }
+            return 0;
+        }
+
         @Override
         protected double computePrefHeight(double width) {
-            double tallest = band.prefHeight(-1);
+            double tallest = bandTop() + band.prefHeight(HOUR_LABEL_WIDTH);
             for (int i = 0; i < columns.size(); i++) {
                 tallest = Math.max(tallest, columns.get(i).prefHeight(Math.max(60, place(i)[1])));
             }
@@ -817,8 +851,8 @@ public final class CalendarView extends BorderPane {
         protected void layoutChildren() {
             double height = getHeight();
             double first = columns.isEmpty() ? HOUR_LABEL_WIDTH : place(0)[0];
-            double bandHeight = band.prefHeight(-1);
-            band.resizeRelocate(0, height - bandHeight, Math.max(0, first), bandHeight);
+            double top = bandTop();
+            band.resizeRelocate(0, top, Math.max(0, first), Math.max(0, height - top));
             for (int i = 0; i < columns.size(); i++) {
                 double[] at = place(i);
                 Region column = columns.get(i);
