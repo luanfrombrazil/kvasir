@@ -283,6 +283,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 io.github.luanfrombrazil.secondbrain.reader.ReaderSettings.Style.LATEX);
         Shortcuts.load(saved.get(SHORTCUTS) instanceof Map<?, ?> keys ? keys : Map.of());
         io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.load(saved.get(WHEEL_KEYS));
+        GhostPause.load(saved.get(GHOSTS_HIDDEN_UNTIL));
         io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
         io.github.luanfrombrazil.secondbrain.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
         io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.setEngine(
@@ -1503,6 +1504,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String SHORTCUTS = "shortcuts";
     private static final String MENU_SHORTCUTS = "menuShortcuts";
     private static final String WHEEL_KEYS = "wheelKeys";
+    private static final String GHOSTS_HIDDEN_UNTIL = "ghostsHiddenUntil";
     private static final String NOTE_AUTHOR = "note-author";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
@@ -2120,7 +2122,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
             saveSettings();
         });
-        return new VBox(0, SettingsPages.row("Modo Vim", vim));
+        CheckBox suggestions = new CheckBox();
+        suggestions.setSelected(!GhostPause.hidden(System.currentTimeMillis()));
+        suggestions.setOnAction(e -> {
+            if (suggestions.isSelected()) {
+                GhostPause.show();
+            } else {
+                GhostPause.hide(System.currentTimeMillis(), null);
+            }
+            graphView.setGhosts(ghosts());
+            saveSettings();
+        });
+        return new VBox(0, SettingsPages.row("Modo Vim", vim), SettingsPages.row("Sugestões de cards", suggestions));
     }
 
     /** Geral: the vault, the format and author of the notes, what a dropped file does, the orphan notes. */
@@ -5740,6 +5753,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /** Up to four headings per note that are not cards yet and were not refused (D-57). */
     private Map<String, List<String>> ghosts() {
         Map<String, List<String>> ghosts = new HashMap<>();
+        if (GhostPause.hidden(System.currentTimeMillis())) {
+            return ghosts;
+        }
         for (Card card : editor.level()) {
             String text = readNote(card);
             if (text == null) {
@@ -6080,7 +6096,62 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 editor.refuseSection(card, title);
                 afterEdit();
             });
+            if (GhostPause.dismissed(System.currentTimeMillis())) {
+                showGhostOffer();
+            }
         }
+    }
+
+    private javafx.scene.Node ghostOffer;
+    private final javafx.animation.PauseTransition ghostOfferTime = new javafx.animation.PauseTransition(
+            javafx.util.Duration.seconds(12));
+
+    /** After a few X in a row: hide every suggestion for a while. */
+    private void showGhostOffer() {
+        hideGhostOffer();
+        HBox toast = new HBox(8, new Label("Ocultar sugestões?"));
+        record Choice(String name, java.time.Duration time) {
+        }
+        for (Choice choice : List.of(new Choice("1 dia", java.time.Duration.ofDays(1)),
+                new Choice("1 semana", java.time.Duration.ofDays(7)), new Choice("Até reativar", null))) {
+            Button button = new Button(choice.name());
+            button.getStyleClass().add("deck-new");
+            button.setOnAction(e -> {
+                GhostPause.hide(System.currentTimeMillis(), choice.time());
+                saveSettings();
+                hideGhostOffer();
+                graphView.setGhosts(ghosts());
+            });
+            toast.getChildren().add(button);
+        }
+        Button close = new Button();
+        close.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon("close", 12));
+        close.getStyleClass().add("icon-button");
+        close.setAccessibleText("Fechar");
+        close.setOnAction(e -> hideGhostOffer());
+        toast.getChildren().add(close);
+        toast.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        toast.getStyleClass().add("deck-toast");
+        toast.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+        StackPane.setAlignment(toast, javafx.geometry.Pos.BOTTOM_CENTER);
+        StackPane.setMargin(toast, new Insets(0, 0, 24, 0));
+        ghostOffer = toast;
+        graphArea.getChildren().add(toast);
+        ghostOfferTime.setOnFinished(e -> hideGhostOffer());
+        ghostOfferTime.playFromStart();
+    }
+
+    private void hideGhostOffer() {
+        ghostOfferTime.stop();
+        if (ghostOffer != null) {
+            graphArea.getChildren().remove(ghostOffer);
+            ghostOffer = null;
+        }
+    }
+
+    /** For tests. */
+    boolean ghostOfferShown() {
+        return ghostOffer != null;
     }
 
     private String readNote(Card card) {
@@ -6506,6 +6577,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(ARTICLE_STYLE, articleStyle.name());
             settings.put(SHORTCUTS, Shortcuts.toData());
             settings.put(WHEEL_KEYS, io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.toData());
+            settings.put(GHOSTS_HIDDEN_UNTIL, GhostPause.toData());
             settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
             settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
             settings.put(LATEX_ENGINE, io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.engine().name());
