@@ -86,7 +86,7 @@ class CardShapeTest {
             assertEquals(angle, card.tapeAngle());
         }
         String yaml;
-        try (var files = Files.walk(root.resolve(".secondbrain"))) {
+        try (var files = Files.walk(root)) {
             yaml = files.filter(p -> p.toString().endsWith(".yaml")).map(p -> {
                 try {
                     return Files.readString(p);

@@ -965,12 +965,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         explorerView.show(rows.items());
     }
 
-    /** The vault with no track: a + and Nova trilha, in the middle of the space. */
+    /** The vault with no track: Nova trilha and Importar trilha, in the middle of the space. */
     javafx.scene.Node emptyState() {
         Button add = new Button("Nova trilha", io.github.luanfrombrazil.secondbrain.ui.Icons.icon("plus", 16));
         add.getStyleClass().add("empty-state-button");
         add.setOnAction(e -> createTrack());
-        StackPane pane = new StackPane(add);
+        Button bring = new Button("Importar trilha", io.github.luanfrombrazil.secondbrain.ui.Icons.icon("git-branch", 16));
+        bring.getStyleClass().add("empty-state-button");
+        bring.setOnAction(e -> importTrack());
+        HBox both = new HBox(12, add, bring);
+        both.setAlignment(javafx.geometry.Pos.CENTER);
+        StackPane pane = new StackPane(both);
         pane.getStyleClass().add("empty-state");
         return pane;
     }
@@ -4342,7 +4347,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         VBox.setVgrow(explorer, Priority.ALWAYS);
 
         Button add = iconButton("plus", "Nova trilha");
-        add.setOnAction(e -> createTrack());
+        add.setOnAction(e -> {
+            javafx.geometry.Bounds at = add.localToScreen(add.getBoundsInLocal());
+            io.github.luanfrombrazil.secondbrain.ui.Menus.menu(List.of(
+                    io.github.luanfrombrazil.secondbrain.ui.Menus.item("Nova trilha", Shortcuts.NEW_TRACK, this::createTrack),
+                    io.github.luanfrombrazil.secondbrain.ui.Menus.item("Importar trilha…", this::importTrack)))
+                    .show(add, at.getMinX(), at.getMaxY());
+        });
         Button collapse = iconButton("panel", "Recolher o painel lateral");
         collapse.setOnAction(e -> setExplorerCollapsed(true));
         Pane space = new Pane();
@@ -4788,6 +4799,77 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 });
         rebuildExplorer();
         explorer.scrollTo(explorer.getExpandedItemCount() - 1);
+    }
+
+    /** Exportar trilha: the .zip of its folder, which Importar trilha reads back. */
+    void exportTrack(Track track) {
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setInitialFileName(track.folder() + io.github.luanfrombrazil.secondbrain.vault.TrackPackage.EXTENSION);
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Trilha", "*.zip"));
+        java.io.File file = chooser.showSaveDialog(window());
+        if (file != null) {
+            attempt(() -> io.github.luanfrombrazil.secondbrain.vault.TrackPackage.export(
+                    vault.root().resolve(track.folder()), file.toPath()));
+        }
+    }
+
+    /** Importar trilha: from a .zip made by Exportar trilha, or from a git repository. */
+    void importTrack() {
+        var dialog = new io.github.luanfrombrazil.secondbrain.ui.AppDialog(window(), "Importar trilha");
+        TextField link = new TextField();
+        link.setPromptText("Link do repositório git");
+        dialog.content(link);
+        dialog.cancel();
+        dialog.button("zip", "Arquivo .zip…", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.SECONDARY);
+        Button clone = dialog.button("git", "Clonar", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.PRIMARY);
+        clone.disableProperty().bind(link.textProperty().isEmpty());
+        String answer = dialog.showAndWait().orElse("");
+        if (answer.equals("zip")) {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Trilha", "*.zip"));
+            java.io.File file = chooser.showOpenDialog(window());
+            if (file != null) {
+                importTrackFrom(() -> io.github.luanfrombrazil.secondbrain.vault.TrackPackage.unzip(file.toPath(), temporaryFolder()));
+            }
+        } else if (answer.equals("git")) {
+            String url = link.getText();
+            status.setText("Clonando…");
+            importTrackFrom(() -> io.github.luanfrombrazil.secondbrain.vault.TrackPackage.cloneRepository(url, temporaryFolder()));
+        }
+    }
+
+    interface TrackSource {
+        java.nio.file.Path folder() throws Exception;
+    }
+
+    private static java.nio.file.Path temporaryFolder() {
+        return java.nio.file.Path.of(System.getProperty("java.io.tmpdir"));
+    }
+
+    /** Takes the folder out (a .zip, a clone) away from the screen, and brings the track in. */
+    void importTrackFrom(TrackSource source) {
+        Thread.ofVirtual().start(() -> {
+            java.nio.file.Path folder;
+            try {
+                folder = source.folder();
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> status.setText("Erro: " + e.getMessage()));
+                return;
+            }
+            javafx.application.Platform.runLater(() -> {
+                java.nio.file.Path temporary = folder.getParent();
+                attempt(() -> {
+                    Track track = vault.importTrack(folder);
+                    decks.clear();
+                    decks.addAll(deckStore.load());
+                    sortDecks();
+                    status.setText("");
+                    rebuildExplorer();
+                    openTrack(track);
+                });
+                io.github.luanfrombrazil.secondbrain.vault.TrackPackage.deleteQuietly(temporary);
+            });
+        });
     }
 
     void openTrack(Track track) throws IOException {

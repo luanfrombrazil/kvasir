@@ -345,6 +345,7 @@ final class ContextMenus {
     void explorerSpace(Node owner, double screenX, double screenY) {
         show(List.of(
                 Menus.item("Nova trilha", Shortcuts.NEW_TRACK, main::createTrack),
+                Menus.item("Importar trilha…", main::importTrack),
                 Menus.item("Recolher tudo", main::collapseExplorer),
                 Menus.line(),
                 Menus.item("Abrir a pasta do acervo", () -> main.openOutside(main.vault().root()))), owner, screenX, screenY);
@@ -404,6 +405,7 @@ final class ContextMenus {
         items.add(Menus.item("Recolher tudo", main::collapseExplorer));
         items.add(Menus.item(MainView.SHOW_IN_FOLDER, () -> main.showInFolder(folder)));
         items.add(Menus.item("Copiar caminho", () -> MainView.copyText(folder.toString())));
+        items.add(Menus.item("Exportar trilha…", () -> main.exportTrack(track)));
         items.add(Menus.line());
         items.add(Menus.item("Excluir trilha…", () -> main.deleteTrack(track)));
         show(items, owner, screenX, screenY);

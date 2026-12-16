@@ -104,7 +104,7 @@ class VaultTest {
             Track track = vault.createTrack("T");
             Card card = vault.createCard(track, null, "C");
             vault.saveCard(track, card, null);
-            try (var files = Files.list(root.resolve(".secondbrain/cards"))) {
+            try (var files = Files.list(root.resolve(track.folder()).resolve(".properties/cards"))) {
                 assertFalse(files.anyMatch(f -> f.toString().endsWith(".tmp")));
             }
         }
@@ -183,7 +183,7 @@ class VaultTest {
         try (Vault vault = Vault.open(root)) {
             assertEquals(1, vault.tracks().size());
             assertEquals("Cálculo", vault.tracks().getFirst().name());
-            try (var cards = Files.list(root.resolve(".secondbrain").resolve("cards"))) {
+            try (var cards = Files.list(root.resolve(vault.tracks().getFirst().folder()).resolve(".properties/cards"))) {
                 assertEquals(1, cards.count());
             }
         }

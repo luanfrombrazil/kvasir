@@ -111,7 +111,7 @@ class LevelEditorTest {
 
         assertTrue(editor.disconnect(a.id(), b.id()));
         assertEquals("available", state(b));
-        assertFalse(Files.readString(root.resolve(".secondbrain/cards/" + b.id() + ".yaml")).contains(a.id()));
+        assertFalse(Files.readString(root.resolve(editor.track().folder()).resolve(".properties/cards/" + b.id() + ".yaml")).contains(a.id()));
 
         assertTrue(editor.connect(a.id(), b.id()));
         // From B to A: the link A -> B goes too, instead of being refused as a cycle.

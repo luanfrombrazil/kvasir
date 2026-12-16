@@ -437,7 +437,7 @@ classDiagram
 - **Estado é uma seleção**: uma propriedade cujo valor é uma das opções de uma lista, cada opção com nome e cor. Cada estado pertence a uma das quatro **categorias** (bloqueado, disponível, em andamento, concluído), mas o usuário não escolhe: os quatro estados de base têm a sua, e os que ele cria contam como em andamento (07/12/2026). As indicações automáticas olham a categoria, não o nome, por isso continuam valendo com estados renomeados.
 - O usuário pode criar **outras seleções** além do estado (prioridade, semestre, área...). Qualquer seleção pode virar as colunas de um kanban.
 - O usuário **quase não move cards no grafo**: a posição é calculada pelo algoritmo de disposição. As exceções são o card solto (abaixo) e, na disposição por dependência, a **coluna** do card, que o usuário escolhe arrastando-o na horizontal (colunas de encaixe, D-83, em `grafo-e-conexoes.md`); a altura continua calculada. No kanban, arrastar um card de coluna muda o valor da propriedade, e não uma posição.
-- **Card solto fica onde foi criado** (decidido em 07/11/2026). Criar um card num ponto do espaço é a única vez em que o usuário escolhe uma posição: o card fica **fixo** ali enquanto não tiver nenhuma conexão (dependência). Enquanto está fixo, ele **repele** os cards em volta, que se afastam numa animação que parece magnética, para não ficar nada por baixo dele. Quando ganha a primeira conexão com outro card, perde a posição fixa e passa a ser arrumado pela disposição junto com os outros. Link não solta o card; só conexão. A posição fixa fica no arquivo do card, em `.secondbrain/cards/<id>`, e é apagada quando a conexão chega. Se depois o card perder todas as conexões, ele continua onde a disposição o deixou e não volta a ficar fixo (proposta). Na disposição por dependência o card solto também pode ser **arrastado para uma coluna** (D-83): ao soltar, ele perde a posição fixa, guarda a coluna e passa a ser arrumado nela; desfazer devolve o card ao ponto onde estava. Arquivos colocados no espaço não têm coluna.
+- **Card solto fica onde foi criado** (decidido em 07/11/2026). Criar um card num ponto do espaço é a única vez em que o usuário escolhe uma posição: o card fica **fixo** ali enquanto não tiver nenhuma conexão (dependência). Enquanto está fixo, ele **repele** os cards em volta, que se afastam numa animação que parece magnética, para não ficar nada por baixo dele. Quando ganha a primeira conexão com outro card, perde a posição fixa e passa a ser arrumado pela disposição junto com os outros. Link não solta o card; só conexão. A posição fixa fica no arquivo do card, em `.properties/cards/<id>` da trilha, e é apagada quando a conexão chega. Se depois o card perder todas as conexões, ele continua onde a disposição o deixou e não volta a ficar fixo (proposta). Na disposição por dependência o card solto também pode ser **arrastado para uma coluna** (D-83): ao soltar, ele perde a posição fixa, guarda a coluna e passa a ser arrumado nela; desfazer devolve o card ao ponto onde estava. Arquivos colocados no espaço não têm coluna.
 - **Pasta = grafo interno.** Uma nota pode ter, ao lado, uma pasta com o mesmo nome. Essa pasta é o grafo interno do card: guarda as notas internas e os arquivos ligados a elas. Card sem pasta não tem grafo interno; o menu do card oferece **Criar grafo interno**. Ver a seção 2.4.
 - **Pasta comum só aproxima** (decidido em 08/11/2026, substitui o agrupamento de 07/11). Uma pasta da trilha que não tem nota de mesmo nome (Fundamentos, Matemática) não é card nem grafo interno e **não aparece no grafo**: não há contorno, área nem botão de agrupar. O único efeito dela é a **atração da pasta** na disposição por forças, que puxa os cards da mesma pasta para perto uns dos outros. Nas disposições por dependência e radial, ela não muda a ordem nem a posição dos cards. Ela continua visível no explorador.
 - **Peso vem das propriedades.** Quanto mais propriedades um card tem, mais forte ele é no grafo. Uma **nota pontual** não é um tipo à parte: é um card sem propriedade especial, só texto ou uma anotação. Por ter peso baixo, some nas visões afastadas (macro) e só aparece no zoom próximo, perto do card ligado a ela que está em foco. Se ela está ligada a vários cards, aparece junto de cada um quando o zoom foca nele. A posição dela não é fixa no grafo: é relativa ao card em foco.
@@ -598,7 +598,7 @@ classDiagram
 - **Propriedade nova, operadores prontos:** cada tipo de propriedade traz os seus operadores. Uma propriedade nova entra nos filtros sem mexer no resto (o mesmo padrão modular das propriedades).
 - **Filtro só esconde, nunca muda nada.** Coerente com "nada é regra, tudo é informação": a "regra" do filtro decide só o que aparece na tela.
 - **No grafo, o que o filtro tira fica apagado no lugar** (decidido em 07/11/2026): o card continua no grafo, esmaecido, e a disposição não pula a cada regra nova. No kanban, na lista e no calendário, some.
-- **Onde fica salvo:** junto com a sua visualização, no arquivo da trilha, em `.secondbrain/tracks/<id da trilha>.yaml` (seção 2.5).
+- **Onde fica salvo:** junto com a sua visualização, no arquivo da trilha, em `<pasta da trilha>/.properties/track.yaml` (seção 2.5).
 - **Visualizações salvas ficam só na paleta** (D-112, 07/12/2026): a barra do módulo mostra só o botão do filtro, sem o menu de visualizações. Em Ctrl P ficam **Salvar visualização** (o nome é digitado na barra, antes do filtro, e a nova guarda o filtro e as escolhas da mostrada), **Abrir visualização › nome** e **Excluir visualização › nome**, estes dois só quando há mais de uma. As visualizações já salvas continuam abrindo dali. O painel do filtro também não tem mais o botão Salvar como visualização.
 
 #### 2.3.2 Datas no padrão dos calendários (decidido em 07/11/2026)
@@ -685,7 +685,7 @@ classDiagram
 - **Sepultar:** esconde a pergunta até o dia seguinte, sem mexer no agendamento.
 - **Agendador plugável:** a interface recebe o item e a resposta e devolve o item com a nova fase, intervalo e vencimento. O **FSRS** é o padrão (D-92), com a retenção desejada nas configurações; o **SM-2** fica como opção pela mesma interface.
 - **O estado do card não muda pelo estudo:** estudar não conclui os cards ligados ao baralho.
-- **No disco:** um arquivo por baralho em `.secondbrain/decks/<id>.yaml` (2.5), com o nome, a cor, a trilha, os grafos onde o baralho foi posto e a posição em cada um (`placements`), os cards ligados (`cards`) e os flashcards com os itens de revisão. No versionamento (2.7, D-87), os baralhos ficam dentro da pasta da trilha, junto com os cards dela. O `.tex` e o `.md` das notas continuam sem nada de flashcard (D-28).
+- **No disco:** um arquivo por baralho em `<pasta da trilha>/.properties/decks/<id>.yaml` (2.5), com o nome, a cor, a trilha, os grafos onde o baralho foi posto e a posição em cada um (`placements`), os cards ligados (`cards`) e os flashcards com os itens de revisão. No versionamento (2.7, D-87), os baralhos ficam dentro da pasta da trilha, junto com os cards dela. O `.tex` e o `.md` das notas continuam sem nada de flashcard (D-28).
 - **Substitui a D-114:** a propriedade Flashcard no card (um flashcard por card, com o baralho sendo o conjunto dos cards que a têm) e a visualização do baralho em colunas por fase, como um kanban, saem. Não há flashcards antigos para converter.
 - **Qualidade de vida na edição:** **Tab** passa de um campo para o próximo, como em todos os formulários do app ([interface.md](interface.md)). Trocar o tipo (Básico, Lacuna, Resposta, Alternativas, Oclusão) leva o texto que estava na Frente e no Verso para os campos correspondentes do novo tipo, sem perder nada.
 - **Configurações › Flashcards:** agendador **FSRS** (padrão) ou **SM-2**, **retenção desejada** (70% a 99%, padrão 90%, só no FSRS), **novos por dia** (20) e **revisões por dia** (200). Ficam no `settings.yaml` do acervo e valem para todos os baralhos.
@@ -825,40 +825,44 @@ classDiagram
 - Um arquivo guardado só pelo caminho pode ser apagado ou movido por fora, e os links quebram. Isso é responsabilidade do usuário. O app só precisa mostrar o elemento como "arquivo não encontrado", em vez de sumir com ele ou dar erro.
 - **Montagem (em estudo):** apontar uma pasta externa para uma trilha, como se ela estivesse dentro do acervo. Aceita qualquer pasta, mesmo fora da estrutura nota + pasta com o mesmo nome, e exibe o que conseguir: `.md` e `.tex` viram cards, arquivos conhecidos viram elementos, e o resto é ignorado.
 
-### 2.5 Onde ficam as propriedades (decidido em 07/11/2026)
+### 2.5 Onde ficam as propriedades (decidido em 07/11/2026, refeito em 16/12/2026, D-116)
 
-**Nada fica dentro da nota.** O `.md` e o `.tex` guardam só o texto. Tudo o que o app sabe sobre um card fica numa pasta oculta, `.secondbrain/`, na raiz do acervo, com **um arquivo por card**.
+**Nada fica dentro da nota.** O `.md` e o `.tex` guardam só o texto. Tudo o que o app sabe sobre uma trilha e os seus cards fica numa pasta oculta **`.properties/` dentro da pasta da trilha**, com **um arquivo por card**. A pasta `.secondbrain/` da raiz guarda só o que é do acervo todo e do usuário: as configurações, a Biblioteca, o cache e a caixa de entrada.
 
 ```
 Acervo/
-  .secondbrain/                        ← pasta oculta do app
+  .secondbrain/                        ← pasta oculta do app: o que é do acervo todo
     lock                               ← trava de uma janela por acervo
-    tracks/
-      <id da trilha>.yaml              ← nome, cor, pasta, estados e tipos da trilha; depois visualizações, filtros, biblioteca e preâmbulo comum
-      <id da trilha>.bib               ← gerado pela Bibliografia, editável
-    cards/
-      <id do card>.yaml                ← um arquivo por card
     settings.yaml                      ← as configurações do app
+    library/                           ← os arquivos da Biblioteca
     elements/
       <id do elemento>.yaml            ← arquivo só pelo caminho, repositório, livro
+    cards/
+      <id do card>.yaml                ← só os cards da caixa de entrada, que não são de trilha
     cache/                             ← PDFs compilados (vão para a pasta só ao exportar) e miniaturas dos vídeos (`videos/`)
-    decks/
-      <id do baralho>.yaml             ← um arquivo por baralho: cards ligados, flashcards e agendamento (D-115)
     calendar/                          ← sincronização com o Google Calendar
-      accounts.yaml                    ← quais calendários entram e saem (o token fica no cofre do sistema, não aqui)
-      events.yaml                      ← eventos importados ainda não viraram card, recusados e o syncToken
-  Engenharia de Computação/
+    migrated-v1/                       ← cópia do que havia antes da D-116, feita uma vez na migração
+  Engenharia de Computação/            ← a pasta da trilha
+    .properties/                       ← pasta oculta da trilha: vai junto quando ela é exportada ou é um repositório
+      track.yaml                       ← nome, cor, estados, tipos, seleções, preâmbulo e visualizações
+      track.bib                        ← gerado pela Bibliografia, editável
+      cards/
+        <id do card>.yaml              ← um arquivo por card
+      decks/
+        <id do baralho>.yaml           ← um arquivo por baralho: cards ligados, flashcards e agendamento (D-115)
     calculo-ii.tex                     ← só o texto; nome em slug, o título fica no arquivo do card
     calculo-ii/
 ```
 
-Os nomes dentro de `.secondbrain/` (pastas, arquivos e campos) são em inglês, como o código (D-76). Hoje o código já grava `lock`, `tracks/` e `cards/`; `settings.yaml`, `elements/`, `cache/` e `calendar/` chegam com as fases seguintes e seguem o mesmo padrão.
+Os nomes dentro de `.secondbrain/` e de `.properties/` (pastas, arquivos e campos) são em inglês, como o código (D-76). A pasta da trilha é a que tem `.properties/track.yaml`; o campo `folder` do arquivo não manda, então renomear a pasta por fora ou importar com outro nome não perde nada. O `WatchService` ignora as duas pastas ocultas, que são do próprio app.
 
-O arquivo de uma trilha (`tracks/<id>.yaml`) guarda `version`, `id`, `name`, `color`, `folder`, os estados (`states`: `id`, `name`, `color`, `category`) e os tipos (`types`: `id`, `name`, `icon`, `properties`). Estados e tipos são de cada trilha (D-61). O preâmbulo LaTeX da trilha também é dela (`preamble`, D-78). As visualizações salvas ficam em `views`, uma entrada por módulo (`graph`, `kanban`, `list`), com a visualização mostrada (`current`) e a lista delas (`saved`: `id`, `name`, o filtro em `filter` e as escolhas do módulo, como `columns`, `sort` e `descending` da lista). O agrupamento e a ordenação do kanban continuam nas configurações.
+**Migração (versão 2):** ao abrir um acervo de antes, o app copia `tracks/`, `cards/` e `decks/` de `.secondbrain/` para `.secondbrain/migrated-v1/`, grava cada trilha e os seus cards na `.properties/` da sua pasta, leva o `.bib` e os baralhos junto e só então apaga os arquivos antigos. Os cards da caixa de entrada ficam onde estavam.
 
-O arquivo de um card (`cards/<id>.yaml`) guarda:
+O arquivo de uma trilha (`.properties/track.yaml`) guarda `version`, `id`, `name`, `color`, `folder`, os estados (`states`: `id`, `name`, `color`, `category`) e os tipos (`types`: `id`, `name`, `icon`, `properties`). Estados e tipos são de cada trilha (D-61). O preâmbulo LaTeX da trilha também é dela (`preamble`, D-78). As visualizações salvas ficam em `views`, uma entrada por módulo (`graph`, `kanban`, `list`), com a visualização mostrada (`current`) e a lista delas (`saved`: `id`, `name`, o filtro em `filter` e as escolhas do módulo, como `columns`, `sort` e `descending` da lista). O agrupamento e a ordenação do kanban continuam nas configurações.
+
+O arquivo de um card (`.properties/cards/<id>.yaml`) guarda:
 - `version`, `id`, a trilha (`track`) e, num grafo interno, o card pai (`parent`);
-- o **título** (`title`) e o **caminho da nota** dentro do acervo (`note`, por exemplo `Engenharia de Computação/calculo-ii.tex`);
+- o **título** (`title`) e o **caminho da nota** a partir da pasta da trilha (`note`, por exemplo `calculo-ii.tex` ou `calculo-ii/limites.tex`), para a pasta poder viajar;
 - o **tipo** (`type`) e as **propriedades** (`properties`, cada uma com o seu `kind`): estado, tarefas, progresso, textos, datas, bibliografia, vídeos, relacionados e as que o usuário criar;
 - as **conexões** de que ele depende (`dependencies`: a conexão fica no arquivo do **dependente**) e os **links manuais** que saem dele (`links`);
 - a **posição fixa** do card solto (`fixed`), enquanto ele não tem conexão nem coluna;
@@ -867,7 +871,7 @@ O arquivo de um card (`cards/<id>.yaml`) guarda:
 
 Por quê:
 - **Um arquivo por card:** cada mudança mexe num arquivo pequeno, um erro afeta um card só, e o git ou a nuvem mostram exatamente qual card mudou.
-- **Na raiz do acervo, não em cada trilha:** uma trilha montada de uma pasta externa não ganha arquivos escondidos, e os dados de todas as trilhas e as configurações ficam juntos.
+- **Em cada trilha, não na raiz** (D-116, 16/12/2026; antes ficava na raiz): a trilha é uma pasta completa, que se exporta num .zip, vira repositório git e é importada por outra pessoa com estados, datas, tarefas e baralhos.
 - **Por id, não pelo nome:** o arquivo do card tem um id fixo e guarda o caminho da nota. Renomear o card no app só atualiza o caminho.
 
 Cuidados:
@@ -876,7 +880,8 @@ Cuidados:
 - **Pasta existente:** ao abrir, o usuário escolhe converter todas as notas em cards de uma vez; se não, o arquivo do card nasce na primeira edição (D-48).
 - **Formato:** YAML, com um campo `version` para migrações (D-53, D-76).
 - **Uma janela por acervo.** Se a nota aberta muda por fora, o app pergunta se recarrega (há configuração para recarregar sempre).
-- **Versões (futuro, D-87):** quando o versionamento chegar, `.secondbrain/` passa a guardar só o acervo geral, e os dados de cada trilha vão para uma pasta `.<nome-da-trilha>/` dentro dele, que é um submódulo git. Não há `.secondbrain/` dentro das trilhas. Ver 2.7.
+- **Versões (D-87):** a pasta da trilha, com a sua `.properties/`, é o submódulo git dela. Ver 2.7.
+- **Exportar e importar (16/12/2026):** **Exportar trilha…** (menu da trilha no explorador) grava um .zip com a pasta da trilha inteira, `.properties/` incluída e `.git/` de fora. **Importar trilha…** (no **+** do explorador, no menu do espaço vazio do explorador e em Versões) abre um popup com um link de repositório git (**Clonar**, com `git clone --depth 1`; a pasta fica sendo um repositório) ou **Arquivo .zip…**. A trilha entra numa pasta livre com o seu nome. É recusada se o acervo já tem essa trilha ou um dos seus cards. Os arquivos da Biblioteca não vão junto: onde a trilha os usava, aparecem como não encontrados.
 
 ### 2.6 Biblioteca, Estante e leitor (decidido em 28/11/2026)
 
@@ -909,7 +914,7 @@ Cuidados:
 
 ### 2.7 Versões (futuro, D-87)
 
-O acervo é um repositório git, e cada trilha é um repositório independente ligado a ele como submódulo; a Biblioteca fica fora. O módulo **Versões** mostra no centro uma linha por trilha, com **Acervo geral** na primeira, em palavras simples e sem termos de git: "5 cards alterados" com **Salvar versão**, "3 novidades" com **Baixar**, "Só neste computador" com **Publicar**, ou **Sincronizado**. No topo, **Sincronizar tudo** e **Trilha de um link**. Em aberto: um card agregador (como uma disciplina) ter o seu próprio submódulo.
+O acervo é um repositório git, e cada trilha é um repositório independente ligado a ele como submódulo; a Biblioteca fica fora. O módulo **Versões** mostra no centro uma linha por trilha, com **Acervo geral** na primeira, em palavras simples e sem termos de git: "5 cards alterados" com **Salvar versão**, "3 novidades" com **Baixar**, "Só neste computador" com **Publicar**, ou **Sincronizado**. No topo, **Sincronizar tudo** e **Importar trilha**. Em aberto: um card agregador (como uma disciplina) ter o seu próprio submódulo.
 
 ---
 
@@ -1040,7 +1045,7 @@ sequenceDiagram
     actor U as Usuário
     participant Cal as Calendário
     participant C as Card
-    participant A as .secondbrain/cards/<id>
+    participant A as .properties/cards/<id>
 
     U->>Cal: arrasta e solta num dia
     alt veio da lateral "Sem data"
@@ -1149,7 +1154,7 @@ Regras que valem para todas as linhas:
 | **Apagar uma conexão** | Selecionar a seta e Delete (proposta). | Os estados são reavaliados. |
 | **Escrever uma referência na nota** | Cria o link automático (4.3). | Sugere notas e arquivos de todas as trilhas. Apagar a referência apaga o link. |
 | **Buscar no grafo** | Traz os resultados (arquivos da trilha, arquivos só pelo caminho, livros da biblioteca) para perto dos cards em foco. | Não muda nada até o usuário soltar o resultado. |
-| **Soltar um elemento num card** | Cria um link manual; o card de destino acende enquanto o elemento está em cima. | Guardado em `.secondbrain/cards/<id>.yaml`; não aparece no texto da nota. |
+| **Soltar um elemento num card** | Cria um link manual; o card de destino acende enquanto o elemento está em cima. | Guardado em `.properties/cards/<id>.yaml` da trilha; não aparece no texto da nota. |
 | **Soltar um arquivo de fora num card** | Cria o link manual com o card na hora, sem perguntar nada (decidido em 07/11/2026). | O arquivo entra guardado só pelo caminho, na pasta onde o card está, e dá para movê-lo para a pasta depois (proposta). |
 | **Soltar um arquivo de fora no espaço** | Pergunta: **mover** para a pasta, ou **deixar onde está** e guardar só o caminho. | O arquivo entra na pasta da trilha, ou na do grafo interno aberto. Nos dois casos aparece como se estivesse na pasta (2.4). |
 | **Nota fantasma: Criar card** (botão tracejado) | Cria um card no grafo interno, com uma nota própria para aprofundar a divisão. | Se o card ainda não tem pasta, ela é criada e ele ganha grafo interno. A divisão continua na nota principal. |
@@ -1222,7 +1227,7 @@ Regras que valem para todas as linhas:
 | **Campos do editor** | Todos os campos aparecem, vazios ou não: os chips de tipo e seleções ("Sem tipo", "Semestre: —"; o estado muda só no kanban, D-103), Tarefas, Datas e, no fim, um campo **Texto** livre. O card só ganha a propriedade quando o campo é preenchido: a primeira tarefa traz as tarefas e a barra de progresso, e tirar a última tira as duas; apagar o texto tira a propriedade. | Substitui o **+** de Propriedades (decidido em 19/11/2026). Um card novo nasce só com o estado (D-101). |
 | **Ctrl F na nota** | Abre a busca no texto do `.tex` (ou do `.md`), com as ocorrências destacadas. ↵ vai para a próxima, Shift ↵ volta, Esc fecha. **Substituir** (uma ou todas) na mesma barra (proposta). | No grafo e no explorador, Ctrl F busca um arquivo na trilha; Ctrl Espaço abre o runner (decidido em 30/11/2026). |
 | **Excluir card** | Manda tudo para a lixeira do sistema: a nota, a pasta do grafo interno (com o que tem dentro) e o arquivo do card em `.secondbrain/` (decidido em 07/11/2026). | Pede confirmação antes (proposta). Como vai para a lixeira, dá para recuperar por lá. As conexões e os links que apontavam para o card somem junto. |
-| **Pronto ou Esc** | Fecha o editor. | Cada mudança é gravada na hora em `.secondbrain/cards/<id>.yaml` (proposta). |
+| **Pronto ou Esc** | Fecha o editor. | Cada mudança é gravada na hora em `.properties/cards/<id>.yaml` da trilha (proposta). |
 
 ### 5.9 Notas, LaTeX e bibliografia
 
@@ -1318,7 +1323,7 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **Salvar versão** | Guarda as mudanças daquela trilha. | Uma linha por trilha, sem termos de git (2.7). |
 | **Baixar** e **Publicar** | Trazem as novidades ou mandam a trilha que só existe neste computador. | A Biblioteca nunca vai junto (D-85, D-96). |
 | **Sincronizar tudo** | Faz as duas coisas em todas as trilhas. | |
-| **Trilha de um link** | Clona uma trilha de outra pessoa como submódulo. | Os livros dela aparecem como links sem arquivo. |
+| **Importar trilha** (D-87; nome de 16/12/2026) | Abre o mesmo popup do **+** do explorador: um link de repositório git (clona a trilha de outra pessoa como submódulo) ou um .zip feito por **Exportar trilha**. | Os livros dela aparecem como links sem arquivo. |
 
 ---
 

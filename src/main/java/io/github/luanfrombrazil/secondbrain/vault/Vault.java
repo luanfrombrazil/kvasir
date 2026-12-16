@@ -39,8 +39,15 @@ import java.util.stream.Stream;
  */
 public final class Vault implements AutoCloseable {
 
-    private static final int VERSION = 1;
+    /** 2: each track keeps its own data in its folder, in .properties (16/12/2026). */
+    private static final int VERSION = 2;
     private static final String APP_FOLDER = ".secondbrain";
+    /** The hidden folder in each track's folder with the track, its cards and its decks. */
+    public static final String PROPERTIES = ".properties";
+    private static final String TRACK_FILE = "track.yaml";
+    private static final String BIB_FILE = "track.bib";
+    /** Where the data from before version 2 is kept, copied once before it moves. */
+    private static final String MIGRATED = "migrated-v1";
     private static final String SETTINGS_FILE = "settings.yaml";
 
     private final Path root;
@@ -48,6 +55,8 @@ public final class Vault implements AutoCloseable {
     private final FileLock lock;
     private final List<Track> tracks = new ArrayList<>();
     private final Map<String, FileElement> elements = new HashMap<>();
+    /** Where each card's file is on disk, so that a card moved to another track leaves no copy. */
+    private final Map<String, Path> cardFiles = new HashMap<>();
     /** Draws the tape of each new card (D-82). */
     private final Random tapes = new Random();
 
@@ -218,7 +227,7 @@ public final class Vault implements AutoCloseable {
         if (!track.views().isEmpty()) {
             data.put("views", track.views());
         }
-        YamlFiles.write(trackFile(track.id()), data);
+        YamlFiles.write(trackFile(track), data);
     }
 
     public void saveCard(Track track, Card card, Card parent) throws IOException {
@@ -230,7 +239,7 @@ public final class Vault implements AutoCloseable {
             data.put("parent", parent.id());
         }
         data.put("title", card.title());
-        data.put("note", card.notePath());
+        data.put("note", storedNote(track, card.notePath()));
         if (card.typeId() != null) {
             data.put("type", card.typeId());
         }
@@ -265,7 +274,25 @@ public final class Vault implements AutoCloseable {
             properties.add(entry);
         }
         data.put("properties", properties);
-        YamlFiles.write(cardFile(card.id()), data);
+        Path file = cardFile(track, card.id());
+        YamlFiles.write(file, data);
+        Path before = cardFiles.put(card.id(), file);
+        if (before != null && !before.equals(file)) {
+            Files.deleteIfExists(before);
+        }
+    }
+
+    /** The note's path as a card's file keeps it: from the track's folder, so the folder can travel. */
+    private String storedNote(Track track, String note) {
+        if (note == null || track == inbox) {
+            return note;
+        }
+        return root.resolve(track.folder()).relativize(root.resolve(note)).toString().replace('\\', '/');
+    }
+
+    /** The other way: from the track's folder to the vault's root. */
+    private String vaultNote(Path trackFolder, String note) {
+        return note == null ? null : root.relativize(trackFolder.resolve(note).normalize()).toString().replace('\\', '/');
     }
 
     /**
@@ -282,7 +309,8 @@ public final class Vault implements AutoCloseable {
         boolean untouched = new String(content, StandardCharsets.UTF_8).equals(noteTemplate(track, card.title()));
         moveToTrash(note, untouched ? 0 : content.length);
         level(track, parent).remove(card);
-        Files.deleteIfExists(cardFile(card.id()));
+        Path file = cardFiles.remove(card.id());
+        Files.deleteIfExists(file != null ? file : cardFile(track, card.id()));
         return content;
     }
 
@@ -299,14 +327,17 @@ public final class Vault implements AutoCloseable {
         List<Card> all = new ArrayList<>();
         collect(track.cards(), all);
         for (Card card : all) {
-            Files.deleteIfExists(cardFile(card.id()));
+            Path file = cardFiles.remove(card.id());
+            if (file != null) {
+                Files.deleteIfExists(file);
+            }
         }
         for (FileElement element : List.copyOf(elements.values())) {
             if (track.id().equals(element.trackId())) {
                 forgetFile(element);
             }
         }
-        Files.deleteIfExists(trackFile(track.id()));
+        Files.deleteIfExists(trackFile(track));
         tracks.remove(track);
     }
 
@@ -673,7 +704,7 @@ public final class Vault implements AutoCloseable {
      */
     public java.time.Instant lastChanged(Card card) {
         java.time.Instant last = null;
-        for (Path file : List.of(cardFile(card.id()), notePath(card))) {
+        for (Path file : java.util.stream.Stream.of(cardFiles.get(card.id()), notePath(card)).filter(java.util.Objects::nonNull).toList()) {
             try {
                 java.time.Instant time = Files.getLastModifiedTime(file).toInstant();
                 if (last == null || time.isAfter(last)) {
@@ -688,7 +719,7 @@ public final class Vault implements AutoCloseable {
 
     /** The .bib of a track (D-56), beside the track's own file; it may not exist yet. */
     public Path bibFile(Track track) {
-        return trackFile(track.id()).resolveSibling(track.id() + ".bib");
+        return dataFolder(track).resolve(BIB_FILE);
     }
 
     /** Where this card's compiled PDF lives. It only leaves the cache on export (D-53). */
@@ -876,18 +907,34 @@ public final class Vault implements AutoCloseable {
             elements.put(element.id(), element);
         }
         Map<String, Track> byId = new HashMap<>(Map.of(INBOX, inbox));
-        for (Path file : yamlFiles("tracks")) {
-            Track track = readTrack(YamlFiles.read(file));
-            tracks.add(track);
-            byId.put(track.id(), track);
-        }
         Map<String, Card> cards = new HashMap<>();
         Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
-        for (Path file : yamlFiles("cards")) {
+        // Each track's folder with its .properties.
+        try (Stream<Path> folders = Files.list(root)) {
+            for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                if (Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
+                    Track track = readTrackFolder(folder, cards, cardData);
+                    tracks.add(track);
+                    byId.put(track.id(), track);
+                }
+            }
+        }
+        // Before version 2, every track and card was in the root's .secondbrain; and the inbox still is.
+        List<Track> legacy = new ArrayList<>();
+        for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("tracks"))) {
+            Track track = readTrack(YamlFiles.read(file));
+            if (byId.containsKey(track.id())) {
+                continue;
+            }
+            tracks.add(track);
+            byId.put(track.id(), track);
+            legacy.add(track);
+        }
+        for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("cards"))) {
             Map<String, Object> data = YamlFiles.read(file);
-            Card card = readCard(data);
-            cards.put(card.id(), card);
-            cardData.put(card.id(), data);
+            if (!cards.containsKey((String) data.get("id"))) {
+                readInto(data, file, cards, cardData);
+            }
         }
         cardData.forEach((id, data) -> {
             Card parent = cards.get((String) data.get("parent"));
@@ -898,6 +945,9 @@ public final class Vault implements AutoCloseable {
                 track.cards().add(cards.get(id));
             }
         });
+        if (!legacy.isEmpty()) {
+            migrate(legacy);
+        }
         // D-105: the shape was the type's and is now the card's. A card from before gets the shape
         // its type has today, written to its file once.
         for (var entry : cardData.entrySet()) {
@@ -912,8 +962,135 @@ public final class Vault implements AutoCloseable {
         }
     }
 
+    /** A track's folder: its file and its cards. The folder is the track's, whatever the file says. */
+    private Track readTrackFolder(Path folder, Map<String, Card> cards, Map<String, Map<String, Object>> cardData)
+            throws IOException {
+        Map<String, Object> data = new LinkedHashMap<>(YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
+        data.put("folder", folder.getFileName().toString());
+        Track track = readTrack(data);
+        for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
+            Map<String, Object> card = new LinkedHashMap<>(YamlFiles.read(cardFile));
+            card.put("track", track.id());
+            card.put("note", vaultNote(folder, (String) card.get("note")));
+            readInto(card, cardFile, cards, cardData);
+        }
+        return track;
+    }
+
+    /**
+     * The id of the track in a folder with .properties, such as one taken out of a .zip or cloned
+     * with git; null when it has none.
+     */
+    public static String trackId(Path folder) {
+        try {
+            Object id = YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)).get("id");
+            return id instanceof String text ? text : null;
+        } catch (IOException | RuntimeException none) {
+            return null;
+        }
+    }
+
+    /**
+     * Brings in a track whose folder, with its .properties, is outside the vault: the folder is
+     * moved to the vault's root under a free name. Refused when the vault already has that track or
+     * one of its cards.
+     */
+    public Track importTrack(Path folder) throws IOException {
+        String id = trackId(folder);
+        if (id == null) {
+            throw new IOException("Não é uma trilha do SecondBrain");
+        }
+        if (id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
+            throw new IOException("Essa trilha já está no acervo");
+        }
+        Map<String, Object> data = YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE));
+        String name = data.get("name") instanceof String text ? text : folder.getFileName().toString();
+        try (Stream<Path> files = Files.list(folder.resolve(PROPERTIES).resolve("cards"))) {
+            for (Path file : files.toList()) {
+                String cardId = file.getFileName().toString().replaceFirst("\\.yaml$", "");
+                if (cardFiles.containsKey(cardId)) {
+                    throw new IOException("Essa trilha já está no acervo");
+                }
+            }
+        } catch (java.nio.file.NoSuchFileException noCards) {
+            // a track with no card yet
+        }
+        String free = Slug.unique(name, slug -> Files.exists(root.resolve(slug)));
+        Path target = root.resolve(free);
+        try {
+            Files.move(folder, target);
+        } catch (IOException otherDisk) {
+            copyTree(folder, target);
+        }
+        Map<String, Card> cards = new HashMap<>();
+        Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
+        Track track = readTrackFolder(target, cards, cardData);
+        cardData.forEach((cardId, card) -> {
+            Card parent = cards.get((String) card.get("parent"));
+            (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
+        });
+        tracks.add(track);
+        return track;
+    }
+
+    private void readInto(Map<String, Object> data, Path file, Map<String, Card> cards,
+                          Map<String, Map<String, Object>> cardData) {
+        Card card = readCard(data);
+        cards.put(card.id(), card);
+        cardData.put(card.id(), data);
+        cardFiles.put(card.id(), file);
+    }
+
+    /**
+     * Version 1 to 2: each track's file, .bib and cards go from the root's .secondbrain to the
+     * .properties of its folder. A copy of the root's tracks, cards and decks stays in
+     * .secondbrain/migrated-v1 first.
+     */
+    private void migrate(List<Track> legacy) throws IOException {
+        Path app = root.resolve(APP_FOLDER);
+        Path backup = app.resolve(MIGRATED);
+        for (String folder : List.of("tracks", "cards", "decks")) {
+            Path from = app.resolve(folder);
+            if (Files.isDirectory(from)) {
+                copyTree(from, backup.resolve(folder));
+            }
+        }
+        for (Track track : legacy) {
+            Files.createDirectories(root.resolve(track.folder()));
+            saveTrack(track);
+            Path oldBib = app.resolve("tracks").resolve(track.id() + ".bib");
+            if (Files.exists(oldBib)) {
+                Files.move(oldBib, bibFile(track), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            List<Card> all = new ArrayList<>();
+            collect(track.cards(), all);
+            Map<Card, Card> parents = new HashMap<>();
+            collectParents(track.cards(), null, parents);
+            for (Card card : all) {
+                saveCard(track, card, parents.get(card));
+            }
+            Files.deleteIfExists(app.resolve("tracks").resolve(track.id() + ".yaml"));
+        }
+    }
+
+    private static void copyTree(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.toList()) {
+                Path target = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(target);
+                } else if (!Files.exists(target)) {
+                    Files.copy(file, target);
+                }
+            }
+        }
+    }
+
     private List<Path> yamlFiles(String folder) throws IOException {
-        Path directory = root.resolve(APP_FOLDER).resolve(folder);
+        return yamlFiles(root.resolve(APP_FOLDER).resolve(folder));
+    }
+
+    private static List<Path> yamlFiles(Path directory) throws IOException {
         if (!Files.isDirectory(directory)) {
             return List.of();
         }
@@ -1021,14 +1198,46 @@ public final class Vault implements AutoCloseable {
         return dot < 0 ? path : path.substring(0, dot);
     }
 
-    private Path trackFile(String id) {
-        return root.resolve(APP_FOLDER).resolve("tracks").resolve(id + ".yaml");
+    /** The folder with a track's own data: .properties in its folder; the root's for the inbox. */
+    public Path dataFolder(Track track) {
+        return track == inbox ? root.resolve(APP_FOLDER) : root.resolve(track.folder()).resolve(PROPERTIES);
+    }
+
+    /** The same by the track's id, as a deck knows its track; the root's for none. */
+    public static Path dataFolder(Path root, String trackId) {
+        if (trackId != null) {
+            try (Stream<Path> folders = Files.list(root)) {
+                for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                    Path file = folder.resolve(PROPERTIES).resolve(TRACK_FILE);
+                    if (Files.isRegularFile(file) && trackId.equals(YamlFiles.read(file).get("id"))) {
+                        return file.getParent();
+                    }
+                }
+            } catch (IOException | RuntimeException unreadable) {
+                // the root's folder, below
+            }
+        }
+        return root.resolve(APP_FOLDER);
+    }
+
+    /** Every folder with data: the root's, then each track's. */
+    public static List<Path> dataFolders(Path root) throws IOException {
+        List<Path> found = new ArrayList<>(List.of(root.resolve(APP_FOLDER)));
+        try (Stream<Path> folders = Files.list(root)) {
+            folders.filter(f -> Files.isRegularFile(f.resolve(PROPERTIES).resolve(TRACK_FILE))).sorted()
+                    .forEach(f -> found.add(f.resolve(PROPERTIES)));
+        }
+        return found;
+    }
+
+    private Path trackFile(Track track) {
+        return dataFolder(track).resolve(TRACK_FILE);
     }
 
     /** When the card or its note last changed, whichever is later; the start of time when neither is on disk. */
     public java.time.Instant modified(Card card) {
         java.time.Instant latest = java.time.Instant.EPOCH;
-        for (Path file : new Path[]{cardFile(card.id()), card.notePath() == null ? null : notePath(card)}) {
+        for (Path file : new Path[]{cardFiles.get(card.id()), card.notePath() == null ? null : notePath(card)}) {
             try {
                 if (file != null && Files.exists(file)) {
                     java.time.Instant when = Files.getLastModifiedTime(file).toInstant();
@@ -1041,7 +1250,7 @@ public final class Vault implements AutoCloseable {
         return latest;
     }
 
-    private Path cardFile(String id) {
-        return root.resolve(APP_FOLDER).resolve("cards").resolve(id + ".yaml");
+    private Path cardFile(Track track, String id) {
+        return dataFolder(track).resolve("cards").resolve(id + ".yaml");
     }
 }

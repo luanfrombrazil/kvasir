@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * Tells when files of the vault change outside the app, such as in Obsidian or after a git pull.
- * Calls back on its own thread. The app's own folder is ignored.
+ * Calls back on its own thread. The app's own folders (.secondbrain, and each track's .properties) are ignored.
  */
 public final class VaultWatcher implements AutoCloseable {
 
@@ -41,7 +41,7 @@ public final class VaultWatcher implements AutoCloseable {
         Files.walkFileTree(start, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) throws IOException {
-                if (folder.getFileName() != null && folder.getFileName().toString().equals(APP_FOLDER)) {
+                if (folder.getFileName() != null && own(folder.getFileName().toString())) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 WatchKey key = folder.register(service, StandardWatchEventKinds.ENTRY_CREATE,
@@ -68,6 +68,9 @@ public final class VaultWatcher implements AutoCloseable {
                         continue;
                     }
                     Path changed = folder.resolve((Path) event.context());
+                    if (own(changed.getFileName().toString())) {
+                        continue;
+                    }
                     if (event.kind() == StandardWatchEventKinds.ENTRY_CREATE && Files.isDirectory(changed)) {
                         registerQuietly(changed);
                     }
@@ -82,6 +85,11 @@ public final class VaultWatcher implements AutoCloseable {
         } catch (InterruptedException | ClosedWatchServiceException e) {
             // closing
         }
+    }
+
+    /** The app's own folders: the vault's and each track's data, written by the app itself. */
+    private static boolean own(String name) {
+        return name.equals(APP_FOLDER) || name.equals(Vault.PROPERTIES);
     }
 
     private void registerQuietly(Path folder) {

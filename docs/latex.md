@@ -3,7 +3,7 @@
 ## O preâmbulo é da trilha
 
 - **O editor mostra a nota a partir de `\begin{document}`.** `\begin{document}`, `\maketitle`, o texto e `\end{document}` ficam na nota e aparecem no editor. O que vem antes (o preâmbulo da trilha, `\title` e `\author`) fica escondido.
-- **Cada trilha tem um preâmbulo,** editado numa tela própria da trilha e guardado no arquivo da trilha (`preamble` em `.secondbrain/tracks/<id>.yaml`). O padrão é `\documentclass{article}`, `amsmath` e `hyperref`.
+- **Cada trilha tem um preâmbulo,** editado numa tela própria da trilha e guardado no arquivo da trilha (`preamble` em `<pasta da trilha>/.properties/track.yaml`). O padrão é `\documentclass{article}`, `amsmath` e `hyperref`.
 - **O preâmbulo não inclui `\begin{document}`.** Ele é só o que vem antes do documento: `\documentclass`, `\usepackage` e comandos.
 - **O arquivo no disco continua completo.** Ao salvar, o app grava o preâmbulo da trilha, o `\title` com o título do card e o `\author`, seguidos da nota como está no editor. Assim o `.tex` compila fora do app, em qualquer distribuição LaTeX.
 - **Ao abrir uma nota,** o app separa o que vem antes de `\begin{document}` e descarta esse cabeçalho antigo. Na próxima gravação o cabeçalho é refeito com o preâmbulo atual da trilha, então um cabeçalho escrito à mão no arquivo não sobrevive.
