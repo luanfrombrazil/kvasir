@@ -504,14 +504,43 @@ public final class NoteEditorPane extends BorderPane {
         status.setMouseTransparent(true);
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
 
+        editorSide = new StackPane(editorColumn);
         split.setOrientation(Orientation.HORIZONTAL);
-        split.getItems().addAll(editorColumn, paper);
         split.getStyleClass().add("note-split");
         setCenter(split);
 
         Path existing = pdfPath();
         if (Files.exists(existing)) {
             pdf.show(existing);
+            hasPdf = true;
+        }
+        arrange();
+    }
+
+    /** The editor and the status pill, which floats here while there is no paper beside it. */
+    private StackPane editorSide;
+    /** Whether a compiled PDF shows; until then the editor takes the whole width. */
+    private boolean hasPdf;
+    private boolean reading;
+
+    /** For tests: whether the paper of the PDF is beside the editor or alone. */
+    boolean paperShown() {
+        return split.getItems().contains(paper);
+    }
+
+    /** Reading shows the paper alone; else the editor, with the paper beside it once there is a PDF. */
+    private void arrange() {
+        boolean withPaper = reading || hasPdf;
+        Pane home = withPaper ? paper : editorSide;
+        if (status.getParent() != home) {
+            ((Pane) status.getParent()).getChildren().remove(status);
+            home.getChildren().add(status);
+            StackPane.setAlignment(status, withPaper ? Pos.TOP_LEFT : Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(status, withPaper ? new Insets(16, 0, 0, 24) : new Insets(0, 24, 36, 0));
+        }
+        List<javafx.scene.Node> items = reading ? List.of(paper) : hasPdf ? List.of(editorSide, paper) : List.of(editorSide);
+        if (!split.getItems().equals(items)) {
+            split.getItems().setAll(items);
         }
     }
 
@@ -1194,11 +1223,10 @@ public final class NoteEditorPane extends BorderPane {
 
     /** Reading shows the paper alone, saved and compiled from what is in the editor now. */
     private void setReading(boolean reading) {
+        this.reading = reading;
+        arrange();
         if (reading) {
-            split.getItems().setAll(paper);
             saveAndCompile();
-        } else {
-            split.getItems().setAll(editorColumn, paper);
         }
     }
 
@@ -1339,6 +1367,8 @@ public final class NoteEditorPane extends BorderPane {
             clearErrorLines();
             if (result.succeeded()) {
                 pdf.show(result.pdf());
+                hasPdf = true;
+                arrange();
                 status.setText("Compilado");
             } else {
                 showProblems(result.problems());
