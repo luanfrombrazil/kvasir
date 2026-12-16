@@ -109,6 +109,7 @@ class ExpandedFormsTest {
                             folder.resolve("expanded-" + entry.getKey() + ".png").toFile());
                 }
                 ImageIO.write(toBuffered(renderClosed(project())), "png", folder.resolve("closed-project.png").toFile());
+                ImageIO.write(toBuffered(renderClosed(video())), "png", folder.resolve("closed-video.png").toFile());
                 ImageIO.write(toBuffered(render(module())), "png", folder.resolve("expanded-module.png").toFile());
                 io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedModule.scroll("module", 400);
                 ImageIO.write(toBuffered(render(module())), "png", folder.resolve("expanded-module-scrolled.png").toFile());

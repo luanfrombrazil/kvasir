@@ -189,7 +189,7 @@ final class ContainerPainter implements ShapePainter {
     }
 
     /** The arrow down that expands the card in place. Returns the width it takes. */
-    private static double drawExpand(Pen pen, Frame f, double cx, double cy) {
+    static double drawExpand(Pen pen, Frame f, double cx, double cy) {
         double e = f.e();
         double size = 18 * e;
         double target = Math.max(14, size);

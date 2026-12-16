@@ -58,10 +58,12 @@ final class ProjectPainter implements ShapePainter {
         } else {
             Sheet.icon(g, BRANCH, x + margin, y + 15 * e, 13 * e, Pen.TEXT_DIM);
             double nameX = x + margin + 20 * e;
+            // Expand the card where it is, at the top right, as the other cards do.
+            double expand = ContainerPainter.drawExpand(pen, f, x + w - margin - 9 * e, y + 21 * e);
             if (look.owner() != null) {
-                pen.text(look.owner() + " /", nameX, y + 21 * e, w - margin - nameX + x, 10.5 * e, false, Pen.TEXT_DIM);
+                pen.text(look.owner() + " /", nameX, y + 21 * e, w - margin - nameX + x - expand, 10.5 * e, false, Pen.TEXT_DIM);
             }
-            pen.text(name, nameX, y + 38 * e, w - margin - nameX + x, 13.5 * e, true, Pen.TEXT);
+            pen.text(name, nameX, y + 38 * e, w - margin - nameX + x - expand, 13.5 * e, true, Pen.TEXT);
             f.control(Control.Kind.TITLE, -1, nameX - 4 * e, y + 28 * e,
                     Math.min(w - margin - nameX + x, pen.textWidth(name, 13.5 * e, true, room)) + 8 * e, 20 * e);
             if (look.message() != null) {
