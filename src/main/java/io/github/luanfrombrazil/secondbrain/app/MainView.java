@@ -280,6 +280,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         articleStyle = io.github.luanfrombrazil.secondbrain.reader.ReaderSettings.style(saved.get(ARTICLE_STYLE),
                 io.github.luanfrombrazil.secondbrain.reader.ReaderSettings.Style.LATEX);
         Shortcuts.load(saved.get(SHORTCUTS) instanceof Map<?, ?> keys ? keys : Map.of());
+        io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
         io.github.luanfrombrazil.secondbrain.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
         io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.setEngine(
                 io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.Engine.of(saved.get(LATEX_ENGINE)));
@@ -321,6 +322,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             public void studyAll(List<String> deckIds) {
                 startStudy(deckIds);
             }
+
+            @Override
+            public void rename(String deckId, String name) {
+                deckRenamed(deckId, name);
+            }
+
+            @Override
+            public void menu(List<String> deckIds, double screenX, double screenY) {
+                contextMenus.deckMenu(deckIds, deckView, screenX, screenY);
+            }
         });
         deckPage.setActions(new io.github.luanfrombrazil.secondbrain.deck.DeckPageView.Actions() {
             @Override
@@ -343,6 +354,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             @Override
             public void edit(String flashcardId) {
                 editFlashcard(flashcardId);
+            }
+
+            @Override
+            public void menu(List<String> flashcardIds, double screenX, double screenY) {
+                contextMenus.flashcardMenu(flashcardIds, deckPage, screenX, screenY);
             }
         });
         listView.setEditor(new io.github.luanfrombrazil.secondbrain.list.ListEditor() {
@@ -1456,6 +1472,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private final Map<String, io.github.luanfrombrazil.secondbrain.reader.ReaderView> readers = new HashMap<>();
     private static final String READER_SETTINGS = "reader";
     private static final String SHORTCUTS = "shortcuts";
+    private static final String MENU_SHORTCUTS = "menuShortcuts";
     private static final String NOTE_AUTHOR = "note-author";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
@@ -2298,7 +2315,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     private javafx.scene.Node shortcutsPage() {
-        return SettingsPages.shortcutsPage(this::saveSettings);
+        CheckBox shown = new CheckBox();
+        shown.setSelected(io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
+        shown.setOnAction(e -> {
+            io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(shown.isSelected());
+            saveSettings();
+        });
+        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown),
+                SettingsPages.shortcutsPage(this::saveSettings));
     }
 
     private static javafx.scene.Node labeled(String text, javafx.scene.Node control) {
@@ -2787,6 +2811,405 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(8, head, scroll);
         javafx.application.Platform.runLater(fields::focusFirst);
         return panel;
+    }
+
+    // The menus of the Flashcards module and their keys (5.11).
+    private List<String> copiedDecks = List.of();
+    private List<io.github.luanfrombrazil.secondbrain.deck.Flashcard> copiedFlashcards = List.of();
+    private Runnable undoDelete;
+
+    /** The keys of the list and of the page of a deck; the review takes its own. */
+    private boolean deckKey(KeyEvent event) {
+        if (deckArea.getChildren().contains(deckView)) {
+            List<String> ids = deckView.chosen();
+            if (event.getCode() == KeyCode.ENTER && !ids.isEmpty() && anyDue(ids)) {
+                startStudy(ids);
+            } else if (Shortcuts.matches(Shortcuts.NEW_NOTE, event) && ids.size() == 1) {
+                newFlashcard(ids.getFirst());
+            } else if (Shortcuts.matches(Shortcuts.RENAME, event) && ids.size() == 1) {
+                renameDeck(ids.getFirst());
+            } else if (Shortcuts.matches(Shortcuts.COPY, event) && !ids.isEmpty()) {
+                copyDecks(ids);
+            } else if (Shortcuts.matches(Shortcuts.PASTE, event) && hasCopiedDecks()) {
+                pasteDecks();
+            } else if (Shortcuts.matches(Shortcuts.SELECT_ALL, event)) {
+                selectAllDecks();
+            } else if (Shortcuts.matches(Shortcuts.DELETE, event) && !ids.isEmpty()) {
+                deleteDecks(ids);
+            } else {
+                return false;
+            }
+            return true;
+        }
+        if (deckArea.getChildren().contains(deckPage)) {
+            List<String> ids = deckPage.chosen();
+            if (event.getCode() == KeyCode.ENTER && ids.size() == 1) {
+                editFlashcard(ids.getFirst());
+            } else if (Shortcuts.matches(Shortcuts.NEW_NOTE, event)) {
+                addFlashcards();
+            } else if (Shortcuts.matches(Shortcuts.COPY, event) && !ids.isEmpty()) {
+                copyFlashcards(ids);
+            } else if (Shortcuts.matches(Shortcuts.PASTE, event) && hasCopiedFlashcards()) {
+                pasteFlashcards();
+            } else if (Shortcuts.matches(Shortcuts.SELECT_ALL, event)) {
+                selectAllFlashcards();
+            } else if (Shortcuts.matches(Shortcuts.DELETE, event) && !ids.isEmpty()) {
+                deleteFlashcards(ids);
+            } else if (Shortcuts.matches(Shortcuts.UNDO, event) && undoDelete != null) {
+                undoDelete.run();
+            } else {
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private java.util.Set<String> trackIds() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        vault.tracks().forEach(t -> ids.add(t.id()));
+        return ids;
+    }
+
+    boolean anyDue(List<String> deckIds) {
+        java.time.Instant now = java.time.Instant.now();
+        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        return deckIds.stream().map(this::deck).filter(java.util.Objects::nonNull).anyMatch(d -> d.today(now, today,
+                flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay()).total() > 0);
+    }
+
+    /** Novo flashcard: the page of the deck and the window to create. */
+    void newFlashcard(String deckId) {
+        openDeck(deckId);
+        addFlashcards();
+    }
+
+    /** Renomear: the name becomes a field in the list. */
+    void renameDeck(String deckId) {
+        if (!DECK.equals(openView) || activeDoc != null) {
+            showView(DECK);
+        }
+        closeDeck();
+        deckView.startRenaming(deckId);
+    }
+
+    private void deckRenamed(String deckId, String name) {
+        var deck = deck(deckId);
+        if (deck == null) {
+            return;
+        }
+        deck.setName(name);
+        attempt(() -> deckStore.save(deck));
+        sortDecks();
+        showDeck();
+        if (editor != null) {
+            showLevel(false);
+        }
+    }
+
+    private void sortDecks() {
+        decks.sort(java.util.Comparator.comparing(io.github.luanfrombrazil.secondbrain.deck.Deck::name,
+                String.CASE_INSENSITIVE_ORDER));
+    }
+
+    void startNamingDeck() {
+        deckView.startNaming();
+    }
+
+    void selectAllDecks() {
+        deckView.selectAll();
+    }
+
+    void copyDecks(List<String> deckIds) {
+        copiedDecks = List.copyOf(deckIds);
+    }
+
+    boolean hasCopiedDecks() {
+        return copiedDecks.stream().anyMatch(id -> deck(id) != null);
+    }
+
+    /** Colar: each copied deck again, in its track, with every flashcard new. */
+    void pasteDecks() {
+        List<String> pasted = new ArrayList<>();
+        for (String id : copiedDecks) {
+            var deck = deck(id);
+            if (deck == null || !trackIds().contains(deck.track())) {
+                continue;
+            }
+            var copy = deck.copy(deck.track(), deck.name() + " (cópia)");
+            attempt(() -> deckStore.save(copy));
+            decks.add(copy);
+            pasted.add(copy.id());
+        }
+        sortDecks();
+        showDeck();
+        deckView.choose(pasted);
+    }
+
+    boolean deckPlaced(String deckId) {
+        var deck = deck(deckId);
+        return deck != null && !deck.placements().isEmpty();
+    }
+
+    String deckTrack(String deckId) {
+        var deck = deck(deckId);
+        return deck == null ? null : deck.track();
+    }
+
+    /**
+     * Mostrar no grafo: the graph where the deck was put, with it in the middle. Ligar a card: a deck in
+     * no graph goes to the graph of its track first, so a link can be dragged from it to a card.
+     */
+    void showDeckInGraph(String deckId) {
+        var deck = deck(deckId);
+        Track track = deck == null ? null : vault.tracks().stream().filter(t -> t.id().equals(deck.track()))
+                .findFirst().orElse(null);
+        if (track == null) {
+            return;
+        }
+        attempt(() -> {
+            if (editor == null || editor.track() != track) {
+                openTrack(track);
+            }
+            var where = deck.placements().isEmpty() ? null : deck.placements().getFirst();
+            Card parent = where == null || where.parent() == null ? null
+                    : locate(where.parent()).map(Located::card).orElse(null);
+            if (editor.parent() != parent) {
+                editor.open(parent);
+            }
+            if (where == null) {
+                deck.place(null, 0, 0);
+                deckStore.save(deck);
+            }
+            showLevel(true);
+        });
+        showView("graph");
+        graphView.focusCard(TrackGraphBridge.DECK_NODE + deckId);
+    }
+
+    /** Mover: the deck goes to the other track, out of the graphs and the cards of this one. */
+    void moveDeck(String deckId, String trackId) {
+        var deck = deck(deckId);
+        if (deck == null) {
+            return;
+        }
+        deck.setTrack(trackId);
+        deck.placements().clear();
+        deck.cards().clear();
+        attempt(() -> deckStore.save(deck));
+        showDeck();
+        if (editor != null) {
+            showLevel(false);
+        }
+    }
+
+    /** Exportar: the deck in one .baralho file, its pictures inside. */
+    void exportDeck(String deckId) {
+        var deck = deck(deckId);
+        if (deck == null) {
+            return;
+        }
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setInitialFileName(deck.name().replaceAll("[\\\\/:*?\"<>|]", "_")
+                + io.github.luanfrombrazil.secondbrain.deck.DeckExport.EXTENSION);
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Baralho",
+                "*" + io.github.luanfrombrazil.secondbrain.deck.DeckExport.EXTENSION));
+        java.io.File file = chooser.showSaveDialog(window());
+        if (file != null) {
+            attempt(() -> io.github.luanfrombrazil.secondbrain.deck.DeckExport.write(deck, file.toPath(), vault.root()));
+        }
+    }
+
+    /** Importar: a .baralho file becomes a deck of the open track, or of the first one. */
+    void importDeck() {
+        Track track = editor != null ? editor.track() : vault.tracks().isEmpty() ? null : vault.tracks().getFirst();
+        if (track == null) {
+            return;
+        }
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Baralho",
+                "*" + io.github.luanfrombrazil.secondbrain.deck.DeckExport.EXTENSION));
+        java.io.File file = chooser.showOpenDialog(window());
+        if (file != null) {
+            importDeck(file.toPath(), track);
+        }
+    }
+
+    void importDeck(java.nio.file.Path file, Track track) {
+        attempt(() -> {
+            var deck = io.github.luanfrombrazil.secondbrain.deck.DeckExport.read(file, vault.root(), track.id());
+            deckStore.save(deck);
+            decks.add(deck);
+        });
+        sortDecks();
+        showDeck();
+    }
+
+    /** Excluir: asks first, because the flashcards go with the deck. */
+    void deleteDecks(List<String> deckIds) {
+        List<io.github.luanfrombrazil.secondbrain.deck.Deck> gone = deckIds.stream().map(this::deck)
+                .filter(java.util.Objects::nonNull).toList();
+        if (gone.isEmpty()) {
+            return;
+        }
+        int flashcards = gone.stream().mapToInt(d -> d.flashcards().size()).sum();
+        String what = gone.size() == 1 ? "“" + gone.getFirst().name() + "”" : gone.size() + " baralhos";
+        String question = flashcards == 0 ? "Excluir " + what + "?"
+                : "Excluir " + what + " e " + (flashcards == 1 ? "1 flashcard" : flashcards + " flashcards") + "?";
+        if (!confirm(question, "Excluir")) {
+            return;
+        }
+        for (var deck : gone) {
+            attempt(() -> deckStore.delete(deck));
+            decks.remove(deck);
+        }
+        showDeck();
+        if (editor != null) {
+            showLevel(false);
+        }
+    }
+
+    String openDeckId() {
+        var deck = deckPage.deck();
+        return deck == null ? null : deck.id();
+    }
+
+    private List<io.github.luanfrombrazil.secondbrain.deck.Flashcard> pageFlashcards(List<String> ids) {
+        var deck = deckPage.deck();
+        return deck == null ? List.of() : ids.stream().map(deck::flashcard).filter(java.util.Objects::nonNull).toList();
+    }
+
+    private void pageChanged() {
+        var deck = deckPage.deck();
+        if (deck != null) {
+            attempt(() -> deckStore.save(deck));
+        }
+        showDeck();
+    }
+
+    boolean anyActive(List<String> ids) {
+        return pageFlashcards(ids).stream().anyMatch(f -> !f.suspended());
+    }
+
+    void markStudied(List<String> ids, boolean studied) {
+        java.time.Instant now = java.time.Instant.now();
+        pageFlashcards(ids).forEach(f -> f.markStudied(studied, now));
+        pageChanged();
+    }
+
+    void suspend(List<String> ids, boolean suspended) {
+        pageFlashcards(ids).forEach(f -> f.setSuspended(suspended));
+        pageChanged();
+    }
+
+    void resetFlashcards(List<String> ids) {
+        pageFlashcards(ids).forEach(io.github.luanfrombrazil.secondbrain.deck.Flashcard::reset);
+        pageChanged();
+    }
+
+    void copyFlashcards(List<String> ids) {
+        copiedFlashcards = pageFlashcards(ids).stream().map(f -> f.copy(true)).toList();
+    }
+
+    boolean hasCopiedFlashcards() {
+        return !copiedFlashcards.isEmpty();
+    }
+
+    /** Colar: the copied flashcards, new, at the end of the open deck. */
+    void pasteFlashcards() {
+        var deck = deckPage.deck();
+        if (deck == null) {
+            return;
+        }
+        copiedFlashcards.forEach(f -> deck.flashcards().add(f.copy(true)));
+        pageChanged();
+    }
+
+    void selectAllFlashcards() {
+        deckPage.selectAll();
+    }
+
+    /** Mover: to the end of the other deck, with their progress. */
+    void moveFlashcards(List<String> ids, String deckId) {
+        var from = deckPage.deck();
+        var to = deck(deckId);
+        if (from == null || to == null) {
+            return;
+        }
+        var moving = pageFlashcards(ids);
+        from.flashcards().removeAll(moving);
+        to.flashcards().addAll(moving);
+        attempt(() -> deckStore.save(to));
+        deckPage.select(null);
+        pageChanged();
+    }
+
+    void flashcardHistory(String id) {
+        deckPage.select(id);
+        deckPage.setHistory(true);
+    }
+
+    /** Excluir: no question; Desfazer, below, or Ctrl Z, puts them back where they were. */
+    void deleteFlashcards(List<String> ids) {
+        var deck = deckPage.deck();
+        if (deck == null) {
+            return;
+        }
+        List<io.github.luanfrombrazil.secondbrain.deck.Flashcard> before = new ArrayList<>(deck.flashcards());
+        var gone = pageFlashcards(ids);
+        if (gone.isEmpty()) {
+            return;
+        }
+        deck.flashcards().removeAll(gone);
+        deckPage.select(null);
+        pageChanged();
+        undoDelete = () -> {
+            undoDelete = null;
+            deck.flashcards().clear();
+            deck.flashcards().addAll(before);
+            attempt(() -> deckStore.save(deck));
+            showDeck();
+            hideDeckToast();
+        };
+        showDeckToast(gone.size() == 1 ? "Flashcard excluído" : gone.size() + " flashcards excluídos");
+    }
+
+    private javafx.scene.Node deckToast;
+    private final javafx.animation.PauseTransition deckToastTime = new javafx.animation.PauseTransition(
+            javafx.util.Duration.seconds(8));
+
+    private void showDeckToast(String text) {
+        hideDeckToast();
+        Label label = new Label(text);
+        Button undo = new Button("Desfazer");
+        undo.getStyleClass().add("deck-new");
+        Runnable action = undoDelete;
+        undo.setOnAction(e -> {
+            if (action != null) {
+                action.run();
+            }
+        });
+        HBox toast = new HBox(14, label, undo);
+        toast.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        toast.getStyleClass().add("deck-toast");
+        toast.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+        javafx.scene.layout.StackPane.setAlignment(toast, javafx.geometry.Pos.BOTTOM_CENTER);
+        javafx.scene.layout.StackPane.setMargin(toast, new Insets(0, 0, 24, 0));
+        deckToast = toast;
+        deckArea.getChildren().add(toast);
+        deckToastTime.setOnFinished(e -> {
+            hideDeckToast();
+            undoDelete = null;
+        });
+        deckToastTime.playFromStart();
+    }
+
+    private void hideDeckToast() {
+        deckToastTime.stop();
+        if (deckToast != null) {
+            deckArea.getChildren().remove(deckToast);
+            deckToast = null;
+        }
     }
 
     // The review (R1 to R3, 5.11): the questions due today of one deck, or of all of them.
@@ -5784,6 +6207,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             event.consume();
             return;
         }
+        if (DECK.equals(openView) && activeDoc == null
+                && !(event.getTarget() instanceof javafx.scene.control.TextInputControl) && deckKey(event)) {
+            event.consume();
+            return;
+        }
         if (moduleBar.handleKey(event) || appShortcut(event)) {
             return;
         }
@@ -6011,6 +6439,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(READER_SETTINGS, readerSettings.toData());
             settings.put(ARTICLE_STYLE, articleStyle.name());
             settings.put(SHORTCUTS, Shortcuts.toData());
+            settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
             settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
             settings.put(LATEX_ENGINE, io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.engine().name());
             settings.put(VIM, io.github.luanfrombrazil.secondbrain.note.NoteEditorPane.vimOn());

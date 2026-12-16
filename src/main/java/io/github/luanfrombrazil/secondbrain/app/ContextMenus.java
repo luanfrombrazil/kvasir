@@ -62,8 +62,7 @@ final class ContextMenus {
         List<String> ids = selection.contains(id) ? List.copyOf(selection) : List.of(id);
         if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
             String deckId = id.substring(TrackGraphBridge.DECK_NODE.length());
-            return List.of(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.openDeck(deckId)), Menus.line(),
-                    Menus.item("Tirar do grafo", () -> main.unplaceDeck(deckId)));
+            return deckItems(List.of(deckId), true);
         }
         if (main.vault().elements().containsKey(id) && ids.size() == 1) {
             return fileItems(id);
@@ -700,6 +699,108 @@ final class ContextMenus {
         }
         open = Menus.menu(items);
         open.show(owner, screenX, screenY);
+    }
+
+    // Flashcards (5.11): the menus of the decks, of the flashcards and of the empty space.
+
+    /** The right click on decks of the list or the covers, or on its empty space when there are none. */
+    void deckMenu(List<String> deckIds, Node owner, double screenX, double screenY) {
+        show(deckMenuItems(deckIds), owner, screenX, screenY);
+    }
+
+    List<MenuItem> deckMenuItems(List<String> deckIds) {
+        return deckIds.isEmpty() ? deckSpaceItems() : deckItems(deckIds, false);
+    }
+
+    List<MenuItem> flashcardMenuItems(List<String> flashcardIds) {
+        return flashcardIds.isEmpty() ? flashcardSpaceItems() : flashcardItems(flashcardIds);
+    }
+
+    /** The right click on flashcards of the page, or on its empty space when there are none. */
+    void flashcardMenu(List<String> flashcardIds, Node owner, double screenX, double screenY) {
+        show(flashcardMenuItems(flashcardIds), owner, screenX, screenY);
+    }
+
+    private List<MenuItem> deckItems(List<String> ids, boolean inGraph) {
+        List<MenuItem> items = new ArrayList<>();
+        String id = ids.getFirst();
+        items.add(Menus.disabled(Menus.main("Estudar", Shortcuts.OPEN_CARD, () -> main.startStudy(ids)),
+                !main.anyDue(ids)));
+        if (ids.size() == 1) {
+            items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, () -> main.newFlashcard(id)));
+            items.add(Menus.item("Abrir", () -> main.openDeck(id)));
+            items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.renameDeck(id)));
+        }
+        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.copyDecks(ids)));
+        if (ids.size() == 1) {
+            if (inGraph) {
+                items.add(Menus.item("Tirar do grafo", () -> main.unplaceDeck(id)));
+            } else if (main.deckPlaced(id)) {
+                items.add(Menus.item("Mostrar no grafo", () -> main.showDeckInGraph(id)));
+            } else {
+                items.add(Menus.item("Ligar a card", () -> main.showDeckInGraph(id)));
+            }
+            List<MenuItem> tracks = new ArrayList<>();
+            for (Track track : main.vault().tracks()) {
+                if (!track.id().equals(main.deckTrack(id))) {
+                    tracks.add(Menus.item(track.name(), () -> main.moveDeck(id, track.id())));
+                }
+            }
+            if (!tracks.isEmpty()) {
+                items.add(Menus.sub("Mover", tracks));
+            }
+            items.add(Menus.item("Exportar", () -> main.exportDeck(id)));
+        }
+        items.add(Menus.line());
+        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deleteDecks(ids)));
+        return items;
+    }
+
+    private List<MenuItem> deckSpaceItems() {
+        List<MenuItem> items = new ArrayList<>();
+        items.add(Menus.item("Novo baralho", main::startNamingDeck));
+        items.add(Menus.item("Importar", main::importDeck));
+        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main::pasteDecks), !main.hasCopiedDecks()));
+        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main::selectAllDecks));
+        return items;
+    }
+
+    private List<MenuItem> flashcardItems(List<String> ids) {
+        List<MenuItem> items = new ArrayList<>();
+        String id = ids.getFirst();
+        if (ids.size() == 1) {
+            items.add(Menus.main("Editar", Shortcuts.OPEN_CARD, () -> main.editFlashcard(id)));
+        }
+        items.add(Menus.sub("Marcar como", List.of(Menus.item("Estudado", () -> main.markStudied(ids, true)),
+                Menus.item("Não estudado", () -> main.markStudied(ids, false)))));
+        boolean anyActive = main.anyActive(ids);
+        items.add(Menus.item(anyActive ? "Suspender" : "Reativar", () -> main.suspend(ids, anyActive)));
+        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.copyFlashcards(ids)));
+        List<MenuItem> decks = new ArrayList<>();
+        for (var deck : main.decks()) {
+            if (!deck.id().equals(main.openDeckId())) {
+                decks.add(Menus.item(deck.name(), () -> main.moveFlashcards(ids, deck.id())));
+            }
+        }
+        if (!decks.isEmpty()) {
+            items.add(Menus.sub("Mover", decks));
+        }
+        if (ids.size() == 1) {
+            items.add(Menus.item("Histórico", () -> main.flashcardHistory(id)));
+        }
+        items.add(Menus.item("Reiniciar", () -> main.resetFlashcards(ids)));
+        items.add(Menus.line());
+        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deleteFlashcards(ids)));
+        return items;
+    }
+
+    private List<MenuItem> flashcardSpaceItems() {
+        List<MenuItem> items = new ArrayList<>();
+        items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, main::addFlashcards));
+        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main::pasteFlashcards),
+                !main.hasCopiedFlashcards()));
+        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main::selectAllFlashcards));
+        return items;
     }
 
     /** For tests: the menu shown last. */

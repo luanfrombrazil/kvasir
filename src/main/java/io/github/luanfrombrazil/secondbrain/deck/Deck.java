@@ -111,7 +111,8 @@ public final class Deck {
 
     /** What the session reads: each flashcard with the items of its questions. */
     public List<Study.Source> sources() {
-        return flashcards.stream().map(f -> new Study.Source(f.id(), f.reviewItems())).toList();
+        return flashcards.stream().filter(f -> !f.suspended())
+                .map(f -> new Study.Source(f.id(), f.reviewItems())).toList();
     }
 
     /** The counts of today, within the limits of the day. */
@@ -127,6 +128,14 @@ public final class Deck {
     /** All the items of its questions, for counting. */
     public List<ReviewItem> reviewItems() {
         return flashcards.stream().flatMap(f -> f.reviewItems().stream()).toList();
+    }
+
+    /** Colar: a deck of the same name and flashcards, each new, in this track, in no graph and linked to no card. */
+    public Deck copy(String track, String name) {
+        Deck copy = new Deck(track, name);
+        copy.color = color;
+        flashcards.forEach(f -> copy.flashcards.add(f.copy(true)));
+        return copy;
     }
 
     Map<String, Object> toData(int version) {

@@ -68,6 +68,77 @@ class DeckStudyTest {
         }
     }
 
+    @Test
+    void theMenusOfTheDecksAndOfTheFlashcards() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            vault.createTrack("Cálculo");
+            vault.createTrack("Física");
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            CompletableFuture<Void> done = new CompletableFuture<>();
+            Platform.runLater(() -> {
+                try {
+                    MainView view = new MainView(vault);
+                    Scene scene = new Scene(view, 1200, 800);
+                    view.createDeck("Fórmulas");
+                    var deck = view.decks().getFirst();
+                    Flashcard a = new Flashcard();
+                    a.setFront("A");
+                    Flashcard b = new Flashcard();
+                    b.setFront("B");
+                    deck.flashcards().addAll(List.of(a, b));
+                    var menu = view.contextMenus().deckMenuItems(List.of(deck.id()));
+                    assertEquals(List.of("Estudar", "Novo flashcard", "Abrir", "Renomear", "Copiar", "Ligar a card",
+                            "Mover", "Exportar", "", "Excluir"), texts(menu));
+                    menu = view.contextMenus().deckMenuItems(List.of());
+                    assertEquals(List.of("Novo baralho", "Importar", "Colar", "Selecionar tudo"),
+                            texts(menu));
+
+                    view.copyDecks(List.of(deck.id()));
+                    view.pasteDecks();
+                    assertEquals(2, view.decks().size());
+                    assertTrue(view.decks().stream().anyMatch(d -> d.name().equals("Fórmulas (cópia)")
+                            && d.flashcards().size() == 2));
+
+                    view.openDeck(deck.id());
+                    menu = view.contextMenus().flashcardMenuItems(List.of(a.id()));
+                    assertEquals(List.of("Editar", "Marcar como", "Suspender", "Copiar", "Mover", "Histórico",
+                            "Reiniciar", "", "Excluir"), texts(menu));
+                    view.suspend(List.of(a.id()), true);
+                    assertTrue(a.suspended());
+                    menu = view.contextMenus().flashcardMenuItems(List.of(a.id()));
+                    assertTrue(texts(menu).contains("Reativar"), "Suspender only for the active");
+
+                    view.deleteFlashcards(List.of(a.id()));
+                    assertEquals(List.of(b), deck.flashcards());
+                    press(view, KeyCode.Z, true);
+                    assertEquals(List.of(a, b), deck.flashcards(), "Ctrl Z puts it back where it was");
+
+                    view.moveDeck(deck.id(), vault.tracks().get(1).id());
+                    assertEquals(vault.tracks().get(1).id(), new DeckStore(root).load().stream()
+                            .filter(d -> d.id().equals(deck.id())).findFirst().orElseThrow().track());
+                    done.complete(null);
+                } catch (Throwable e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            done.get(30, TimeUnit.SECONDS);
+        }
+    }
+
+    private static List<String> texts(List<javafx.scene.control.MenuItem> menu) {
+        return menu.stream().map(i -> i.getText() == null ? "" : i.getText()).toList();
+    }
+
+    private static void press(javafx.scene.Node node, KeyCode code, boolean ctrl) {
+        node.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, ctrl, false, false));
+    }
+
     private static void press(javafx.scene.Node node, KeyCode code) {
         node.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
     }

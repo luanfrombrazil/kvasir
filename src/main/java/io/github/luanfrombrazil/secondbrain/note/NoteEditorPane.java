@@ -242,7 +242,9 @@ public final class NoteEditorPane extends BorderPane {
         javafx.scene.control.MenuItem redo = Menus.item("Refazer", Shortcuts.REDO, code::redo);
         javafx.scene.control.MenuItem cut = Menus.item("Recortar", Shortcuts.CUT, code::cut);
         javafx.scene.control.MenuItem copy = Menus.item("Copiar", code::copy);
-        copy.setAccelerator(Shortcuts.ctrl(javafx.scene.input.KeyCode.C));
+        if (io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown()) {
+            copy.setAccelerator(Shortcuts.ctrl(javafx.scene.input.KeyCode.C));
+        }
         javafx.scene.control.MenuItem paste = Menus.item("Colar", Shortcuts.PASTE, code::paste);
         javafx.scene.control.Menu wrap = Menus.sub("Envolver seleção", List.of(
                 Menus.item("Negrito", Shortcuts.BOLD, () -> wrapSelection("\\textbf{", "}")),

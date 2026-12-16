@@ -73,6 +73,7 @@ public final class Flashcard {
     private final List<Region> regions = new ArrayList<>();
     private final List<String> frontImages = new ArrayList<>();
     private final List<String> backImages = new ArrayList<>();
+    private boolean suspended;
     private final Map<String, ReviewItem> items = new LinkedHashMap<>();
     private final List<Review> history = new ArrayList<>();
 
@@ -202,6 +203,55 @@ public final class Flashcard {
         return history;
     }
 
+    /** Suspenso: out of the review, with its progress kept. */
+    public boolean suspended() {
+        return suspended;
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
+    }
+
+    /** Whether any of its questions was ever answered, or marked as studied. */
+    public boolean studied() {
+        return reviewItems().stream().anyMatch(i -> i.phase() != io.github.luanfrombrazil.secondbrain.flashcard.Phase.NEW);
+    }
+
+    /**
+     * Marcar como estudado: each new question goes to review, due tomorrow; Não estudado: every question
+     * new again, the history kept.
+     */
+    public void markStudied(boolean studied, Instant now) {
+        if (!studied) {
+            items.clear();
+            return;
+        }
+        for (ReviewItem item : reviewItems()) {
+            if (item.phase() == io.github.luanfrombrazil.secondbrain.flashcard.Phase.NEW) {
+                setItem(new ReviewItem(item.key(), io.github.luanfrombrazil.secondbrain.flashcard.Phase.REVIEW,
+                        now.plus(java.time.Duration.ofDays(1)), 1, 0, ReviewItem.START_EASE, 1, 5, 0, 0, null, now));
+            }
+        }
+    }
+
+    /** Reiniciar: as if never studied, with no history. */
+    public void reset() {
+        items.clear();
+        history.clear();
+    }
+
+    /** A copy with its own id: with its progress, or new when fresh is true. */
+    public Flashcard copy(boolean fresh) {
+        Map<String, Object> data = toData();
+        data.remove("id");
+        if (fresh) {
+            data.remove("items");
+            data.remove("history");
+            data.remove("suspended");
+        }
+        return fromData(data);
+    }
+
     Map<String, Object> toData() {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", id);
@@ -244,6 +294,9 @@ public final class Flashcard {
         }
         if (!backImages.isEmpty()) {
             data.put("backImages", new ArrayList<>(backImages));
+        }
+        if (suspended) {
+            data.put("suspended", true);
         }
         Map<String, Object> stored = new LinkedHashMap<>();
         for (ReviewItem item : items.values()) {
@@ -292,6 +345,7 @@ public final class Flashcard {
                 }
             }
         }
+        flashcard.suspended = Boolean.TRUE.equals(data.get("suspended"));
         strings(data.get("frontImages"), flashcard.frontImages);
         strings(data.get("backImages"), flashcard.backImages);
         if (data.get("items") instanceof Map<?, ?> found) {

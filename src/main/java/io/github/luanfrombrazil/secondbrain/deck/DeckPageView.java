@@ -57,6 +57,10 @@ public final class DeckPageView extends BorderPane {
         /** The side panel to edit a flashcard (E2). */
         default void edit(String flashcardId) {
         }
+
+        /** The right click: on the chosen flashcards, or on the empty space when there are none. */
+        default void menu(List<String> flashcardIds, double screenX, double screenY) {
+        }
     }
 
     private final Label name = new Label();
@@ -70,6 +74,7 @@ public final class DeckPageView extends BorderPane {
     private Instant now = Instant.now();
     private ZoneId zone = ZoneId.systemDefault();
     private String selected;
+    private final java.util.LinkedHashSet<String> chosen = new java.util.LinkedHashSet<>();
     private boolean history;
     private Node editor;
 
@@ -100,6 +105,12 @@ public final class DeckPageView extends BorderPane {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("shelf-scroll");
+        scroll.setOnContextMenuRequested(e -> {
+            chosen.clear();
+            fill();
+            actions.menu(List.of(), e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
         setCenter(scroll);
 
         side.getStyleClass().add("deck-side");
@@ -115,12 +126,16 @@ public final class DeckPageView extends BorderPane {
 
     /** Shows the deck, with the counts of today already made. */
     public void show(Deck deck, Study.Today today, Instant now, ZoneId zone) {
+        if (this.deck != deck) {
+            chosen.clear();
+        }
         this.deck = deck;
         this.now = now;
         this.zone = zone;
         if (selected != null && deck.flashcard(selected) == null) {
             selected = null;
         }
+        chosen.removeIf(id -> deck.flashcard(id) == null);
         name.setText(deck.name());
         counts.getChildren().setAll(count(today.fresh(), "deck-new-count"), count(today.learning(), "deck-learning-count"),
                 count(today.review(), "deck-review-count"));
@@ -137,9 +152,30 @@ public final class DeckPageView extends BorderPane {
         return selected;
     }
 
+    /** The flashcards picked, by click, Ctrl+click or Selecionar tudo, in the order of the deck. */
+    public List<String> chosen() {
+        if (deck == null) {
+            return List.of();
+        }
+        return deck.flashcards().stream().map(Flashcard::id).filter(chosen::contains).toList();
+    }
+
+    /** Selecionar tudo: every flashcard of the deck. */
+    public void selectAll() {
+        chosen.clear();
+        if (deck != null) {
+            deck.flashcards().forEach(f -> chosen.add(f.id()));
+        }
+        fill();
+    }
+
     /** Picks a flashcard: its Agenda (or Histórico) on the side. */
     public void select(String flashcardId) {
         selected = flashcardId;
+        chosen.clear();
+        if (flashcardId != null) {
+            chosen.add(flashcardId);
+        }
         editor = null;
         fill();
     }
@@ -190,16 +226,32 @@ public final class DeckPageView extends BorderPane {
         line.setAlignment(Pos.CENTER_LEFT);
         line.setPadding(new Insets(10, 12, 10, 16));
         line.getStyleClass().add("deck-row");
-        line.pseudoClassStateChanged(SELECTED, flashcard.id().equals(selected));
+        line.pseudoClassStateChanged(SELECTED, chosen.contains(flashcard.id()));
+        if (flashcard.suspended()) {
+            line.getStyleClass().add("deck-suspended");
+        }
+        line.setOnContextMenuRequested(e -> {
+            if (!chosen.contains(flashcard.id())) {
+                select(flashcard.id());
+            }
+            actions.menu(chosen(), e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
         line.setOnMouseClicked(e -> {
             if (e.getButton() != MouseButton.PRIMARY) {
                 return;
             }
             if (e.getClickCount() == 2) {
                 actions.edit(flashcard.id());
+            } else if (e.isShortcutDown()) {
+                if (!chosen.remove(flashcard.id())) {
+                    chosen.add(flashcard.id());
+                }
+                fill();
             } else {
                 select(flashcard.id());
             }
+            e.consume();
         });
         line.setUserData(flashcard.id());
         return line;
@@ -215,6 +267,9 @@ public final class DeckPageView extends BorderPane {
 
     /** When it is asked next: the earliest of its questions. */
     private String next(Flashcard flashcard) {
+        if (flashcard.suspended()) {
+            return "Suspenso";
+        }
         ReviewItem first = flashcard.first(now);
         if (first == null) {
             return "";

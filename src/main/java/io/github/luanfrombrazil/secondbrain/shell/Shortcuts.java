@@ -45,6 +45,7 @@ public final class Shortcuts {
     public static final String RENAME = "rename";
     public static final String DUPLICATE = "duplicate";
     public static final String CUT = "cut";
+    public static final String COPY = "copy";
     public static final String PASTE = "paste";
     public static final String SHOW_IN_FOLDER = "show-in-folder";
     public static final String COPY_PATH = "copy-path";
@@ -75,7 +76,7 @@ public final class Shortcuts {
     private static final List<Runnable> LISTENERS = new ArrayList<>();
 
     static {
-        define(NEW_NOTE, "Nova nota", GENERAL, ctrl(KeyCode.N));
+        define(NEW_NOTE, "Nova nota (nos Flashcards, novo flashcard)", GENERAL, ctrl(KeyCode.N));
         define(NEW_TRACK, "Nova trilha", GENERAL, ctrlShift(KeyCode.N));
         define(GO_TO_FILE, "Ir para arquivo", GENERAL, ctrl(KeyCode.SPACE));
         define(COMMANDS, "Paleta de comandos", GENERAL, ctrl(KeyCode.P));
@@ -93,6 +94,7 @@ public final class Shortcuts {
         define(RENAME, "Renomear", CARDS, new KeyCodeCombination(KeyCode.F2));
         define(DUPLICATE, "Duplicar", CARDS, ctrl(KeyCode.D));
         define(CUT, "Recortar", CARDS, ctrl(KeyCode.X));
+        define(COPY, "Copiar", CARDS, ctrl(KeyCode.C));
         define(PASTE, "Colar", CARDS, ctrl(KeyCode.V));
         define(SHOW_IN_FOLDER, "Mostrar na pasta do Windows", CARDS,
                 new KeyCodeCombination(KeyCode.R, KeyCombination.SHIFT_DOWN, KeyCombination.ALT_DOWN));

@@ -74,6 +74,14 @@ public final class DeckListView extends VBox {
         /** Novo baralho, with the name typed in its row. */
         default void create(String name) {
         }
+
+        /** Renomear, with the name typed in its row. */
+        default void rename(String deckId, String name) {
+        }
+
+        /** The right click: on the chosen decks, or on the empty space when there are none. */
+        default void menu(List<String> deckIds, double screenX, double screenY) {
+        }
     }
 
     /** Todos, Com pendentes, Em dia. */
@@ -110,7 +118,8 @@ public final class DeckListView extends VBox {
     private Filter filter = Filter.ALL;
     private String track;
     private boolean covers;
-    private String selected;
+    private final java.util.LinkedHashSet<String> chosen = new java.util.LinkedHashSet<>();
+    private String renaming;
     private boolean naming;
 
     public DeckListView() {
@@ -148,6 +157,18 @@ public final class DeckListView extends VBox {
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("shelf-scroll");
         VBox.setVgrow(scroll, Priority.ALWAYS);
+        scroll.setOnContextMenuRequested(e -> {
+            chosen.clear();
+            fill();
+            actions.menu(List.of(), e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
+        scroll.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY && !chosen.isEmpty()) {
+                chosen.clear();
+                fill();
+            }
+        });
         getChildren().addAll(top, scroll);
         fill();
     }
@@ -195,6 +216,31 @@ public final class DeckListView extends VBox {
                 .filter(r -> query.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(query)
                         || r.cards().stream().anyMatch(c -> c.toLowerCase(Locale.ROOT).contains(query)))
                 .toList();
+    }
+
+    /** The decks picked, by click, Ctrl+click or Selecionar tudo, in the order of the list. */
+    public List<String> chosen() {
+        List<String> ids = shown().stream().map(Row::id).filter(chosen::contains).toList();
+        return ids;
+    }
+
+    /** Selecionar tudo: every deck shown. */
+    public void selectAll() {
+        chosen.clear();
+        shown().forEach(r -> chosen.add(r.id()));
+        fill();
+    }
+
+    public void choose(List<String> deckIds) {
+        chosen.clear();
+        chosen.addAll(deckIds);
+        fill();
+    }
+
+    /** Renomear (F2): the name of the deck becomes a field; Enter keeps, Esc gives up. */
+    public void startRenaming(String deckId) {
+        renaming = deckId;
+        fill();
     }
 
     /** Novo baralho: a row with the name to type; Enter creates, Esc gives up. */
@@ -328,7 +374,7 @@ public final class DeckListView extends VBox {
         Label name = new Label(row.name(), Icons.icon("layers", 16));
         name.setGraphicTextGap(10);
         name.getStyleClass().add("deck-name");
-        HBox title = new HBox(name);
+        HBox title = new HBox(row.id().equals(renaming) ? renameField(row) : name);
         title.setAlignment(Pos.CENTER_LEFT);
 
         HBox chips = new HBox(6);
@@ -356,10 +402,10 @@ public final class DeckListView extends VBox {
         HBox box = new HBox(spine, line);
         HBox.setHgrow(line, Priority.ALWAYS);
         box.getStyleClass().add("deck-row");
-        boolean isSelected = row.id().equals(selected);
+        boolean isSelected = chosen.contains(row.id());
         box.pseudoClassStateChanged(SELECTED, isSelected);
         Runnable showEnd = () -> {
-            boolean active = box.isHover() || row.id().equals(selected);
+            boolean active = box.isHover() || chosen.contains(row.id());
             end.getChildren().setAll(row.due() == 0 ? List.of(upToDate) : active ? List.of(study) : List.of());
         };
         box.hoverProperty().addListener((o, a, b) -> showEnd.run());
@@ -371,12 +417,37 @@ public final class DeckListView extends VBox {
             if (e.getClickCount() == 2) {
                 actions.open(row.id());
             } else {
-                selected = row.id();
-                fill();
+                click(row.id(), e.isShortcutDown());
             }
+            e.consume();
         });
+        menu(box, row.id());
         box.setUserData(row.id());
         return box;
+    }
+
+    private void click(String id, boolean toggle) {
+        if (toggle) {
+            if (!chosen.remove(id)) {
+                chosen.add(id);
+            }
+        } else {
+            chosen.clear();
+            chosen.add(id);
+        }
+        fill();
+    }
+
+    private void menu(Node box, String id) {
+        box.setOnContextMenuRequested(e -> {
+            if (!chosen.contains(id)) {
+                chosen.clear();
+                chosen.add(id);
+                fill();
+            }
+            actions.menu(chosen(), e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
     }
 
     private static Node count(int n, String style) {
@@ -408,7 +479,8 @@ public final class DeckListView extends VBox {
             study.setOnAction(e -> actions.study(row.id()));
             bottom = study;
         }
-        VBox body = new VBox(10, Icons.icon("layers", 18), name, space, counts, bottom);
+        VBox body = new VBox(10, Icons.icon("layers", 18), row.id().equals(renaming) ? renameField(row) : name, space,
+                counts, bottom);
         body.setPadding(new Insets(14));
         HBox box = new HBox(spine, body);
         HBox.setHgrow(body, Priority.ALWAYS);
@@ -416,13 +488,35 @@ public final class DeckListView extends VBox {
         box.setPrefSize(180, 220);
         box.setMinSize(180, 220);
         box.setMaxSize(180, 220);
+        box.pseudoClassStateChanged(SELECTED, chosen.contains(row.id()));
         box.setOnMouseClicked(e -> {
-            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
-                actions.open(row.id());
+            if (e.getButton() != MouseButton.PRIMARY) {
+                return;
             }
+            if (e.getClickCount() == 2) {
+                actions.open(row.id());
+            } else {
+                click(row.id(), e.isShortcutDown());
+            }
+            e.consume();
         });
+        menu(box, row.id());
         box.setUserData(row.id());
         return box;
+    }
+
+    private Node renameField(Row row) {
+        TextField field = io.github.luanfrombrazil.secondbrain.ui.InlineName.rename(row.name(),
+                name -> actions.rename(row.id(), name), () -> {
+                    renaming = null;
+                    javafx.application.Platform.runLater(this::fill);
+                });
+        field.setPrefWidth(240);
+        javafx.application.Platform.runLater(() -> {
+            field.requestFocus();
+            field.selectAll();
+        });
+        return field;
     }
 
     private Node nameField() {

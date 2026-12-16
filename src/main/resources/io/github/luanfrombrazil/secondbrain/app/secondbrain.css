@@ -3800,3 +3800,15 @@
     -fx-font-size: 18px;
     -fx-text-fill: -sb-text;
 }
+
+.deck-suspended .deck-name, .deck-suspended .deck-type-chip {
+    -fx-opacity: 0.5;
+}
+
+.deck-toast {
+    -fx-background-color: -sb-raised;
+    -fx-border-color: -sb-border;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 8 10 8 14;
+}

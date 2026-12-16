@@ -20,13 +20,24 @@ import java.util.List;
  */
 public final class Menus {
 
+    private static boolean shortcutsShown = true;
+
     private Menus() {
+    }
+
+    /** Whether the menus show the keys of each item (Configurações › Atalhos). */
+    public static boolean shortcutsShown() {
+        return shortcutsShown;
+    }
+
+    public static void setShortcutsShown(boolean shown) {
+        shortcutsShown = shown;
     }
 
     /** An item; the shortcut is the action's in {@link Shortcuts}, or null for none. */
     public static MenuItem item(String text, String shortcut, Runnable action) {
         MenuItem item = new MenuItem(text);
-        if (shortcut != null) {
+        if (shortcut != null && shortcutsShown) {
             item.setAccelerator(Shortcuts.of(shortcut));
         }
         item.setOnAction(e -> action.run());

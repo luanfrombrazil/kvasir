@@ -1261,7 +1261,7 @@ As Configurações abrem num painel sem a moldura do Windows (Figma, Telas, Conf
 | **Módulos** | Uma caixa por módulo da barra, como no clique direito (D-84). | |
 | **Biblioteca** | Por padrão `.secondbrain/library/`, ignorada pelo git. **Usar uma pasta externa** aponta para outra pasta e **Voltar à pasta do acervo** desfaz (D-96). | Mudar a pasta não move os arquivos; a Estante passa a ler a pasta nova. |
 | **Aparência** | Tema em miniaturas: Escuro; Claro e Sistema aparecem desligados por enquanto. Barra de módulos e painel lateral à direita. | |
-| **Atalhos** | Todos editáveis, em grupos (Geral, Módulos, Nota) com busca; as teclas aparecem como teclas. Clicar grava a combinação nova (Esc cancela, Backspace deixa sem atalho), cada linha mudada tem o seu desfazer, e **Restaurar padrões** volta todos. | Conflitos aparecem em vermelho com "também em …". Os atalhos ficam num registro só (`Shortcuts`), que a barra de módulos, os menus e a paleta leem. |
+| **Atalhos** | Todos editáveis, em grupos (Geral, Módulos, Nota) com busca; as teclas aparecem como teclas. Clicar grava a combinação nova (Esc cancela, Backspace deixa sem atalho), cada linha mudada tem o seu desfazer, e **Restaurar padrões** volta todos. **Mostrar nos menus** (ligado por padrão) esconde as teclas ao lado dos itens de todos os menus; os atalhos continuam valendo. | Conflitos aparecem em vermelho com "também em …". Os atalhos ficam num registro só (`Shortcuts`), que a barra de módulos, os menus e a paleta leem. |
 
 ### 5.11 Flashcards e baralhos (decidido em 19/11/2026, refeito em 10/12/2026, D-115)
 
@@ -1282,6 +1282,8 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **Imagens** | Botão de imagem ao lado do campo, ou Ctrl V com uma imagem copiada. | Vão para `Flashcards/` na Biblioteca (D-96); o flashcard guarda o caminho. |
 | **G1 Grafo** | Clique direito no espaço vazio › **Adicionar** › **Baralho** › escolher o baralho: o nó aparece onde foi o clique. Arrastar um link do nó até um card liga os dois, com uma linha tracejada. | Só aparece no grafo onde foi posto. A linha tracejada não é dependência nem link manual. Tirar o nó não apaga o baralho. |
 | **Sepultar** | Tira a pergunta da sessão até amanhã (tecla `-`). | Não mexe no agendamento. |
+| **Menus** | **Baralho** (lista, capa e grafo): Estudar (Enter), Novo flashcard (Ctrl N), Abrir, Renomear (F2), Copiar (Ctrl C), Ligar a card ou Mostrar no grafo (no grafo, Tirar do grafo), Mover › trilha, Exportar e Excluir (Del). **Vazio da lista:** Novo baralho, Importar, Colar (Ctrl V) e Selecionar tudo (Ctrl A). **Flashcard:** Editar (Enter), Marcar como › Estudado ou Não estudado, Suspender (Reativar quando todos estão suspensos), Copiar (Ctrl C), Mover › baralho, Histórico, Reiniciar e Excluir (Del). **Vazio da página:** Novo flashcard (Ctrl N), Colar (Ctrl V) e Selecionar tudo (Ctrl A). | Ctrl+clique escolhe vários. Excluir um baralho pergunta antes, porque leva os flashcards; excluir flashcards não pergunta e mostra **Desfazer** (ou Ctrl Z). Colar um baralho faz "<nome> (cópia)" com tudo novo. Mover um baralho tira ele dos grafos e dos cards da trilha antiga. Suspenso sai da revisão sem perder o progresso. Ligar a card põe o baralho no grafo da trilha e abre esse grafo. |
+| **Exportar e Importar** | Um arquivo `.baralho` (YAML) com o baralho, os flashcards com o progresso e as imagens dentro. | Importar cria um baralho novo na trilha aberta, sem grafo e sem cards ligados. |
 
 ### 5.12 Estante (decidido em 28/11/2026)
 
