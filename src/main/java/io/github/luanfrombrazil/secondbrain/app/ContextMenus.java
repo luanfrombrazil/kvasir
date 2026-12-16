@@ -103,7 +103,10 @@ final class ContextMenus {
         items.add(Menus.line());
         items.add(stateMenu(List.of(card)));
         items.add(typeMenu(List.of(card)));
-        items.add(shapeMenu(List.of(card)));
+        // A Módulo with its inner graph is only a Módulo: no Forma to choose.
+        if (card.innerCards().isEmpty()) {
+            items.add(shapeMenu(List.of(card)));
+        }
         if (shape == CardShape.NOTE) {
             items.add(noteColorMenu(card));
         }
@@ -143,7 +146,9 @@ final class ContextMenus {
         List<MenuItem> items = new ArrayList<>();
         items.add(stateMenu(cards));
         items.add(typeMenu(cards));
-        items.add(shapeMenu(cards));
+        if (cards.stream().allMatch(c -> c.innerCards().isEmpty())) {
+            items.add(shapeMenu(cards));
+        }
         items.add(Menus.line());
         items.add(Menus.item("Agrupar num Módulo novo", () -> group(cards)));
         items.add(Menus.item("Recortar", Shortcuts.CUT, () -> cut(ids)));
