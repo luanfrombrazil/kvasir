@@ -30,6 +30,10 @@ public interface GraphEditor {
     /** A click on a ghost card suggested from a heading of that card's note. */
     void ghostClicked(String cardId, String title, double screenX, double screenY);
 
+    /** A click on the X of a ghost card: the suggestion goes away and does not come back. */
+    default void ghostDismissed(String cardId, String title) {
+    }
+
     /** A click on a file shown next to a card. */
     void elementClicked(String elementId);
 

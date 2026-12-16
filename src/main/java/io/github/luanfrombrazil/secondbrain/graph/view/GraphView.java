@@ -1057,6 +1057,8 @@ public final class GraphView extends Region {
             if (ghost != null && editor != null) {
                 if (ghost.elementId() != null) {
                     editor.elementClicked(ghost.elementId());
+                } else if (ghost.onClose(e.getX(), e.getY())) {
+                    editor.ghostDismissed(ghost.cardId(), ghost.title());
                 } else {
                     editor.ghostClicked(ghost.cardId(), ghost.title(), e.getScreenX(), e.getScreenY());
                 }

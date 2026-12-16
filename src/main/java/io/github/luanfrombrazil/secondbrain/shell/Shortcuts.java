@@ -96,7 +96,7 @@ public final class Shortcuts {
         define(CUT, "Recortar", CARDS, ctrl(KeyCode.X));
         define(COPY, "Copiar", CARDS, ctrl(KeyCode.C));
         define(PASTE, "Colar", CARDS, ctrl(KeyCode.V));
-        define(SHOW_IN_FOLDER, "Mostrar na pasta do Windows", CARDS,
+        define(SHOW_IN_FOLDER, "Mostrar na pasta", CARDS,
                 new KeyCodeCombination(KeyCode.R, KeyCombination.SHIFT_DOWN, KeyCombination.ALT_DOWN));
         define(COPY_PATH, "Copiar caminho", CARDS,
                 new KeyCodeCombination(KeyCode.C, KeyCombination.SHIFT_DOWN, KeyCombination.ALT_DOWN));

@@ -33,6 +33,16 @@ import java.util.Set;
  */
 final class ContextMenus {
 
+    /** The states under Exibir in the menu of a track, in the order a card goes through them. */
+    private static final java.util.Map<StateOption.Category, String> CATEGORY_NAMES = new java.util.LinkedHashMap<>();
+
+    static {
+        CATEGORY_NAMES.put(StateOption.Category.AVAILABLE, "Disponíveis");
+        CATEGORY_NAMES.put(StateOption.Category.IN_PROGRESS, "Em andamento");
+        CATEGORY_NAMES.put(StateOption.Category.DONE, "Concluídos");
+        CATEGORY_NAMES.put(StateOption.Category.BLOCKED, "Bloqueados");
+    }
+
     private static final List<String> NOTE_COLOR_NAMES = List.of("Amarelo", "Rosa", "Verde", "Azul", "Lilás");
 
     private final MainView main;
@@ -152,7 +162,7 @@ final class ContextMenus {
         items.add(Menus.disabled(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.elementClicked(id)), !there));
         items.add(Menus.disabled(Menus.item("Abrir com o programa padrão", () -> main.openOutside(file)), !there));
         items.add(Menus.line());
-        items.add(Menus.disabled(Menus.item("Mostrar na pasta do Windows", Shortcuts.SHOW_IN_FOLDER,
+        items.add(Menus.disabled(Menus.item(MainView.SHOW_IN_FOLDER, Shortcuts.SHOW_IN_FOLDER,
                 () -> main.showInFolder(file)), !there));
         items.add(Menus.item("Copiar caminho", Shortcuts.COPY_PATH, () -> MainView.copyText(file.toString())));
         items.add(Menus.line());
@@ -371,8 +381,17 @@ final class ContextMenus {
         items.add(Menus.item("Preâmbulo da trilha", () -> main.editPreamble(track)));
         items.add(Menus.item("Estados e tipos da trilha…", () -> main.openSettings(SettingsWindow.STATES, track)));
         items.add(Menus.line());
+        items.add(Menus.choice("Ordenar", ExplorerOrder.sorted(track),
+                () -> main.changeExplorerOrder(track, t -> ExplorerOrder.setSorted(t, !ExplorerOrder.sorted(t)))));
+        java.util.Set<StateOption.Category> hidden = ExplorerOrder.hidden(track);
+        List<MenuItem> shown = new ArrayList<>();
+        for (StateOption.Category category : CATEGORY_NAMES.keySet()) {
+            shown.add(Menus.choice(CATEGORY_NAMES.get(category), !hidden.contains(category),
+                    () -> main.changeExplorerOrder(track, t -> ExplorerOrder.setHidden(t, category, !hidden.contains(category)))));
+        }
+        items.add(Menus.sub("Exibir", shown));
         items.add(Menus.item("Recolher tudo", main::collapseExplorer));
-        items.add(Menus.item("Mostrar na pasta do Windows", () -> main.showInFolder(folder)));
+        items.add(Menus.item(MainView.SHOW_IN_FOLDER, () -> main.showInFolder(folder)));
         items.add(Menus.item("Copiar caminho", () -> MainView.copyText(folder.toString())));
         items.add(Menus.line());
         items.add(Menus.item("Excluir trilha…", () -> main.deleteTrack(track)));
@@ -501,12 +520,12 @@ final class ContextMenus {
         return Menus.sub("Cor da nota", colors);
     }
 
-    /** Mostrar no explorador, na pasta do Windows and Copiar caminho, of the card's note. */
+    /** Mostrar no explorador, na pasta and Copiar caminho, of the card's note. */
     private List<MenuItem> placeItems(Card card) {
         Path note = main.vault().notePath(card);
         return List.of(
                 Menus.item("Mostrar no explorador", () -> main.revealInExplorer(card.id())),
-                Menus.item("Mostrar na pasta do Windows", Shortcuts.SHOW_IN_FOLDER, () -> main.showInFolder(note)),
+                Menus.item(MainView.SHOW_IN_FOLDER, Shortcuts.SHOW_IN_FOLDER, () -> main.showInFolder(note)),
                 Menus.item("Copiar caminho", Shortcuts.COPY_PATH, () -> MainView.copyText(note.toString())));
     }
 

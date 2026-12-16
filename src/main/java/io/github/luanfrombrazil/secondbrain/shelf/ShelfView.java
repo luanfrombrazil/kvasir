@@ -842,7 +842,7 @@ public final class ShelfView extends BorderPane {
         }
         items.add(Menus.item("Copiar chave \\cite", () -> host.copy("\\cite{" + id + "}")));
         items.add(Menus.line());
-        items.add(Menus.disabled(Menus.item("Mostrar na pasta do Windows", Shortcuts.SHOW_IN_FOLDER, () -> host.reveal(id)),
+        items.add(Menus.disabled(Menus.item("Mostrar na pasta", Shortcuts.SHOW_IN_FOLDER, () -> host.reveal(id)),
                 file == null));
         items.add(Menus.disabled(Menus.item("Copiar caminho", Shortcuts.COPY_PATH,
                 () -> host.copy(file == null ? "" : file.toString())), file == null));

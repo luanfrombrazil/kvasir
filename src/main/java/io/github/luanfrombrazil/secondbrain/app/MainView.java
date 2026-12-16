@@ -83,6 +83,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private final StackPane graphArea = new StackPane(graphView, overlay);
     private final BorderPane noteArea = new BorderPane();
     private final Label status = new Label();
+    /** The item that shows a file in the system's file manager, on any system. */
+    static final String SHOW_IN_FOLDER = "Mostrar na pasta";
     private static final String SHOW_INNER_CARDS = "explorerShowsInnerCards";
     private static final String FLASHCARD_SETTINGS = "flashcards";
     private static final int MAX_GHOSTS = 4;
@@ -629,6 +631,25 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return kanbanView;
     }
 
+    /** For tests: the rows of the explorer, by name, in order, with two spaces for each level. */
+    List<String> explorerLabels() {
+        List<String> labels = new ArrayList<>();
+        addLabels(explorer.getRoot(), -1, labels);
+        return labels;
+    }
+
+    private static void addLabels(TreeItem<Entry> item, int depth, List<String> into) {
+        if (item == null) {
+            return;
+        }
+        if (depth >= 0 && item.getValue() != null) {
+            into.add("  ".repeat(depth) + item.getValue().label());
+        }
+        for (TreeItem<Entry> child : item.getChildren()) {
+            addLabels(child, depth + 1, into);
+        }
+    }
+
     // What the right-click menus (ContextMenus) use.
 
     KanbanBridge.Grouping kanbanGrouping() {
@@ -727,7 +748,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return null;
     }
 
-    /** Mostrar na pasta do Windows: the folder opens with the file selected. */
+    /** Mostrar na pasta: the folder opens with the file selected. */
+    /** Ordenar and Exibir in the menu of a track: how the explorer lists its cards, kept in the track. */
+    void changeExplorerOrder(Track track, java.util.function.Consumer<Track> change) {
+        attempt(() -> {
+            change.accept(track);
+            if (track != vault.inbox()) {
+                vault.saveTrack(track);
+            }
+            rebuildExplorer();
+        });
+    }
+
     void showInFolder(java.nio.file.Path file) {
         Thread.ofVirtual().start(() -> {
             try {
@@ -1142,7 +1174,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (file != null) {
             java.nio.file.Path path = file;
             items.add(Menus.item("Copiar caminho", Shortcuts.COPY_PATH, () -> copyText(path.toString())));
-            items.add(Menus.item("Mostrar na pasta do Windows", Shortcuts.SHOW_IN_FOLDER, () -> showInFolder(path)));
+            items.add(Menus.item(MainView.SHOW_IN_FOLDER, Shortcuts.SHOW_IN_FOLDER, () -> showInFolder(path)));
         }
         return items;
     }
@@ -4859,7 +4891,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** While searching, every card whose title matches shows, with the cards above it, at any depth. */
     private void addCards(TreeItem<Entry> into, Track track, Card parent, List<Card> cards, String search) {
-        for (Card card : new ArrayList<>(cards)) {
+        List<Card> shown = ExplorerOrder.sorted(track) ? ExplorerOrder.inGraphOrder(track, cards) : new ArrayList<>(cards);
+        for (Card card : shown) {
+            if (search.isEmpty() && !ExplorerOrder.shown(track, card)) {
+                continue;
+            }
             TreeItem<Entry> item = new TreeItem<>(new Entry(track, card, parent));
             item.setExpanded(true);
             if (!search.isEmpty() || showInnerCards || openPath.contains(card)) {
@@ -6015,6 +6051,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             afterEdit();
         }));
         new javafx.scene.control.ContextMenu(create, refuse).show(graphView, screenX, screenY);
+    }
+
+    @Override
+    public void ghostDismissed(String cardId, String title) {
+        Card card = editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
+        if (card != null) {
+            attempt(() -> {
+                editor.refuseSection(card, title);
+                afterEdit();
+            });
+        }
     }
 
     private String readNote(Card card) {

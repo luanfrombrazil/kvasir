@@ -69,7 +69,7 @@ class ContextMenusCaptureTest {
                     List<String> card = names(menus.shown());
                     expect(card.getFirst().equals("Abrir") && card.getLast().equals("Excluir"), "card menu: " + card);
                     expect(card.containsAll(List.of("Abrir nota", "Novo", "Estado", "Tipo", "Forma", "Renomear",
-                            "Duplicar", "Copiar referência", "Selecionar", "Mostrar na pasta do Windows")), "card menu: " + card);
+                            "Duplicar", "Copiar referência", "Selecionar", "Mostrar na pasta")), "card menu: " + card);
                     expect(menus.shown().getItems().getFirst().getStyleClass().contains("menu-main"), "Abrir is not bold");
                     expect(scene.getAccelerators().isEmpty(), "keys registered: " + scene.getAccelerators().keySet());
                     capture(menus.shown(), folder.resolve("menu-card.png"));

@@ -278,6 +278,12 @@ public final class GraphRenderer {
 
     /** A ghost card as drawn on screen, to find it under the mouse. */
     record Ghost(String cardId, String title, String elementId, double x, double y, double width, double height) {
+
+        /** Whether the screen point is on the X that dismisses the suggestion, at the right of a ghost. */
+        boolean onClose(double screenX, double screenY) {
+            return elementId == null && screenX >= x + width - height && screenX <= x + width
+                    && screenY >= y && screenY <= y + height;
+        }
     }
 
     private final List<Ghost> drawnGhosts = new ArrayList<>();
@@ -349,7 +355,19 @@ public final class GraphRenderer {
             }
             g.strokeRoundRect(px, py, w, h, 8, 8);
             g.setLineDashes((double[]) null);
-            text(g, element.ghost() ? "+ " + element.title() : element.title(), px + 8 * c.scale(), py + h / 2, w - 16 * c.scale(),
+            double room = w - 16 * c.scale();
+            if (element.ghost()) {
+                // The X at the right dismisses the suggestion, as Recusar sugestão does.
+                double arm = Math.min(h, 24 * c.scale()) * 0.18;
+                double cx = px + w - h / 2;
+                double cy = py + h / 2;
+                g.setStroke(COLOR_TEXT_DIM);
+                g.setLineWidth(1.4);
+                g.strokeLine(cx - arm, cy - arm, cx + arm, cy + arm);
+                g.strokeLine(cx - arm, cy + arm, cx + arm, cy - arm);
+                room -= h - 8 * c.scale();
+            }
+            text(g, element.ghost() ? "+ " + element.title() : element.title(), px + 8 * c.scale(), py + h / 2, room,
                     12 * c.scale(), false, COLOR_TEXT, VPos.CENTER);
         }
         g.setGlobalAlpha(1);
