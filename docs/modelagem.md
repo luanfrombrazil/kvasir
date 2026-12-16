@@ -171,7 +171,7 @@ flowchart LR
 | **Visualização padrão** | Com que módulo uma trilha nova abre (grafo, kanban, lista, calendário), e no grafo a disposição, o fundo, mostrar links, mostrar conexões e os concluídos (normais, apagados ou ocultos). Cada trilha pode mudar. | Telas v2 |
 | **Ajustes do grafo** | Mexe nas folgas e na física da disposição por forças, vendo o grafo se rearrumar. **Restaurar padrões** volta aos valores do laboratório. | Laboratório do grafo, 08/11 |
 | **Tema** | Escuro por enquanto. Outros temas ficam para o futuro. | Proposta |
-| **Atalhos** | Ctrl Espaço (runner), Ctrl F (busca na trilha), Ctrl P (paleta de comandos) e os do editor. Clicar numa tecla grava a combinação nova; conflitos aparecem marcados. | Telas v2, inspirada no Obsidian |
+| **Atalhos** | Ctrl Espaço (runner), Ctrl F (busca na trilha), Ctrl P (paleta de comandos) e os do editor. Clicar numa tecla grava a combinação nova; conflitos aparecem marcados. No grafo, a roda sozinha aproxima; com Shift move na horizontal e com Ctrl na vertical, teclas trocáveis (Shift, Ctrl, Alt ou Nenhuma) em Mover na horizontal com a roda e Mover na vertical com a roda. | Telas v2, inspirada no Obsidian |
 
 ---
 

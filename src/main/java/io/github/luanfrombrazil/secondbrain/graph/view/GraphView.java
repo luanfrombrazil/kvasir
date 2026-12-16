@@ -163,6 +163,15 @@ public final class GraphView extends Region {
             }
         });
         canvas.setOnScroll(e -> {
+            // With the keys of WheelKeys the wheel moves the view sideways or up and down; alone it zooms.
+            double[] move = WheelKeys.move(e);
+            if (move != null) {
+                camera.drag(move[0], move[1]);
+                followed = null;
+                dirty = true;
+                e.consume();
+                return;
+            }
             camera.zoomAtCursor(e.getX(), e.getY(), Math.pow(1.0018, e.getDeltaY()));
             focusAnchorX = e.getX();
             focusAnchorY = e.getY();

@@ -282,6 +282,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         articleStyle = io.github.luanfrombrazil.secondbrain.reader.ReaderSettings.style(saved.get(ARTICLE_STYLE),
                 io.github.luanfrombrazil.secondbrain.reader.ReaderSettings.Style.LATEX);
         Shortcuts.load(saved.get(SHORTCUTS) instanceof Map<?, ?> keys ? keys : Map.of());
+        io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.load(saved.get(WHEEL_KEYS));
         io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
         io.github.luanfrombrazil.secondbrain.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
         io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.setEngine(
@@ -1505,6 +1506,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String READER_SETTINGS = "reader";
     private static final String SHORTCUTS = "shortcuts";
     private static final String MENU_SHORTCUTS = "menuShortcuts";
+    private static final String WHEEL_KEYS = "wheelKeys";
     private static final String NOTE_AUTHOR = "note-author";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
@@ -2353,7 +2355,28 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(shown.isSelected());
             saveSettings();
         });
-        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown),
+        VBox wheel = new VBox(14);
+        Runnable[] drawWheel = new Runnable[1];
+        drawWheel[0] = () -> {
+            List<io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.Key> keys =
+                    List.of(io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.Key.values());
+            List<String> names = keys.stream().map(Object::toString).toList();
+            wheel.getChildren().setAll(
+                    SettingsPages.row("Mover na horizontal com a roda", SettingsPages.segmented(keys, names,
+                            io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.horizontal(), List.of(), key -> {
+                                io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.setHorizontal(key);
+                                saveSettings();
+                                drawWheel[0].run();
+                            })),
+                    SettingsPages.row("Mover na vertical com a roda", SettingsPages.segmented(keys, names,
+                            io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.vertical(), List.of(), key -> {
+                                io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.setVertical(key);
+                                saveSettings();
+                                drawWheel[0].run();
+                            })));
+        };
+        drawWheel[0].run();
+        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown), wheel,
                 SettingsPages.shortcutsPage(this::saveSettings));
     }
 
@@ -6486,6 +6509,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(READER_SETTINGS, readerSettings.toData());
             settings.put(ARTICLE_STYLE, articleStyle.name());
             settings.put(SHORTCUTS, Shortcuts.toData());
+            settings.put(WHEEL_KEYS, io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.toData());
             settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
             settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
             settings.put(LATEX_ENGINE, io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.engine().name());
