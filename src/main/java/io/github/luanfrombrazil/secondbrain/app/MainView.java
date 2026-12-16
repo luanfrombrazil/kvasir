@@ -4914,7 +4914,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** While searching, every card whose title matches shows, with the cards above it, at any depth. */
     private void addCards(TreeItem<Entry> into, Track track, Card parent, List<Card> cards, String search) {
-        List<Card> shown = ExplorerOrder.sorted(track) ? ExplorerOrder.inGraphOrder(track, cards) : new ArrayList<>(cards);
+        List<Card> shown = ExplorerOrder.ordered(track, cards, vault::modified);
         for (Card card : shown) {
             if (search.isEmpty() && !ExplorerOrder.shown(track, card)) {
                 continue;

@@ -381,8 +381,14 @@ final class ContextMenus {
         items.add(Menus.item("Preâmbulo da trilha", () -> main.editPreamble(track)));
         items.add(Menus.item("Estados e tipos da trilha…", () -> main.openSettings(SettingsWindow.STATES, track)));
         items.add(Menus.line());
-        items.add(Menus.choice("Ordenar", ExplorerOrder.sorted(track),
-                () -> main.changeExplorerOrder(track, t -> ExplorerOrder.setSorted(t, !ExplorerOrder.sorted(t)))));
+        ExplorerOrder.Sort sort = ExplorerOrder.sort(track);
+        List<MenuItem> sorts = new ArrayList<>();
+        for (ExplorerOrder.Sort option : ExplorerOrder.Sort.values()) {
+            // The order chosen again goes back to none.
+            sorts.add(Menus.choice(option.toString(), option == sort,
+                    () -> main.changeExplorerOrder(track, t -> ExplorerOrder.setSort(t, option == sort ? null : option))));
+        }
+        items.add(Menus.sub("Ordenar", sorts));
         java.util.Set<StateOption.Category> hidden = ExplorerOrder.hidden(track);
         List<MenuItem> shown = new ArrayList<>();
         for (StateOption.Category category : CATEGORY_NAMES.keySet()) {

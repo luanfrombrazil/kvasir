@@ -41,6 +41,22 @@ class ExplorerOrderTest {
 
             assertEquals(Category.BLOCKED, ExplorerOrder.category(track, integrals));
             assertEquals(List.of("Álgebra", "Limites", "Derivadas", "Integrais", "Séries"), order);
+
+            List<Card> level = List.of(series, integrals, algebra, derivatives, limits);
+            assertEquals(List.of(series, integrals, algebra, derivatives, limits), ExplorerOrder.ordered(track, level),
+                    "with no order chosen the cards stay as they are");
+            ExplorerOrder.setSort(track, ExplorerOrder.Sort.NAME);
+            assertEquals(List.of("Álgebra", "Derivadas", "Integrais", "Limites", "Séries"),
+                    ExplorerOrder.ordered(track, level).stream().map(Card::title).toList());
+            ExplorerOrder.setSort(track, ExplorerOrder.Sort.STATE);
+            assertEquals(List.of("Álgebra", "Derivadas", "Limites", "Integrais", "Séries"),
+                    ExplorerOrder.ordered(track, level).stream().map(Card::title).toList(),
+                    "what can be done, then done, then blocked");
+            ExplorerOrder.setSort(track, ExplorerOrder.Sort.RECENT);
+            java.nio.file.Files.setLastModifiedTime(vault.notePath(integrals),
+                    java.nio.file.attribute.FileTime.from(java.time.Instant.now().plusSeconds(3600)));
+            assertEquals("Integrais", ExplorerOrder.ordered(track, level, vault::modified).getFirst().title(),
+                    "the card changed last comes first");
         }
     }
 

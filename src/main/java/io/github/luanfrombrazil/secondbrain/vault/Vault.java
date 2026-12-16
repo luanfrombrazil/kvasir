@@ -1025,6 +1025,22 @@ public final class Vault implements AutoCloseable {
         return root.resolve(APP_FOLDER).resolve("tracks").resolve(id + ".yaml");
     }
 
+    /** When the card or its note last changed, whichever is later; the start of time when neither is on disk. */
+    public java.time.Instant modified(Card card) {
+        java.time.Instant latest = java.time.Instant.EPOCH;
+        for (Path file : new Path[]{cardFile(card.id()), card.notePath() == null ? null : notePath(card)}) {
+            try {
+                if (file != null && Files.exists(file)) {
+                    java.time.Instant when = Files.getLastModifiedTime(file).toInstant();
+                    latest = when.isAfter(latest) ? when : latest;
+                }
+            } catch (IOException unreadable) {
+                // a file that cannot be read counts as never changed
+            }
+        }
+        return latest;
+    }
+
     private Path cardFile(String id) {
         return root.resolve(APP_FOLDER).resolve("cards").resolve(id + ".yaml");
     }
