@@ -2387,6 +2387,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                                 io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.setVertical(key);
                                 saveSettings();
                                 drawWheel[0].run();
+                            })),
+                    SettingsPages.row("Zoom com a roda", SettingsPages.segmented(keys, names,
+                            io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.zoom(), List.of(), key -> {
+                                io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.setZoom(key);
+                                saveSettings();
+                                drawWheel[0].run();
                             })));
         };
         drawWheel[0].run();

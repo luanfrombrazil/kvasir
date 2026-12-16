@@ -163,9 +163,11 @@ public final class GraphView extends Region {
             }
         });
         canvas.setOnScroll(e -> {
-            // With the keys of WheelKeys the wheel moves the view sideways or up and down; alone it zooms.
-            double[] move = WheelKeys.move(e);
-            GraphRenderer.Control column = move == null ? scrollArea(e.getX(), e.getY()) : null;
+            // The keys of WheelKeys say whether the wheel moves the view sideways, up and down, or zooms.
+            WheelKeys.Action action = WheelKeys.action(e);
+            double[] move = action == WheelKeys.Action.HORIZONTAL || action == WheelKeys.Action.VERTICAL
+                    ? WheelKeys.move(action, e) : null;
+            GraphRenderer.Control column = WheelKeys.plain(e) ? scrollArea(e.getX(), e.getY()) : null;
             if (column != null) {
                 // Over the column of an opened Módulo the wheel scrolls it, as long as there is more to see.
                 if (io.github.luanfrombrazil.secondbrain.graph.view.shape.ExpandedModule.scroll(column.cardId(),
@@ -182,7 +184,12 @@ public final class GraphView extends Region {
                 e.consume();
                 return;
             }
-            camera.zoomAtCursor(e.getX(), e.getY(), Math.pow(1.0018, e.getDeltaY()));
+            if (action != WheelKeys.Action.ZOOM) {
+                return;
+            }
+            // With Shift some systems send the turn of the wheel as a sideways one.
+            double turn = e.getDeltaY() != 0 ? e.getDeltaY() : e.getDeltaX();
+            camera.zoomAtCursor(e.getX(), e.getY(), Math.pow(1.0018, turn));
             focusAnchorX = e.getX();
             focusAnchorY = e.getY();
             followed = null;
