@@ -140,9 +140,6 @@ final class CardEditorPane extends BorderPane {
     }
 
     /** The shapes the user may give a card or a type (D-82, D-105); deck, flashcard and file belong to the app. */
-    private static final List<Choice> SHAPES = List.of(new Choice("container", "Forma: Módulo"),
-            new Choice("topic", "Forma: Assunto"), new Choice("task", "Forma: Atividade"),
-            new Choice("note", "Forma: Nota"), new Choice("video", "Forma: Vídeo"));
     /** In the order of {@link NoteColor}. */
     private static final List<String> NOTE_COLOR_NAMES = List.of("Amarelo", "Rosa", "Verde", "Azul", "Lilás");
 
@@ -213,12 +210,33 @@ final class CardEditorPane extends BorderPane {
         stripe.setStyle("-fx-background-color: " + web(TrackGraphBridge.color(track, card)) + ";");
         // Every field shows, empty or not; the card only gains a property once its field is filled.
         box.getChildren().add(header(track));
-        box.getChildren().add(collapsible(tasksSection(), "tasks"));
-        box.getChildren().add(collapsible(datesSection(), "dates"));
-        box.getChildren().add(collapsible(bibliographySection(), "bibliography"));
-        box.getChildren().add(collapsible(videosSection(), "videos"));
-        box.getChildren().add(collapsible(repositorySection(), "repository"));
-        box.getChildren().add(collapsible(propertiesSection(track), "text"));
+        for (String key : sectionOrder(TrackGraphBridge.shape(track, card))) {
+            box.getChildren().add(collapsible(switch (key) {
+                case "tasks" -> tasksSection();
+                case "dates" -> datesSection();
+                case "bibliography" -> bibliographySection();
+                case "videos" -> videosSection();
+                case "repository" -> repositorySection();
+                default -> propertiesSection(track);
+            }, key));
+        }
+    }
+
+    /** The sections in the order the shape cares about: what the shape shows first, then the rest as usual. */
+    static List<String> sectionOrder(CardShape shape) {
+        List<String> order = new ArrayList<>(List.of("tasks", "dates", "bibliography", "videos", "repository", "text"));
+        String first = switch (shape) {
+            case VIDEO -> "videos";
+            case PROJECT -> "repository";
+            case TASK -> "dates";
+            case NOTE -> "text";
+            default -> null;
+        };
+        if (first != null) {
+            order.remove(first);
+            order.addFirst(first);
+        }
+        return order;
     }
 
     /** The sections folded with their ^, kept while the panel is open. */
@@ -322,21 +340,8 @@ final class CardEditorPane extends BorderPane {
                     .ifPresent(target -> javafx.application.Platform.runLater(() -> host.moveTo(target)))));
         }
         chips.getChildren().add(typeChip[0]);
-        // The shape is the card's own (D-105): the chip changes this card alone. A card with an
-        // inner graph is always a Módulo, and the chip offers nothing else while the graph is there.
+        // The shape is not chosen here: it is changed from the card's menu.
         CardShape shape = TrackGraphBridge.shape(track, card);
-        if (card.innerCards().isEmpty()) {
-            // Only the shapes the card can have (D-111): Vídeo waits for a video.
-            chips.getChildren().add(chip(SHAPES.stream().filter(c -> c.id().equals(shape.key())
-                            || ShapeRules.allowed(card, CardShape.fromKey(c.id()))).toList(),
-                    shape.key(),
-                    key -> apply(() -> editor.setShape(card, CardShape.fromKey(key)))));
-        } else {
-            ComboBox<Choice> module = chip(SHAPES.subList(0, 1), CardShape.CONTAINER.key(), key -> {
-            });
-            module.setDisable(true);
-            chips.getChildren().add(module);
-        }
         if (shape == CardShape.NOTE) {
             chips.getChildren().add(notePalette());
         }
