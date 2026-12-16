@@ -1179,7 +1179,7 @@ public final class GraphRenderer {
     }
 
     /**
-     * Title, header buttons and tasks of the card up close. Collapsed it shows the first two tasks.
+     * Title, header buttons and tasks of the card up close. Collapsed it shows the first two tasks still to do.
      *
      * @param interactive whether the buttons and checkboxes can be clicked; false while the card fades out
      */
@@ -1193,11 +1193,28 @@ public final class GraphRenderer {
         }
         text(g, card.title(), x + margin, y + 28 * e, w - 2 * margin - buttonsWidth, 15 * e, true, COLOR_TEXT, VPos.CENTER);
         List<CardData.Task> tasks = card.tasks();
-        int shown = expanded ? tasks.size() : Math.min(2, tasks.size());
-        for (int i = 0; i < shown; i++) {
-            drawTask(t, g, card, i, x + margin, y + (TASKS_TOP + i * (expanded ? OPEN_ROW : ROW)) * e, w - 2 * margin, e,
-                    interactive, expanded);
+        List<Integer> shown = expanded ? java.util.stream.IntStream.range(0, tasks.size()).boxed().toList()
+                : collapsedTasks(tasks);
+        for (int row = 0; row < shown.size(); row++) {
+            drawTask(t, g, card, shown.get(row), x + margin, y + (TASKS_TOP + row * (expanded ? OPEN_ROW : ROW)) * e,
+                    w - 2 * margin, e, interactive, expanded);
         }
+    }
+
+    /**
+     * The tasks a collapsed card shows, by index: the first two still to do, so a task marked done
+     * gives its place to the next one; with fewer than two left, the done ones fill the rest.
+     */
+    static List<Integer> collapsedTasks(List<CardData.Task> tasks) {
+        List<Integer> shown = new ArrayList<>();
+        for (int pass = 0; pass < 2 && shown.size() < 2; pass++) {
+            for (int i = 0; i < tasks.size() && shown.size() < 2; i++) {
+                if (tasks.get(i).done() == (pass == 1)) {
+                    shown.add(i);
+                }
+            }
+        }
+        return shown;
     }
 
     /** The line of a card without tasks: an icon, the text and, fainter, what follows it. */
