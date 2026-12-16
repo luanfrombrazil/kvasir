@@ -36,7 +36,7 @@ class ComposedDocumentTest {
 
     @Test
     void theNotesBecomeSectionsAndEachLineKnowsItsNote() throws Exception {
-        ComposedDocument document = compose(new ComposedDocument.Options(true, true));
+        ComposedDocument document = compose(new ComposedDocument.Options("article", true));
         String text = document.text();
         assertEquals(1, text.split("maketitle", -1).length - 1);
         assertTrue(text.contains("\\title{Resumo}") && !text.contains("andares"));
@@ -62,9 +62,26 @@ class ComposedDocumentTest {
 
     @Test
     void eachNoteMayHaveItsOwnReferences() throws Exception {
-        String text = compose(new ComposedDocument.Options(false, false)).text();
+        String text = compose(new ComposedDocument.Options(null, false)).text();
         assertTrue(text.contains("\\cite{n1:stewart2013}") && text.contains("% n1:[stewart2013]"));
         assertFalse(text.contains("\\section{Limites}"));
         assertTrue(text.contains("\\section{Ideia}"));
+    }
+
+    @Test
+    void inABookEachNoteIsAChapter() throws Exception {
+        String text = compose(new ComposedDocument.Options("book", true)).text();
+        assertTrue(text.startsWith("\\documentclass{book}"), text);
+        assertTrue(text.contains("\\chapter{Limites}") && text.contains("\\section{Ideia}"), text);
+        assertTrue(text.contains("\\section{Derivadas}") && text.contains("\\subsubsection*{Passo}"), text);
+    }
+
+    @Test
+    void theClassChangesAndItsOptionsStay() {
+        assertEquals("\\documentclass[12pt]{book}\n\\usepackage{x}",
+                ComposedDocument.withClass("\\documentclass[12pt]{article}\n\\usepackage{x}", "book"));
+        assertEquals("\\documentclass{report}\n\\usepackage{x}", ComposedDocument.withClass("\\usepackage{x}", "report"));
+        assertEquals("book", ComposedDocument.documentClass("\\documentclass[a4paper]{book}"));
+        assertEquals("article", ComposedDocument.documentClass("\\documentclass{memoir}"));
     }
 }

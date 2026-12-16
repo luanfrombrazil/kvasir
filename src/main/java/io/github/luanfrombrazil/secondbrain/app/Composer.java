@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -98,6 +97,7 @@ final class Composer {
             }
         });
         panel.setTitle(title);
+        panel.setDocumentClass(ComposedDocument.documentClass(track.preamble()));
         StackPane.setAlignment(panel, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(panel, new Insets(0, 20, 24, 0));
         area.getChildren().add(panel);
@@ -125,8 +125,13 @@ final class Composer {
         folder = null;
     }
 
+    /** A Módulo does not go into a document: only the cards with notes of their own do. */
     private Optional<Card> card(String id) {
-        return level.stream().filter(c -> c.id().equals(id)).findFirst();
+        return level.stream().filter(c -> c.id().equals(id)).filter(c -> !module(c)).findFirst();
+    }
+
+    static boolean module(Card card) {
+        return card.shape() == io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER || !card.innerCards().isEmpty();
     }
 
     /**
@@ -164,6 +169,10 @@ final class Composer {
                 : graph.graph().nodes().stream().map(n -> n.id()).filter(id -> !picked.contains(id)).collect(Collectors.toSet()));
     }
 
+    /** One step of the work: the .tex of a document, and where its PDF goes. */
+    private record Job(ComposedDocument document, Path tex) {
+    }
+
     private void generate() {
         Optional<TectonicCompiler> compiler = TectonicCompiler.find();
         if (compiler.isEmpty()) {
@@ -173,7 +182,7 @@ final class Composer {
         ComposePanel shown = panel;
         List<ComposedDocument.Part> parts = new ArrayList<>();
         Map<String, Card> cards = new java.util.HashMap<>();
-        picked.forEach(id -> card(id).ifPresent(card -> collect(card, 0, parts, cards)));
+        picked.forEach(id -> card(id).ifPresent(card -> collect(card, parts, cards)));
         String title = panel.title().isBlank() ? track.name() : panel.title();
         ComposedDocument.Options options = panel.options();
         Path old = folder;
@@ -182,22 +191,51 @@ final class Composer {
             Set<String> cited = new HashSet<>();
             parts.forEach(part -> cited.addAll(NoteDocument.cited(part.source())));
             BibFile bib = bibliography.write(track, cited);
-            ComposedDocument document = new ComposedDocument(track.preamble(), title, parts, options, folder,
-                    (keys, prefix) -> BibliographyBridge.list(bib, keys, prefix));
-            bibliography.prepare(track, document.text(), folder);
-            Path tex = folder.resolve(Slug.of(title) + ".tex");
+            List<Job> jobs = new ArrayList<>();
+            if (options.unified()) {
+                jobs.add(job(title, parts, options, bib));
+            } else {
+                // Each note as it is compiled alone, and the PDFs one after the other.
+                for (ComposedDocument.Part part : parts) {
+                    jobs.add(job(part.title(), List.of(part), options, bib));
+                }
+            }
+            Path merged = folder.resolve(Slug.of(title) + ".pdf");
             shown.setStatus("Compilando…", true);
             Path out = folder;
             Thread.ofVirtual().start(() -> {
-                TectonicCompiler.Result result;
-                try {
-                    result = compiler.get().compile(tex, document.text(), out);
-                } catch (IOException | InterruptedException e) {
-                    result = new TectonicCompiler.Result(null, List.of(new TectonicCompiler.Problem(0, e.getMessage())), "");
+                List<Path> pdfs = new ArrayList<>();
+                List<Integer> pages = new ArrayList<>();
+                String problem = null;
+                for (Job job : jobs) {
+                    TectonicCompiler.Result result;
+                    try {
+                        result = compiler.get().compile(job.tex(), job.document().text(), out);
+                    } catch (IOException | InterruptedException e) {
+                        result = new TectonicCompiler.Result(null, List.of(new TectonicCompiler.Problem(0, e.getMessage())), "");
+                    }
+                    if (!result.succeeded()) {
+                        problem = problem(result, job.document(), cards);
+                        break;
+                    }
+                    pdfs.add(result.pdf());
                 }
-                TectonicCompiler.Result finished = result;
+                Path pdf = null;
+                if (problem == null) {
+                    try {
+                        pdf = jobs.size() == 1 ? pdfs.getFirst() : PdfJoin.join(pdfs, merged, pages);
+                    } catch (IOException e) {
+                        problem = "Erro: " + e.getMessage();
+                    }
+                }
+                String failed = problem;
+                Path done = pdf;
                 Platform.runLater(() -> {
-                    finish(shown, finished, document, cards);
+                    if (failed != null) {
+                        shown.setStatus(failed, false);
+                    } else {
+                        finish(shown, done, jobs, pdfs, pages, cards);
+                    }
                     deleteFolder(old);
                 });
             });
@@ -206,7 +244,16 @@ final class Composer {
         }
     }
 
-    private void collect(Card card, int depth, List<ComposedDocument.Part> parts, Map<String, Card> cards) {
+    private Job job(String title, List<ComposedDocument.Part> parts, ComposedDocument.Options options, BibFile bib)
+            throws IOException {
+        ComposedDocument document = new ComposedDocument(track.preamble(), title, parts, options, folder,
+                (keys, prefix) -> BibliographyBridge.list(bib, keys, prefix));
+        bibliography.prepare(track, document.text(), folder);
+        String name = Slug.of(title);
+        return new Job(document, folder.resolve((parts.size() == 1 && !options.unified() ? "nota-" + parts.getFirst().id() : name) + ".tex"));
+    }
+
+    private void collect(Card card, List<ComposedDocument.Part> parts, Map<String, Card> cards) {
         Path note = vault.notePath(card);
         String source;
         try {
@@ -214,23 +261,32 @@ final class Composer {
         } catch (IOException noNote) {
             source = NoteDocument.EMPTY_SOURCE;
         }
-        parts.add(new ComposedDocument.Part(card.id(), card.title(), source, note, depth));
+        parts.add(new ComposedDocument.Part(card.id(), card.title(), source, note, 0));
         cards.put(card.id(), card);
-        if (panel.includesInner()) {
-            card.innerCards().forEach(inner -> collect(inner, depth + 1, parts, cards));
-        }
     }
 
-    private void finish(ComposePanel shown, TectonicCompiler.Result result, ComposedDocument document, Map<String, Card> cards) {
-        if (!result.succeeded()) {
-            shown.setStatus(problem(result, document, cards), false);
-            return;
-        }
+    /**
+     * Shows the document; a double click leads back to the note. When the PDFs were joined, the
+     * page says which one it came from, and the map beside that one says the line.
+     */
+    private void finish(ComposePanel shown, Path pdf, List<Job> jobs, List<Path> pdfs, List<Integer> pages,
+                        Map<String, Card> cards) {
         shown.setStatus("", false);
-        Function<SyncTex.Source, ComposedDocument.Place> place = source -> document.place(source.line());
-        SyncTex map = SyncTex.beside(result.pdf()).orElse(null);
-        host.show(result.pdf(), (page, x, y) -> Optional.ofNullable(map).flatMap(m -> m.source(page, x, y)).map(place)
-                .ifPresent(at -> host.openNote(cards.get(at.id()), at.line())));
+        List<SyncTex> maps = pdfs.stream().map(file -> SyncTex.beside(file).orElse(null)).toList();
+        host.show(pdf, (page, x, y) -> {
+            int index = 0;
+            int first = page;
+            if (jobs.size() > 1) {
+                index = PdfJoin.which(pages, page);
+                first = index < 0 ? page : page - PdfJoin.before(pages, index);
+            }
+            if (index < 0 || maps.get(index) == null) {
+                return;
+            }
+            ComposedDocument document = jobs.get(index).document();
+            maps.get(index).source(first, x, y).map(source -> document.place(source.line()))
+                    .ifPresent(at -> host.openNote(cards.get(at.id()), at.line()));
+        });
     }
 
     /** The problem, with the note and the line it is in. */

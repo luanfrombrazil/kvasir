@@ -42,9 +42,9 @@ public final class ComposePanel extends VBox {
     private final TextField title = new TextField();
     private final Label path = new Label();
     private final VBox rows = new VBox(8);
-    private final CheckBox sections = new CheckBox();
-    private final CheckBox inner = new CheckBox();
-    private final CheckBox references = new CheckBox();
+    private final CheckBox unified = new CheckBox();
+    private final HBox classes = new HBox(2);
+    private final javafx.scene.control.ToggleGroup classGroup = new javafx.scene.control.ToggleGroup();
     private final Button generate = new Button("Gerar PDF");
     private final Label status = new Label();
     private final ScrollPane scroll = new ScrollPane(rows);
@@ -78,9 +78,24 @@ public final class ComposePanel extends VBox {
         status.setMaxWidth(Double.MAX_VALUE);
         HBox end = new HBox(8, status, generate);
         end.setAlignment(Pos.CENTER_RIGHT);
-        getChildren().setAll(head, titleName, title, path, scroll, option(sections, "Cada nota vira um \\section", true),
-                option(inner, "Incluir notas dos grafos internos", false),
-                option(references, "Bibliografia unificada no fim", true), end);
+        classes.getStyleClass().add("reader-segmented");
+        classes.setMaxWidth(USE_PREF_SIZE);
+        for (String kind : ComposedDocument.CLASSES) {
+            javafx.scene.control.ToggleButton button = new javafx.scene.control.ToggleButton(kind);
+            button.setUserData(kind);
+            button.setToggleGroup(classGroup);
+            classes.getChildren().add(button);
+        }
+        // A click on the one that is on keeps it on.
+        classGroup.selectedToggleProperty().addListener((o, was, now) -> {
+            if (now == null && was != null) {
+                classGroup.selectToggle(was);
+            }
+        });
+        setDocumentClass("article");
+        classes.disableProperty().bind(unified.selectedProperty().not());
+        getChildren().setAll(head, titleName, title, classes, path, scroll,
+                option(unified, "Unificar LaTeX", true), end);
         setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         show(List.of());
     }
@@ -162,12 +177,27 @@ public final class ComposePanel extends VBox {
         title.setText(text);
     }
 
-    public boolean includesInner() {
-        return inner.isSelected();
+    /** article, report or book. */
+    public void setDocumentClass(String name) {
+        classGroup.getToggles().stream().filter(t -> name.equals(t.getUserData())).findFirst()
+                .ifPresent(classGroup::selectToggle);
+    }
+
+    public String documentClass() {
+        return classGroup.getSelectedToggle() == null ? "article" : (String) classGroup.getSelectedToggle().getUserData();
+    }
+
+    public boolean unified() {
+        return unified.isSelected();
+    }
+
+    /** For tests. */
+    void setUnified(boolean on) {
+        unified.setSelected(on);
     }
 
     public ComposedDocument.Options options() {
-        return new ComposedDocument.Options(sections.isSelected(), references.isSelected());
+        return unified() ? new ComposedDocument.Options(documentClass(), true) : new ComposedDocument.Options(null, false);
     }
 
     /** What the compiler is doing, or the problem it found. */

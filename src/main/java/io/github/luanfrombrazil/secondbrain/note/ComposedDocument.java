@@ -29,11 +29,23 @@ public final class ComposedDocument {
     }
 
     /**
-     * @param sections      each note becomes a section, and its own sections go one level down
-     * @param oneReferences one list of references at the end, instead of one after each note
+     * @param documentClass article, report or book, in place of the preamble's; null keeps it
+     * @param unified       each note becomes a \chapter (report, book) or a \section (article), its
+     *                      own headings go one level down, and the references are one list at the
+     *                      end; otherwise the notes go as they are, each with its own list
      */
-    public record Options(boolean sections, boolean oneReferences) {
+    public record Options(String documentClass, boolean unified) {
+
+        /** The level a note takes: 0 is \chapter, 1 is \section. */
+        int level() {
+            return "book".equals(documentClass) || "report".equals(documentClass) ? 0 : 1;
+        }
     }
+
+    /** The classes offered, in order. */
+    public static final List<String> CLASSES = List.of("article", "report", "book");
+
+    private static final Pattern DOCUMENT_CLASS = Pattern.compile("\\\\documentclass\\s*(\\[[^\\]]*])?\\s*\\{[^}]*}");
 
     /** A line of a note: 1 is the one with \begin{document}. */
     public record Place(String id, int line) {
@@ -67,14 +79,17 @@ public final class ComposedDocument {
      */
     public ComposedDocument(String preamble, String title, List<Part> parts, Options options, Path folder,
                             BiFunction<Set<String>, String, String> references) throws IOException {
+        if (options.documentClass() != null) {
+            preamble = withClass(preamble, options.documentClass());
+        }
         StringBuilder body = new StringBuilder(BEGIN + "\n\\maketitle\n");
         List<Range> inBody = new ArrayList<>();
         int number = 0;
         for (Part part : parts) {
             String prefix = "n" + ++number;
-            if (options.sections()) {
+            if (options.unified()) {
                 // The title leaves the note's first line in the place it has in the note.
-                body.append('\\').append(LEVELS.get(Math.min(1 + part.depth(), LEVELS.size() - 1)))
+                body.append('\\').append(LEVELS.get(Math.min(options.level() + part.depth(), LEVELS.size() - 1)))
                         .append('{').append(part.title()).append("}\n");
                 inBody.add(new Range(part.id(), lines(body), lines(body), 1));
             }
@@ -86,12 +101,12 @@ public final class ComposedDocument {
             int firstLine = lines(note.substring(0, from)) + 1;
             Set<String> cited = NoteDocument.cited(own);
             own = withoutOnce(own);
-            own = shift(own, options.sections() ? 1 + part.depth() : 0);
+            own = shift(own, options.unified() ? options.level() + part.depth() : 0);
             own = LABEL.matcher(own).replaceAll(m -> Matcher.quoteReplacement(
                     "\\" + m.group(1) + "{" + m.group(2).replaceAll("(^|,)\\s*", "$1" + prefix + ":") + "}"));
             own = pictures(own, part.note(), folder, prefix);
             String list = "";
-            if (!options.oneReferences() && !cited.isEmpty()) {
+            if (!options.unified() && !cited.isEmpty()) {
                 own = CITED.matcher(own).replaceAll(m -> Matcher.quoteReplacement(
                         m.group(1) + "{" + m.group(2).replaceAll("(^|,)\\s*", "$1" + prefix + ":") + "}"));
                 list = references.apply(cited, prefix + ":");
@@ -105,6 +120,29 @@ public final class ComposedDocument {
         text = NoteDocument.compose(preamble, title, body.toString());
         int header = NoteDocument.headerLines(preamble, title, body.toString());
         inBody.forEach(r -> ranges.add(new Range(r.id(), r.first() + header, r.last() + header, r.noteLine())));
+    }
+
+    /** The preamble with this class, its options kept; the class goes first when it has none. */
+    public static String withClass(String preamble, String documentClass) {
+        Matcher matcher = DOCUMENT_CLASS.matcher(preamble);
+        if (!matcher.find()) {
+            return "\\documentclass{" + documentClass + "}\n" + preamble;
+        }
+        String options = matcher.group(1) == null ? "" : matcher.group(1);
+        return preamble.substring(0, matcher.start()) + "\\documentclass" + options + "{" + documentClass + "}"
+                + preamble.substring(matcher.end());
+    }
+
+    /** The class of the preamble, or article when it names none of the ones offered. */
+    public static String documentClass(String preamble) {
+        Matcher matcher = DOCUMENT_CLASS.matcher(preamble);
+        if (matcher.find()) {
+            String name = matcher.group().replaceAll(".*\\{([^}]*)}$", "$1").strip();
+            if (CLASSES.contains(name)) {
+                return name;
+            }
+        }
+        return "article";
     }
 
     /** The whole .tex. */
