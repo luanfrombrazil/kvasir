@@ -106,8 +106,8 @@ final class VideoPainter implements ShapePainter {
         double line = size * 1.25;
         double room = w - 2 * MARGIN * e;
         if (near) {
-            // Expand the card where it is, at the right of the title, as the other cards do.
-            room -= ContainerPainter.drawExpand(pen, f, x + w - MARGIN * e - 9 * e, top + 20 * e);
+            // Expand the card where it is, at the right of the title and in the middle of the bar, as the other cards do.
+            room -= ContainerPainter.drawExpand(pen, f, x + w - MARGIN * e - 9 * e, top + height / 2);
         }
         // The lines are counted for the plain font; the bold one is a little wider.
         List<String> title = pen.lines(look.title() == null ? card.title() : look.title(), room * 0.93, size, false, 2);
