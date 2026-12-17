@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** The circle before the name of a closed Atividade marks it done with a click, as on the open ticket. */
+/** The closed Atividade: the circle before the name marks it done, and the ˅ opens it, as on the other cards. */
 class ClosedTaskCircleTest {
 
     @Test
@@ -43,6 +43,11 @@ class ClosedTaskCircleTest {
                         .filter(c -> sample.cards().get(c.cardId()).look() instanceof Look.Task).count();
                 if (tasks == 0 || circles != tasks) {
                     throw new AssertionError(circles + " circles for " + tasks + " activities");
+                }
+                long arrows = view.controls().stream().filter(c -> c.kind() == GraphRenderer.Control.Kind.EXPAND)
+                        .filter(c -> sample.cards().get(c.cardId()).look() instanceof Look.Task).count();
+                if (arrows != tasks) {
+                    throw new AssertionError(arrows + " ˅ for " + tasks + " activities");
                 }
                 done.complete(null);
             } catch (Throwable e) {

@@ -85,7 +85,10 @@ final class TaskPainter implements ShapePainter {
         }
 
         double left = bodyX + 12 * e;
-        double right = x + w - 14 * e;
+        // The ˅ at the top right opens the ticket in place, as on the other cards.
+        double expandX = x + w - 18 * e;
+        double right = expandX - ContainerPainter.drawExpand(pen, f, expandX,
+                f.level() == ZoomLevel.MEDIUM ? y + h / 2 : y + 20 * e) / 2 - 4 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             title(pen, card, look, left, y + h / 2, right - left, 17 * e, e);
             // Where the title is, so renaming types over it, right of the stub.
