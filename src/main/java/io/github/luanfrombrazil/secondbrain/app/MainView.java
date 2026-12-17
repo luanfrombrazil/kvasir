@@ -842,7 +842,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String FOCUS = "focus";
     private static final String SHELF = "shelf";
     private static final String DECK = "deck";
-    private static final List<String> VIEWS = List.of(EXPLORER, "graph", "kanban", LIST, "calendar", SHELF, DECK);
+    private static final String VERSIONS = "versions";
+    private static final List<String> VIEWS = List.of(EXPLORER, "graph", "kanban", LIST, "calendar", SHELF, DECK, VERSIONS);
     /** The views of a track, where the card editor and the filter belong. */
     private static final List<String> TRACK_VIEWS = List.of("graph", "kanban", LIST, DECK);
     private static final String CALENDAR = "calendar";
@@ -859,6 +860,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule("calendar", "Calendário", "calendar", shift(KeyCode.C), view, false),
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule(SHELF, "Estante", "shelf", shift(KeyCode.L), view, false),
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule(DECK, "Flashcards", "deck", shift(KeyCode.B), view, false),
+                new io.github.luanfrombrazil.secondbrain.shell.BarModule(VERSIONS, "Versões", "sync", null, view, false),
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule(FOCUS, "Foco", "tomato", null, action, true),
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule(VAULT, "Acervo", "vault", null, action, true),
                 new io.github.luanfrombrazil.secondbrain.shell.BarModule(SETTINGS, "Configurações", "sliders", null, action, true));
@@ -913,6 +915,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             scanLibrary();
         } else if (EXPLORER.equals(id)) {
             refreshExplorerView();
+        } else if (VERSIONS.equals(id)) {
+            versionsView().refresh(true);
         }
         showCenter(viewArea());
     }
@@ -973,6 +977,119 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         explorerView.show(rows.items());
     }
 
+    // Versões (D-87): the vault and each track as git repositories, one row per track.
+    private io.github.luanfrombrazil.secondbrain.versions.VersionsView versionsView;
+
+    io.github.luanfrombrazil.secondbrain.versions.VersionsView versionsView() {
+        if (versionsView == null) {
+            var versions = new io.github.luanfrombrazil.secondbrain.versions.VaultVersions(vault.root(),
+                    io.github.luanfrombrazil.secondbrain.config.UserConfig::githubTokenOrEnvironment,
+                    io.github.luanfrombrazil.secondbrain.note.NoteDocument::author);
+            versionsView = new io.github.luanfrombrazil.secondbrain.versions.VersionsView(versions,
+                    new io.github.luanfrombrazil.secondbrain.versions.VersionsView.Host() {
+                        @Override
+                        public List<io.github.luanfrombrazil.secondbrain.versions.VaultVersions.Line> lines() {
+                            return versionLines();
+                        }
+
+                        @Override
+                        public void importTrack() {
+                            MainView.this.importTrack();
+                        }
+
+                        @Override
+                        public java.util.Optional<String> publishLink(String name) {
+                            return askPublishLink(name);
+                        }
+
+                        @Override
+                        public void changed(String trackId) {
+                            afterDownload(trackId);
+                        }
+                    });
+        }
+        return versionsView;
+    }
+
+    /** The tracks as the versions see them, with the note of each card inside the track's folder. */
+    private List<io.github.luanfrombrazil.secondbrain.versions.VaultVersions.Line> versionLines() {
+        List<io.github.luanfrombrazil.secondbrain.versions.VaultVersions.Line> lines = new ArrayList<>();
+        for (Track track : vault.tracks()) {
+            java.nio.file.Path folder = vault.root().resolve(track.folder());
+            Map<String, String> notes = new HashMap<>();
+            java.util.ArrayDeque<Card> pending = new java.util.ArrayDeque<>(track.cards());
+            while (!pending.isEmpty()) {
+                Card card = pending.pop();
+                pending.addAll(card.innerCards());
+                java.nio.file.Path note = vault.notePath(card);
+                if (note.startsWith(folder)) {
+                    notes.put(folder.relativize(note).toString().replace('\\', '/'), card.id());
+                }
+            }
+            lines.add(new io.github.luanfrombrazil.secondbrain.versions.VaultVersions.Line(track.id(), track.name(), folder, notes));
+        }
+        return lines;
+    }
+
+    /** Publicar: the link of an empty repository, or a private one made on GitHub with the token. */
+    private java.util.Optional<String> askPublishLink(String name) {
+        var dialog = new io.github.luanfrombrazil.secondbrain.ui.AppDialog(window(), "Publicar " + name);
+        TextField link = new TextField();
+        link.setPromptText("Link de um repositório git vazio");
+        dialog.content(link);
+        dialog.cancel();
+        String token = io.github.luanfrombrazil.secondbrain.config.UserConfig.githubTokenOrEnvironment();
+        if (token != null && !token.isBlank()) {
+            dialog.button("github", "Criar no GitHub (privado)", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.SECONDARY);
+        }
+        Button publish = dialog.button("link", "Publicar", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.PRIMARY);
+        publish.disableProperty().bind(link.textProperty().isEmpty());
+        String answer = dialog.showAndWait().orElse("");
+        if (answer.equals("link")) {
+            return java.util.Optional.of(link.getText().strip());
+        }
+        if (answer.equals("github")) {
+            try {
+                return java.util.Optional.of(new io.github.luanfrombrazil.secondbrain.versions.GitHubRepositories()
+                        .create(token, name.equals("Acervo geral") ? "acervo" : name, true));
+            } catch (IOException e) {
+                status.setText(e.getMessage());
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * After Baixar, the files on disk are newer than the app's: the track is read again, and so are
+     * the decks; a Baixar of the vault may bring whole tracks.
+     */
+    private void afterDownload(String trackId) {
+        attempt(() -> {
+            if (trackId == null) {
+                vault.readNewTracks();
+            } else {
+                Track old = vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
+                if (old != null) {
+                    boolean open = editor != null && editor.track() == old;
+                    Track fresh = vault.reloadTrack(old);
+                    editors.remove(old);
+                    if (open) {
+                        closeNoteEditor();
+                        closeCardEditor();
+                        editor = new LevelEditor(vault, fresh);
+                        editors.put(fresh, editor);
+                        editor.open(null);
+                        showLevel(true);
+                    }
+                }
+            }
+            decks.clear();
+            decks.addAll(deckStore.load());
+            sortDecks();
+            rebuildExplorer();
+        });
+    }
+
     /** The vault with no track: Nova trilha and Importar trilha, in the middle of the space. */
     javafx.scene.Node emptyState() {
         Button add = new Button("Nova trilha", io.github.luanfrombrazil.secondbrain.ui.Icons.icon("plus", 16));
@@ -1009,6 +1126,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             case SHELF -> shelfView;
             case DECK -> deckArea;
             case EXPLORER -> explorerView;
+            case VERSIONS -> versionsView();
             default -> graphArea;
         };
     }

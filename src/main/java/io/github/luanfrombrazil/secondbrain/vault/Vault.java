@@ -1047,6 +1047,62 @@ public final class Vault implements AutoCloseable {
         return track;
     }
 
+    /**
+     * Reads a track again from its folder, after its files changed outside the app, as when
+     * Versões › Baixar brings the versions of another computer. The track takes the place of the
+     * one it was; the cards of before are forgotten.
+     */
+    public Track reloadTrack(Track old) throws IOException {
+        int at = tracks.indexOf(old);
+        if (at < 0 || old == inbox) {
+            throw new IOException("Track not in the vault: " + old.id());
+        }
+        Path folder = root.resolve(old.folder());
+        if (!Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
+            throw new IOException("A trilha não está mais na pasta: " + folder);
+        }
+        forgetCards(old.cards());
+        Map<String, Card> cards = new HashMap<>();
+        Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
+        Track track = readTrackFolder(folder, cards, cardData);
+        cardData.forEach((cardId, card) -> {
+            Card parent = cards.get((String) card.get("parent"));
+            (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
+        });
+        tracks.set(at, track);
+        return track;
+    }
+
+    /** Tracks whose folders appeared in the vault, as those Baixar brings: read and added. */
+    public List<Track> readNewTracks() throws IOException {
+        List<Track> added = new ArrayList<>();
+        try (Stream<Path> folders = Files.list(root)) {
+            for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                String id = trackId(folder);
+                if (id == null || id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
+                    continue;
+                }
+                Map<String, Card> cards = new HashMap<>();
+                Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
+                Track track = readTrackFolder(folder, cards, cardData);
+                cardData.forEach((cardId, card) -> {
+                    Card parent = cards.get((String) card.get("parent"));
+                    (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
+                });
+                tracks.add(track);
+                added.add(track);
+            }
+        }
+        return added;
+    }
+
+    private void forgetCards(List<Card> cards) {
+        for (Card card : cards) {
+            cardFiles.remove(card.id());
+            forgetCards(card.innerCards());
+        }
+    }
+
     private void readInto(Map<String, Object> data, Path file, Map<String, Card> cards,
                           Map<String, Map<String, Object>> cardData) {
         Card card = readCard(data);
