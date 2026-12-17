@@ -911,9 +911,13 @@ Cuidados:
 
 **Leitor de slides** (decidido em 29/11/2026). Não é modo apresentação nem modo teatro: a vista normal mostra sempre a fileira de miniaturas e os controles. O painel da Estante tem **Continuar do slide N**.
 
-### 2.7 Versões (futuro, D-87)
+### 2.7 Versões (D-87, implementado em 17/12/2026)
 
-O acervo é um repositório git, e cada trilha é um repositório independente ligado a ele como submódulo; a Biblioteca fica fora. O módulo **Versões** mostra no centro uma linha por trilha, com **Acervo geral** na primeira, em palavras simples e sem termos de git: "5 cards alterados" com **Salvar versão**, "3 novidades" com **Baixar**, "Só neste computador" com **Publicar**, ou **Sincronizado**. No topo, **Sincronizar tudo** e **Importar trilha**. Em aberto: um card agregador (como uma disciplina) ter o seu próprio submódulo.
+O acervo é um repositório git, e cada trilha é um repositório independente ligado a ele como submódulo; a Biblioteca fica fora. O módulo **Versões** mostra no centro uma linha por trilha, com **Acervo geral** na primeira, em palavras simples e sem termos de git: "5 cards alterados" com **Salvar versão**, "3 novidades" com **Baixar**, "Só neste computador" com **Publicar**, "N versões para enviar" com **Enviar**, ou **Sincronizado**. **Publicar** aceita o link de um repositório vazio ou cria um repositório privado no GitHub com o token. No topo, **Sincronizar tudo** e **Importar trilha**. Em aberto: um card agregador (como uma disciplina) ter o seu próprio submódulo.
+
+### 2.8 IA pelo MCP (M-1 a M-12, implementado em 17/12/2026)
+
+O app aberto é um servidor MCP só deste computador (127.0.0.1, porta 47213, com token), para o Claude Code e o Claude Desktop. A IA lê só as trilhas com **IA pode ver** ligado (menu da trilha), as notas, o progresso de estudo, e a Biblioteca inteira só para leitura, com os grifos. Tudo o que ela propõe (cards, notas, estados, exclusões, baralhos) fica num **rascunho** em `.secondbrain/ai/draft.yaml`, mostrado numa barra sobre o grafo com **Aceitar**, **Recusar** e **Editar** por mudança e para tudo; exclusões aparecem riscadas. Nunca há chat no app. **Configurações › IA (MCP)** liga o servidor (desligado por padrão), mostra o token e tem **Conectar** para os dois clientes. Em aberto: os prompts prontos e os cards-fantasma desenhados no grafo. Detalhes em [estado-atual.md](estado-atual.md).
 
 ---
 
@@ -1314,7 +1318,7 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **Selecionar um trecho** | Marca com a cor da nota e permite escrever um comentário. | A marcação é uma nota com fita (D-82). |
 | **Aa** | Tema, estilo da página, fonte, tamanho, espaçamento, margens, alinhamento e modo de leitura. | O padrão é LaTeX livro nos livros e LaTeX artigo nos artigos; cada um guarda a sua escolha de estilo. |
 
-### 5.14 Versões (futuro, D-87)
+### 5.14 Versões (D-87, implementado em 17/12/2026)
 
 | Interação | O que acontece | Regra |
 |---|---|---|
