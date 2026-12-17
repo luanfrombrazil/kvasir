@@ -503,7 +503,8 @@ final class ExpandedActivity implements ExpandedForm {
     }
 
     /** The ticket right of the perforation: half notches where the stub was torn off. */
-    private static Pen.Outline body(double bx, double y, double right, double h, double r, double n) {
+    /** The ticket without its stub, from the torn edge at bx; the closed Atividade done uses it too. */
+    static Pen.Outline body(double bx, double y, double right, double h, double r, double n) {
         Pen.Outline o = new Pen.Outline();
         o.arc(bx, y, n, 0.5 * Math.PI, 0, 4);
         o.arc(right - r, y + r, r, 1.5 * Math.PI, 2 * Math.PI, 5);

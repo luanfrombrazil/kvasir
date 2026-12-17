@@ -34,13 +34,25 @@ final class TaskPainter implements ShapePainter {
         double r = f.px(10, 3);
         double n = f.px(NOTCH, 2);
         double stubX = x + STUB * e;
+        // Done, the stub is torn off and a little tilted, as on the open ticket (A3).
+        double bodyX = look.done() ? stubX + TORN * e : stubX;
 
-        g.setFill(Pen.CARD);
-        ticket(x, y, w, h, r, stubX, n).fill(g);
-        g.setFill(Pen.alpha(card.stateColor(), 0.16));
-        stub(x, y, h, r, stubX, n).fill(g);
-        if (pen.prepareOutline(f)) {
-            ticket(x, y, w, h, r, stubX, n).stroke(g);
+        if (look.done()) {
+            Pen.Outline body = ExpandedActivity.body(bodyX, y, x + w, h, r, n);
+            g.setFill(Pen.CARD);
+            body.fill(g);
+            if (pen.prepareOutline(f)) {
+                body.stroke(g);
+            }
+            tornStub(pen, look, x, y, h, r, n, e, f.level() != ZoomLevel.FAR);
+        } else {
+            g.setFill(Pen.CARD);
+            ticket(x, y, w, h, r, stubX, n).fill(g);
+            g.setFill(Pen.alpha(card.stateColor(), 0.16));
+            stub(x, y, h, r, stubX, n).fill(g);
+            if (pen.prepareOutline(f)) {
+                ticket(x, y, w, h, r, stubX, n).stroke(g);
+            }
         }
         if (card.inError()) {
             pen.errorMarks(x, y, w, h, r);
@@ -49,16 +61,17 @@ final class TaskPainter implements ShapePainter {
             return;
         }
 
-        // The perforation.
-        g.setStroke(Pen.BORDER);
-        g.setLineWidth(1);
-        g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
-        g.strokeLine(stubX, y + n + 3 * e, stubX, y + h - n - 3 * e);
-        g.setLineDashes((double[]) null);
-
         double stubCenter = x + STUB * e / 2;
+        if (!look.done()) {
+            // The perforation.
+            g.setStroke(Pen.BORDER);
+            g.setLineWidth(1);
+            g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
+            g.strokeLine(stubX, y + n + 3 * e, stubX, y + h - n - 3 * e);
+            g.setLineDashes((double[]) null);
+        }
         if (look.done()) {
-            pen.check(stubCenter, y + h / 2, 22 * e, Pen.DONE, Math.max(1.5, 3 * e));
+            // Drawn with the torn stub.
         } else if (look.due() == null) {
             pen.centered("—", stubCenter, y + h / 2, 20 * e, true, Pen.TEXT_DIM);
         } else {
@@ -68,7 +81,7 @@ final class TaskPainter implements ShapePainter {
                     TextAlignment.CENTER);
         }
 
-        double left = stubX + 12 * e;
+        double left = bodyX + 12 * e;
         double right = x + w - 14 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             title(pen, card, look, left, y + h / 2, right - left, 17 * e, e);
@@ -98,14 +111,63 @@ final class TaskPainter implements ShapePainter {
         for (int i = 0; i < Math.min(MAX_TASKS, tasks.size()); i++) {
             drawTask(pen, f, tasks.get(i), i, left + 3 * e, y + (42 + i * 19) * e, right - left - 3 * e);
         }
-        // The countdown, or "entregue" once it is done, as in the screens; no task count on the ticket.
-        if (look.done()) {
-            chip(pen, "entregue", left, y + h - 16 * e, e, Pen.TEXT_DIM);
-        } else if (look.due() != null) {
+        // The countdown, as in the screens; no task count on the ticket.
+        // Done, the stamp on the torn stub says it.
+        if (!look.done() && look.due() != null) {
             long days = ChronoUnit.DAYS.between(LocalDate.now(), look.due());
             chip(pen, countdown(look.due(), LocalDate.now()), left, y + h - 16 * e, e,
                     days < 0 ? Color.web("#f08a8d") : days == 0 ? Color.web("#e0b450") : card.stateColor());
         }
+    }
+
+    /** The gap the torn stub leaves before the ticket. */
+    private static final double TORN = 6;
+
+    /**
+     * The stub of a done Atividade, torn off and tilted, green, with the day and month of the
+     * deadline (or a check with none) and stamped ENTREGUE, as the open ticket shows it.
+     */
+    private static void tornStub(Pen pen, Look.Task look, double x, double y, double h, double r, double n, double e,
+                                 boolean details) {
+        GraphicsContext g = pen.g();
+        double stubW = STUB * e;
+        double stubH = h - 6 * e;
+        g.save();
+        g.translate(x + stubW / 2, y + h / 2);
+        g.rotate(-4);
+        g.translate(-stubW / 2, -stubH / 2);
+        g.setFill(Color.web("#000000", 0.25));
+        stub(1.5 * e, 3 * e, stubH, r, stubW + 1.5 * e, n).fill(g);
+        g.setFill(Pen.CARD);
+        stub(0, 0, stubH, r, stubW, n).fill(g);
+        g.setFill(Pen.alpha(Pen.DONE, 0.2));
+        stub(0, 0, stubH, r, stubW, n).fill(g);
+        if (details) {
+            g.setStroke(Pen.alpha(Pen.DONE, 0.6));
+            g.setLineWidth(1);
+            g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
+            g.strokeLine(stubW, n + 3 * e, stubW, stubH - n - 3 * e);
+            g.setLineDashes((double[]) null);
+            double cx = stubW / 2;
+            double middle = stubH / 2;
+            if (look.due() != null) {
+                pen.centered(String.format("%02d", look.due().getDayOfMonth()), cx, middle - 14 * e, 20 * e, true, Pen.TEXT);
+                pen.mono(month(look.due()), cx, middle + 3 * e, stubW, 9 * e, Pen.DONE, TextAlignment.CENTER);
+            } else {
+                pen.check(cx, middle - 8 * e, 18 * e, Pen.DONE, Math.max(1.5, 2.5 * e));
+            }
+            g.save();
+            g.translate(cx, middle + 21 * e);
+            g.rotate(-14);
+            double stampW = 50 * e;
+            double stampH = 15 * e;
+            g.setStroke(Pen.DONE);
+            g.setLineWidth(Math.max(1, 1.3 * e));
+            g.strokeRoundRect(-stampW / 2, -stampH / 2, stampW, stampH, 4 * e, 4 * e);
+            pen.centered("ENTREGUE", 0, 0, 7.5 * e, true, Pen.DONE);
+            g.restore();
+        }
+        g.restore();
     }
 
     private static void title(Pen pen, CardData card, Look.Task look, double x, double y, double width, double size,
