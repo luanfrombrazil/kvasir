@@ -43,7 +43,7 @@ final class ExpandedActivity implements ExpandedForm {
     private static final double DONE_ROW = 24;
     private static final Color LATE = Color.web("#f08a8d");
     private static final Color TODAY = Color.web("#e0b450");
-    private static final Color OVERDUE = Color.web("#e5484d");
+    static final Color OVERDUE = Color.web("#e5484d");
     private static final Color CRUMPLED = Color.web("#73363a");
 
     @Override
@@ -341,7 +341,7 @@ final class ExpandedActivity implements ExpandedForm {
         g.rotate(-4);
         g.translate(-stubW / 2, -stubH / 2);
         if (late) {
-            crumpled(g, stubW, stubH, e, card.id());
+            crumpled(g, stubW, stubH, r, n, e, card.id());
         } else {
             g.setFill(Color.web("#000000", 0.25));
             TaskPainter.stub(2 * e, 4 * e, stubH, r, stubW + 2 * e, n).fill(g);
@@ -442,23 +442,11 @@ final class ExpandedActivity implements ExpandedForm {
      * The stub of an activity past its deadline, crumpled: an irregular outline and small facets in
      * reds very close to each other, the same for the same card at every paint.
      */
-    private static void crumpled(GraphicsContext g, double w, double h, double e, String id) {
+    static void crumpled(GraphicsContext g, double w, double h, double r, double n, double e, String id) {
         java.util.Random random = new java.util.Random(id == null ? 0 : id.hashCode());
-        double step = 9 * e;
         double jag = 3 * e;
-        Pen.Outline edge = new Pen.Outline();
-        for (double t = 0; t < w; t += step) {
-            edge.add(t, (random.nextDouble() - 0.5) * jag);
-        }
-        for (double t = 0; t < h; t += step) {
-            edge.add(w + (random.nextDouble() - 0.5) * jag, t);
-        }
-        for (double t = w; t > 0; t -= step) {
-            edge.add(t, h + (random.nextDouble() - 0.5) * jag);
-        }
-        for (double t = h; t > 0; t -= step) {
-            edge.add((random.nextDouble() - 0.5) * jag, t);
-        }
+        // The stub keeps its shape: the round corners, the notches by the perforation, and the perforation.
+        Pen.Outline edge = TaskPainter.stub(0, 0, h, r, w, n);
         g.setFill(Color.web("#000000", 0.3));
         g.save();
         g.translate(2 * e, 4 * e);
@@ -492,6 +480,10 @@ final class ExpandedActivity implements ExpandedForm {
         g.setStroke(Pen.alpha(OVERDUE, 0.55));
         g.setLineWidth(1);
         edge.stroke(g);
+        g.setStroke(Pen.alpha(OVERDUE, 0.75));
+        g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
+        g.strokeLine(w, n + 3 * e, w, h - n - 3 * e);
+        g.setLineDashes((double[]) null);
     }
 
     private static void facet(GraphicsContext g, java.util.Random random, double x0, double y0, double x1, double y1,

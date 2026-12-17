@@ -35,16 +35,19 @@ final class TaskPainter implements ShapePainter {
         double n = f.px(NOTCH, 2);
         double stubX = x + STUB * e;
         // Done, the stub is torn off and a little tilted, as on the open ticket (A3).
-        double bodyX = look.done() ? stubX + TORN * e : stubX;
+        // Late (D-110), the stub is torn off too, red and crumpled.
+        boolean late = ExpandedActivity.overdue(look);
+        boolean torn = look.done() || late;
+        double bodyX = torn ? stubX + TORN * e : stubX;
 
-        if (look.done()) {
+        if (torn) {
             Pen.Outline body = ExpandedActivity.body(bodyX, y, x + w, h, r, n);
             g.setFill(Pen.CARD);
             body.fill(g);
             if (pen.prepareOutline(f)) {
                 body.stroke(g);
             }
-            tornStub(pen, look, x, y, h, r, n, e, f.level() != ZoomLevel.FAR);
+            tornStub(pen, look, card.id(), late, x, y, h, r, n, e, f.level() != ZoomLevel.FAR);
         } else {
             g.setFill(Pen.CARD);
             ticket(x, y, w, h, r, stubX, n).fill(g);
@@ -62,7 +65,7 @@ final class TaskPainter implements ShapePainter {
         }
 
         double stubCenter = x + STUB * e / 2;
-        if (!look.done()) {
+        if (!torn) {
             // The perforation.
             g.setStroke(Pen.BORDER);
             g.setLineWidth(1);
@@ -70,7 +73,7 @@ final class TaskPainter implements ShapePainter {
             g.strokeLine(stubX, y + n + 3 * e, stubX, y + h - n - 3 * e);
             g.setLineDashes((double[]) null);
         }
-        if (look.done()) {
+        if (torn) {
             // Drawn with the torn stub.
         } else if (look.due() == null) {
             pen.centered("—", stubCenter, y + h / 2, 20 * e, true, Pen.TEXT_DIM);
@@ -99,7 +102,7 @@ final class TaskPainter implements ShapePainter {
             g.fillOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
             pen.check(circleX, circleY, 7 * e, Pen.TEXT, Math.max(1, 1.4 * e));
         } else {
-            g.setStroke(Pen.TEXT_DIM);
+            g.setStroke(late ? ExpandedActivity.OVERDUE : Pen.TEXT_DIM);
             g.setLineWidth(Math.max(1, 1.2 * e));
             g.strokeOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
         }
@@ -127,8 +130,9 @@ final class TaskPainter implements ShapePainter {
      * The stub of a done Atividade, torn off and tilted, green, with the day and month of the
      * deadline (or a check with none) and stamped ENTREGUE, as the open ticket shows it.
      */
-    private static void tornStub(Pen pen, Look.Task look, double x, double y, double h, double r, double n, double e,
-                                 boolean details) {
+    private static void tornStub(Pen pen, Look.Task look, String id, boolean late, double x, double y, double h,
+                                 double r, double n, double e, boolean details) {
+        Color tint = late ? ExpandedActivity.OVERDUE : Pen.DONE;
         GraphicsContext g = pen.g();
         double stubW = STUB * e;
         double stubH = h - 6 * e;
@@ -136,35 +140,41 @@ final class TaskPainter implements ShapePainter {
         g.translate(x + stubW / 2, y + h / 2);
         g.rotate(-4);
         g.translate(-stubW / 2, -stubH / 2);
-        g.setFill(Color.web("#000000", 0.25));
-        stub(1.5 * e, 3 * e, stubH, r, stubW + 1.5 * e, n).fill(g);
-        g.setFill(Pen.CARD);
-        stub(0, 0, stubH, r, stubW, n).fill(g);
-        g.setFill(Pen.alpha(Pen.DONE, 0.2));
-        stub(0, 0, stubH, r, stubW, n).fill(g);
-        if (details) {
+        if (late) {
+            ExpandedActivity.crumpled(g, stubW, stubH, r, n, e, id);
+        } else {
+            g.setFill(Color.web("#000000", 0.25));
+            stub(1.5 * e, 3 * e, stubH, r, stubW + 1.5 * e, n).fill(g);
+            g.setFill(Pen.CARD);
+            stub(0, 0, stubH, r, stubW, n).fill(g);
+            g.setFill(Pen.alpha(Pen.DONE, 0.2));
+            stub(0, 0, stubH, r, stubW, n).fill(g);
+        }
+        if (details && !late) {
             g.setStroke(Pen.alpha(Pen.DONE, 0.6));
             g.setLineWidth(1);
             g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
             g.strokeLine(stubW, n + 3 * e, stubW, stubH - n - 3 * e);
             g.setLineDashes((double[]) null);
+        }
+        if (details) {
             double cx = stubW / 2;
             double middle = stubH / 2;
             if (look.due() != null) {
                 pen.centered(String.format("%02d", look.due().getDayOfMonth()), cx, middle - 14 * e, 20 * e, true, Pen.TEXT);
-                pen.mono(month(look.due()), cx, middle + 3 * e, stubW, 9 * e, Pen.DONE, TextAlignment.CENTER);
+                pen.mono(month(look.due()), cx, middle + 3 * e, stubW, 9 * e, tint, TextAlignment.CENTER);
             } else {
-                pen.check(cx, middle - 8 * e, 18 * e, Pen.DONE, Math.max(1.5, 2.5 * e));
+                pen.check(cx, middle - 8 * e, 18 * e, tint, Math.max(1.5, 2.5 * e));
             }
             g.save();
             g.translate(cx, middle + 21 * e);
-            g.rotate(-14);
+            g.rotate(late ? -8 : -14);
             double stampW = 50 * e;
             double stampH = 15 * e;
-            g.setStroke(Pen.DONE);
+            g.setStroke(tint);
             g.setLineWidth(Math.max(1, 1.3 * e));
             g.strokeRoundRect(-stampW / 2, -stampH / 2, stampW, stampH, 4 * e, 4 * e);
-            pen.centered("ENTREGUE", 0, 0, 7.5 * e, true, Pen.DONE);
+            pen.centered(late ? "VENCIDA" : "ENTREGUE", 0, 0, 7.5 * e, true, tint);
             g.restore();
         }
         g.restore();
