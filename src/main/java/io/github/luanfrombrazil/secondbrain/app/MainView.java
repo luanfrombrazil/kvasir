@@ -284,6 +284,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         Shortcuts.load(saved.get(SHORTCUTS) instanceof Map<?, ?> keys ? keys : Map.of());
         io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.load(saved.get(WHEEL_KEYS));
         GhostPause.load(saved.get(GHOSTS_HIDDEN_UNTIL));
+        CardActions.load(saved.get(CARD_ACTIONS));
         io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
         io.github.luanfrombrazil.secondbrain.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
         io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.setEngine(
@@ -660,6 +661,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     LevelEditor levelEditor() {
         return editor;
+    }
+
+    /** For tests: the card editor shown, or null. */
+    CardEditorPane cardEditor() {
+        return cardEditor;
     }
 
     Vault vault() {
@@ -1510,6 +1516,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String MENU_SHORTCUTS = "menuShortcuts";
     private static final String WHEEL_KEYS = "wheelKeys";
     private static final String GHOSTS_HIDDEN_UNTIL = "ghostsHiddenUntil";
+    private static final String CARD_ACTIONS = "cardActions";
     private static final String NOTE_AUTHOR = "note-author";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
@@ -2063,6 +2070,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
                     SettingsPages.latexPage(this::saveSettings), SettingsPages.heading("Preâmbulo da trilha"),
                     trackPage(this::latexPage)));
+            pages.put(SettingsWindow.ACTIONS, this::actionsPage);
             pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
             pages.put(SettingsWindow.GRAPH, () -> GraphSettingsWindow.pane(layouts, parameters,
                     this::onLayoutSetting, this::onViewSetting));
@@ -2139,6 +2147,21 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             saveSettings();
         });
         return new VBox(0, SettingsPages.row("Modo Vim", vim), SettingsPages.row("Sugestões de cards", suggestions));
+    }
+
+    /** Ações (D-118): what the double click and Enter do on each type, on a file and on a deck. */
+    private javafx.scene.Node actionsPage() {
+        VBox page = new VBox(14);
+        for (CardActions.Target target : CardActions.Target.values()) {
+            List<CardActions.Action> options = target.options();
+            page.getChildren().add(SettingsPages.row(target.title(), SettingsPages.segmented(options,
+                    options.stream().map(CardActions.Action::title).toList(), CardActions.of(target), List.of(),
+                    action -> {
+                        CardActions.set(target, action);
+                        saveSettings();
+                    })));
+        }
+        return page;
     }
 
     /** Geral: the vault, the format and author of the notes, what a dropped file does, the orphan notes. */
@@ -5494,21 +5517,83 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         deleteSelected(List.of(id));
     }
 
-    /** Double click on a card in the graph: its editor and its note together, as in the explorer. */
+    /**
+     * Double click or Enter on a card, a file or a deck: what Configurações › Ações chose for it
+     * (D-118). Opening the note, the default, opens the card's editor and its note together.
+     */
     @Override
     public void editCard(String id) {
         if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
-            openDeck(id.substring(TrackGraphBridge.DECK_NODE.length()));
+            String deckId = id.substring(TrackGraphBridge.DECK_NODE.length());
+            if (CardActions.of(CardActions.Target.DECK) == CardActions.Action.STUDY) {
+                startStudy(List.of(deckId));
+            } else {
+                openDeck(deckId);
+            }
             return;
         }
         if (vault.elements().containsKey(id)) {
-            elementClicked(id);
+            java.nio.file.Path file = vault.location(vault.elements().get(id));
+            if (CardActions.of(CardActions.Target.FILE) == CardActions.Action.OPEN_OUTSIDE
+                    && java.nio.file.Files.exists(file)) {
+                openOutside(file);
+            } else {
+                elementClicked(id);
+            }
+            return;
+        }
+        java.util.Optional<Located> where = locate(id);
+        if (where.isPresent() && cardAction(where.get())) {
             return;
         }
         openCard(id);
         if (cardEditor != null && cardEditor.card().id().equals(id)) {
             openNoteEditor(cardEditor.card());
         }
+    }
+
+    /** The action chosen for the card's type, when it is not Abrir nota and can be done here; false otherwise. */
+    private boolean cardAction(Located where) {
+        Card card = where.card();
+        var action = CardActions.of(CardActions.Target.of(TrackGraphBridge.shape(where.track(), card)));
+        switch (action) {
+            case OPEN_INNER -> {
+                if (editor != null && levelCard(card.id()).isPresent()) {
+                    openInnerGraph(card.id());
+                    return true;
+                }
+            }
+            case EXPAND -> {
+                // Only the graph expands a card; from the kanban or the list the note opens.
+                if ("graph".equals(openView) && activeDoc == null && levelCard(card.id()).isPresent()) {
+                    graphView.setExpanded(card.id(), !graphView.isExpanded(card.id()));
+                    return true;
+                }
+            }
+            case MARK_DONE -> {
+                doneToggled(card.id());
+                return true;
+            }
+            case PLAY_VIDEO -> {
+                var video = card.property(io.github.luanfrombrazil.secondbrain.property.VideosProperty.class)
+                        .flatMap(p -> p.videos().stream().findFirst());
+                if (video.isPresent()) {
+                    openLink(video.get().url());
+                    return true;
+                }
+            }
+            case OPEN_REPOSITORY -> {
+                var repository = card.property(io.github.luanfrombrazil.secondbrain.property.RepositoryProperty.class)
+                        .map(io.github.luanfrombrazil.secondbrain.property.RepositoryProperty::repository);
+                if (repository.isPresent() && repository.get().url() != null) {
+                    openLink(repository.get().url());
+                    return true;
+                }
+            }
+            default -> {
+            }
+        }
+        return false;
     }
 
     /** Opens the card's editor; a card of another level or track is opened where it lives. */
@@ -6504,6 +6589,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(SHORTCUTS, Shortcuts.toData());
             settings.put(WHEEL_KEYS, io.github.luanfrombrazil.secondbrain.graph.view.WheelKeys.toData());
             settings.put(GHOSTS_HIDDEN_UNTIL, GhostPause.toData());
+            settings.put(CARD_ACTIONS, CardActions.toData());
             settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
             settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
             settings.put(LATEX_ENGINE, io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.engine().name());

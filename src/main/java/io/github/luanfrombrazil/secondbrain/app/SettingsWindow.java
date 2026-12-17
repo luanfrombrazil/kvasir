@@ -27,6 +27,7 @@ final class SettingsWindow {
     static final String GENERAL = "Geral";
     static final String STATES = "Estados e seleções";
     static final String EDITOR = "Editor";
+    static final String ACTIONS = "Ações";
     static final String DEFAULT_VIEW = "Visualização padrão";
     static final String GRAPH = "Grafo";
     static final String CALENDAR = "Calendário";
@@ -37,7 +38,7 @@ final class SettingsWindow {
     static final String SHORTCUTS = "Atalhos";
 
     /** The categories, in the order of the modelagem. */
-    static final List<String> CATEGORIES = List.of(GENERAL, STATES, EDITOR, DEFAULT_VIEW, GRAPH,
+    static final List<String> CATEGORIES = List.of(GENERAL, STATES, EDITOR, ACTIONS, DEFAULT_VIEW, GRAPH,
             CALENDAR, FLASHCARDS, MODULES, LIBRARY, APPEARANCE, SHORTCUTS);
 
     private final Stage stage = new Stage();
@@ -122,7 +123,7 @@ final class SettingsWindow {
 
     /** The icon of each category (Figma, Telas, Configurações). */
     private static final Map<String, String> ICONS = Map.ofEntries(Map.entry(GENERAL, "sliders"),
-            Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"),
+            Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "play"),
             Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
             Map.entry(MODULES, "layers"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
             Map.entry(SHORTCUTS, "command"));
