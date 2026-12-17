@@ -5774,6 +5774,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
             java.util.Set<String> taken = new java.util.HashSet<>(card.refusedSections());
             card.innerCards().forEach(inner -> taken.add(inner.title()));
+            // A suggestion taken is a card of the level linked to this one.
+            editor.level().stream().filter(other -> card.links().contains(other.id()))
+                    .forEach(other -> taken.add(other.title()));
             List<String> titles = NoteSections.titles(NoteDocument.source(text)).stream()
                     .filter(title -> !taken.contains(title))
                     .distinct()
@@ -6088,7 +6091,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         javafx.scene.control.MenuItem create = new javafx.scene.control.MenuItem("Criar card \u201c" + title + "\u201d");
         create.setOnAction(e -> attempt(() -> {
-            editor.createInnerCard(card, title);
+            editor.createFromSuggestion(card, title);
             afterEdit();
         }));
         javafx.scene.control.MenuItem refuse = new javafx.scene.control.MenuItem("Recusar sugestão");

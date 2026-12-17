@@ -85,7 +85,7 @@ Cada tipo de arquivo tem a sua forma de exibição no grafo. Por exemplo:
 ## Notas pontuais e fantasmas
 
 - **Notas pontuais:** cards sem propriedade especial, só texto ou uma anotação. Por terem peso baixo, só aparecem no zoom próximo, perto do card ligado a elas que está em foco.
-- **Notas fantasmas:** sugestões de novos cards, translúcidas e com contorno tracejado, só com o título. Aparecem ao lado do card quando a nota ganha uma divisão: `\section`, `\chapter` ou um título em Markdown. O botão tracejado **Criar card** transforma a fantasma num card do grafo interno, com uma nota própria para aprofundar aquela divisão; o **×** no topo recusa. A divisão continua na nota principal.
+- **Notas fantasmas:** sugestões de novos cards, translúcidas e com contorno tracejado, só com o título. Aparecem ao lado do card quando a nota ganha uma divisão: `\section`, `\chapter` ou um título em Markdown. O botão tracejado **Criar card** transforma a fantasma num card solto no mesmo grafo, com uma nota própria para aprofundar aquela divisão e só um link (tracejado) com o card que sugeriu, nos dois sentidos, sem dependência (17/12/2026); a sugestão não volta enquanto o link existir; o **×** no topo recusa. A divisão continua na nota principal.
 
 ## Editor do card
 

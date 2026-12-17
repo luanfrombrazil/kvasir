@@ -456,6 +456,38 @@ public final class LevelEditor {
         }
     }
 
+    /**
+     * A suggestion taken (a section of the note): a card of its own beside the one that suggested
+     * it, in the same graph, each linked to the other. One Ctrl Z takes it all back.
+     */
+    public Card createFromSuggestion(Card from, String title) throws IOException {
+        Card owner = parent;
+        Card[] created = new Card[1];
+        byte[][] note = new byte[1][];
+        List<Card> suggesting = List.of(from);
+        perform(new Edit(
+                () -> {
+                    if (created[0] == null) {
+                        created[0] = vault.createCard(track, owner, title);
+                    } else {
+                        vault.restoreCard(track, owner, created[0], note[0]);
+                    }
+                    if (!created[0].links().contains(from.id())) {
+                        created[0].links().add(from.id());
+                    }
+                    from.links().add(created[0].id());
+                    vault.saveCard(track, created[0], owner);
+                    vault.saveCards(track, suggesting);
+                },
+                () -> {
+                    from.links().remove(created[0].id());
+                    vault.saveCards(track, suggesting);
+                    note[0] = vault.deleteCard(track, owner, created[0]);
+                },
+                snapshot(), null));
+        return created[0];
+    }
+
     public void refuseSection(Card card, String title) throws IOException {
         editCard(card, c -> c.refusedSections().add(title), false);
     }

@@ -448,6 +448,27 @@ class LevelEditorTest {
         }
     }
 
+    @Test
+    void aSuggestionTakenIsACardBesideLinkedBothWaysWithNoDependency() throws IOException {
+        Card module = editor.createCard("Matemática Discreta", null);
+        Card created = editor.createFromSuggestion(module, "Bibliografia");
+        assertEquals(java.util.List.of(module, created), editor.track().cards());
+        assertTrue(module.innerCards().isEmpty());
+        assertTrue(module.links().contains(created.id()));
+        assertTrue(created.links().contains(module.id()));
+        assertTrue(module.dependencies().isEmpty());
+        assertTrue(created.dependencies().isEmpty());
+        editor.undo();
+        assertEquals(java.util.List.of(module), editor.track().cards());
+        assertFalse(module.links().contains(created.id()));
+        editor.redo();
+        vault.close();
+        vault = Vault.open(root);
+        Track track = vault.tracks().getFirst();
+        assertTrue(byTitle(track, "Matemática Discreta").links().contains(byTitle(track, "Bibliografia").id()));
+        assertTrue(byTitle(track, "Bibliografia").links().contains(byTitle(track, "Matemática Discreta").id()));
+    }
+
     private static Card byTitle(Track track, String title) {
         return track.cards().stream().filter(c -> c.title().equals(title)).findFirst().orElseThrow();
     }
