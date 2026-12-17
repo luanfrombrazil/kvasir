@@ -203,7 +203,7 @@ final class ContextMenus {
         } catch (java.io.IOException e) {
             return -1;
         }
-        String path = to.notePath().replaceFirst("\\.tex$", "");
+        String path = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(to.notePath());
         List<String> names = List.of("{" + path + "}", "{" + fileName(to) + "}");
         String[] lines = text.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
@@ -648,12 +648,12 @@ final class ContextMenus {
         List<Card> level = main.levelEditor().level();
         String base = fileName(card);
         boolean repeated = level.stream().filter(c -> c != card).anyMatch(c -> fileName(c).equals(base));
-        String name = repeated ? card.notePath().replaceFirst("\\.tex$", "") : base;
+        String name = repeated ? io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath()) : base;
         return "\\nota{" + name + "}{" + card.title() + "}";
     }
 
     private static String fileName(Card card) {
-        String path = card.notePath().replaceFirst("\\.tex$", "");
+        String path = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
         return path.substring(path.lastIndexOf('/') + 1);
     }
 

@@ -69,7 +69,7 @@ public final class NoteEditorPane extends BorderPane {
             code.replaceSelection("");
             caret = code.getCaretPosition();
         }
-        apply(TexEnter.enter(code.getText(), caret));
+        apply(markdown ? MarkdownEdits.enter(code.getText(), caret) : TexEnter.enter(code.getText(), caret));
     }
 
     /**
@@ -110,7 +110,9 @@ public final class NoteEditorPane extends BorderPane {
         }
         if (Shortcuts.matches(Shortcuts.REFORMAT, e)) {
             e.consume();
-            reformat();
+            if (!markdown) {
+                reformat();
+            }
             return;
         }
         if (e.getCode() != KeyCode.TAB || e.isShortcutDown() || e.isAltDown()) {
@@ -140,6 +142,9 @@ public final class NoteEditorPane extends BorderPane {
     }
 
     private void alignEnd() {
+        if (markdown) {
+            return;
+        }
         if (code.getSelection().getLength() > 0) {
             return;
         }
@@ -157,7 +162,7 @@ public final class NoteEditorPane extends BorderPane {
 
     /** In a cell of a table: Tab and Shift Tab go to the next and the previous cell, Enter to the one below. */
     private void tableKeys(KeyEvent e) {
-        if (e.isConsumed() || e.isShortcutDown() || e.isAltDown() || code.getSelection().getLength() > 0
+        if (markdown || e.isConsumed() || e.isShortcutDown() || e.isAltDown() || code.getSelection().getLength() > 0
                 && !TexTable.PLACEHOLDER.equals(code.getSelectedText())) {
             return;
         }
@@ -222,6 +227,10 @@ public final class NoteEditorPane extends BorderPane {
 
     /** Writes a table of rows × columns at the cursor, the first cell selected. */
     void insertTable(int rows, int columns) {
+        if (markdown) {
+            apply(MarkdownEdits.table(code.getText(), code.getCaretPosition(), rows, columns));
+            return;
+        }
         apply(TexTable.create(code.getText(), code.getCaretPosition(), rows, columns));
     }
 
@@ -247,34 +256,57 @@ public final class NoteEditorPane extends BorderPane {
         }
         javafx.scene.control.MenuItem paste = Menus.item("Colar", Shortcuts.PASTE, code::paste);
         javafx.scene.control.Menu wrap = Menus.sub("Envolver seleção", List.of(
-                Menus.item("Negrito", Shortcuts.BOLD, () -> wrapSelection("\\textbf{", "}")),
-                Menus.item("Itálico", Shortcuts.ITALIC, () -> wrapSelection("\\textit{", "}")),
+                Menus.item("Negrito", Shortcuts.BOLD, this::bold),
+                Menus.item("Itálico", Shortcuts.ITALIC, this::italic),
                 Menus.item("Fórmula $…$", () -> wrapSelection("$", "$")),
-                Menus.item("Fórmula em destaque", () -> wrapSelection("\\[\n  ", "\n\\]"))));
+                Menus.item("Fórmula em destaque", () -> {
+                    if (markdown) {
+                        wrapSelection("$$\n  ", "\n$$");
+                    } else {
+                        wrapSelection("\\[\n  ", "\n\\]");
+                    }
+                })));
         List<javafx.scene.control.MenuItem> sections = new java.util.ArrayList<>();
+        List<String> mdLabels = MarkdownEdits.headingLabels();
+        for (int level = 1; markdown && level < mdLabels.size(); level++) {
+            int chosen = level;
+            sections.add(Menus.item(mdLabels.get(level), () -> {
+                var selection = code.getSelection();
+                apply(MarkdownEdits.heading(code.getText(), selection.getStart(), selection.getEnd(), chosen));
+            }));
+        }
         for (TexEdits.Heading heading : TexEdits.Heading.values()) {
-            if (heading != TexEdits.Heading.TEXT) {
+            if (!markdown && heading != TexEdits.Heading.TEXT) {
                 sections.add(Menus.item(heading.label(), () -> {
                     var selection = code.getSelection();
                     apply(TexEdits.heading(code.getText(), selection.getStart(), selection.getEnd(), heading));
                 }));
             }
         }
-        javafx.scene.control.Menu insert = Menus.sub("Inserir", List.of(
+        List<javafx.scene.control.MenuItem> inserts = new java.util.ArrayList<>(List.of(
                 Menus.item("Citação…", () -> showCitations(m -> code.getCaretBounds()
                         .ifPresent(b -> m.show(code, b.getMinX(), b.getMaxY())))),
                 Menus.item("Referência a nota…", () -> {
-                    code.insertText(code.getCaretPosition(), LINK_START);
+                    code.insertText(code.getCaretPosition(), linkStart());
                     code.requestFocus();
                 }),
                 Menus.item("Figura…", this::insertFigure),
-                Menus.sub("Seção", sections)));
-        javafx.scene.control.MenuItem onPaper = Menus.item("Mostrar no PDF", () -> showOnPaper(code.getCurrentParagraph()));
-        javafx.scene.control.ContextMenu menu = Menus.menu(List.of(undo, redo, Menus.line(), cut, copy, paste, Menus.line(),
-                wrap, insert, onPaper, Menus.line(),
+                Menus.sub(markdown ? "Título" : "Seção", sections)));
+        if (markdown) {
+            inserts.removeFirst();
+        }
+        javafx.scene.control.Menu insert = Menus.sub("Inserir", inserts);
+        javafx.scene.control.MenuItem onPaper = Menus.item(markdown ? "Mostrar no papel" : "Mostrar no PDF",
+                () -> showOnPaper(code.getCurrentParagraph()));
+        List<javafx.scene.control.MenuItem> items = new java.util.ArrayList<>(List.of(undo, redo, Menus.line(), cut, copy,
+                paste, Menus.line(), wrap, insert, onPaper, Menus.line(),
                 Menus.item("Buscar", Shortcuts.FIND, this::showFind),
-                Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, code::selectAll), Menus.line(),
-                Menus.item("Compilar", Shortcuts.COMPILE, this::saveAndCompile)));
+                Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, code::selectAll)));
+        if (!markdown) {
+            items.add(Menus.line());
+            items.add(Menus.item("Compilar", Shortcuts.COMPILE, this::saveAndCompile));
+        }
+        javafx.scene.control.ContextMenu menu = Menus.menu(items);
         menu.setOnShowing(e -> {
             boolean none = code.getSelection().getLength() == 0;
             undo.setDisable(!code.isUndoAvailable());
@@ -282,7 +314,7 @@ public final class NoteEditorPane extends BorderPane {
             cut.setDisable(none);
             copy.setDisable(none);
             wrap.setDisable(none);
-            onPaper.setDisable(syncTex().isEmpty());
+            onPaper.setDisable(!markdown && syncTex().isEmpty());
             paste.setDisable(!javafx.scene.input.Clipboard.getSystemClipboard().hasString());
         });
         return menu;
@@ -290,6 +322,13 @@ public final class NoteEditorPane extends BorderPane {
     private static final String ERROR_LINE_STYLE = "tex-error-line";
 
     private final Supplier<Path> texFile;
+    /** A .md note: its paper is HTML in a WebView, changed at each pause, with nothing to compile (4.5). */
+    private final boolean markdown;
+    private MarkdownPaper markdownPaper;
+    private java.util.function.Consumer<String> onNoteLink = name -> {
+    };
+    private java.util.function.Consumer<String> onOpenLink = address -> {
+    };
     private final Path cacheFolder;
     private final Supplier<String> preamble;
     private final Supplier<String> title;
@@ -320,9 +359,10 @@ public final class NoteEditorPane extends BorderPane {
         this.preamble = preamble;
         this.title = title;
         this.cacheFolder = cacheFolder;
+        this.markdown = NoteFormat.of(texFile.get()) == NoteFormat.MD;
 
         known = Files.readString(texFile.get(), StandardCharsets.UTF_8);
-        code = new CodeArea(NoteDocument.source(known)) {
+        code = new CodeArea(markdown ? known : NoteDocument.source(known)) {
             /**
              * Every edit passes here (typing, paste, completion, Vim): one that writes in a cell of a
              * table holding only the placeholder takes its place, wherever the caret came from.
@@ -331,7 +371,7 @@ public final class NoteEditorPane extends BorderPane {
             public void replace(int start, int end,
                                 org.fxmisc.richtext.model.StyledDocument<java.util.Collection<String>, String, java.util.Collection<String>> replacement) {
                 String written = replacement.getText();
-                int dot = written.isBlank() ? -1 : TexTable.placeholderAt(getText(), start, end);
+                int dot = written.isBlank() || markdown ? -1 : TexTable.placeholderAt(getText(), start, end);
                 if (dot < 0) {
                     super.replace(start, end, replacement);
                     return;
@@ -362,6 +402,9 @@ public final class NoteEditorPane extends BorderPane {
         codeScroll = new VirtualizedScrollPane<>(code);
         code.setParagraphGraphicFactory(LineNumberFactory.get(code));
         code.getStyleClass().add("tex-code");
+        if (markdown) {
+            code.getStyleClass().add("md-code");
+        }
         code.setContextMenu(textMenu());
         completer = new TexCompleter(code, preamble, () -> citations.get().stream()
                 .map(c -> new TexCompletion.Entry(c.key(), c.title(), c.key(), c.linked() ? 1 : 0)).toList());
@@ -399,15 +442,18 @@ public final class NoteEditorPane extends BorderPane {
         pdf.setOnPoint(this::showSource);
 
         code.textProperty().addListener((o, a, text) -> {
-            code.setStyleSpans(0, TexHighlighter.styles(text));
+            code.setStyleSpans(0, highlight(text));
             status.setText("Editando…");
             typingPause.playFromStart();
             Platform.runLater(this::suggestLinks);
         });
-        code.setStyleSpans(0, TexHighlighter.styles(code.getText()));
+        code.setStyleSpans(0, highlight(code.getText()));
         typingPause.setOnFinished(e -> {
             saveNow();
             status.setText("Salvo");
+            if (markdown) {
+                renderPaper();
+            }
         });
 
         Button close = toolButton(Icons.icon("close", 14), "Fechar a nota");
@@ -424,10 +470,10 @@ public final class NoteEditorPane extends BorderPane {
                 saveAndCompile();
                 e.consume();
             } else if (Shortcuts.matches(Shortcuts.BOLD, e) && code.isFocused()) {
-                wrapSelection("\\textbf{", "}");
+                bold();
                 e.consume();
             } else if (Shortcuts.matches(Shortcuts.ITALIC, e) && code.isFocused()) {
-                wrapSelection("\\textit{", "}");
+                italic();
                 e.consume();
             }
         });
@@ -452,23 +498,29 @@ public final class NoteEditorPane extends BorderPane {
         Button redo = toolButton(Icons.icon("redo", 16), "Refazer (Ctrl Y)");
         redo.setOnAction(e -> code.redo());
         Button bold = toolButton(glyph("B", "tool-bold"), "Negrito");
-        bold.setOnAction(e -> wrapSelection("\\textbf{", "}"));
+        bold.setOnAction(e -> bold());
         Button italic = toolButton(glyph("I", "tool-italic"), "Itálico");
-        italic.setOnAction(e -> wrapSelection("\\textit{", "}"));
+        italic.setOnAction(e -> italic());
         Button headings = toolButton(glyph("H", "tool-bold"), "Títulos");
         headings.getStyleClass().add("headings-button");
         headings.setOnAction(e -> showHeadings(headings));
         Button inlineMath = toolButton(glyph("$", "tool-glyph"), "Matemática no texto");
         inlineMath.setOnAction(e -> wrapSelection("$", "$"));
         Button displayMath = toolButton(glyph("∑", "tool-glyph"), "Matemática em destaque");
-        displayMath.setOnAction(e -> wrapSelection("\\[\n  ", "\n\\]"));
+        displayMath.setOnAction(e -> {
+            if (markdown) {
+                wrapSelection("$$\n  ", "\n$$");
+            } else {
+                wrapSelection("\\[\n  ", "\n\\]");
+            }
+        });
         Button figure = toolButton(Icons.icon("image", 16), "Inserir figura");
         figure.setOnAction(e -> insertFigure());
         Button cite = toolButton(Icons.icon("quote", 16), "Inserir citação");
         cite.setOnAction(e -> showCitations(menu -> menu.show(cite, javafx.geometry.Side.BOTTOM, 0, 2)));
         Button link = toolButton(Icons.icon("link", 16), "Ligar a outra nota");
         link.setOnAction(e -> {
-            code.insertText(code.getCaretPosition(), LINK_START);
+            code.insertText(code.getCaretPosition(), linkStart());
             code.requestFocus();
         });
         Button list = toolButton(Icons.icon("list", 16), "Lista");
@@ -479,6 +531,10 @@ public final class NoteEditorPane extends BorderPane {
         HBox.setHgrow(toolSpace, Priority.ALWAYS);
         HBox tools = new HBox(2, undo, redo, divider(), headings, bold, italic, divider(), inlineMath, displayMath,
                 divider(), list, table, link, figure, cite, toolSpace, reading, compileButton);
+        if (markdown) {
+            // Nothing to compile: the paper follows the text. Citations are written by hand, as [@key].
+            tools.getChildren().removeAll(compileButton, cite);
+        }
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.getStyleClass().add("note-toolbar");
 
@@ -498,7 +554,14 @@ public final class NoteEditorPane extends BorderPane {
 
         // The state of the compilation floats over the paper, at its top left.
         status.getStyleClass().add("status-pill");
-        paper = new StackPane(pdf, status);
+        if (markdown) {
+            markdownPaper = new MarkdownPaper(cacheFolder.getParent() == null ? null : cacheFolder.getParent().resolve("katex"),
+                    texFile.get().toAbsolutePath().getParent());
+            markdownPaper.setOnLine(this::showMarkdownLine);
+            markdownPaper.setOnNote(name -> onNoteLink.accept(name));
+            markdownPaper.setOnOpen(address -> onOpenLink.accept(address));
+        }
+        paper = new StackPane(markdown ? markdownPaper : pdf, status);
         StackPane.setAlignment(status, Pos.TOP_LEFT);
         StackPane.setMargin(status, new Insets(16, 0, 0, 24));
         status.setMouseTransparent(true);
@@ -509,10 +572,16 @@ public final class NoteEditorPane extends BorderPane {
         split.getStyleClass().add("note-split");
         setCenter(split);
 
-        Path existing = pdfPath();
-        if (Files.exists(existing)) {
-            pdf.show(existing);
+        if (markdown) {
+            // The paper of a .md is always there: it is made from the text, with no compiling.
             hasPdf = true;
+            renderPaper();
+        } else {
+            Path existing = pdfPath();
+            if (Files.exists(existing)) {
+                pdf.show(existing);
+                hasPdf = true;
+            }
         }
         arrange();
     }
@@ -839,6 +908,10 @@ public final class NoteEditorPane extends BorderPane {
      * to numbers, to letters (a, b, c) and back to bullets.
      */
     private void list() {
+        if (markdown) {
+            apply(MarkdownEdits.list(code.getText(), code.getSelection().getStart(), code.getSelection().getEnd()));
+            return;
+        }
         String text = code.getText();
         int caret = code.getCaretPosition();
         java.util.Deque<java.util.regex.MatchResult> open = new java.util.ArrayDeque<>();
@@ -952,6 +1025,24 @@ public final class NoteEditorPane extends BorderPane {
     /** The headings, each written at its own size. */
     private void showHeadings(javafx.scene.Node under) {
         ContextMenu menu = new ContextMenu();
+        if (markdown) {
+            double[] mdSizes = {13, 19, 17, 15, 13};
+            List<String> labels = MarkdownEdits.headingLabels();
+            for (int level = 0; level < labels.size(); level++) {
+                Label label = new Label(labels.get(level));
+                label.setStyle("-fx-font-size: " + mdSizes[level] + "px;" + (level == 0 ? "" : " -fx-font-weight: bold;"));
+                MenuItem item = new MenuItem(null, label);
+                item.getStyleClass().add("heading-item");
+                int chosen = level;
+                item.setOnAction(e -> {
+                    var selection = code.getSelection();
+                    apply(MarkdownEdits.heading(code.getText(), selection.getStart(), selection.getEnd(), chosen));
+                });
+                menu.getItems().add(item);
+            }
+            menu.show(under, javafx.geometry.Side.BOTTOM, 0, 2);
+            return;
+        }
         double[] sizes = {13, 19, 17, 15, 13, 12};
         for (TexEdits.Heading heading : TexEdits.Heading.values()) {
             Label label = new Label(heading.label());
@@ -980,6 +1071,10 @@ public final class NoteEditorPane extends BorderPane {
         try {
             String copied = copyIntoCard(picture);
             String label = copied.substring(0, copied.lastIndexOf('.'));
+            if (markdown) {
+                apply(MarkdownEdits.figure(code.getText(), code.getCaretPosition(), pictureFolder() + "/" + copied, label));
+                return;
+            }
             apply(TexEdits.figure(code.getText(), code.getCaretPosition(), copied, label));
         } catch (IOException e) {
             status.setText("Não foi possível copiar a imagem: " + e.getMessage());
@@ -990,7 +1085,7 @@ public final class NoteEditorPane extends BorderPane {
     private String copyIntoCard(Path picture) throws IOException {
         Path tex = texFile.get();
         String name = tex.getFileName().toString();
-        Path folder = tex.resolveSibling(name.endsWith(".tex") ? name.substring(0, name.length() - 4) : name);
+        Path folder = tex.resolveSibling(NoteFormat.stem(name));
         Files.createDirectories(folder);
         java.util.Set<String> taken = new java.util.HashSet<>();
         try (var files = Files.list(folder)) {
@@ -1082,6 +1177,18 @@ public final class NoteEditorPane extends BorderPane {
         if (written.isEmpty()) {
             return;
         }
+        if (markdown) {
+            int caret = at;
+            String text = code.getText();
+            StringBuilder all = new StringBuilder();
+            for (String[] picture : written) {
+                TexEdits.Edit one = MarkdownEdits.figure(text.substring(0, caret) + all, caret + all.length(),
+                        pictureFolder() + "/" + picture[0], picture[1]);
+                all.append(one.text());
+            }
+            apply(new TexEdits.Edit(at, at, all.toString(), at + all.length(), at + all.length()));
+            return;
+        }
         TexEdits.WithFields figures = TexEdits.figures(code.getText(), at, written);
         apply(figures.edit());
         completer.setFields(figures.fields());
@@ -1135,14 +1242,16 @@ public final class NoteEditorPane extends BorderPane {
     private void suggestLinks() {
         int caret = code.getCaretPosition();
         String before = code.getText(0, caret);
-        if (!before.endsWith(LINK_START)) {
+        if (!before.endsWith(linkStart())) {
             suggestions.hide();
             return;
         }
         suggestions.getItems().clear();
         for (NoteLinks.Target target : linkTargets.get()) {
             MenuItem item = new MenuItem(target.title() + "  ·  " + target.name());
-            item.setOnAction(e -> code.insertText(code.getCaretPosition(), target.name() + "}{" + target.title() + "}"));
+            item.setOnAction(e -> code.insertText(code.getCaretPosition(), markdown
+                    ? target.name() + (target.title().equals(target.name()) ? "" : "|" + target.title()) + "]]"
+                    : target.name() + "}{" + target.title() + "}"));
             suggestions.getItems().add(item);
         }
         code.getCaretBounds().ifPresent(bounds -> {
@@ -1154,6 +1263,63 @@ public final class NoteEditorPane extends BorderPane {
 
     public Path texFile() {
         return texFile.get();
+    }
+
+    /** What starts a reference to another note: \\nota{ in a .tex, [[ in a .md. */
+    private String linkStart() {
+        return markdown ? "[[" : LINK_START;
+    }
+
+    private org.fxmisc.richtext.model.StyleSpans<java.util.Collection<String>> highlight(String text) {
+        return markdown ? MarkdownHighlighter.styles(text) : TexHighlighter.styles(text);
+    }
+
+    private void bold() {
+        if (markdown) {
+            wrapSelection("**", "**");
+        } else {
+            wrapSelection("\\textbf{", "}");
+        }
+    }
+
+    private void italic() {
+        if (markdown) {
+            wrapSelection("*", "*");
+        } else {
+            wrapSelection("\\textit{", "}");
+        }
+    }
+
+    /** The folder of the note's pictures, named as the note, as the .md writes it. */
+    private String pictureFolder() {
+        return NoteFormat.stem(texFile.get().getFileName().toString());
+    }
+
+    /** The paper of the .md, made again from the text in the editor. */
+    private void renderPaper() {
+        if (markdownPaper != null) {
+            markdownPaper.show(title.get(), code.getText());
+        }
+    }
+
+    /** A double click on the paper of the .md: the cursor goes to the line of that block (counted from 0). */
+    private void showMarkdownLine(int line) {
+        showLine(line + 1);
+    }
+
+    /** Whether this is a .md note, whose paper is HTML. */
+    public boolean markdown() {
+        return markdown;
+    }
+
+    /** A click on [[name]] on the paper of a .md. */
+    public void setOnNoteLink(java.util.function.Consumer<String> handler) {
+        onNoteLink = handler;
+    }
+
+    /** A click on a link to a page or a file on the paper of a .md. */
+    public void setOnOpenLink(java.util.function.Consumer<String> handler) {
+        onOpenLink = handler;
     }
 
     /**
@@ -1172,7 +1338,7 @@ public final class NoteEditorPane extends BorderPane {
         if (raw.equals(known) || conflict != null) {
             return;
         }
-        String onDisk = NoteDocument.source(raw);
+        String onDisk = markdown ? raw.strip() : NoteDocument.source(raw);
         if (onDisk.equals(code.getText().strip())) {
             known = raw;
             return;
@@ -1194,9 +1360,12 @@ public final class NoteEditorPane extends BorderPane {
                     // the version read before stays
                 }
                 known = latest;
-                code.replaceText(NoteDocument.source(latest));
+                code.replaceText(markdown ? latest : NoteDocument.source(latest));
                 typingPause.stop();
                 status.setText("Recarregada do disco");
+                if (markdown) {
+                    renderPaper();
+                }
             } else {
                 known = null;
                 saveNow();
@@ -1242,7 +1411,7 @@ public final class NoteEditorPane extends BorderPane {
     public void saveNow() {
         typingPause.stop();
         try {
-            String text = NoteDocument.compose(preamble.get(), title.get(), code.getText());
+            String text = markdown ? code.getText() : NoteDocument.compose(preamble.get(), title.get(), code.getText());
             if (!text.equals(Files.readString(texFile.get(), StandardCharsets.UTF_8))) {
                 Files.writeString(texFile.get(), text, StandardCharsets.UTF_8);
                 onSaved.run();
@@ -1282,6 +1451,11 @@ public final class NoteEditorPane extends BorderPane {
 
     /** Ctrl and a click in the text: the paper shows where that line is. */
     private void showOnPaper(int paragraph) {
+        if (markdown) {
+            code.setLineHighlighterOn(true);
+            markdownPaper.showLine(paragraph);
+            return;
+        }
         List<String> compiled = compiledLines();
         int line = TexEdits.sameLine(currentLines(), paragraph, compiled) + 1 + compiledHeader;
         code.setLineHighlighterOn(true);
@@ -1326,6 +1500,12 @@ public final class NoteEditorPane extends BorderPane {
     }
 
     private void saveAndCompile() {
+        if (markdown) {
+            saveNow();
+            status.setText("Salvo");
+            renderPaper();
+            return;
+        }
         saveNow();
         compile();
     }

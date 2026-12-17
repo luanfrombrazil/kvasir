@@ -287,6 +287,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         CardActions.load(saved.get(CARD_ACTIONS));
         io.github.luanfrombrazil.secondbrain.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
         io.github.luanfrombrazil.secondbrain.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
+        io.github.luanfrombrazil.secondbrain.note.NoteFormat.setPreferred(io.github.luanfrombrazil.secondbrain.note.NoteFormat
+                .byId(saved.get(NOTE_FORMAT) instanceof String format ? format : "tex"));
         io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.setEngine(
                 io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.Engine.of(saved.get(LATEX_ENGINE)));
         io.github.luanfrombrazil.secondbrain.note.NoteEditorPane.setVimOn(Boolean.TRUE.equals(saved.get(VIM)));
@@ -1518,6 +1520,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String GHOSTS_HIDDEN_UNTIL = "ghostsHiddenUntil";
     private static final String CARD_ACTIONS = "cardActions";
     private static final String NOTE_AUTHOR = "note-author";
+    private static final String NOTE_FORMAT = "note-format";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
     private static final String ARTICLE_STYLE = "reader-article-style";
@@ -2170,8 +2173,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         root.getStyleClass().add("settings-path");
         root.setTextOverrun(javafx.scene.control.OverrunStyle.LEADING_ELLIPSIS);
         root.setMinWidth(0);
-        HBox format = SettingsPages.segmented(List.of("md", "tex"), List.of(".md", ".tex"), "tex", List.of("md"),
+        HBox format = SettingsPages.segmented(List.of("md", "tex"), List.of(".md", ".tex"),
+                io.github.luanfrombrazil.secondbrain.note.NoteFormat.preferred().id(), List.of(),
                 chosen -> {
+                    io.github.luanfrombrazil.secondbrain.note.NoteFormat.setPreferred(
+                            io.github.luanfrombrazil.secondbrain.note.NoteFormat.byId(chosen));
+                    saveSettings();
                 });
         TextField author = new TextField(io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
         author.setPrefColumnCount(18);
@@ -2223,7 +2230,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private void relink(SettingsPages.Orphan orphan) {
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
         chooser.setTitle("Nota de " + orphan.card().title());
-        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Nota LaTeX", "*.tex"));
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Nota", "*.tex", "*.md"));
         java.nio.file.Path folder = vault.notePath(orphan.card()).getParent();
         while (folder != null && !java.nio.file.Files.isDirectory(folder)) {
             folder = folder.getParent();
@@ -5158,6 +5165,29 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         Card card = id == null ? null
                 : editor.level().stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
+        if (card != null && io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(card.notePath())
+                == io.github.luanfrombrazil.secondbrain.note.NoteFormat.MD) {
+            // A .md peeks with its HTML, made from the text; an empty one has nothing to show.
+            String text = readNote(card);
+            if (text == null || text.isBlank()) {
+                workspace.setRight(null);
+                return;
+            }
+            var html = new io.github.luanfrombrazil.secondbrain.note.MarkdownPaper(vault.cacheFolder("katex"),
+                    vault.notePath(card).toAbsolutePath().getParent());
+            html.show(card.title(), text);
+            html.setOnNote(this::openNoteNamed);
+            html.setOnOpen(this::openLink);
+            html.setOnLine(line -> {
+                openNoteEditor(card);
+                if (noteEditor != null) {
+                    NoteEditorPane opened = noteEditor;
+                    javafx.application.Platform.runLater(() -> opened.showLine(line + 1));
+                }
+            });
+            workspace.setRight(NotePaper.markdown(html, () -> openNoteEditor(card)));
+            return;
+        }
         if (card == null || !Files.exists(vault.pdfPath(card))) {
             workspace.setRight(null);
             return;
@@ -5753,6 +5783,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     editor.track()::preamble, card::title, () -> linkTargets(card), this::closeNoteEditor);
             noteEditor.setCitations(() -> citations(card));
             noteEditor.setOnSaved(this::scheduleRelated);
+            noteEditor.setOnNoteLink(this::openNoteNamed);
+            noteEditor.setOnOpenLink(this::openLink);
             Track track = editor.track();
             noteEditor.setOnCited(citation -> attempt(() -> bibliography.write(track, java.util.Set.of(citation.key()))));
             noteEditor.setBibliography((source, folder) -> attempt(() -> bibliography.prepare(track, source, folder)));
@@ -5783,7 +5815,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             // A suggestion taken is a card of the level linked to this one.
             editor.level().stream().filter(other -> card.links().contains(other.id()))
                     .forEach(other -> taken.add(other.title()));
-            List<String> titles = NoteSections.titles(NoteDocument.source(text)).stream()
+            List<String> titles = io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(card.notePath()).headings(text).stream()
                     .filter(title -> !taken.contains(title))
                     .distinct()
                     .limit(MAX_GHOSTS)
@@ -6260,13 +6292,26 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return editor.level().stream()
                 .filter(c -> c != current)
                 .map(c -> new NoteLinks.Target(
-                        repeated.get(fileName(c)) > 1 ? c.notePath().replaceFirst("\\.tex$", "") : fileName(c),
+                        repeated.get(fileName(c)) > 1 ? io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(c.notePath()) : fileName(c),
                         c.title()))
                 .toList();
     }
 
+    /** A click on [[name]] on the paper of a .md: the note of that card opens, if it is on this level. */
+    private void openNoteNamed(String name) {
+        if (editor == null) {
+            return;
+        }
+        String wanted = name.strip();
+        editor.level().stream()
+                .filter(c -> io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(c.notePath()).equals(wanted)
+                        || fileName(c).equals(wanted))
+                .findFirst()
+                .ifPresentOrElse(this::openNoteEditor, () -> status.setText("Nota não encontrada: " + wanted));
+    }
+
     private static String fileName(Card card) {
-        String path = card.notePath().replaceFirst("\\.tex$", "");
+        String path = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
         return path.substring(path.lastIndexOf('/') + 1);
     }
 
@@ -6601,6 +6646,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(CARD_ACTIONS, CardActions.toData());
             settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.secondbrain.ui.Menus.shortcutsShown());
             settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
+            settings.put(NOTE_FORMAT, io.github.luanfrombrazil.secondbrain.note.NoteFormat.preferred().id());
             settings.put(LATEX_ENGINE, io.github.luanfrombrazil.secondbrain.note.TectonicCompiler.engine().name());
             settings.put(VIM, io.github.luanfrombrazil.secondbrain.note.NoteEditorPane.vimOn());
             if (externalLibrary != null) {

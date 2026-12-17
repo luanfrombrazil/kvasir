@@ -392,6 +392,36 @@
     -fx-fill: -sb-text-3;
 }
 
+/* Notas .md: títulos, ênfase, código, links e marcadores de lista */
+.tex-code .md-heading {
+    -fx-fill: #5cc7bd;
+    -fx-font-weight: bold;
+}
+
+.tex-code .md-strong {
+    -fx-font-weight: bold;
+}
+
+.tex-code .md-emphasis {
+    -fx-font-style: italic;
+}
+
+.tex-code .md-code {
+    -fx-fill: #c9a0dc;
+}
+
+.tex-code .md-link {
+    -fx-fill: #6fa8ff;
+}
+
+.tex-code .md-marker {
+    -fx-fill: #e8a25c;
+}
+
+.markdown-paper {
+    -fx-background-color: #e9e9ec;
+}
+
 .tex-error-line {
     -fx-background-color: #4a2424;
 }

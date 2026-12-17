@@ -157,7 +157,8 @@ final class Composer {
 
     private void refresh() {
         panel.show(picked.stream().flatMap(id -> card(id).stream())
-                .map(card -> new ComposePanel.Item(card.id(), card.title())).toList());
+                .map(card -> new ComposePanel.Item(card.id(), markdown(card)
+                        ? card.title() + "  (.md, fica de fora)" : card.title())).toList());
         panel.setStatus("", false);
         graph.showPicked(picked);
         fade();
@@ -253,7 +254,19 @@ final class Composer {
         return new Job(document, folder.resolve((parts.size() == 1 && !options.unified() ? "nota-" + parts.getFirst().id() : name) + ".tex"));
     }
 
+    /**
+     * A .md note stays out of the document until there is a translator from Markdown to LaTeX
+     * (D-26); the panel marks it.
+     */
+    private static boolean markdown(Card card) {
+        return io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(card.notePath())
+                == io.github.luanfrombrazil.secondbrain.note.NoteFormat.MD;
+    }
+
     private void collect(Card card, List<ComposedDocument.Part> parts, Map<String, Card> cards) {
+        if (markdown(card)) {
+            return;
+        }
         Path note = vault.notePath(card);
         String source;
         try {

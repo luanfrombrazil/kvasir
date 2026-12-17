@@ -112,10 +112,17 @@ final class RelatedIndex {
         for (Snapshot s : snapshots) {
             String text = texts.get(s.id());
             Set<String> links = new LinkedHashSet<>(s.manual());
-            NoteLinks.names(text).stream().map(s.noteNames()::get).filter(Objects::nonNull)
+            io.github.luanfrombrazil.secondbrain.note.NoteFormat format = s.note() == null
+                    ? io.github.luanfrombrazil.secondbrain.note.NoteFormat.TEX
+                    : io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(s.note());
+            format.links(text == null ? "" : text).stream().map(s.noteNames()::get).filter(Objects::nonNull)
                     .filter(target -> !target.equals(s.id())).forEach(links::add);
+            Set<String> cites = new java.util.HashSet<>(RelatedCards.cites(text));
+            if (format == io.github.luanfrombrazil.secondbrain.note.NoteFormat.MD && text != null) {
+                cites.addAll(format.cited(text));
+            }
             docs.add(new RelatedCards.Doc(s.id(), s.title(), text, s.neighbours(), links, s.manual(), s.works(),
-                    RelatedCards.cites(text), s.videos(), s.channels(), s.type(), s.selections()));
+                    cites, s.videos(), s.channels(), s.type(), s.selections()));
         }
         Map<String, List<RelatedCards.Match>> result = Map.copyOf(RelatedCards.compute(docs));
         boolean different;
@@ -155,7 +162,7 @@ final class RelatedIndex {
             collect(track.cards(), cards);
             Map<String, String> names = new HashMap<>();
             for (Card card : cards) {
-                String path = card.notePath().replaceFirst("\\.tex$", "").replaceFirst("\\.md$", "");
+                String path = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
                 names.put(path, card.id());
                 names.putIfAbsent(path.substring(path.lastIndexOf('/') + 1), card.id());
             }

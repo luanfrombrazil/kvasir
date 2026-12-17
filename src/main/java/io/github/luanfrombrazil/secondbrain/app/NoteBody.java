@@ -109,6 +109,90 @@ final class NoteBody {
         return blocks.size() > MAX_BLOCKS ? List.copyOf(blocks.subList(0, MAX_BLOCKS)) : blocks;
     }
 
+    private static final Pattern MD_HEADING = Pattern.compile("^ {0,3}#{1,6}[ \\t]+(.*?)[ \\t]*#*$");
+    private static final Pattern MD_ITEM = Pattern.compile("^\\s*(?:[-*+]|\\d+[.)])\\s+(?:\\[[ xX]]\\s+)?(.*)$");
+    private static final Pattern MD_FENCE = Pattern.compile("^ {0,3}(?:`{3,}|~{3,})");
+
+    /** The same for a .md note: # headings, items, $$ formulas and paragraphs; code blocks are left out. */
+    static List<About.Block> parseMarkdown(String markdown) {
+        List<About.Block> blocks = new ArrayList<>();
+        if (markdown == null || markdown.isBlank()) {
+            return blocks;
+        }
+        StringBuilder paragraph = new StringBuilder();
+        StringBuilder formula = null;
+        boolean inCode = false;
+        for (String raw : markdown.split("\\R")) {
+            String line = raw.strip();
+            if (MD_FENCE.matcher(raw).find()) {
+                flushMarkdown(blocks, paragraph);
+                inCode = !inCode;
+                continue;
+            }
+            if (inCode) {
+                continue;
+            }
+            if (formula != null) {
+                int at = line.indexOf("$$");
+                if (at >= 0) {
+                    formula.append(' ').append(line, 0, at);
+                    add(blocks, About.Kind.FORMULA, math(formula.toString()));
+                    formula = null;
+                } else {
+                    formula.append(' ').append(line);
+                }
+                continue;
+            }
+            if (line.startsWith("$$")) {
+                flushMarkdown(blocks, paragraph);
+                String rest = line.substring(2);
+                int at = rest.indexOf("$$");
+                if (at >= 0) {
+                    add(blocks, About.Kind.FORMULA, math(rest.substring(0, at)));
+                } else {
+                    formula = new StringBuilder(rest);
+                }
+                continue;
+            }
+            Matcher heading = MD_HEADING.matcher(line);
+            Matcher item = MD_ITEM.matcher(raw);
+            if (line.isEmpty() || line.matches("(?:-{3,}|\\*{3,}|_{3,})")) {
+                flushMarkdown(blocks, paragraph);
+            } else if (heading.matches()) {
+                flushMarkdown(blocks, paragraph);
+                add(blocks, About.Kind.HEADING, markdownInline(heading.group(1)));
+            } else if (item.matches()) {
+                flushMarkdown(blocks, paragraph);
+                add(blocks, About.Kind.BULLET, markdownInline(item.group(1)));
+            } else {
+                paragraph.append(paragraph.isEmpty() ? "" : " ").append(line.replaceFirst("^>+\\s*", ""));
+            }
+        }
+        if (!paragraph.isEmpty()) {
+            add(blocks, About.Kind.PARAGRAPH, markdownInline(paragraph.toString()));
+        }
+        return blocks.size() > MAX_BLOCKS ? List.copyOf(blocks.subList(0, MAX_BLOCKS)) : blocks;
+    }
+
+    private static void flushMarkdown(List<About.Block> blocks, StringBuilder paragraph) {
+        if (!paragraph.isEmpty()) {
+            add(blocks, About.Kind.PARAGRAPH, markdownInline(paragraph.toString()));
+            paragraph.setLength(0);
+        }
+    }
+
+    /** The text of a line of Markdown without its marks: [[name|text]] is text, **x** is x, $x^2$ is x². */
+    static String markdownInline(String text) {
+        String result = text.replaceAll("\\[\\[([^\\]|]+)\\|([^\\]]*)]]", "$2").replaceAll("\\[\\[([^\\]]+)]]", "$1")
+                .replaceAll("!?\\[([^\\]]*)]\\([^)]*\\)", "$1")
+                .replaceAll("\\*\\*|__|~~|`", "")
+                .replaceAll("(?<![\\w*])\\*(?=\\S)|(?<=\\S)\\*(?![\\w*])", "")
+                .replaceAll("(?<!\\w)_(?=\\S)|(?<=\\S)_(?!\\w)", "");
+        Matcher math = Pattern.compile("\\$([^$]+)\\$").matcher(result);
+        result = math.replaceAll(m -> Matcher.quoteReplacement(math(m.group(1))));
+        return result.replaceAll("\\s+", " ").strip();
+    }
+
     private static void flush(List<About.Block> blocks, StringBuilder paragraph) {
         if (!paragraph.isEmpty()) {
             add(blocks, About.Kind.PARAGRAPH, inline(paragraph.toString()));

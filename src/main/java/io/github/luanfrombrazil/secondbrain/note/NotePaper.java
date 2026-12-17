@@ -26,7 +26,8 @@ public final class NotePaper extends BorderPane {
     private static final double OPEN_WIDTH = 720;
     private static final double MIN_OPEN = 300;
 
-    private final PdfView pdf = new PdfView();
+    /** The PDF of a .tex, or null when the paper is the HTML of a .md. */
+    private final PdfView pdf;
     private final Button toggle = new Button("<");
     private final Button action;
     private final Region edge = new Region();
@@ -36,6 +37,11 @@ public final class NotePaper extends BorderPane {
     /** @param pdfFile the last compiled PDF */
     public NotePaper(Path pdfFile, Runnable onEdit) {
         this(pdfFile, new Button("Editar"), onEdit, null);
+    }
+
+    /** The paper of a .md note, its HTML made from the text (4.5). */
+    public static NotePaper markdown(MarkdownPaper paper, Runnable onEdit) {
+        return new NotePaper(null, paper, new Button("Editar"), onEdit, null);
     }
 
     /** A PDF of the graph: the button opens it outside the app, maximize opens it in the reader, × closes the paper. */
@@ -57,6 +63,12 @@ public final class NotePaper extends BorderPane {
     }
 
     private NotePaper(Path pdfFile, Button actionButton, Runnable onAction, Runnable onClose) {
+        this(new PdfView(), null, actionButton, onAction, onClose);
+        pdf.show(pdfFile);
+    }
+
+    private NotePaper(PdfView pdfView, Node content, Button actionButton, Runnable onAction, Runnable onClose) {
+        pdf = pdfView;
         action = actionButton;
         action.setOnAction(e -> onAction.run());
         toggle.setOnAction(e -> setOpen(true));
@@ -76,8 +88,7 @@ public final class NotePaper extends BorderPane {
         bar.setPadding(new Insets(6));
         bar.getStyleClass().add("panel");
         setTop(bar);
-        pdf.show(pdfFile);
-        setCenter(pdf);
+        setCenter(pdf != null ? pdf : content);
         edge.getStyleClass().add("paper-edge");
         edge.setPrefWidth(6);
         edge.setMinWidth(6);
@@ -101,7 +112,9 @@ public final class NotePaper extends BorderPane {
 
     /** A double click on the paper, to open the note where that point was written (5.9). */
     public void setOnPoint(PdfView.PointHandler handler) {
-        pdf.setOnPoint(handler);
+        if (pdf != null) {
+            pdf.setOnPoint(handler);
+        }
     }
 
     private void setOpen(boolean value) {
@@ -111,7 +124,9 @@ public final class NotePaper extends BorderPane {
         show(action, open);
         show(edge, open);
         setLeft(open ? edge : null);
-        pdf.setToolbarVisible(open);
+        if (pdf != null) {
+            pdf.setToolbarVisible(open);
+        }
         setWidthTo(open ? openWidth : PEEK_WIDTH);
     }
 

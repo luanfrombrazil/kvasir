@@ -92,9 +92,9 @@ final class ExplorerBridge {
         for (Path entry : entries) {
             String name = entry.getFileName().toString();
             String relative = slashes(root.relativize(entry).toString());
-            if (!Files.isDirectory(entry) && name.endsWith(".tex") && notes.containsKey(relative)) {
+            if (!Files.isDirectory(entry) && io.github.luanfrombrazil.secondbrain.note.NoteFormat.isNote(name) && notes.containsKey(relative)) {
                 Card card = notes.get(relative);
-                Path inner = entry.resolveSibling(name.substring(0, name.length() - 4));
+                Path inner = entry.resolveSibling(io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(name));
                 List<Item> children = Files.isDirectory(inner) ? list(root, inner, track, notes, refs) : List.of();
                 if (Files.isDirectory(inner)) {
                     innerFolders.add(inner);
@@ -115,7 +115,7 @@ final class ExplorerBridge {
                     folders.add(new Item(id, name, "folder", null, "Pasta", modified(entry), null,
                             list(root, entry, track, notes, refs)));
                 }
-            } else if (!(name.endsWith(".tex") && notes.containsKey(relative)) && !LEFTOVERS.contains(extension(name))) {
+            } else if (!(io.github.luanfrombrazil.secondbrain.note.NoteFormat.isNote(name) && notes.containsKey(relative)) && !LEFTOVERS.contains(extension(name))) {
                 String id = "file:" + relative;
                 refs.put(id, entry);
                 files.add(new Item(id, name, PICTURES.contains(extension(name)) ? "image" : "file", null,

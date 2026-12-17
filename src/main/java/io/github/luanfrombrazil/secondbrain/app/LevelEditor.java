@@ -748,19 +748,19 @@ public final class LevelEditor {
     public void setTitle(Card card, String title) throws IOException {
         String oldTitle = card.title();
         String oldBase = Vault.baseName(card);
-        String oldPath = card.notePath().replaceFirst("\\.tex$", "");
+        String oldPath = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
         String newBase = vault.freeNoteName(card, title);
         List<java.nio.file.Path> rewritten = new ArrayList<>();
         perform(new Edit(
                 () -> {
                     card.setTitle(title);
                     vault.renameNote(track, card, newBase);
-                    String newPath = card.notePath().replaceFirst("\\.tex$", "");
+                    String newPath = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
                     rewritten.clear();
                     rewritten.addAll(vault.replaceLinks(track, linkRenames(oldPath, newPath, oldBase, newBase), null));
                 },
                 () -> {
-                    String newPath = card.notePath().replaceFirst("\\.tex$", "");
+                    String newPath = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
                     card.setTitle(oldTitle);
                     vault.renameNote(track, card, oldBase);
                     vault.replaceLinks(track, linkRenames(newPath, oldPath, newBase, oldBase), rewritten);

@@ -112,7 +112,8 @@ final class TrackGraphBridge {
                     .forEach(dependency -> connections.add(new Edge(dependency, card.id())));
             card.links().stream().filter(ids::contains)
                     .forEach(link -> links.add(new Edge(card.id(), link)));
-            NoteLinks.names(java.util.Objects.requireNonNullElse(noteText.apply(card), "")).stream()
+            io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(card.notePath())
+                    .links(java.util.Objects.requireNonNullElse(noteText.apply(card), "")).stream()
                     .map(byName::get)
                     .filter(target -> target != null && !target.equals(card.id()))
                     .forEach(target -> links.add(new Edge(card.id(), target)));
@@ -129,7 +130,7 @@ final class TrackGraphBridge {
     private static Map<String, String> linkNames(List<Card> level) {
         Map<String, String> names = new java.util.HashMap<>();
         for (Card card : level) {
-            String path = card.notePath().replaceFirst("\\.tex$", "");
+            String path = io.github.luanfrombrazil.secondbrain.note.NoteFormat.stem(card.notePath());
             names.put(path, card.id());
             names.putIfAbsent(path.substring(path.lastIndexOf('/') + 1), card.id());
         }
@@ -177,7 +178,11 @@ final class TrackGraphBridge {
         level.forEach(c -> titles.put(c.id(), c.title()));
         List<String> prerequisites = card.dependencies().stream().map(titles::get).filter(java.util.Objects::nonNull).toList();
         List<io.github.luanfrombrazil.secondbrain.graph.view.data.About.Block> body = shape(track, card) == CardShape.NOTE
-                && card.innerCards().isEmpty() ? NoteBody.parse(noteText.apply(card)) : List.of();
+                && card.innerCards().isEmpty()
+                ? io.github.luanfrombrazil.secondbrain.note.NoteFormat.of(card.notePath())
+                        == io.github.luanfrombrazil.secondbrain.note.NoteFormat.MD
+                        ? NoteBody.parseMarkdown(noteText.apply(card)) : NoteBody.parse(noteText.apply(card))
+                : List.of();
         return new io.github.luanfrombrazil.secondbrain.graph.view.data.About(type, state, track.name(), time, reminders,
                 prerequisites, body);
     }

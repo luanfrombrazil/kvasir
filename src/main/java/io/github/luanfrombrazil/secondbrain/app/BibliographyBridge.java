@@ -130,7 +130,11 @@ final class BibliographyBridge {
 
     /** Puts the .bib beside a text about to be compiled, when it cites. */
     void prepare(Track track, String source, Path folder) throws IOException {
-        Set<String> cited = NoteDocument.cited(source);
+        prepare(track, NoteDocument.cited(source), folder);
+    }
+
+    /** The same for keys already read, as those of a .md, which cites as [@key]. */
+    void prepare(Track track, Set<String> cited, Path folder) throws IOException {
         if (cited.isEmpty()) {
             return;
         }

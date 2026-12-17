@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.secondbrain.card.CardShape;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.card.NoteTape;
 import io.github.luanfrombrazil.secondbrain.note.NoteDocument;
+import io.github.luanfrombrazil.secondbrain.note.NoteFormat;
 import io.github.luanfrombrazil.secondbrain.property.ProgressProperty;
 import io.github.luanfrombrazil.secondbrain.property.Properties;
 import io.github.luanfrombrazil.secondbrain.property.Property;
@@ -173,13 +174,22 @@ public final class Vault implements AutoCloseable {
     }
 
     private Card createCard(Track track, Card parent, String title, String fileName) throws IOException {
+        return createCard(track, parent, title, fileName, NoteFormat.preferred());
+    }
+
+    /** A card whose note is of this format, whatever the default (Configurações › Geral). */
+    public Card createCard(Track track, Card parent, String title, NoteFormat format) throws IOException {
+        return createCard(track, parent, title, title, format);
+    }
+
+    private Card createCard(Track track, Card parent, String title, String fileName, NoteFormat format) throws IOException {
         Path folder = parent == null
                 ? root.resolve(track.folder())
                 : root.resolve(withoutExtension(parent.notePath()));
         Files.createDirectories(folder);
-        String slug = Slug.unique(fileName, s -> Files.exists(folder.resolve(s + ".tex")));
-        Path note = folder.resolve(slug + ".tex");
-        Files.writeString(note, noteTemplate(track, title), StandardCharsets.UTF_8);
+        String slug = Slug.unique(fileName, s -> noteTaken(folder, s));
+        Path note = folder.resolve(slug + format.extension());
+        Files.writeString(note, noteTemplate(track, title, format), StandardCharsets.UTF_8);
 
         Card card = new Card(UUID.randomUUID().toString(), title, root.relativize(note).toString().replace('\\', '/'));
         // Drawn once, so a card that becomes a note keeps the same tape for good.
@@ -301,7 +311,7 @@ public final class Vault implements AutoCloseable {
         }
         Path note = root.resolve(card.notePath());
         byte[] content = Files.exists(note) ? Files.readAllBytes(note) : new byte[0];
-        boolean untouched = new String(content, StandardCharsets.UTF_8).equals(noteTemplate(track, card.title()));
+        boolean untouched = new String(content, StandardCharsets.UTF_8).equals(noteTemplate(track, card.title(), NoteFormat.of(card.notePath())));
         moveToTrash(note, untouched ? 0 : content.length);
         level(track, parent).remove(card);
         Path file = cardFiles.remove(card.id());
@@ -343,15 +353,20 @@ public final class Vault implements AutoCloseable {
         }
     }
 
-    private static String noteTemplate(Track track, String title) {
-        return NoteDocument.compose(track.preamble(), title, NoteDocument.EMPTY_SOURCE);
+    private static String noteTemplate(Track track, String title, NoteFormat format) {
+        return format.template(track.preamble(), title);
+    }
+
+    /** Whether a note of either format already has this name in the folder. */
+    private static boolean noteTaken(Path folder, String slug) {
+        return NoteFormat.names(slug).stream().anyMatch(name -> Files.exists(folder.resolve(name)));
     }
 
     /** Gives an empty note the track's starting text, so that it can compile. */
     public void fillIfEmpty(Track track, Card card) throws IOException {
         Path note = notePath(card);
         if (Files.exists(note) && Files.size(note) == 0) {
-            Files.writeString(note, noteTemplate(track, card.title()), StandardCharsets.UTF_8);
+            Files.writeString(note, noteTemplate(track, card.title(), NoteFormat.of(card.notePath())), StandardCharsets.UTF_8);
         }
     }
 
@@ -459,10 +474,10 @@ public final class Vault implements AutoCloseable {
     public String freeNoteName(Card card, String title) {
         Path folder = notePath(card).getParent();
         String current = baseName(card);
-        return Slug.unique(title, slug -> !slug.equals(current) && Files.exists(folder.resolve(slug + ".tex")));
+        return Slug.unique(title, slug -> !slug.equals(current) && noteTaken(folder, slug));
     }
 
-    /** The note's file name without ".tex". */
+    /** The note's file name without ".tex" or ".md". */
     public static String baseName(Card card) {
         String path = withoutExtension(card.notePath());
         return path.substring(path.lastIndexOf('/') + 1);
@@ -475,7 +490,7 @@ public final class Vault implements AutoCloseable {
     public void renameNote(Track track, Card card, String newBase) throws IOException {
         String oldRelative = card.notePath();
         int slash = oldRelative.lastIndexOf('/');
-        String newRelative = (slash < 0 ? "" : oldRelative.substring(0, slash + 1)) + newBase + ".tex";
+        String newRelative = (slash < 0 ? "" : oldRelative.substring(0, slash + 1)) + newBase + NoteFormat.of(oldRelative).extension();
         if (newRelative.equals(oldRelative)) {
             return;
         }
@@ -731,7 +746,7 @@ public final class Vault implements AutoCloseable {
     }
 
     public Path pdfPath(Card card) {
-        String name = Path.of(card.notePath()).getFileName().toString().replaceFirst("\\.tex$", "") + ".pdf";
+        String name = NoteFormat.stem(Path.of(card.notePath()).getFileName().toString()) + ".pdf";
         return cacheFolder(card).resolve(name);
     }
 
@@ -739,7 +754,7 @@ public final class Vault implements AutoCloseable {
      * Moves a card without an inner graph to the root of another track: the note goes to that
      * track's folder, keeping its name when it is free.
      *
-     * @param noteName the file name to use without ".tex", or null for the card's own
+     * @param noteName the file name to use without ".tex" or ".md", or null for the card's own
      */
     public void moveCard(Track from, Card parent, Card card, Track to, String noteName) throws IOException {
         if (!card.innerCards().isEmpty()) {
@@ -748,8 +763,8 @@ public final class Vault implements AutoCloseable {
         Path folder = root.resolve(to.folder());
         Files.createDirectories(folder);
         String wanted = noteName != null ? noteName : baseName(card);
-        String slug = Slug.unique(wanted, s -> Files.exists(folder.resolve(s + ".tex")));
-        Path target = folder.resolve(slug + ".tex");
+        String slug = Slug.unique(wanted, s -> noteTaken(folder, s));
+        Path target = folder.resolve(slug + NoteFormat.of(card.notePath()).extension());
         Path note = root.resolve(card.notePath());
         if (Files.exists(note)) {
             Files.move(note, target);
@@ -775,8 +790,8 @@ public final class Vault implements AutoCloseable {
         Files.createDirectories(folder);
         Path note = root.resolve(card.notePath());
         if (!note.getParent().toAbsolutePath().normalize().equals(folder.toAbsolutePath().normalize())) {
-            String slug = Slug.unique(baseName(card), s -> Files.exists(folder.resolve(s + ".tex")));
-            Path target = folder.resolve(slug + ".tex");
+            String slug = Slug.unique(baseName(card), s -> noteTaken(folder, s));
+            Path target = folder.resolve(slug + NoteFormat.of(card.notePath()).extension());
             if (Files.exists(note)) {
                 Files.move(note, target);
             }
