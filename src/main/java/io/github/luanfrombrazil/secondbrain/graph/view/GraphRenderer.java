@@ -318,7 +318,7 @@ public final class GraphRenderer {
                 String other = link.source().equals(t.focus) ? link.target()
                         : link.target().equals(t.focus) ? link.source() : null;
                 GraphView.Visual position = other == null ? null : t.visuals.get(other);
-                if (position != null) {
+                if (position != null && offScreen(c, position, t.getWidth(), t.getHeight())) {
                     elements.add(new LinkedElement(t.cards.get(other).title(), position.x, position.y, false, null));
                 }
             }
@@ -811,8 +811,9 @@ public final class GraphRenderer {
         for (Edge a : t.graph.links()) {
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
-            boolean drawnAsChip = a.source().equals(t.focus) || a.target().equals(t.focus);
-            if (o != null && d != null && !drawnAsChip
+            // A link between two cards on the screen is a dashed line, the focused card's too; a chip
+            // around the focused card stands only for a linked card off the screen.
+            if (o != null && d != null
                     && !offScreen(c, o, width, height) && !offScreen(c, d, width, height)) {
                 g.strokeLine(c.screenX(o.x), c.screenY(o.y), c.screenX(d.x), c.screenY(d.y));
             }

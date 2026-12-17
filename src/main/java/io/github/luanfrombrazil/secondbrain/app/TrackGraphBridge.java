@@ -118,6 +118,10 @@ final class TrackGraphBridge {
                     .forEach(target -> links.add(new Edge(card.id(), target)));
             cards.put(card.id(), data(track, card, noteText, level));
         }
+        // A link held by both cards, as a taken suggestion is, is one line.
+        Set<String> pairs = new HashSet<>();
+        links.removeIf(edge -> !pairs.add(edge.source().compareTo(edge.target()) < 0
+                ? edge.source() + "\n" + edge.target() : edge.target() + "\n" + edge.source()));
         return new View(new Graph(nodes, connections, links), cards);
     }
 
