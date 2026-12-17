@@ -68,6 +68,52 @@ public final class UserConfig {
         put(GITHUB_TOKEN, token);
     }
 
+    private static final String MCP_ON = "mcpOn";
+    private static final String MCP_PORT = "mcpPort";
+    private static final String MCP_TOKEN = "mcpToken";
+    /** The port of the MCP server when the user has not chosen one. */
+    public static final int DEFAULT_MCP_PORT = 47213;
+
+    /** Whether the MCP server starts with the app (M-12): off until the user turns it on. */
+    public static boolean mcpOn() {
+        return "true".equals(String.valueOf(read().get(MCP_ON)));
+    }
+
+    public static void setMcpOn(boolean on) throws IOException {
+        put(MCP_ON, on ? "true" : null);
+    }
+
+    public static int mcpPort() {
+        try {
+            int port = Integer.parseInt(String.valueOf(read().get(MCP_PORT)));
+            return port > 1024 && port < 65536 ? port : DEFAULT_MCP_PORT;
+        } catch (NumberFormatException e) {
+            return DEFAULT_MCP_PORT;
+        }
+    }
+
+    public static void setMcpPort(int port) throws IOException {
+        put(MCP_PORT, port == DEFAULT_MCP_PORT ? null : Integer.toString(port));
+    }
+
+    /** The password the clients send, made once at random and kept here, out of the vault. */
+    public static String mcpToken() throws IOException {
+        Object kept = read().get(MCP_TOKEN);
+        if (kept != null && !kept.toString().isBlank()) {
+            return kept.toString();
+        }
+        return newMcpToken();
+    }
+
+    /** A new token: the clients connected with the old one must be connected again. */
+    public static String newMcpToken() throws IOException {
+        byte[] random = new byte[24];
+        new java.security.SecureRandom().nextBytes(random);
+        String token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+        put(MCP_TOKEN, token);
+        return token;
+    }
+
     /** The token in use: the one kept here, or else GITHUB_TOKEN or GH_TOKEN of the environment. */
     public static String githubTokenOrEnvironment() {
         String kept = githubToken();

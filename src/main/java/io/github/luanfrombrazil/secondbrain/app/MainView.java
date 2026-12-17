@@ -245,6 +245,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (saved.get(HIDDEN_MODULES) instanceof List<?> modules) {
             modules.forEach(module -> hiddenModules.add(String.valueOf(module)));
         }
+        ai = new AiBridge(vault, aiHost(), AiBridge.fxExecutor());
+        graphArea.getChildren().add(ai.bar());
+        StackPane.setAlignment(ai.bar(), javafx.geometry.Pos.TOP_CENTER);
+        StackPane.setMargin(ai.bar(), new Insets(10, 60, 0, 60));
+        ai.startIfOn();
         externalLibrary = vault.externalLibrary();
         libraryFolder = vault.libraryFolder();
         // Files left inside the tracks, from before D-96 or put there by hand, go to the Biblioteca.
@@ -1009,6 +1014,80 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     });
         }
         return versionsView;
+    }
+
+    // The AI (MCP, M-1 to M-12)
+
+    private AiBridge ai;
+
+    /** IA pode ver, in the menu of a track (M-3). */
+    void setAiVisible(Track track, boolean visible) {
+        track.setAiVisible(visible);
+        attempt(() -> vault.saveTrack(track));
+    }
+
+    private AiBridge.Host aiHost() {
+        return new AiBridge.Host() {
+            @Override
+            public List<io.github.luanfrombrazil.secondbrain.deck.Deck> all() {
+                return decks;
+            }
+
+            @Override
+            public void add(io.github.luanfrombrazil.secondbrain.deck.Deck deck) throws IOException {
+                deckStore.save(deck);
+                decks.add(deck);
+                sortDecks();
+            }
+
+            @Override
+            public void delete(io.github.luanfrombrazil.secondbrain.deck.Deck deck) throws IOException {
+                deckStore.delete(deck);
+                decks.remove(deck);
+            }
+
+            @Override
+            public java.nio.file.Path libraryFolder() {
+                return libraryFolder;
+            }
+
+            @Override
+            public List<io.github.luanfrombrazil.secondbrain.library.LibraryItem> libraryItems() {
+                return libraryItems;
+            }
+
+            @Override
+            public Map<String, Object> reading() {
+                return reading;
+            }
+
+            @Override
+            public void tracksChanged(java.util.Set<String> trackIds, boolean changedDecks) {
+                // Read again from disk, as after Baixar: the graph, the editor and the decks.
+                trackIds.forEach(MainView.this::afterDownload);
+                if (trackIds.isEmpty() && changedDecks) {
+                    rebuildExplorer();
+                }
+                if (DECK.equals(openView)) {
+                    showDeck();
+                }
+            }
+
+            @Override
+            public void problem(String text) {
+                status.setText(text);
+            }
+
+            @Override
+            public javafx.stage.Window window() {
+                return MainView.this.window();
+            }
+        };
+    }
+
+    /** For tests: the bridge of the AI. */
+    AiBridge ai() {
+        return ai;
     }
 
     /** The tracks as the versions see them, with the note of each card inside the track's folder. */
@@ -2199,6 +2278,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
             pages.put(SettingsWindow.MODULES, this::modulesPage);
             pages.put(SettingsWindow.LIBRARY, this::libraryOption);
+            pages.put(SettingsWindow.AI, () -> ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
             pages.put(SettingsWindow.SHORTCUTS, this::shortcutsPage);
             settingsWindow = new SettingsWindow(getScene().getWindow(), getScene().getStylesheets(), pages);
@@ -6448,6 +6528,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** Stops watching the folder. */
     void close() throws IOException {
+        ai.stop();
         watcher.close();
         day.close();
         closeNoteEditor();

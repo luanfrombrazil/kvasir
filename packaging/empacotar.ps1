@@ -55,7 +55,7 @@ $common = @(
     --main-jar $artifact `
     --main-class io.github.luanfrombrazil.secondbrain.app.Launcher `
     --icon (Join-Path $PSScriptRoot "secondbrain.ico") `
-    --add-modules "java.se,jdk.unsupported,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs,jdk.accessibility" `
+    --add-modules "java.se,jdk.unsupported,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs,jdk.accessibility,jdk.jsobject,jdk.httpserver" `
     --jlink-options "--strip-debug --no-header-files --no-man-pages" `
     --java-options "--enable-native-access=ALL-UNNAMED" `
     --java-options "--add-opens=java.base/java.nio=ALL-UNNAMED" `

@@ -235,6 +235,9 @@ public final class Vault implements AutoCloseable {
         if (!track.views().isEmpty()) {
             data.put("views", track.views());
         }
+        if (track.aiVisible()) {
+            data.put("aiVisible", true);
+        }
         YamlFiles.write(trackFile(track), data);
     }
 
@@ -1176,6 +1179,7 @@ public final class Vault implements AutoCloseable {
         if (data.get("preamble") instanceof String preamble) {
             track.setPreamble(preamble);
         }
+        track.setAiVisible(Boolean.TRUE.equals(data.get("aiVisible")));
         if (data.get("views") instanceof Map<?, ?> views) {
             views.forEach((key, value) -> track.views().put(String.valueOf(key), value));
         }

@@ -3863,3 +3863,46 @@
     -fx-background-color: -sb-hover;
     -fx-background-radius: 4;
 }
+
+/* The draft of the AI over the graph (M-8, M-9) */
+.draft-bar {
+    -fx-background-color: -sb-raised;
+    -fx-border-color: -sb-accent;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 10 8 12;
+    -fx-spacing: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 12, 0, 0, 2);
+}
+
+.draft-summary {
+    -fx-text-fill: -sb-text;
+    -fx-font-weight: bold;
+}
+
+.draft-accept {
+    -fx-background-color: -sb-accent;
+    -fx-text-fill: white;
+}
+
+.draft-row {
+    -fx-padding: 3 0 3 0;
+    -fx-border-color: -sb-border transparent transparent transparent;
+}
+
+.draft-change {
+    -fx-text-fill: -sb-text;
+}
+
+.draft-deletion {
+    -fx-text-fill: -sb-blocked;
+}
+
+.draft-deletion .text {
+    -fx-strikethrough: true;
+}
+
+.draft-button {
+    -fx-font-size: 0.9em;
+}

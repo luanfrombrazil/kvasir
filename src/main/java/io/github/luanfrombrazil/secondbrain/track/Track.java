@@ -20,6 +20,8 @@ public final class Track {
     private final List<Selection> selections = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private Display display;
+    /** Whether the AI of the MCP server may see this track (M-3); off until the user turns it on. */
+    private boolean aiVisible;
     private final java.util.Map<String, Object> views = new java.util.LinkedHashMap<>();
 
     /**
@@ -66,6 +68,14 @@ public final class Track {
 
     public String id() {
         return id;
+    }
+
+    public boolean aiVisible() {
+        return aiVisible;
+    }
+
+    public void setAiVisible(boolean visible) {
+        aiVisible = visible;
     }
 
     public String name() {

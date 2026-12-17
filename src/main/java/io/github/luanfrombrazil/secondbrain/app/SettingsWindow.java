@@ -36,10 +36,11 @@ final class SettingsWindow {
     static final String LIBRARY = "Biblioteca";
     static final String APPEARANCE = "Aparência";
     static final String SHORTCUTS = "Atalhos";
+    static final String AI = "IA (MCP)";
 
     /** The categories, in the order of the modelagem. */
     static final List<String> CATEGORIES = List.of(GENERAL, STATES, EDITOR, ACTIONS, DEFAULT_VIEW, GRAPH,
-            CALENDAR, FLASHCARDS, MODULES, LIBRARY, APPEARANCE, SHORTCUTS);
+            CALENDAR, FLASHCARDS, MODULES, LIBRARY, AI, APPEARANCE, SHORTCUTS);
 
     private final Stage stage = new Stage();
     private final ListView<String> categories = new ListView<>();
@@ -126,7 +127,7 @@ final class SettingsWindow {
             Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "play"),
             Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
             Map.entry(MODULES, "layers"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
-            Map.entry(SHORTCUTS, "command"));
+            Map.entry(SHORTCUTS, "command"), Map.entry(AI, "bulb"));
 
     /** Shows the window at that category, or brings it to the front there when it is open. */
     void show(String category) {
