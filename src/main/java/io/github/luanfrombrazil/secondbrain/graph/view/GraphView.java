@@ -1324,6 +1324,11 @@ public final class GraphView extends Region {
                     editor.editCard(id);
                 }
             }
+            case ADD_TASK -> {
+                if (editor != null) {
+                    editor.addTaskAsked(id);
+                }
+            }
             case COLOR -> {
                 if (editor != null) {
                     editor.noteColorChosen(id, control.index());

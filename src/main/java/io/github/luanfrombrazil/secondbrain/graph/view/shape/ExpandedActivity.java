@@ -226,9 +226,9 @@ final class ExpandedActivity implements ExpandedForm {
             Sheet.task(pen, f, card.id(), i, task.text(), task.done(), left, row + TASK_ROW * e / 2, columnW, 12.5);
             row += TASK_ROW * e;
         }
-        // Adding a subtask is done in the card's editor.
+        // Adding a subtask is done in the card's editor, its field ready to type in.
         double boxH = 26 * e;
-        boolean overAdd = f.control(Control.Kind.OPEN, -1, left, row + 4 * e, columnW, boxH);
+        boolean overAdd = f.control(Control.Kind.ADD_TASK, -1, left, row + 4 * e, columnW, boxH);
         g.setStroke(overAdd ? Pen.TEXT_DIM : Pen.BORDER);
         g.setLineWidth(1);
         g.setLineDashes(Math.max(2, 4 * e), Math.max(2, 3 * e));

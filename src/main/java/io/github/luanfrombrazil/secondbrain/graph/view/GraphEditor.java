@@ -67,6 +67,11 @@ public interface GraphEditor {
     }
 
     /** A click on the check of a card: it is marked done, or no longer. */
+    /** + Nova subtarefa on the open Atividade: the card's editor, with the keyboard in its field. */
+    default void addTaskAsked(String cardId) {
+        openCard(cardId);
+    }
+
     default void doneToggled(String cardId) {
     }
 

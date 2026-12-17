@@ -67,6 +67,14 @@ class CardActionsInViewTest {
                     view.editCard(module.id());
                     check(view.levelEditor().parent() == module, "Abrir grafo interno did not open it");
                     check(TrackGraphBridge.shape(track, module) == CardShape.CONTAINER, "the Módulo changed type");
+                    view.levelEditor().open(null);
+                    // + Nova subtarefa: the editor of the card, its Adicionar tarefa field there (with no
+                    // window nothing holds the keyboard, so only the field is checked).
+                    view.addTaskAsked(task.id());
+                    check(view.cardEditor() != null && view.cardEditor().card() == task, "the card editor did not open");
+                    view.applyCss();
+                    view.layout();
+                    check(view.cardEditor().lookup("#tasks-field") != null, "no Adicionar tarefa field");
                     done.complete(null);
                 } catch (Throwable e) {
                     done.completeExceptionally(e);

@@ -97,12 +97,15 @@ final class TaskPainter implements ShapePainter {
         double circleY = y + 20 * e;
         double radius = 6 * e;
         double circleX = left + radius;
+        // A click on the circle marks the activity done, or no longer, as on the open ticket.
+        double target = Math.max(16, 2 * radius + 6 * e);
+        boolean hovered = f.control(Control.Kind.DONE, -1, circleX - target / 2, circleY - target / 2, target, target);
         if (look.done()) {
             g.setFill(Pen.DONE);
             g.fillOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
             pen.check(circleX, circleY, 7 * e, Pen.TEXT, Math.max(1, 1.4 * e));
         } else {
-            g.setStroke(late ? ExpandedActivity.OVERDUE : Pen.TEXT_DIM);
+            g.setStroke(hovered ? Pen.DONE : late ? ExpandedActivity.OVERDUE : Pen.TEXT_DIM);
             g.setLineWidth(Math.max(1, 1.2 * e));
             g.strokeOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
         }

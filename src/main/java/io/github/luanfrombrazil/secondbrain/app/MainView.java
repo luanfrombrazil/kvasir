@@ -5227,6 +5227,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return true;
     }
 
+    /** + Nova subtarefa on the open Atividade: the card editor, with the keyboard in Adicionar tarefa. */
+    @Override
+    public void addTaskAsked(String cardId) {
+        addToCard(cardId, "tasks");
+    }
+
     /** Adicionar › Data, Bibliografia or Vídeo: the card editor opens with that field ready. */
     void addToCard(String id, String section) {
         openCard(id);
