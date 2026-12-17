@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import io.github.luanfrombrazil.secondbrain.vault.Vault;
 import javafx.application.Platform;
@@ -31,11 +30,6 @@ class SettingsScreenshotTest {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Engenharia de Computação");
             LevelEditor setup = new LevelEditor(vault, track);
-            CardType course = setup.createType("Disciplina");
-            setup.setTypeShape(course.id(), CardShape.CONTAINER);
-            setup.setTypeIcon(course.id(), "exam");
-            setup.setTypeProperties(course.id(), java.util.List.of(TypeTemplate.TASKS, TypeTemplate.DATE + "Prova"));
-            setup.createType("Atividade");
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {
                 Platform.startup(() -> {

@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import io.github.luanfrombrazil.secondbrain.vault.Vault;
 import javafx.application.Platform;
@@ -34,11 +33,10 @@ class NewVideoAndAddFocusTest {
     void aNewVideoWithNoLinkIsNotKept() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
-            track.types().add(new CardType("aula", "Aula", "video", List.of(), CardShape.VIDEO));
             new LevelEditor(vault, track).createCard("Primeiro", null);
             run(track, vault, (view, scene, done) -> {
                 view.showView("graph");
-                view.createCardAt(0, 0, 400, 300, "aula");
+                view.createCardAt(0, 0, 400, 300, LevelEditor.NEW_SHAPE + "video");
                 waitFor(() -> field(scene) != null, () -> {
                     TextField field = field(scene);
                     expect(field.getText().isEmpty(), "the field starts empty, not with a name");
@@ -48,7 +46,7 @@ class NewVideoAndAddFocusTest {
                             javafx.scene.input.KeyCode.ESCAPE, false, false, false, false));
                     waitFor(() -> track.cards().size() == 1, () -> {
                         // Not a link: the card goes away too.
-                        view.createCardAt(0, 0, 400, 300, "aula");
+                        view.createCardAt(0, 0, 400, 300, LevelEditor.NEW_SHAPE + "video");
                         waitFor(() -> field(scene) != null, () -> {
                             field(scene).setText("não é um link");
                             field(scene).fireEvent(new javafx.event.ActionEvent());

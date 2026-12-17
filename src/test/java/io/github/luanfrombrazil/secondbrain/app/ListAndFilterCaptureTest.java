@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.filter.Filter;
 import io.github.luanfrombrazil.secondbrain.list.ListRow;
 import io.github.luanfrombrazil.secondbrain.property.DateProperty;
@@ -46,15 +45,15 @@ class ListAndFilterCaptureTest {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Engenharia");
             LevelEditor setup = new LevelEditor(vault, track);
-            CardType course = setup.createType("Disciplina");
-            CardType lab = setup.createType("Laboratório");
+            String course = "task";
+            String lab = "note";
             Selection term = setup.createSelection("Semestre", List.of("2026/2", "2027/1"));
             String done = track.firstOption(StateOption.Category.DONE).orElseThrow().id();
             String doing = track.firstOption(StateOption.Category.IN_PROGRESS).orElseThrow().id();
-            Card calculus = setup.createCard("Cálculo II", null, course.id());
-            Card physics = setup.createCard("Física I", null, course.id());
-            Card circuits = setup.createCard("Circuitos", null, lab.id());
-            Card algebra = setup.createCard("Álgebra Linear", null, course.id());
+            Card calculus = setup.createCard("Cálculo II", null, LevelEditor.NEW_SHAPE + course);
+            Card physics = setup.createCard("Física I", null, LevelEditor.NEW_SHAPE + course);
+            Card circuits = setup.createCard("Circuitos", null, LevelEditor.NEW_SHAPE + lab);
+            Card algebra = setup.createCard("Álgebra Linear", null, LevelEditor.NEW_SHAPE + course);
             setup.setState(calculus, doing);
             setup.setState(algebra, done);
             setup.setSelection(calculus, term.id(), term.options().get(0).id());
@@ -96,7 +95,7 @@ class ListAndFilterCaptureTest {
                     // Estado não é Concluído E Tipo é Disciplina.
                     Filter.Group courses = new Filter.Group(Filter.Join.ALL, false, List.of(
                             new Filter.Rule(FilterBridge.STATE, Filter.Operator.IS_NOT, List.of(done)),
-                            new Filter.Rule(FilterBridge.TYPE, Filter.Operator.IS, List.of(course.id()))));
+                            new Filter.Rule(FilterBridge.TYPE, Filter.Operator.IS, List.of(course))));
                     // The current view is saved as a new one first, so the first keeps no filter.
                     view.nameView("list", null);
                     TextField name = (TextField) view.lookup(".inline-name");

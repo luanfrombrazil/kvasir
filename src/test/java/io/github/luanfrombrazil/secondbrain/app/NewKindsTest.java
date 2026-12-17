@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import io.github.luanfrombrazil.secondbrain.vault.Vault;
 import javafx.scene.control.MenuItem;
@@ -35,14 +34,13 @@ class NewKindsTest {
         javafx.application.Platform.setImplicitExit(false);
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
-            track.types().add(new CardType("aula", "Aula", "lecture", List.of()));
             List<String> made = new ArrayList<>();
             List<MenuItem> items = ContextMenus.newKinds(track, true, made::add);
             List<String> names = items.stream().map(i -> i instanceof SeparatorMenuItem ? "—" : i.getText()).toList();
-            assertEquals(List.of("Card", "Atividade", "Módulo", "Nota", "Vídeo", "Projeto", "—", "Aula"), names);
+            assertEquals(List.of("Card", "Atividade", "Módulo", "Nota", "Vídeo", "Projeto"), names);
             items.stream().filter(i -> !(i instanceof SeparatorMenuItem)).forEach(i -> assertNotNull(i.getGraphic(), i.getText()));
             items.forEach(MenuItem::fire);
-            assertEquals(java.util.Arrays.asList(null, "shape:task", "shape:container", "shape:note", "shape:video", "shape:project", "aula"), made);
+            assertEquals(java.util.Arrays.asList(null, "shape:task", "shape:container", "shape:note", "shape:video", "shape:project"), made);
             // Next to a card: no plain Card, the shapes after a line.
             List<MenuItem> beside = ContextMenus.newKinds(track, false, made::add);
             assertTrue(beside.getFirst() instanceof SeparatorMenuItem);

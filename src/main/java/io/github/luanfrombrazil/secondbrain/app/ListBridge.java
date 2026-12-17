@@ -66,8 +66,8 @@ final class ListBridge {
         Map<String, ListRow.Cell> cells = new HashMap<>();
         card.property(StateProperty.class).flatMap(state -> track.option(state.optionId())).ifPresent(option ->
                 cells.put(STATE, new ListRow.Cell(option.name(), track.states().indexOf(option), Color.web(option.color()))));
-        track.types().stream().filter(type -> type.id().equals(card.typeId())).findFirst()
-                .ifPresent(type -> cells.put(TYPE, new ListRow.Cell(type.name()).withIcon(type.shownIcon())));
+        var type = TrackGraphBridge.shape(track, card);
+        cells.put(TYPE, new ListRow.Cell(type.title(), MainView.TYPE_SHAPES.indexOf(type), null).withIcon(type.icon()));
         for (Selection selection : track.selections()) {
             card.properties().stream().filter(SelectionProperty.class::isInstance).map(SelectionProperty.class::cast)
                     .filter(p -> p.selectionId().equals(selection.id())).findFirst()

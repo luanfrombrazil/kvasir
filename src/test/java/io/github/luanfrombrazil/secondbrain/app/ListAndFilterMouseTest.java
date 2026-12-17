@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.list.ListRow;
 import io.github.luanfrombrazil.secondbrain.property.DateProperty;
 import io.github.luanfrombrazil.secondbrain.track.Selection;
@@ -37,15 +36,15 @@ class ListAndFilterMouseTest {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Engenharia de Computação");
             LevelEditor setup = new LevelEditor(vault, track);
-            CardType module = setup.createType("Módulo");
-            CardType book = setup.createType("Livro");
+            String module = "task";
+            String book = "note";
             Selection term = setup.createSelection("Semestre", List.of("2026/2", "2027/1"));
             String done = track.firstOption(StateOption.Category.DONE).orElseThrow().id();
             String doing = track.firstOption(StateOption.Category.IN_PROGRESS).orElseThrow().id();
-            Card calculus = setup.createCard("Cálculo com Funções de Várias Variáveis I", null, module.id());
-            Card mechanics = setup.createCard("Fundamentos de Mecânica", null, module.id());
-            Card easy = setup.createCard("Calculus Made Easy", null, book.id());
-            Card algebra = setup.createCard("Álgebra Linear", null, module.id());
+            Card calculus = setup.createCard("Cálculo com Funções de Várias Variáveis I", null, LevelEditor.NEW_SHAPE + module);
+            Card mechanics = setup.createCard("Fundamentos de Mecânica", null, LevelEditor.NEW_SHAPE + module);
+            Card easy = setup.createCard("Calculus Made Easy", null, LevelEditor.NEW_SHAPE + book);
+            Card algebra = setup.createCard("Álgebra Linear", null, LevelEditor.NEW_SHAPE + module);
             setup.setState(calculus, doing);
             setup.setState(algebra, done);
             setup.setSelection(calculus, term.id(), term.options().get(0).id());

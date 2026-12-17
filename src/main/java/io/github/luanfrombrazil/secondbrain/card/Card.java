@@ -14,7 +14,6 @@ public final class Card {
     private final String id;
     private String title;
     private String notePath;
-    private String typeId;
     private final List<Property> properties = new ArrayList<>();
     private final Set<String> dependencies = new LinkedHashSet<>();
     private final Set<String> links = new LinkedHashSet<>();
@@ -56,14 +55,6 @@ public final class Card {
 
     public void setNotePath(String notePath) {
         this.notePath = notePath;
-    }
-
-    public String typeId() {
-        return typeId;
-    }
-
-    public void setTypeId(String typeId) {
-        this.typeId = typeId;
     }
 
     public List<Property> properties() {

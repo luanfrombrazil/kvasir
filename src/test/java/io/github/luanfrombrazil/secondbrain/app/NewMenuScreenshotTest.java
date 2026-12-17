@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import io.github.luanfrombrazil.secondbrain.ui.IconPicker;
 import io.github.luanfrombrazil.secondbrain.ui.NewMenu;
@@ -34,13 +33,6 @@ class NewMenuScreenshotTest {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Engenharia de Computação");
             LevelEditor setup = new LevelEditor(vault, track);
-            CardType lab = setup.createType("Laboratório");
-            setup.setTypeIcon(lab.id(), "flask");
-            CardType course = setup.createType("Disciplina");
-            setup.setTypeShape(course.id(), CardShape.CONTAINER);
-            setup.createType("Aula");
-            CardType exam = setup.createType("asdasd");
-            setup.setTypeShape(exam.id(), CardShape.TASK);
             CompletableFuture<String> chosen = new CompletableFuture<>();
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {
@@ -51,15 +43,13 @@ class NewMenuScreenshotTest {
             }
             Platform.runLater(() -> {
                 try {
-                    List<NewMenu.Item> types = MainView.newMenuTypes(track);
-                    // The icon chosen in the settings is the one in the menu; without one, the shape's.
-                    NewMenu.Item labItem = types.stream().filter(i -> i.name().equals("Laboratório")).findFirst().orElseThrow();
-                    NewMenu.Item courseItem = types.stream().filter(i -> i.name().equals("Disciplina")).findFirst().orElseThrow();
-                    if (!"flask".equals(labItem.icon()) || !"group".equals(courseItem.icon())) {
-                        throw new AssertionError("Icons: " + types);
+                    // Each type with its own icon (D-117).
+                    NewMenu.Item module = MainView.NEW_HEADS.stream().filter(i -> i.name().equals("Módulo")).findFirst().orElseThrow();
+                    if (!"group".equals(module.icon())) {
+                        throw new AssertionError("Icons: " + MainView.NEW_HEADS);
                     }
-                    NewMenu menu = new NewMenu(MainView.NEW_HEADS, types, chosen::complete);
-                    if (!menu.shownNames().equals(List.of("Card", "Atividade", "Módulo", "Nota", "Vídeo", "Projeto", "asdasd", "Aula", "Disciplina", "Laboratório"))) {
+                    NewMenu menu = new NewMenu(MainView.NEW_HEADS, List.of(), chosen::complete);
+                    if (!menu.shownNames().equals(List.of("Card", "Atividade", "Módulo", "Nota", "Vídeo", "Projeto"))) {
                         throw new AssertionError("Order: " + menu.shownNames());
                     }
                     Scene scene = new Scene(new Group(menu.node()));
@@ -67,17 +57,17 @@ class NewMenuScreenshotTest {
                     menu.node().applyCss();
                     ((javafx.scene.Parent) menu.node()).layout();
                     write(scene.snapshot(null), folder.resolve("new-menu.png"));
-                    menu.type("labora");
-                    if (!menu.shownNames().equals(List.of("Laboratório"))) {
+                    menu.type("vide");
+                    if (!menu.shownNames().equals(List.of("Vídeo"))) {
                         throw new AssertionError("Filter: " + menu.shownNames());
                     }
                     ((javafx.scene.Parent) menu.node()).layout();
                     write(scene.snapshot(null), folder.resolve("new-menu-search.png"));
                     menu.type("");
-                    for (int i = 0; i < 6; i++) {
+                    for (int i = 0; i < 4; i++) {
                         menu.move(1);
                     }
-                    if (!"Aula".equals(menu.markedName())) {
+                    if (!"Vídeo".equals(menu.markedName())) {
                         throw new AssertionError("Arrows: " + menu.markedName());
                     }
                     menu.take();
@@ -99,8 +89,7 @@ class NewMenuScreenshotTest {
                 }
             });
             done.get(30, TimeUnit.SECONDS);
-            String aula = track.types().stream().filter(t -> t.name().equals("Aula")).findFirst().orElseThrow().id();
-            if (!aula.equals(chosen.get(1, TimeUnit.SECONDS))) {
+            if (!(LevelEditor.NEW_SHAPE + "video").equals(chosen.get(1, TimeUnit.SECONDS))) {
                 throw new AssertionError("Enter took another row");
             }
         }

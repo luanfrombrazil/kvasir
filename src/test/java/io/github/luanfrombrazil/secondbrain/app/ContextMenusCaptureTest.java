@@ -43,7 +43,6 @@ class ContextMenusCaptureTest {
             Card limits = setup.createCard("Limites", null);
             Card derivatives = setup.createCard("Derivadas", null);
             setup.connect(limits.id(), derivatives.id());
-            setup.createType("Aula");
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {
                 Platform.startup(() -> {

@@ -191,7 +191,7 @@ final class RelatedIndex {
                 all.add(new Snapshot(card.id(), card.title(), note,
                         Set.copyOf(neighbours.getOrDefault(card.id(), Set.of())), Set.copyOf(card.links()),
                         frozenNames, Set.copyOf(works), Set.copyOf(videos), Set.copyOf(channels),
-                        card.typeId() == null ? null : track.id() + ":" + card.typeId(), Set.copyOf(selections)));
+                        null, Set.copyOf(selections)));
             }
         }
         return all;

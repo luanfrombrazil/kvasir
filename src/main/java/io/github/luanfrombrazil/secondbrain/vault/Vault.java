@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.vault;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.card.NoteTape;
 import io.github.luanfrombrazil.secondbrain.note.NoteDocument;
@@ -94,7 +93,7 @@ public final class Vault implements AutoCloseable {
         return tracks;
     }
 
-    /** Creates a track with the default states and types, and its folder. */
+    /** Creates a track with the default states, and its folder. */
     private static final List<String> TRACK_COLORS = List.of("#4f8fea", "#e7b53c", "#47b26b", "#8f7fd1",
             "#e0524d", "#5cc7bd", "#e8a25c", "#d66ba0");
 
@@ -104,7 +103,7 @@ public final class Vault implements AutoCloseable {
     private static final int CAPTURED_TITLE = 60;
     private final Track inbox = new Track(INBOX, "Caixa de entrada", "#9da0a8", "Caixa de entrada");
 
-    /** The cards with no track yet (D-89): it has no states and no types, and is not in {@link #tracks}. */
+    /** The cards with no track yet (D-89): it has no states, and is not in {@link #tracks}. */
     public Track inbox() {
         return inbox;
     }
@@ -205,7 +204,6 @@ public final class Vault implements AutoCloseable {
         data.put("folder", track.folder());
         data.put("preamble", track.preamble());
         data.put("states", track.states().stream().map(Vault::optionData).toList());
-        data.put("types", track.types().stream().map(Vault::typeData).toList());
         data.put("selections", track.selections().stream().map(Vault::selectionData).toList());
         Track.Display display = track.display();
         if (!display.equals(Track.Display.NONE)) {
@@ -240,9 +238,6 @@ public final class Vault implements AutoCloseable {
         }
         data.put("title", card.title());
         data.put("note", storedNote(track, card.notePath()));
-        if (card.typeId() != null) {
-            data.put("type", card.typeId());
-        }
         data.put("dependencies", new ArrayList<>(card.dependencies()));
         data.put("links", new ArrayList<>(card.links()));
         if (!card.refusedSections().isEmpty()) {
@@ -896,7 +891,11 @@ public final class Vault implements AutoCloseable {
         lockChannel.close();
     }
 
+    /** While loading: the shape of each type of before D-117, by "track/type". */
+    private static final ThreadLocal<Map<String, CardShape>> LEGACY_TYPE_SHAPES = ThreadLocal.withInitial(HashMap::new);
+
     private void load() throws IOException {
+        LEGACY_TYPE_SHAPES.get().clear();
         for (Path file : yamlFiles("elements")) {
             Map<String, Object> data = YamlFiles.read(file);
             List<?> point = (List<?>) data.get("point");
@@ -949,15 +948,15 @@ public final class Vault implements AutoCloseable {
             migrate(legacy);
         }
         // D-105: the shape was the type's and is now the card's. A card from before gets the shape
-        // its type has today, written to its file once.
+        // its type had, written to its file once. The types themselves are gone (D-117).
         for (var entry : cardData.entrySet()) {
             Card card = cards.get(entry.getKey());
             Track track = byId.get((String) entry.getValue().get("track"));
             if (card.shape() != null || track == null) {
                 continue;
             }
-            card.setShape(track.types().stream().filter(type -> type.id().equals(card.typeId())).findFirst()
-                    .map(CardType::shape).orElse(CardShape.TOPIC));
+            Object type = entry.getValue().get("type");
+            card.setShape(LEGACY_TYPE_SHAPES.get().getOrDefault(track.id() + "/" + type, CardShape.TOPIC));
             saveCard(track, card, cards.get((String) entry.getValue().get("parent")));
         }
     }
@@ -1119,10 +1118,11 @@ public final class Vault implements AutoCloseable {
             track.states().add(new StateOption((String) state.get("id"), (String) state.get("name"),
                     (String) state.get("color"), StateOption.Category.valueOf((String) state.get("category"))));
         }
+        // D-117: the types of the track are gone; only the shape each gave its cards still counts, below.
         for (Map<String, Object> type : (List<Map<String, Object>>) data.getOrDefault("types", List.of())) {
-            track.types().add(new CardType((String) type.get("id"), (String) type.get("name"),
-                    (String) type.get("icon"), (List<String>) type.get("properties"),
-                    CardShape.fromKey(type.get("shape"))));
+            if (type.get("id") instanceof String id && type.get("shape") != null) {
+                LEGACY_TYPE_SHAPES.get().put(track.id() + "/" + id, CardShape.fromKey(type.get("shape")));
+            }
         }
         for (Map<String, Object> selection : (List<Map<String, Object>>) data.getOrDefault("selections", List.of())) {
             List<Selection.Option> options = new ArrayList<>();
@@ -1137,7 +1137,6 @@ public final class Vault implements AutoCloseable {
     @SuppressWarnings("unchecked")
     private static Card readCard(Map<String, Object> data) {
         Card card = new Card((String) data.get("id"), (String) data.get("title"), (String) data.get("note"));
-        card.setTypeId((String) data.get("type"));
         card.dependencies().addAll((List<String>) data.getOrDefault("dependencies", List.of()));
         card.links().addAll((List<String>) data.getOrDefault("links", List.of()));
         card.refusedSections().addAll((List<String>) data.getOrDefault("refusedSections", List.of()));
@@ -1171,16 +1170,6 @@ public final class Vault implements AutoCloseable {
         data.put("name", option.name());
         data.put("color", option.color());
         data.put("category", option.category().name());
-        return data;
-    }
-
-    private static Map<String, Object> typeData(CardType type) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", type.id());
-        data.put("name", type.name());
-        data.put("icon", type.icon());
-        data.put("properties", type.initialProperties());
-        data.put("shape", type.shape().key());
         return data;
     }
 

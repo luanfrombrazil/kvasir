@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.graph.layout.dependency.Columns;
 import io.github.luanfrombrazil.secondbrain.property.ProgressProperty;
@@ -91,14 +90,11 @@ public final class LevelEditor {
     }
 
     /**
-     * Novo › with a type: the card is born with the type's shape and initial properties, in one
-     * step that one Ctrl Z undoes.
+     * Novo › with a type (D-117): the card is born with it, in one step that one Ctrl Z undoes.
      *
-     * @param typeId the type to start from, {@link #NEW_VIDEO}, or null for a blank card
+     * @param typeId {@link #NEW_SHAPE} and the type's key, {@link #NEW_VIDEO}, or null for a plain card
      */
     public Card createCard(String title, double[] fixedPoint, String typeId) throws IOException {
-        CardType type = typeId == null ? null
-                : track.types().stream().filter(t -> t.id().equals(typeId)).findFirst().orElse(null);
         Card owner = parent;
         Card[] created = new Card[1];
         byte[][] note = new byte[1][];
@@ -107,9 +103,7 @@ public final class LevelEditor {
                     if (created[0] == null) {
                         created[0] = vault.createCard(track, owner, title);
                         created[0].setFixedPoint(fixedPoint);
-                        if (type != null) {
-                            applyType(created[0], type, type.id());
-                        } else if (typeId != null && typeId.startsWith(NEW_SHAPE)) {
+                        if (typeId != null && typeId.startsWith(NEW_SHAPE)) {
                             // Novo › Atividade, Módulo, Nota or Vídeo: a blank card in that shape.
                             created[0].setShape(CardShape.fromKey(typeId.substring(NEW_SHAPE.length())));
                         }
@@ -146,7 +140,6 @@ public final class LevelEditor {
                 () -> {
                     if (created[0] == null) {
                         Card copy = vault.createCard(track, owner, title);
-                        copy.setTypeId(original.typeId());
                         copy.setShape(original.shape());
                         copy.setNoteColor(original.noteColor());
                         copy.properties().clear();
@@ -644,7 +637,6 @@ public final class LevelEditor {
         List<Card> from = owner == null ? track.cards() : owner.innerCards();
         Map<Card, Set<String>> dependenciesBefore = new HashMap<>();
         from.forEach(c -> dependenciesBefore.put(c, new java.util.LinkedHashSet<>(c.dependencies())));
-        String typeBefore = card.typeId();
         // Kept as data, because the state property is changed in place when the card moves.
         List<StoredProperty> propertiesBefore = new ArrayList<>();
         card.properties().forEach(p -> propertiesBefore.add(new StoredProperty(p.kind(), p.toData())));
@@ -674,7 +666,6 @@ public final class LevelEditor {
                         track.cards().remove(card);
                         owner.innerCards().add(card);
                     }
-                    card.setTypeId(typeBefore);
                     card.properties().clear();
                     propertiesBefore.forEach(p -> Properties.fromData(p.kind(), p.data()).ifPresent(card.properties()::add));
                     card.setFixedPoint(fixedBefore);
@@ -689,7 +680,7 @@ public final class LevelEditor {
         return true;
     }
 
-    /** States by category, types and selections by name: what the other track calls the same thing. */
+    /** States by category and selections by name: what the other track calls the same thing. */
     private void adoptTrackValues(Card card, Track to) {
         if (track.states().isEmpty() && card.property(StateProperty.class).isEmpty()) {
             // Out of the inbox, which has no states.
@@ -705,12 +696,6 @@ public final class LevelEditor {
                 card.properties().remove(state);
             }
         });
-        if (card.typeId() != null && to.types().stream().noneMatch(t -> t.id().equals(card.typeId()))) {
-            String name = track.types().stream().filter(t -> t.id().equals(card.typeId()))
-                    .map(CardType::name).findFirst().orElse(null);
-            card.setTypeId(to.types().stream().filter(t -> t.name().equals(name)).map(CardType::id)
-                    .findFirst().orElse(null));
-        }
         card.properties().replaceAll(property -> {
             if (!(property instanceof SelectionProperty selection)) {
                 return property;
@@ -759,93 +744,12 @@ public final class LevelEditor {
         return renames;
     }
 
-    /**
-     * Gives the card a type, and with it the type's initial properties that the card does not
-     * have yet (the type is only a starting preset: nothing stays linked afterwards).
-     */
-    public void setType(Card card, String typeId) throws IOException {
-        CardType type = typeId == null ? null
-                : track.types().stream().filter(t -> t.id().equals(typeId)).findFirst().orElse(null);
-        editCard(card, c -> applyType(c, type, typeId), false);
-    }
-
-    /**
-     * The type is a starting point (D-100, D-105): the card takes its shape and the initial
-     * properties it lacks, and nothing stays linked to the type afterwards.
-     */
-    private void applyType(Card c, CardType type, String typeId) {
-        c.setTypeId(typeId);
-        if (type != null) {
-            if (type.initialProperties() != null) {
-                type.initialProperties().forEach(entry -> TypeTemplate.apply(track, c, entry));
-            }
-            // The type never forces a shape the card cannot have (D-111): a card with an inner graph
-            // stays a Módulo, and one with no video does not become a Vídeo; it keeps its shape then.
-            if (ShapeRules.allowed(c, type.shape())) {
-                c.setShape(type.shape());
-            } else if (!c.innerCards().isEmpty()) {
-                c.setShape(CardShape.CONTAINER);
-            }
-        }
-    }
-
-    /** The shape of this card alone (D-105); its type and the other cards of the type stay as they are. */
+    /** The type of this card (D-105, D-117), when the card can have it (D-111). */
     public void setShape(Card card, CardShape shape) throws IOException {
         if (!ShapeRules.allowed(card, shape)) {
             return;
         }
         editCard(card, c -> c.setShape(shape), false);
-    }
-
-    /**
-     * Takes the type out of the track. Its cards keep everything they have, the shape included,
-     * since the type was only where they started; they are left without a type.
-     */
-    public void deleteType(String typeId) throws IOException {
-        track.types().removeIf(type -> type.id().equals(typeId));
-        List<Card> changed = new ArrayList<>();
-        forEachCard(track.cards(), c -> {
-            if (typeId.equals(c.typeId())) {
-                c.setTypeId(null);
-                changed.add(c);
-            }
-        });
-        vault.saveTrack(track);
-        vault.saveCards(track, changed);
-    }
-
-    /** The properties a new card of this type starts with, as chosen in the types' settings. */
-    public void setTypeProperties(String typeId, List<String> entries) throws IOException {
-        List<CardType> types = track.types();
-        for (int i = 0; i < types.size(); i++) {
-            CardType t = types.get(i);
-            if (t.id().equals(typeId)) {
-                types.set(i, new CardType(t.id(), t.name(), t.icon(), List.copyOf(entries), t.shape()));
-            }
-        }
-        vault.saveTrack(track);
-    }
-
-    /** The icon of the type, one of {@link io.github.luanfrombrazil.secondbrain.ui.Icons#CHOOSABLE}; blank takes the shape's. */
-    public void setTypeIcon(String typeId, String icon) throws IOException {
-        List<CardType> types = track.types();
-        for (int i = 0; i < types.size(); i++) {
-            if (types.get(i).id().equals(typeId)) {
-                types.set(i, types.get(i).withIcon(icon));
-            }
-        }
-        vault.saveTrack(track);
-    }
-
-    /** The shape a new card of the type starts with; the cards that already have the type keep theirs (D-105). */
-    public void setTypeShape(String typeId, CardShape shape) throws IOException {
-        List<CardType> types = track.types();
-        for (int i = 0; i < types.size(); i++) {
-            if (types.get(i).id().equals(typeId)) {
-                types.set(i, types.get(i).withShape(shape));
-            }
-        }
-        vault.saveTrack(track);
     }
 
     /** @param color the note's color, or null for grey */
@@ -1126,13 +1030,6 @@ public final class LevelEditor {
         }, false);
     }
 
-    public CardType createType(String name) throws IOException {
-        CardType type = new CardType(UUID.randomUUID().toString(), name, "", List.of());
-        track.types().add(type);
-        vault.saveTrack(track);
-        return type;
-    }
-
     public Selection createSelection(String name, List<String> optionNames) throws IOException {
         List<Selection.Option> options = optionNames.stream()
                 .map(option -> new Selection.Option(UUID.randomUUID().toString(), option))
@@ -1181,7 +1078,6 @@ public final class LevelEditor {
 
     private void editCard(Card card, Consumer<Card> change, boolean stateChosenByUser) throws IOException {
         String title = card.title();
-        String typeId = card.typeId();
         var noteColor = card.noteColor();
         var shape = card.shape();
         java.util.Set<String> refused = new java.util.LinkedHashSet<>(card.refusedSections());
@@ -1195,7 +1091,6 @@ public final class LevelEditor {
                 },
                 () -> {
                     card.setTitle(title);
-                    card.setTypeId(typeId);
                     card.setNoteColor(noteColor);
                     card.setShape(shape);
                     card.refusedSections().clear();

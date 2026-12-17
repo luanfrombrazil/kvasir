@@ -258,12 +258,10 @@ class LevelEditorTest {
     }
 
     @Test
-    void titleTypeSelectionAndTextSurviveReopening() throws IOException {
+    void titleSelectionAndTextSurviveReopening() throws IOException {
         Card a = editor.createCard("A", null);
-        var type = editor.createType("Disciplina");
         var selection = editor.createSelection("Prioridade", java.util.List.of("Alta", "Baixa"));
         editor.setTitle(a, "Novo");
-        editor.setType(a, type.id());
         editor.setSelection(a, selection.id(), selection.options().get(1).id());
         editor.addText(a, "Nome oficial", "Cálculo");
         vault.close();
@@ -271,7 +269,6 @@ class LevelEditorTest {
         Track track = vault.tracks().getFirst();
         Card reloaded = track.cards().getFirst();
         assertEquals("Novo", reloaded.title());
-        assertEquals(type.id(), reloaded.typeId());
         assertEquals("Baixa", track.selections().getFirst().options().get(1).name());
         assertEquals(selection.options().get(1).id(),
                 reloaded.property(io.github.luanfrombrazil.secondbrain.property.SelectionProperty.class).orElseThrow().optionId());
@@ -394,39 +391,13 @@ class LevelEditorTest {
     }
 
     @Test
-    void choosingATypeGivesTheCardItsInitialPropertiesOnce() throws IOException {
-        var type = editor.createType("Disciplina");
-        editor.setTypeProperties(type.id(), java.util.List.of("tasks", "progress", "date:Prova", "text:Professor"));
-        Card card = editor.createCard("Cálculo II", null);
-        editor.setType(card, type.id());
-        assertTrue(card.property(io.github.luanfrombrazil.secondbrain.property.TasksProperty.class).isPresent());
-        assertTrue(card.property(io.github.luanfrombrazil.secondbrain.property.ProgressProperty.class).isPresent());
-        assertTrue(card.properties().stream().anyMatch(p -> p instanceof io.github.luanfrombrazil.secondbrain.property.DateProperty d
-                && "Prova".equals(d.name())));
-        assertTrue(card.properties().stream().anyMatch(p -> p instanceof io.github.luanfrombrazil.secondbrain.property.TextProperty t
-                && "Professor".equals(t.name())));
-        int count = card.properties().size();
-        // A preset only: choosing it again adds nothing the card already has.
-        editor.setType(card, type.id());
-        assertEquals(count, card.properties().size());
-        editor.undo();
-        editor.undo();
-        assertEquals(null, card.typeId());
-    }
-
-    @Test
-    void theShapeIsTheCardsAndTheTypeOnlyGivesTheFirstOne() throws IOException {
-        var type = editor.createType("Atividade");
-        editor.setTypeShape(type.id(), io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
+    void theTypeIsEachCardsOwn() throws IOException {
         Card a = editor.createCard("A", null);
         Card b = editor.createCard("B", null);
-        editor.setType(a, type.id());
-        editor.setType(b, type.id());
-        assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, a.shape());
+        editor.setShape(a, io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
+        editor.setShape(b, io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
         editor.setShape(a, io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE);
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE, a.shape());
-        assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, b.shape());
-        editor.setTypeShape(type.id(), io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER);
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, b.shape());
         editor.undo();
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, a.shape());
@@ -438,46 +409,43 @@ class LevelEditorTest {
     }
 
     @Test
-    void aCardBornFromATypeTakesItsShapeAndProperties() throws IOException {
-        var type = editor.createType("Atividade");
-        editor.setTypeShape(type.id(), io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
-        Card card = editor.createCard("Lista", new double[]{1, 2}, type.id());
-        assertEquals(type.id(), card.typeId());
+    void aCardBornFromNovoTakesItsType() throws IOException {
+        Card card = editor.createCard("Lista", new double[]{1, 2}, LevelEditor.NEW_SHAPE + "task");
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, card.shape());
         editor.undo();
         assertTrue(editor.track().cards().isEmpty());
     }
 
     @Test
-    void deletingATypeKeepsTheShapeOfItsCards() throws IOException {
-        var type = editor.createType("Nota");
-        editor.setTypeShape(type.id(), io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE);
-        Card card = editor.createCard("Ideia", null, type.id());
-        editor.deleteType(type.id());
-        assertTrue(editor.track().types().isEmpty());
-        assertNull(card.typeId());
-        assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE, card.shape());
+    void aCardFromBeforeTheShapeTakesItsTypesShapeOnceAndTheTypesGo() throws IOException {
+        Card typed = editor.createCard("Cálculo", null);
+        editor.createCard("Solto", null);
         vault.close();
-        vault = Vault.open(root);
-        Card reloaded = vault.tracks().getFirst().cards().getFirst();
-        assertNull(reloaded.typeId());
-        assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE, reloaded.shape());
-    }
-
-    @Test
-    void aCardFromBeforeTheShapeTakesItsTypesShapeOnce() throws IOException {
-        var type = editor.createType("Disciplina");
-        editor.setTypeShape(type.id(), io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER);
-        Card typed = editor.createCard("Cálculo", null, type.id());
-        Card plain = editor.createCard("Solto", null);
-        typed.setShape(null);
-        plain.setShape(null);
-        vault.saveCards(editor.track(), java.util.List.of(typed, plain));
-        vault.close();
+        // As written before D-105 and D-117: the track has its types, and the card only its type.
+        java.nio.file.Path data = root.resolve(editor.track().folder()).resolve(".properties");
+        java.nio.file.Path trackFile = data.resolve("track.yaml");
+        java.nio.file.Files.writeString(trackFile, java.nio.file.Files.readString(trackFile)
+                + "types:\n- id: course\n  name: Disciplina\n  icon: ''\n  shape: container\n");
+        try (var files = java.nio.file.Files.list(data.resolve("cards"))) {
+            for (java.nio.file.Path file : files.toList()) {
+                String text = java.nio.file.Files.readString(file).replaceAll("(?m)^shape:.*\\n", "");
+                if (file.getFileName().toString().startsWith(typed.id())) {
+                    text += "type: course\n";
+                }
+                java.nio.file.Files.writeString(file, text);
+            }
+        }
         vault = Vault.open(root);
         Track track = vault.tracks().getFirst();
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER, byTitle(track, "Cálculo").shape());
         assertEquals(io.github.luanfrombrazil.secondbrain.card.CardShape.TOPIC, byTitle(track, "Solto").shape());
+        vault.saveTrack(track);
+        assertFalse(java.nio.file.Files.readString(trackFile).contains("types"));
+        try (var files = java.nio.file.Files.list(data.resolve("cards"))) {
+            for (java.nio.file.Path file : files.toList()) {
+                assertFalse(java.nio.file.Files.readString(file).contains("type: course"), file.toString());
+            }
+        }
     }
 
     private static Card byTitle(Track track, String title) {

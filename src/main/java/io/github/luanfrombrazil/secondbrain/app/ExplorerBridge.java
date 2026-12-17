@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.explorer.ExplorerView.Item;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import javafx.scene.paint.Color;
@@ -102,7 +101,7 @@ final class ExplorerBridge {
                 }
                 refs.put(card.id(), card);
                 CardShape shape = TrackGraphBridge.shape(track, card);
-                items.add(new Item(card.id(), card.title(), CardType.shapeIcon(shape), TrackGraphBridge.color(track, card),
+                items.add(new Item(card.id(), card.title(), shape.icon(), TrackGraphBridge.color(track, card),
                         kind(track, card, shape), modified(entry), null, children));
             }
         }
@@ -129,23 +128,9 @@ final class ExplorerBridge {
         return all;
     }
 
-    /** The type of the card, or its shape when it has none. */
+    /** The type of the card (D-117). */
     private static String kind(Track track, Card card, CardShape shape) {
-        if (card.typeId() != null) {
-            for (CardType type : track.types()) {
-                if (type.id().equals(card.typeId())) {
-                    return type.name();
-                }
-            }
-        }
-        return switch (shape) {
-            case CONTAINER -> "Módulo";
-            case TASK -> "Atividade";
-            case NOTE -> "Nota";
-            case VIDEO -> "Vídeo";
-            case PROJECT -> "Projeto";
-            default -> "Assunto";
-        };
+        return shape.title();
     }
 
     /** A path written with / on every system, as the vault writes the notes' paths. */

@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.graph.layout.Layout;
 import io.github.luanfrombrazil.secondbrain.kanban.KanbanColumn;
@@ -102,11 +101,7 @@ final class ContextMenus {
         items.add(Menus.sub("Novo", fresh));
         items.add(Menus.line());
         items.add(stateMenu(List.of(card)));
-        items.add(typeMenu(List.of(card)));
-        // A Módulo with its inner graph is only a Módulo: no Forma to choose.
-        if (card.innerCards().isEmpty()) {
-            items.add(shapeMenu(List.of(card)));
-        }
+        addTypeMenu(items, List.of(card));
         if (shape == CardShape.NOTE) {
             items.add(noteColorMenu(card));
         }
@@ -145,10 +140,7 @@ final class ContextMenus {
         List<String> ids = cards.stream().map(Card::id).toList();
         List<MenuItem> items = new ArrayList<>();
         items.add(stateMenu(cards));
-        items.add(typeMenu(cards));
-        if (cards.stream().allMatch(c -> c.innerCards().isEmpty())) {
-            items.add(shapeMenu(cards));
-        }
+        addTypeMenu(items, cards);
         items.add(Menus.line());
         items.add(Menus.item("Agrupar num Módulo novo", () -> group(cards)));
         items.add(Menus.item("Recortar", Shortcuts.CUT, () -> cut(ids)));
@@ -385,7 +377,7 @@ final class ContextMenus {
             paste();
         }), cut.isEmpty()));
         items.add(Menus.item("Preâmbulo da trilha", () -> main.editPreamble(track)));
-        items.add(Menus.item("Estados e tipos da trilha…", () -> main.openSettings(SettingsWindow.STATES, track)));
+        items.add(Menus.item("Estados da trilha…", () -> main.openSettings(SettingsWindow.STATES, track)));
         items.add(Menus.line());
         ExplorerOrder.Sort sort = ExplorerOrder.sort(track);
         List<MenuItem> sorts = new ArrayList<>();
@@ -432,7 +424,7 @@ final class ContextMenus {
             items.add(stateMenu(List.of(card)));
         }
         if (grouping == null || grouping.kind() != KanbanBridge.Grouping.Kind.TYPE) {
-            items.add(typeMenu(List.of(card)));
+            addTypeMenu(items, List.of(card));
         }
         items.add(Menus.line());
         items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.showNewCard(card, MainView.NewCardPlace.KANBAN)));
@@ -452,7 +444,7 @@ final class ContextMenus {
         List<MenuItem> items = new ArrayList<>(openItems(id));
         items.add(Menus.line());
         items.add(stateMenu(List.of(card)));
-        items.add(typeMenu(List.of(card)));
+        addTypeMenu(items, List.of(card));
         items.add(Menus.line());
         items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.openCard(id)));
         items.add(Menus.disabled(Menus.item("Duplicar", Shortcuts.DUPLICATE, () -> duplicate(List.of(id))),
@@ -485,29 +477,18 @@ final class ContextMenus {
         return Menus.sub("Estado", states);
     }
 
-    private MenuItem typeMenu(List<Card> cards) {
-        LevelEditor editor = main.levelEditor();
-        List<MenuItem> types = new ArrayList<>();
-        types.add(Menus.withIcon(Menus.choice("Nenhum", cards.stream().allMatch(c -> c.typeId() == null), () -> main.edit(() -> {
-            for (Card card : cards) {
-                editor.setType(card, null);
-            }
-        })), null));
-        for (CardType type : editor.track().types()) {
-            types.add(Menus.withIcon(Menus.choice(type.name(), cards.stream().allMatch(c -> type.id().equals(c.typeId())), () -> main.edit(() -> {
-                for (Card card : cards) {
-                    editor.setType(card, type.id());
-                }
-            })), type.shownIcon()));
+    /** A Módulo with its inner graph is only a Módulo: no Tipo to choose (D-111), alone or with others. */
+    private void addTypeMenu(List<MenuItem> items, List<Card> cards) {
+        if (cards.stream().allMatch(c -> c.innerCards().isEmpty())) {
+            items.add(typeMenu(cards));
         }
-        return Menus.sub("Tipo", types);
     }
 
     /**
-     * Only the shapes every card picked can have are offered (D-111): a card with an inner graph
+     * Only the types every card picked can have are offered (D-111): a card with an inner graph
      * stays a Módulo, and Vídeo needs a video; the others are grey.
      */
-    private MenuItem shapeMenu(List<Card> cards) {
+    private MenuItem typeMenu(List<Card> cards) {
         LevelEditor editor = main.levelEditor();
         List<MenuItem> shapes = new ArrayList<>();
         for (int i = 0; i < MainView.TYPE_SHAPES.size(); i++) {
@@ -517,9 +498,9 @@ final class ContextMenus {
                 for (Card card : cards) {
                     editor.setShape(card, shape);
                 }
-            })), !ShapeRules.allowed(cards, shape)), CardType.shapeIcon(shape)));
+            })), !ShapeRules.allowed(cards, shape)), shape.icon()));
         }
-        return Menus.sub("Forma", shapes);
+        return Menus.sub("Tipo", shapes);
     }
 
     private MenuItem noteColorMenu(Card card) {
@@ -631,12 +612,6 @@ final class ContextMenus {
         for (var head : MainView.NEW_HEADS) {
             if (head.id() != null || withCard) {
                 items.add(Menus.withIcon(Menus.item(head.name(), () -> create.accept(head.id())), head.icon()));
-            }
-        }
-        if (!track.types().isEmpty()) {
-            items.add(Menus.line());
-            for (CardType type : track.types()) {
-                items.add(Menus.withIcon(Menus.item(type.name(), () -> create.accept(type.id())), type.shownIcon()));
             }
         }
         return items;

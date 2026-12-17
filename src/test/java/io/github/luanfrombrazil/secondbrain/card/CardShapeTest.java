@@ -55,7 +55,8 @@ class CardShapeTest {
         assertEquals(CardShape.TOPIC, CardShape.fromKey(null));
         assertEquals(CardShape.TOPIC, CardShape.fromKey("balão"));
         assertEquals(CardShape.CONTAINER, CardShape.fromKey("container"));
-        assertEquals(CardShape.TOPIC, new CardType("t", "Tipo", "", List.of()).shape());
+        assertEquals("Módulo", CardShape.CONTAINER.title());
+        assertEquals("card", CardShape.icon(null));
         assertNull(NoteColor.fromKey("vermelho"));
     }
 
@@ -66,11 +67,9 @@ class CardShapeTest {
         double angle;
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Leituras");
-            track.types().add(new CardType("note", "Nota", "", List.of(), CardShape.NOTE));
-            vault.saveTrack(track);
             Card card = vault.createCard(track, null, "Ideia solta");
             assertTrue(card.hasStoredTape());
-            card.setTypeId("note");
+            card.setShape(CardShape.NOTE);
             card.setNoteColor(NoteColor.PINK);
             vault.saveCard(track, card, null);
             cardId = card.id();
@@ -79,7 +78,7 @@ class CardShapeTest {
         }
         try (Vault vault = Vault.open(root)) {
             Track track = vault.tracks().getFirst();
-            assertEquals(CardShape.NOTE, track.types().getFirst().shape());
+            assertEquals(CardShape.NOTE, track.cards().getFirst().shape());
             Card card = track.cards().stream().filter(c -> c.id().equals(cardId)).findFirst().orElseThrow();
             assertEquals(NoteColor.PINK, card.noteColor());
             assertEquals(tape, card.tape());

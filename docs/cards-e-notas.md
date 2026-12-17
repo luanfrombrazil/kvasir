@@ -2,35 +2,17 @@
 
 ## Tipos de card
 
-Um tipo é um **preset inicial**, criado pelo usuário, com:
+O **tipo** do card é o que define o desenho e o que ele mostra (D-117, 16/12/2026): Módulo, Assunto, Atividade, Nota, Vídeo e Projeto, cada um com o seu ícone. Até a D-117 isto se chamava **forma**, e havia também tipos criados pelo usuário, com nome, ícone e propriedades iniciais; esses saíram, porque as formas já diziam o que o card é.
 
-- um **nome**, o rótulo do tipo;
-- um **ícone**, que aparece no rodapé dos cards desse tipo;
-- uma **forma**, a forma inicial dos cards criados com o tipo;
-- um **conjunto de propriedades** que o card recebe ao ser criado.
+- **Novo ›** no clique direito do grafo e o **+** da trilha no explorador mostram **Card** e um item para cada tipo; o card já nasce com ele.
+- **Tipo ›** no clique direito do card troca o tipo, só deste card. Só aparecem disponíveis os tipos que o card pode ter (D-111).
+- Qualquer card pode ganhar propriedades novas a qualquer momento, de qualquer tipo.
 
-O nome e o ícone são compartilhados pelos cards do tipo. As propriedades, não: depois de criado, cada card tem as suas.
+## Desenho de cada tipo
 
-- **Qualquer card** pode ganhar propriedades novas a qualquer momento.
-- **Trocar o tipo** muda só o nome e o ícone. As propriedades do card continuam as mesmas.
-- **Editar um tipo** vale só para os cards criados depois. Os que já existem não mudam.
-- **Apagar um tipo** tira o tipo dos seus cards, que guardam a forma e as propriedades que já têm. Fica em **Tipos da trilha**, na lixeira de cada tipo.
-- **Novo ›** no clique direito do grafo e o **+** da trilha no explorador mostram **Card** e um item para cada tipo da trilha: o card já nasce com a forma e as propriedades do tipo. Há também **Vídeo**, um card em branco com essa forma; no **+**, o menu só aparece quando a trilha tem tipos.
+O **tipo é de cada card** (D-105, D-117) e muda pelo clique direito, em **Tipo ›**. Um card com cards internos aparece sempre como Módulo (D-98). Cards de antes da D-105 recebem, uma vez, a forma que o tipo deles tinha. O tipo muda só o desenho do card, nunca as regras: qualquer card continua editável. Protótipos na página **Ideias** do Figma.
 
-Exemplos:
-
-| Tipo       | Ícone               | Propriedades                                               |
-| ---------- | ------------------- | ---------------------------------------------------------- |
-| Disciplina | Chapéu de formatura | Período, bibliografia, vídeos, tarefas, barra de progresso |
-| Curso      | Play                | Plataforma, vídeos, tarefas, barra de progresso            |
-| Artigo     | Folha               | Autores, DOI, PDF                                          |
-| Projeto    | Ramificação do git  | Repositório, tarefas                                       |
-
-## Formas dos cards
-
-A **forma é de cada card** (D-105). O tipo só dá a forma inicial: o card criado com um tipo, ou que ganha um tipo, recebe a forma dele, e depois cada card troca a sua pelo chip de forma no editor, sem mexer no tipo nem nos outros cards do tipo. Mudar a forma de um tipo vale só para os cards que ainda vão receber o tipo. Um card com cards internos aparece sempre como Módulo (D-98). Cards de antes desta regra recebem, uma vez, a forma que o tipo deles tinha. A forma muda só o desenho do card, nunca as regras: qualquer card continua editável. Protótipos na página **Ideias** do Figma.
-
-| Forma | Desenho |
+| Tipo | Desenho |
 | --- | --- |
 | **Módulo** | Fichário: aba na cor do estado, pilha de cards atrás, prévia do grafo interno em bolinhas e barra de progresso. Expandido, cresce no lugar e mostra lado a lado as propriedades (tarefas, bibliografia, vídeos, relacionados) numa coluna à esquerda e o grafo interno com as mesmas formas à direita; as setas continuam presas na borda dele. |
 | **Assunto** | O card comum, com a faixa de estado. |
@@ -112,7 +94,7 @@ A solução para editar as informações da nota que não são texto.
 - **Abre no lugar do card**, sobre o grafo escurecido, com um clique duplo num card existente ou ao criar um card novo. **Pronto** ou Esc fecha.
 - **Conteúdo do painel:**
   - nome editável;
-  - chips do tipo, do estado e das seleções, só os que o card tem, com o chip de forma, sempre visível e só deste card (D-105), e, no card de forma Nota, a paleta de cor (D-82);
+  - chips do estado e das seleções, só os que o card tem, e, no card do tipo Nota, a paleta de cor (D-82);
   - as propriedades do card e um único **+** ao lado de "Propriedades", que escolhe o que adicionar: tipo, estado, tarefas, data, seleção, texto ou barra de progresso. Um card novo nasce só com o estado: tipo, tarefas e datas vêm quando o usuário quiser (decidido em 19/11/2026). O **título do card** pode ser curto (Cálculo II), e o nome completo, se houver, fica numa propriedade de texto;
   - **datas**, cada uma com nome, dia e hora opcional, e "+ Adicionar data";
   - **tarefas**, com alça para reordenar, caixa para marcar, edição no lugar, remover e "+ Adicionar tarefa";

@@ -3,7 +3,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 import io.github.luanfrombrazil.secondbrain.shell.Shortcuts;
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.property.AlarmText;
 import io.github.luanfrombrazil.secondbrain.property.DateProperty;
@@ -79,10 +78,6 @@ final class CardEditorPane extends BorderPane {
 
         void openNote(Card card);
 
-        /** Editar tipos…: the presets of the cards of the track. */
-        default void editTypes() {
-        }
-
         /** Excluir card; the main screen asks nothing, since the deletion can be undone. */
         default void delete(Card card) {
         }
@@ -144,9 +139,6 @@ final class CardEditorPane extends BorderPane {
     private static final List<String> NOTE_COLOR_NAMES = List.of("Amarelo", "Rosa", "Verde", "Azul", "Lilás");
 
     private static final String NONE = "—";
-    /** The item of the type chip that creates a type. */
-    private static final String NEW_TYPE = "secondbrain:new-type";
-    private static final String EDIT_TYPES = "secondbrain.edit-types";
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** The repetitions the editor offers; any other RRULE written by hand is kept as it is. */
@@ -286,52 +278,8 @@ final class CardEditorPane extends BorderPane {
         }
         top.setAlignment(Pos.TOP_LEFT);
 
-        // Every chip shows, with "Sem tipo" or the selection's name when it is empty.
+        // Every chip shows, with the selection's name when it is empty.
         FlowPane chips = new FlowPane(8, 8);
-        List<Choice> types = new ArrayList<>(List.of(new Choice(null, "Sem tipo")));
-        track.types().forEach(type -> types.add(new Choice(type.id(), type.name())));
-        types.add(new Choice(NEW_TYPE, "Novo tipo…"));
-        types.add(new Choice(EDIT_TYPES, "Editar tipos…"));
-        Node[] typeChip = new Node[1];
-        typeChip[0] = chip(types, card.typeId(), id -> {
-            if (EDIT_TYPES.equals(id)) {
-                refresh();
-                host.editTypes();
-            } else if (NEW_TYPE.equals(id)) {
-                // The name is typed where the chip was, without a dialog.
-                javafx.application.Platform.runLater(() -> {
-                    int at = chips.getChildren().indexOf(typeChip[0]);
-                    if (at < 0) {
-                        return;
-                    }
-                    TextField name = io.github.luanfrombrazil.secondbrain.ui.InlineName.field("Nome do tipo",
-                            typed -> apply(() -> {
-                                CardType created = editor.createType(typed);
-                                editor.setType(card, created.id());
-                            }), this::refresh);
-                    name.setPrefColumnCount(12);
-                    chips.getChildren().set(at, name);
-                });
-            } else {
-                apply(() -> editor.setType(card, id));
-            }
-        });
-        // The type chip shows the type's icon before its name.
-        java.util.Map<String, String> typeIcons = new java.util.HashMap<>();
-        track.types().forEach(type -> typeIcons.put(type.id(), type.shownIcon()));
-        if (typeChip[0] instanceof ComboBox<?> combo) {
-            @SuppressWarnings("unchecked")
-            ComboBox<Choice> typeCombo = (ComboBox<Choice>) combo;
-            typeCombo.setButtonCell(new ListCell<>() {
-                @Override
-                protected void updateItem(Choice item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setText(empty || item == null ? null : item.name());
-                    String icon = empty || item == null ? null : typeIcons.get(item.id());
-                    setGraphic(icon == null ? null : io.github.luanfrombrazil.secondbrain.ui.Icons.icon(icon, 14));
-                }
-            });
-        }
         List<Track> targets = host.moveTargets();
         if (!targets.isEmpty()) {
             List<Choice> places = new ArrayList<>(List.of(new Choice(null, "Mover para trilha")));
@@ -339,8 +287,7 @@ final class CardEditorPane extends BorderPane {
             chips.getChildren().add(chip(places, null, id -> targets.stream().filter(t -> t.id().equals(id)).findFirst()
                     .ifPresent(target -> javafx.application.Platform.runLater(() -> host.moveTo(target)))));
         }
-        chips.getChildren().add(typeChip[0]);
-        // The shape is not chosen here: it is changed from the card's menu.
+        // The type is not chosen here: it is changed from the card's menu (D-117).
         CardShape shape = TrackGraphBridge.shape(track, card);
         if (shape == CardShape.NOTE) {
             chips.getChildren().add(notePalette());

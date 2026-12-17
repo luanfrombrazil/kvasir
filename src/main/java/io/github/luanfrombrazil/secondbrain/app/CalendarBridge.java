@@ -96,7 +96,7 @@ final class CalendarBridge {
         return level.stream()
                 .filter(card -> card.property(DateProperty.class).isEmpty())
                 .map(card -> new CalendarSource.Undated(card.id(), card.title(), TrackGraphBridge.color(track, card),
-                        track.types().stream().filter(t -> t.id().equals(card.typeId())).map(t -> t.name()).findFirst().orElse("")))
+                        TrackGraphBridge.shape(track, card).title()))
                 .toList();
     }
 }

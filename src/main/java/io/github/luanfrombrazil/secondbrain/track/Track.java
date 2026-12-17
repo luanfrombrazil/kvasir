@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.track;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +17,6 @@ public final class Track {
     private final String folder;
     private String preamble = DEFAULT_PREAMBLE;
     private final List<StateOption> states = new ArrayList<>();
-    private final List<CardType> types = new ArrayList<>();
     private final List<Selection> selections = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private Display display;
@@ -102,10 +100,6 @@ public final class Track {
 
     public List<StateOption> states() {
         return states;
-    }
-
-    public List<CardType> types() {
-        return types;
     }
 
     public List<Selection> selections() {

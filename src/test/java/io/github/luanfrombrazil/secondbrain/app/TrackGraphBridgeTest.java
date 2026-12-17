@@ -27,9 +27,7 @@ class TrackGraphBridgeTest {
         Track track = new Track("t", "T", "#fff", "t");
         track.states().add(new io.github.luanfrombrazil.secondbrain.track.StateOption(
                 "doing", "Em andamento", "#4f8fea", io.github.luanfrombrazil.secondbrain.track.StateOption.Category.IN_PROGRESS));
-        track.types().add(new io.github.luanfrombrazil.secondbrain.card.CardType("course", "Disciplina", "book", List.of()));
         Card card = new Card("a", "Cálculo II", "t/calculo-ii.tex");
-        card.setTypeId("course");
         var tasks = new io.github.luanfrombrazil.secondbrain.property.TasksProperty();
         tasks.tasks().add(new io.github.luanfrombrazil.secondbrain.property.TasksProperty.Task("Lista 1", false));
         tasks.tasks().add(new io.github.luanfrombrazil.secondbrain.property.TasksProperty.Task("Lista 2", true));
@@ -81,19 +79,15 @@ class TrackGraphBridgeTest {
         Track track = new Track("t", "T", "#fff", "t");
         track.states().add(new io.github.luanfrombrazil.secondbrain.track.StateOption(
                 "done", "Concluído", "#3a8f5c", io.github.luanfrombrazil.secondbrain.track.StateOption.Category.DONE));
-        track.types().add(new io.github.luanfrombrazil.secondbrain.card.CardType("course", "Disciplina", "", List.of(),
-                io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER));
-        track.types().add(new io.github.luanfrombrazil.secondbrain.card.CardType("idea", "Nota", "", List.of(),
-                io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE));
         Card course = new Card("a", "Cálculo II", "t/calculo-ii.tex");
-        course.setTypeId("course");
+        course.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER);
         Card limits = new Card("b", "Limites", "t/calculo-ii/limites.tex");
         limits.properties().add(new io.github.luanfrombrazil.secondbrain.property.StateProperty("done"));
         Card derivatives = new Card("c", "Derivadas", "t/calculo-ii/derivadas.tex");
         derivatives.dependencies().add("b");
         course.innerCards().addAll(List.of(limits, derivatives));
         Card idea = new Card("d", "Ideia", "t/ideia.tex");
-        idea.setTypeId("idea");
+        idea.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE);
         idea.setNoteColor(io.github.luanfrombrazil.secondbrain.card.NoteColor.GREEN);
         idea.setTape(io.github.luanfrombrazil.secondbrain.card.NoteTape.ONE_CORNER, 2);
         track.cards().addAll(List.of(course, idea));
@@ -110,15 +104,12 @@ class TrackGraphBridgeTest {
     }
 
     @Test
-    void theCardsOwnShapeWinsOverItsTypeAndInnerCardsMakeAModule() {
+    void theCardsOwnTypeCountsAndInnerCardsMakeAModule() {
         Track track = new Track("t", "T", "#fff", "t");
-        track.types().add(new io.github.luanfrombrazil.secondbrain.card.CardType("task", "Atividade", "check", List.of())
-                .withShape(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK));
         Card own = new Card("a", "Ideia", "t/ideia.tex");
-        own.setTypeId("task");
         own.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE);
         Card old = new Card("b", "Lista", "t/lista.tex");
-        old.setTypeId("task");
+        old.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
         Card plain = new Card("c", "Solto", "t/solto.tex");
         Card module = new Card("d", "Cálculo", "t/calculo.tex");
         module.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.TOPIC);

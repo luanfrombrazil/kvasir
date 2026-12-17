@@ -1,7 +1,7 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
+import io.github.luanfrombrazil.secondbrain.card.CardShape;
 import io.github.luanfrombrazil.secondbrain.kanban.KanbanCard;
 import io.github.luanfrombrazil.secondbrain.kanban.KanbanColumn;
 import io.github.luanfrombrazil.secondbrain.property.ProgressProperty;
@@ -119,8 +119,13 @@ final class KanbanBridge {
         switch (grouping.kind()) {
             case STATE -> track.states().forEach(option ->
                     columns.add(new KanbanColumn(option.id(), option.name(), Color.web(option.color()), List.of())));
-            case TYPE -> track.types().forEach(type ->
-                    columns.add(new KanbanColumn(type.id(), type.name(), TYPE_COLOR, List.of())));
+            case TYPE -> {
+                // Every card has a type (D-117), so there is no "Sem valor" column.
+                for (CardShape shape : MainView.TYPE_SHAPES) {
+                    columns.add(new KanbanColumn(shape.key(), shape.title(), TYPE_COLOR, List.of()));
+                }
+                return columns;
+            }
             case SELECTION -> track.selections().stream().filter(s -> s.id().equals(grouping.selectionId()))
                     .findFirst().ifPresent(selection -> {
                         for (int i = 0; i < selection.options().size(); i++) {
@@ -138,7 +143,7 @@ final class KanbanBridge {
     static String valueOf(Track track, Card card, Grouping grouping) {
         return switch (grouping.kind()) {
             case STATE -> card.property(StateProperty.class).map(StateProperty::optionId).orElse(null);
-            case TYPE -> card.typeId();
+            case TYPE -> TrackGraphBridge.shape(track, card).key();
             case SELECTION -> card.properties().stream()
                     .filter(p -> p instanceof SelectionProperty s && s.selectionId().equals(grouping.selectionId()))
                     .map(p -> ((SelectionProperty) p).optionId()).findFirst().orElse(null);
@@ -202,7 +207,6 @@ final class KanbanBridge {
     }
 
     private static String typeName(Track track, Card card) {
-        return track.types().stream().filter(type -> type.id().equals(card.typeId()))
-                .map(CardType::name).findFirst().orElse("");
+        return TrackGraphBridge.shape(track, card).title();
     }
 }

@@ -2047,7 +2047,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     private SettingsWindow settingsWindow;
-    /** The track whose types, states and preamble the settings show. */
+    /** The track whose states and preamble the settings show. */
     private Track settingsTrack;
 
     /** Configurações in its own window, at that category, for that track when it has one. */
@@ -2058,11 +2058,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (settingsWindow == null) {
             Map<String, java.util.function.Supplier<javafx.scene.Node>> pages = new java.util.LinkedHashMap<>();
             pages.put(SettingsWindow.GENERAL, this::generalPage);
-            pages.put(SettingsWindow.TYPES, () -> trackPage(this::typesPage));
             pages.put(SettingsWindow.STATES, () -> trackPage(this::statesPage));
-            pages.put(SettingsWindow.LATEX, () -> new VBox(14, SettingsPages.latexPage(this::saveSettings),
-                    SettingsPages.heading("Preâmbulo da trilha"), trackPage(this::latexPage)));
-            pages.put(SettingsWindow.EDITOR, this::editorPage);
+            // Editor and LaTeX are one page: what the editor does, then how the notes compile.
+            pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
+                    SettingsPages.latexPage(this::saveSettings), SettingsPages.heading("Preâmbulo da trilha"),
+                    trackPage(this::latexPage)));
             pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
             pages.put(SettingsWindow.GRAPH, () -> GraphSettingsWindow.pane(layouts, parameters,
                     this::onLayoutSetting, this::onViewSetting));
@@ -2232,25 +2232,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         } else {
             rebuildExplorer();
         }
-    }
-
-    /** Tipos de card: each type of the track, and a new one named where it will be. */
-    private javafx.scene.Node typesPage(Track track) {
-        VBox page = new VBox(14, typesPane(track));
-        Button add = new Button("Novo tipo", io.github.luanfrombrazil.secondbrain.ui.Icons.icon("plus", 14));
-        add.setOnAction(e -> {
-            int at = page.getChildren().indexOf(add);
-            TextField name = io.github.luanfrombrazil.secondbrain.ui.InlineName.field("Nome do tipo",
-                    typed -> attempt(() -> {
-                        editorFor(track).createType(typed);
-                        afterEdit();
-                    }),
-                    settingsWindow::refresh);
-            name.setMaxWidth(260);
-            page.getChildren().set(at, name);
-        });
-        page.getChildren().add(add);
-        return page;
     }
 
     private javafx.scene.Node statesPage(Track track) {
@@ -3798,7 +3779,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private void setValue(Card card, KanbanBridge.Grouping by, String value) throws IOException {
         switch (by.kind()) {
             case STATE -> editor.setState(card, value);
-            case TYPE -> editor.setType(card, value);
+            case TYPE -> {
+                if (value != null) {
+                    editor.setShape(card, io.github.luanfrombrazil.secondbrain.card.CardShape.fromKey(value));
+                }
+            }
             case SELECTION -> editor.setSelection(card, by.selectionId(), value);
         }
     }
@@ -4021,110 +4006,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return button;
     }
 
-    /**
-     * Tipos da trilha: the initial properties of each type, as chips; the + adds one. Choosing
-     * the type on a card gives it the ones it lacks (the type is only a starting preset).
-     */
-    private void editTypes() {
-        if (editor != null) {
-            editTypes(editor.track());
-        }
-    }
-
-    /** Tipos da trilha: Configurações › Tipos de card, at that track. */
-    private void editTypes(Track track) {
-        openSettings(SettingsWindow.TYPES, track);
-    }
-
-    /** The shapes a type can give its new cards, in the order of the card editor's chip. */
+    /** The types of card (D-117), in the order of the menus. */
     static final List<io.github.luanfrombrazil.secondbrain.card.CardShape> TYPE_SHAPES = List.of(
             io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER, io.github.luanfrombrazil.secondbrain.card.CardShape.TOPIC,
             io.github.luanfrombrazil.secondbrain.card.CardShape.TASK, io.github.luanfrombrazil.secondbrain.card.CardShape.NOTE,
             io.github.luanfrombrazil.secondbrain.card.CardShape.VIDEO, io.github.luanfrombrazil.secondbrain.card.CardShape.PROJECT);
-    static final List<String> TYPE_SHAPE_NAMES = List.of("Módulo", "Assunto", "Atividade", "Nota", "Vídeo", "Projeto");
-
-    /**
-     * The types of a track: for each, the shape and the initial properties its new cards start
-     * with (D-100, D-105), and the bin that deletes it. Its cards keep what they have.
-     */
-    javafx.scene.Node typesPane(Track track) {
-        VBox list = new VBox(14);
-        Runnable[] fill = new Runnable[1];
-        fill[0] = () -> {
-            list.getChildren().clear();
-            for (io.github.luanfrombrazil.secondbrain.card.CardType type : List.copyOf(track.types())) {
-                Label name = new Label(type.name());
-                name.getStyleClass().add("group-title");
-                HBox.setHgrow(name, Priority.ALWAYS);
-                name.setMaxWidth(Double.MAX_VALUE);
-                javafx.scene.control.ComboBox<String> shape = new javafx.scene.control.ComboBox<>();
-                shape.getItems().setAll(TYPE_SHAPE_NAMES);
-                shape.getSelectionModel().select(Math.max(0, TYPE_SHAPES.indexOf(type.shape())));
-                shape.getStyleClass().add("chip");
-                shape.setOnAction(e -> attempt(() -> editorFor(track).setTypeShape(type.id(),
-                        TYPE_SHAPES.get(shape.getSelectionModel().getSelectedIndex()))));
-                // The icon of the type: a click opens the grid of icons, with a search.
-                Button icon = new Button();
-                icon.setGraphic(io.github.luanfrombrazil.secondbrain.ui.Icons.icon(type.shownIcon(), 18));
-                icon.getStyleClass().add("type-icon-button");
-                icon.setAccessibleText("Ícone do tipo");
-                icon.setTooltip(new javafx.scene.control.Tooltip("Ícone"));
-                icon.setOnAction(e -> io.github.luanfrombrazil.secondbrain.ui.IconPicker.show(icon, type.shownIcon(),
-                        chosen -> attempt(() -> {
-                            editorFor(track).setTypeIcon(type.id(), chosen);
-                            fill[0].run();
-                            afterEdit();
-                        })));
-                Button delete = iconButton("trash", "Apagar tipo");
-                delete.setOnAction(e -> {
-                    if (confirm("Apagar o tipo “" + type.name() + "”?", "Apagar")) {
-                        attempt(() -> {
-                            editorFor(track).deleteType(type.id());
-                            fill[0].run();
-                            afterEdit();
-                        });
-                    }
-                });
-                HBox head = new HBox(8, icon, name, shape, delete);
-                head.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-                javafx.scene.layout.FlowPane chips = new javafx.scene.layout.FlowPane(6, 6);
-                List<String> entries = type.initialProperties() == null ? List.of() : type.initialProperties();
-                for (String entry : entries) {
-                    Button remove = new Button(TypeTemplate.label(track, entry) + "  ×");
-                    remove.getStyleClass().add("shelf-chip");
-                    remove.setOnAction(e -> attempt(() -> {
-                        List<String> kept = new ArrayList<>(entries);
-                        kept.remove(entry);
-                        editorFor(track).setTypeProperties(type.id(), kept);
-                        fill[0].run();
-                    }));
-                    chips.getChildren().add(remove);
-                }
-                Button add = iconButton("plus", "Adicionar");
-                java.util.function.Consumer<String> choose = chosen -> attempt(() -> {
-                    List<String> more = new ArrayList<>(entries);
-                    more.add(chosen);
-                    editorFor(track).setTypeProperties(type.id(), more);
-                    fill[0].run();
-                });
-                // A named date is named where the + was, without a dialog.
-                Runnable namedDate = () -> {
-                    int at = chips.getChildren().indexOf(add);
-                    if (at >= 0) {
-                        TextField dateName = io.github.luanfrombrazil.secondbrain.ui.InlineName.field("Nome da data",
-                                typed -> choose.accept(TypeTemplate.DATE + typed), fill[0]);
-                        dateName.setPrefColumnCount(10);
-                        chips.getChildren().set(at, dateName);
-                    }
-                };
-                add.setOnAction(e -> showMenu(add, typeEntryChoices(track, entries, choose, namedDate)));
-                chips.getChildren().add(add);
-                list.getChildren().add(new VBox(6, head, chips));
-            }
-        };
-        fill[0].run();
-        return list;
-    }
+    static final List<String> TYPE_SHAPE_NAMES = TYPE_SHAPES.stream()
+            .map(io.github.luanfrombrazil.secondbrain.card.CardShape::title).toList();
 
     /** A card that takes its inner graph with it asks first; the others go at once. */
     private boolean confirmInnerGraphs(List<Card> cards) {
@@ -4219,45 +4107,15 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return dialog.showAndWait().isPresent();
     }
 
-    /** What the + of a type offers: what the type does not have yet, and named dates and texts. */
-    private List<javafx.scene.control.MenuItem> typeEntryChoices(Track track, List<String> entries,
-                                                                java.util.function.Consumer<String> choose,
-                                                                Runnable namedDate) {
-        List<javafx.scene.control.MenuItem> items = new ArrayList<>();
-        for (String fixed : List.of(TypeTemplate.STATE, TypeTemplate.TASKS, TypeTemplate.PROGRESS)) {
-            if (!entries.contains(fixed)) {
-                javafx.scene.control.MenuItem item = new javafx.scene.control.MenuItem(TypeTemplate.label(track, fixed));
-                item.setOnAction(e -> choose.accept(fixed));
-                items.add(item);
-            }
-        }
-        javafx.scene.control.MenuItem date = new javafx.scene.control.MenuItem("Data");
-        date.setOnAction(e -> namedDate.run());
-        items.add(date);
-        if (!track.selections().isEmpty()) {
-            javafx.scene.control.Menu selection = new javafx.scene.control.Menu("Seleção");
-            for (var option : track.selections()) {
-                String entry = TypeTemplate.SELECTION + option.id();
-                if (!entries.contains(entry)) {
-                    javafx.scene.control.MenuItem item = new javafx.scene.control.MenuItem(option.name());
-                    item.setOnAction(e -> choose.accept(entry));
-                    selection.getItems().add(item);
-                }
-            }
-            items.add(selection);
-        }
-        return items;
-    }
-
     private void editPreamble() {
         if (editor != null) {
             editPreamble(editor.track());
         }
     }
 
-    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › LaTeX. */
+    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Editor. */
     void editPreamble(Track track) {
-        openSettings(SettingsWindow.LATEX, track);
+        openSettings(SettingsWindow.EDITOR, track);
     }
     private javafx.scene.Node explorerPanel() {
         explorer.setShowRoot(false);
@@ -4593,16 +4451,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         showView(moduleBar.isShown("graph") || !moduleBar.isShown("kanban") ? "graph" : "kanban");
     }
 
-    /** The + of a track in the explorer: the Novo menu, with Card, the shapes and the types. */
+    /** The + of a track in the explorer: the Novo menu, with Card and the types (D-117). */
     void createCardInTrack(Track track, Button under) {
         javafx.geometry.Bounds box = under.localToScreen(under.getBoundsInLocal());
         io.github.luanfrombrazil.secondbrain.ui.NewMenu.show(under, box.getMinX(), box.getMaxY() + 4,
-                NEW_HEADS, newMenuTypes(track), typeId -> createCardInTrack(track, typeId));
+                NEW_HEADS, List.of(), typeId -> createCardInTrack(track, typeId));
     }
 
     /**
-     * The top of every Novo, in this order, each with the icon of its shape: Card, Atividade,
-     * Módulo, Nota and Vídeo; the types of the track come after a line.
+     * Every Novo, in this order, each with the icon of its type: Card, Atividade, Módulo, Nota,
+     * Vídeo and Projeto.
      */
     static final List<io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item> NEW_HEADS = List.of(
             new io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item(null, "Card", "card"),
@@ -4615,16 +4473,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item newShape(
             io.github.luanfrombrazil.secondbrain.card.CardShape shape, String name) {
         return new io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item(LevelEditor.NEW_SHAPE + shape.key(), name,
-                io.github.luanfrombrazil.secondbrain.card.CardType.shapeIcon(shape));
-    }
-
-    /** The types of the track as rows of the Novo menu, each with its icon. */
-    static List<io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item> newMenuTypes(Track track) {
-        List<io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item> items = new ArrayList<>();
-        for (io.github.luanfrombrazil.secondbrain.card.CardType type : track.types()) {
-            items.add(new io.github.luanfrombrazil.secondbrain.ui.NewMenu.Item(type.id(), type.name(), type.shownIcon()));
-        }
-        return items;
+                shape.icon());
     }
 
     /** The + of a track in the explorer: a card at the root of that track, opened in the editor. */
@@ -5100,9 +4949,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     public java.util.Map<String, String> cardKindIcons() {
         java.util.Map<String, String> icons = new java.util.HashMap<>();
         if (editor != null) {
-            for (io.github.luanfrombrazil.secondbrain.card.CardType type : editor.track().types()) {
-                icons.put(type.id(), type.shownIcon());
-            }
             NEW_HEADS.stream().filter(head -> head.id() != null).forEach(head -> icons.put(head.id(), head.icon()));
         }
         return icons;
@@ -5113,9 +4959,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         java.util.Map<String, String> kinds = new java.util.LinkedHashMap<>();
         if (editor != null) {
             NEW_HEADS.stream().filter(head -> head.id() != null).forEach(head -> kinds.put(head.id(), head.name()));
-            for (io.github.luanfrombrazil.secondbrain.card.CardType type : editor.track().types()) {
-                kinds.put(type.id(), type.name());
-            }
         }
         return kinds;
     }
@@ -5733,11 +5576,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 @Override
                 public void openInnerGraph(Card card) {
                     MainView.this.openInnerGraph(card.id());
-                }
-
-                @Override
-                public void editTypes() {
-                    MainView.this.editTypes();
                 }
 
                 @Override

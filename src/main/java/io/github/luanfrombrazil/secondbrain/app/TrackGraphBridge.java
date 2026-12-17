@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.graph.Edge;
 import io.github.luanfrombrazil.secondbrain.graph.Graph;
 import io.github.luanfrombrazil.secondbrain.graph.Node;
@@ -153,8 +152,7 @@ final class TrackGraphBridge {
     static io.github.luanfrombrazil.secondbrain.graph.view.data.About about(Track track, Card card,
                                                                             Function<Card, String> noteText,
                                                                             List<Card> level) {
-        String type = track.types().stream().filter(t -> t.id().equals(card.typeId())).findFirst()
-                .map(CardType::name).orElse(null);
+        String type = shape(track, card).title();
         String state = card.property(StateProperty.class).flatMap(s -> track.option(s.optionId()))
                 .map(StateOption::name).orElse(null);
         java.time.LocalDate due = due(card);
@@ -414,8 +412,7 @@ final class TrackGraphBridge {
         if (card.shape() != null) {
             return card.shape();
         }
-        return track.types().stream().filter(type -> type.id().equals(card.typeId())).findFirst()
-                .map(CardType::shape).orElse(CardShape.TOPIC);
+        return CardShape.TOPIC;
     }
 
     /** The inner cards as dots, each in the column of its longest chain of prerequisites inside. */

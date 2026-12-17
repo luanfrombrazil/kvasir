@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.card.NoteColor;
 import io.github.luanfrombrazil.secondbrain.graph.view.data.Look;
 import io.github.luanfrombrazil.secondbrain.property.DateProperty;
@@ -42,15 +41,12 @@ class ShapesInAppScreenshotTest {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Engenharia de Computação");
             LevelEditor setup = new LevelEditor(vault, track);
-            CardType course = setup.createType("Disciplina");
-            setup.setTypeShape(course.id(), CardShape.CONTAINER);
-            CardType activity = setup.createType("Atividade");
-            setup.setTypeShape(activity.id(), CardShape.TASK);
-            CardType note = setup.createType("Nota");
-            setup.setTypeShape(note.id(), CardShape.NOTE);
+            CardShape course = CardShape.CONTAINER;
+            CardShape activity = CardShape.TASK;
+            CardShape note = CardShape.NOTE;
 
             Card calculus = setup.createCard("Cálculo II", null);
-            setup.setType(calculus, course.id());
+            setup.setShape(calculus, course);
             Card limits = setup.createInnerCard(calculus, "Limites");
             Card derivatives = setup.createInnerCard(calculus, "Derivadas");
             Card integrals = setup.createInnerCard(calculus, "Integrais");
@@ -62,7 +58,7 @@ class ShapesInAppScreenshotTest {
             setup.setState(calculus, track.firstOption(StateOption.Category.IN_PROGRESS).orElseThrow().id());
 
             Card list = setup.createCard("Lista 3", null);
-            setup.setType(list, activity.id());
+            setup.setShape(list, activity);
             setup.addTask(list, "Questões 1 a 5");
             setup.addTask(list, "Passar a limpo");
             setup.setTaskDone(list, 0, true);
@@ -70,10 +66,10 @@ class ShapesInAppScreenshotTest {
             setup.connect(calculus.id(), list.id());
 
             Card idea = setup.createCard("Ideia para o TCC", null);
-            setup.setType(idea, note.id());
+            setup.setShape(idea, note);
             setup.setNoteColor(idea, NoteColor.YELLOW);
             Card doubt = setup.createCard("Dúvida da aula", null);
-            setup.setType(doubt, note.id());
+            setup.setShape(doubt, note);
             setup.setNoteColor(doubt, NoteColor.LILAC);
             setup.connect(list.id(), doubt.id());
 

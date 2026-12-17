@@ -106,10 +106,8 @@ class CardMovesTest {
             editor.open(outer);
             editor.createCard("Dentro", null);
             editor.open(null);
-            var type = editor.createType("Aula");
-            editor.setTypeShape(type.id(), CardShape.TASK);
             editor.setShape(outer, CardShape.CONTAINER);
-            editor.setType(outer, type.id());
+            editor.setShape(outer, CardShape.TASK);
             assertEquals(CardShape.CONTAINER, outer.shape());
         }
     }

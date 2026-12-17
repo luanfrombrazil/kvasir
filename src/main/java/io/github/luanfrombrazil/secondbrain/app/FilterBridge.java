@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.filter.Field;
 import io.github.luanfrombrazil.secondbrain.filter.Filter;
 import io.github.luanfrombrazil.secondbrain.property.BibliographyProperty;
@@ -47,8 +46,8 @@ final class FilterBridge {
         fields.add(new Field(TITLE, "Título", Filter.Kind.TEXT));
         fields.add(new Field(STATE, "Estado", Filter.Kind.SELECTION, track.states().stream()
                 .map(s -> new Field.Option(s.id(), s.name(), s.color())).toList()));
-        fields.add(new Field(TYPE, "Tipo", Filter.Kind.SELECTION, track.types().stream()
-                .map(t -> new Field.Option(t.id(), t.name(), null)).toList()));
+        fields.add(new Field(TYPE, "Tipo", Filter.Kind.SELECTION, MainView.TYPE_SHAPES.stream()
+                .map(t -> new Field.Option(t.key(), t.title(), null)).toList()));
         for (Selection selection : track.selections()) {
             fields.add(new Field(SELECTION + selection.id(), selection.name(), Filter.Kind.SELECTION,
                     selection.options().stream().map(o -> new Field.Option(o.id(), o.name(), null)).toList()));
@@ -116,9 +115,7 @@ final class FilterBridge {
             case TITLE -> new Filter.Text(card.title());
             case STATE -> card.property(StateProperty.class)
                     .map(s -> (Filter.Value) new Filter.Choice(Set.of(s.optionId()))).orElse(null);
-            case TYPE -> card.typeId() == null
-                    || track.types().stream().map(CardType::id).noneMatch(card.typeId()::equals)
-                    ? null : new Filter.Choice(Set.of(card.typeId()));
+            case TYPE -> new Filter.Choice(Set.of(TrackGraphBridge.shape(track, card).key()));
             case DATE -> {
                 List<LocalDate> days = card.properties().stream().filter(DateProperty.class::isInstance)
                         .map(p -> ((DateProperty) p).day()).sorted().toList();

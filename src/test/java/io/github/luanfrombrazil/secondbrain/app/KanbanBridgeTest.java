@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.kanban.KanbanCard;
 import io.github.luanfrombrazil.secondbrain.kanban.KanbanColumn;
 import io.github.luanfrombrazil.secondbrain.property.SelectionProperty;
@@ -22,7 +21,6 @@ class KanbanBridgeTest {
     KanbanBridgeTest() {
         track.states().add(new StateOption("todo", "Disponível", "#e7b53c", StateOption.Category.AVAILABLE));
         track.states().add(new StateOption("done", "Concluído", "#47b26b", StateOption.Category.DONE));
-        track.types().add(new CardType("course", "Disciplina", "", List.of()));
         track.selections().add(new Selection("term", "Semestre",
                 List.of(new Selection.Option("1", "1º"), new Selection.Option("2", "2º"))));
     }
@@ -65,7 +63,7 @@ class KanbanBridgeTest {
     void groupsByAnotherSelectionOrByTypeAndSortsDescending() {
         card("a", "Álgebra", "todo").properties().add(new SelectionProperty("term", "2"));
         card("b", "Cálculo", "todo").properties().add(new SelectionProperty("term", "2"));
-        card("c", "Desenho", "todo").setTypeId("course");
+        card("c", "Desenho", "todo").setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
 
         List<KanbanColumn> bySelection = KanbanBridge.build(track, track.cards(),
                 KanbanBridge.Grouping.fromKey("selection:term", track), KanbanBridge.Sort.TITLE, true, c -> "");
@@ -74,8 +72,8 @@ class KanbanBridgeTest {
 
         List<KanbanColumn> byType = KanbanBridge.build(track, track.cards(),
                 KanbanBridge.Grouping.TYPE, KanbanBridge.Sort.TITLE, false, c -> "");
-        assertEquals(List.of("Disciplina", "Sem valor"), names(byType));
-        assertEquals(List.of("Desenho"), titles(byType.get(0)));
+        assertEquals(List.of("Módulo", "Assunto", "Atividade", "Nota", "Vídeo", "Projeto"), names(byType));
+        assertEquals(List.of("Desenho"), titles(byType.get(2)));
     }
 
     @Test

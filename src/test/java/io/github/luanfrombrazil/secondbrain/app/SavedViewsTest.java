@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.filter.Filter;
 import io.github.luanfrombrazil.secondbrain.list.ListRow;
 import io.github.luanfrombrazil.secondbrain.property.DateProperty;
@@ -30,13 +29,12 @@ class SavedViewsTest {
     SavedViewsTest() {
         track.states().add(new StateOption("todo", "Disponível", "#e7b53c", StateOption.Category.AVAILABLE));
         track.states().add(new StateOption("done", "Concluído", "#47b26b", StateOption.Category.DONE));
-        track.types().add(new CardType("course", "Disciplina", "", List.of()));
         track.selections().add(new Selection("term", "Semestre",
                 List.of(new Selection.Option("1", "1º"), new Selection.Option("2", "2º"))));
     }
 
     private static final Filter.Group COURSES = new Filter.Group(Filter.Join.ALL, false,
-            List.of(new Filter.Rule(FilterBridge.TYPE, Filter.Operator.IS, List.of("course"))));
+            List.of(new Filter.Rule(FilterBridge.TYPE, Filter.Operator.IS, List.of("task"))));
 
     @Test
     void aModuleStartsWithOneViewAndSavesOthersApart() {
@@ -63,7 +61,7 @@ class SavedViewsTest {
     @Test
     void theCardsGiveTheFilterTheirValues() {
         Card card = new Card("a", "Cálculo II", "t/a.tex");
-        card.setTypeId("course");
+        card.setShape(io.github.luanfrombrazil.secondbrain.card.CardShape.TASK);
         card.properties().add(new StateProperty("todo"));
         card.properties().add(new SelectionProperty("term", "2"));
         card.properties().add(new ProgressProperty());
@@ -74,7 +72,7 @@ class SavedViewsTest {
         card.properties().add(DateProperty.onDay("Prova", LocalDate.now().plusDays(3)));
         var values = FilterBridge.values(track, card);
         assertEquals(new Filter.Choice(Set.of("todo")), values.apply(FilterBridge.STATE));
-        assertEquals(new Filter.Choice(Set.of("course")), values.apply(FilterBridge.TYPE));
+        assertEquals(new Filter.Choice(Set.of("task")), values.apply(FilterBridge.TYPE));
         assertEquals(new Filter.Choice(Set.of("2")), values.apply(FilterBridge.SELECTION + "term"));
         assertEquals(new Filter.Number(50), values.apply(FilterBridge.PROGRESS));
         assertEquals(new Filter.Number(1), values.apply(FilterBridge.OPEN_TASKS));

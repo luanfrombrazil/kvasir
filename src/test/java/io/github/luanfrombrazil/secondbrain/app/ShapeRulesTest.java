@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.secondbrain.app;
 
 import io.github.luanfrombrazil.secondbrain.card.Card;
 import io.github.luanfrombrazil.secondbrain.card.CardShape;
-import io.github.luanfrombrazil.secondbrain.card.CardType;
 import io.github.luanfrombrazil.secondbrain.track.Track;
 import io.github.luanfrombrazil.secondbrain.vault.Vault;
 import org.junit.jupiter.api.Test;
@@ -78,27 +77,24 @@ class ShapeRulesTest {
     }
 
     @Test
-    void aTypeNeverForcesAShapeTheCardCannotHave() throws Exception {
+    void aTypeTheCardCannotHaveIsRefused() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
-            track.types().add(new CardType("aula", "Aula", "video", List.of(), CardShape.VIDEO));
-            track.types().add(new CardType("lista", "Lista", "task", List.of(), CardShape.TASK));
             LevelEditor editor = new LevelEditor(vault, track);
             Card plain = editor.createCard("Sem vídeo", null);
             editor.setShape(plain, CardShape.NOTE);
-            editor.setType(plain, "aula");
-            assertEquals("aula", plain.typeId());
+            editor.setShape(plain, CardShape.VIDEO);
             assertEquals(CardShape.NOTE, TrackGraphBridge.shape(track, plain));
 
             Card module = editor.createCard("Módulo", null);
             Card inner = editor.createCard("Dentro", null);
             track.cards().remove(inner);
             module.innerCards().add(inner);
-            editor.setType(module, "lista");
+            editor.setShape(module, CardShape.TASK);
             assertEquals(CardShape.CONTAINER, TrackGraphBridge.shape(track, module));
 
             Card task = editor.createCard("Tarefa", null);
-            editor.setType(task, "lista");
+            editor.setShape(task, CardShape.TASK);
             assertEquals(CardShape.TASK, TrackGraphBridge.shape(track, task));
         }
     }

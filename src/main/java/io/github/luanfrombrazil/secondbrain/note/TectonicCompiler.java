@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 /**
  * Compiles a note: with the Tectonic that comes with the app, or with the TeX installed on the
- * machine (latexmk, or else pdflatex), as chosen in Configurações › LaTeX. Never call it from the
+ * machine (latexmk, or else pdflatex), as chosen in Configurações › Editor. Never call it from the
  * JavaFX thread.
  */
 public final class TectonicCompiler {
