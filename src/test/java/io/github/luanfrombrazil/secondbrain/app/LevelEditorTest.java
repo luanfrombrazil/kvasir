@@ -469,6 +469,25 @@ class LevelEditorTest {
         assertTrue(byTitle(track, "Bibliografia").links().contains(byTitle(track, "Matemática Discreta").id()));
     }
 
+    @Test
+    void theDayItWasDoneIsKeptWhileItStaysDone() throws IOException {
+        Card card = editor.createCard("Lista 1", null);
+        editor.setDone(card, true);
+        assertEquals(java.time.LocalDate.now(), card.property(StateProperty.class).orElseThrow().doneOn());
+        editor.setTitle(card, "Lista 1 entregue");
+        assertEquals(java.time.LocalDate.now(), card.property(StateProperty.class).orElseThrow().doneOn());
+        vault.close();
+        vault = Vault.open(root);
+        Track track = vault.tracks().getFirst();
+        Card reloaded = byTitle(track, "Lista 1 entregue");
+        assertEquals(java.time.LocalDate.now(), reloaded.property(StateProperty.class).orElseThrow().doneOn());
+        LevelEditor again = new LevelEditor(vault, track);
+        again.setDone(reloaded, false);
+        assertNull(reloaded.property(StateProperty.class).orElseThrow().doneOn());
+        again.undo();
+        assertEquals(java.time.LocalDate.now(), reloaded.property(StateProperty.class).orElseThrow().doneOn());
+    }
+
     private static Card byTitle(Track track, String title) {
         return track.cards().stream().filter(c -> c.title().equals(title)).findFirst().orElseThrow();
     }

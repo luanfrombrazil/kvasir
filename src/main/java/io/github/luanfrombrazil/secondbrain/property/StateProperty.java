@@ -13,6 +13,8 @@ public final class StateProperty implements Property {
 
     private String optionId;
     private String previousOptionId;
+    /** The day it became done, kept while it stays done (17/12/2026); null otherwise or from before. */
+    private java.time.LocalDate doneOn;
 
     public StateProperty(String optionId) {
         this.optionId = optionId;
@@ -21,6 +23,13 @@ public final class StateProperty implements Property {
     static StateProperty fromData(Map<String, Object> data) {
         StateProperty state = new StateProperty((String) data.get("option"));
         state.previousOptionId = (String) data.get("previous");
+        if (data.get("doneOn") instanceof String day) {
+            try {
+                state.doneOn = java.time.LocalDate.parse(day);
+            } catch (java.time.format.DateTimeParseException ignored) {
+                // a day written by hand that is not a day: as if it had none
+            }
+        }
         return state;
     }
 
@@ -40,6 +49,14 @@ public final class StateProperty implements Property {
         this.previousOptionId = previousOptionId;
     }
 
+    public java.time.LocalDate doneOn() {
+        return doneOn;
+    }
+
+    public void setDoneOn(java.time.LocalDate doneOn) {
+        this.doneOn = doneOn;
+    }
+
     @Override
     public String kind() {
         return KIND;
@@ -51,6 +68,9 @@ public final class StateProperty implements Property {
         data.put("option", optionId);
         if (previousOptionId != null) {
             data.put("previous", previousOptionId);
+        }
+        if (doneOn != null) {
+            data.put("doneOn", doneOn.toString());
         }
         return data;
     }

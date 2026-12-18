@@ -1118,7 +1118,9 @@ public final class LevelEditor {
         List<Card> touched = List.of(card);
         perform(new Edit(
                 () -> {
+                    java.time.LocalDate doneBefore = doneOn(card);
                     change.accept(card);
+                    stampDone(card, doneBefore);
                     vault.saveCards(track, touched);
                 },
                 () -> {
@@ -1132,6 +1134,32 @@ public final class LevelEditor {
                     vault.saveCards(track, touched);
                 },
                 snapshot(), stateChosenByUser ? card : null));
+    }
+
+    /** The day the card became done, when it is done now; null when it is not. */
+    private java.time.LocalDate doneOn(Card card) {
+        return card.property(StateProperty.class)
+                .filter(s -> track.option(s.optionId()).map(StateOption::category)
+                        .filter(c -> c == StateOption.Category.DONE).isPresent())
+                .map(s -> s.doneOn() == null ? java.time.LocalDate.MIN : s.doneOn()).orElse(null);
+    }
+
+    /**
+     * The day of the conclusion (shown under ENTREGUE): today when the card has just become done,
+     * the same day when it was done already, and none once it is not done.
+     */
+    private void stampDone(Card card, java.time.LocalDate before) {
+        card.property(StateProperty.class).ifPresent(state -> {
+            boolean done = track.option(state.optionId()).map(StateOption::category)
+                    .filter(c -> c == StateOption.Category.DONE).isPresent();
+            if (!done) {
+                state.setDoneOn(null);
+            } else if (before == null) {
+                state.setDoneOn(java.time.LocalDate.now());
+            } else {
+                state.setDoneOn(before == java.time.LocalDate.MIN ? null : before);
+            }
+        });
     }
 
     private void perform(Edit edit) throws IOException {

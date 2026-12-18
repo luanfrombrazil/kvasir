@@ -294,7 +294,8 @@ final class TrackGraphBridge {
         return switch (shape(track, card)) {
             case TOPIC -> Look.TOPIC;
             case CONTAINER -> container(track, card);
-            case TASK -> new Look.Task(due(card), isDone(track, card));
+            case TASK -> new Look.Task(due(card), isDone(track, card), isDone(track, card)
+                    ? card.property(StateProperty.class).map(StateProperty::doneOn).orElse(null) : null);
             case NOTE -> new Look.Note(card.noteColor() == null ? null : Color.web(card.noteColor().hex()),
                     Look.Tape.valueOf(card.tape().name()), card.tapeAngle());
             case VIDEO -> video(track, card);

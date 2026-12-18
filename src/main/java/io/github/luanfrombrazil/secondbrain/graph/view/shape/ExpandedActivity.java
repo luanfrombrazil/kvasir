@@ -373,17 +373,11 @@ final class ExpandedActivity implements ExpandedForm {
         g.strokeRoundRect(-stampW / 2, -stampH / 2, stampW, stampH, 6 * e, 6 * e);
         pen.centered(late ? "VENCIDA" : "ENTREGUE", 0, 0, 12.5 * e, true, green);
         g.restore();
-        if (due != null) {
-            String day = String.format("%02d/%02d", due.getDayOfMonth(), due.getMonthValue());
-            About about = card.about();
-            if (late) {
-                if (about != null && about.time() != null) {
-                    day += " · " + about.time();
-                }
-                pen.mono(day, cx, stubH - 22 * e, stubW, 10.5 * e, Pen.alpha(Pen.TEXT, 0.55), TextAlignment.CENTER);
-            } else {
-                pen.centered(day, cx, stubH - 22 * e, 11 * e, false, Pen.TEXT_DIM);
-            }
+        // Under ENTREGUE, the day it was done (17/12/2026); VENCIDA has nothing under it.
+        LocalDate doneOn = look.doneOn();
+        if (!late && doneOn != null) {
+            String day = String.format("%02d/%02d", doneOn.getDayOfMonth(), doneOn.getMonthValue());
+            pen.centered(day, cx, stubH - 22 * e, 11 * e, false, Pen.TEXT_DIM);
         }
         g.restore();
 

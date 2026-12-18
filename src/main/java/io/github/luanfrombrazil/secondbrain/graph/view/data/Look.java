@@ -85,9 +85,14 @@ public sealed interface Look {
      * A ticket: a stub with the deadline's day, a perforation, the tasks and a countdown.
      *
      * @param due  the day of the deadline, or null
-     * @param done whether the activity is finished
+     * @param done   whether the activity is finished
+     * @param doneOn the day it was finished, or null when it is not or the day is not known
      */
-    record Task(LocalDate due, boolean done) implements Look {
+    record Task(LocalDate due, boolean done, LocalDate doneOn) implements Look {
+
+        public Task(LocalDate due, boolean done) {
+            this(due, done, null);
+        }
     }
 
     /**

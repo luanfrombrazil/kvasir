@@ -112,7 +112,7 @@ public final class Samples {
                 List.of(new CardData.Task("Questões 1 a 5", true), new CardData.Task("Passar a limpo", false)), false,
                 new Look.Task(today.plusDays(4), false)));
         add(nodes, cards, shaped("task-done", "Prova 1", GraphRenderer.COLOR_DONE, List.of(), false,
-                new Look.Task(today.minusDays(6), true)));
+                new Look.Task(today.minusDays(6), true, today.minusDays(7))));
         Look.Tape[] tapes = Look.Tape.values();
         String[] colors = {"#F2D16B", "#F29BB5", "#7FC890", "#8EC5F2", "#C3A6F2", null};
         String[] titles = {"Ideia para o TCC", "Dúvida da aula", "Citação boa", "Lembrar de revisar", "Leitura",

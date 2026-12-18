@@ -256,7 +256,7 @@ class ExpandedFormsTest {
                                 "work:stewart"),
                         new CardData.Detail("Integração por partes", "termos em comum: integral, partes",
                                 "Relacionados", "link", null, "card:p")),
-                false, true, false, false, new Look.Task(LocalDate.now().plusDays(3), done), null,
+                false, true, false, false, new Look.Task(LocalDate.now().plusDays(3), done, done ? LocalDate.now().minusDays(1) : null), null,
                 new About("Lista", done ? "Concluído" : "Em andamento", "Cálculo II", "ter · 23:59",
                         List.of("1 dia antes", "1 h antes"), List.of("Lista 3 — Derivadas"), List.of()));
     }
