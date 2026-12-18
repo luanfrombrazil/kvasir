@@ -49,7 +49,23 @@ public final class VaultVersions {
      * @param remote  whether it has a place to send to
      * @param problem a reason when git could not say, or null
      */
-    public record Status(int cards, int files, int ahead, int behind, boolean remote, String problem) {
+    public record Status(int cards, int files, int ahead, int behind, boolean remote, String problem,
+                         List<FileChange> unsaved, List<FileChange> toSend, List<FileChange> incoming) {
+
+        public Status {
+            unsaved = List.copyOf(unsaved);
+            toSend = List.copyOf(toSend);
+            incoming = List.copyOf(incoming);
+        }
+
+        public Status(int cards, int files, int ahead, int behind, boolean remote, String problem) {
+            this(cards, files, ahead, behind, remote, problem, List.of(), List.of(), List.of());
+        }
+
+        /** Whether there is a list of files to show under the row. */
+        public boolean detailed() {
+            return !unsaved.isEmpty() || !toSend.isEmpty() || !incoming.isEmpty();
+        }
 
         public boolean changed() {
             return cards + files > 0;
@@ -95,6 +111,30 @@ public final class VaultVersions {
             }
             return ahead > 0 ? Action.SEND : Action.NONE;
         }
+    }
+
+    /** What happened to a file, in the words of the screen. */
+    public enum Change {
+        NEW("Novo"), CHANGED("Alterado"), DELETED("Apagado"), RENAMED("Renomeado");
+
+        private final String label;
+
+        Change(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
+    /**
+     * One file of a change: its path in the track (or the vault), what happened to it, and the
+     * card it belongs to (its note or its .properties/cards file), or null.
+     *
+     * @param before the old path of a renamed file, else null
+     */
+    public record FileChange(String path, Change change, String cardId, String before) {
     }
 
     public enum Action {
@@ -256,21 +296,10 @@ public final class VaultVersions {
             }
             Set<String> cards = new HashSet<>();
             int files = 0;
-            for (String line : changes.output().split("\n")) {
-                if (line.length() < 4) {
-                    continue;
-                }
-                String path = line.substring(3);
-                int arrow = path.indexOf(" -> ");
-                if (arrow >= 0) {
-                    path = path.substring(arrow + 4);
-                }
-                if (path.startsWith("\"") && path.endsWith("\"")) {
-                    path = path.substring(1, path.length() - 1);
-                }
-                String card = cardOf(path, notes);
-                if (card != null) {
-                    cards.add(card);
+            List<FileChange> unsaved = porcelain(changes.output(), notes);
+            for (FileChange change : unsaved) {
+                if (change.cardId() != null) {
+                    cards.add(change.cardId());
                 } else {
                     files++;
                 }
@@ -289,10 +318,70 @@ public final class VaultVersions {
                 ahead = hasCommits(git) ? Math.max(1, count(git, "HEAD")) : 0;
                 remote = false;
             }
-            return new Status(cards.size(), files, ahead, behind, remote, null);
+            List<FileChange> toSend = remote && ahead > 0 ? between(git, "@{u}", "HEAD", notes, vault) : List.of();
+            List<FileChange> incoming = remote && behind > 0 ? between(git, "HEAD", "@{u}", notes, vault) : List.of();
+            return new Status(cards.size(), files, ahead, behind, remote, null, unsaved, toSend, incoming);
         } catch (IOException e) {
             return new Status(0, 0, 0, 0, false, e.getMessage());
         }
+    }
+
+    /** The lines of git status --porcelain=v1, one file each. */
+    static List<FileChange> porcelain(String output, Map<String, String> notes) {
+        List<FileChange> found = new ArrayList<>();
+        for (String line : output.split("\n")) {
+            if (line.length() < 4) {
+                continue;
+            }
+            String code = line.substring(0, 2);
+            String path = line.substring(3);
+            String before = null;
+            int arrow = path.indexOf(" -> ");
+            if (arrow >= 0) {
+                before = unquote(path.substring(0, arrow));
+                path = path.substring(arrow + 4);
+            }
+            path = unquote(path);
+            Change change = code.equals("??") || code.indexOf('A') >= 0 ? Change.NEW
+                    : code.indexOf('D') >= 0 ? Change.DELETED
+                    : code.indexOf('R') >= 0 ? Change.RENAMED : Change.CHANGED;
+            found.add(new FileChange(path, change, cardOf(path, notes), change == Change.RENAMED ? before : null));
+        }
+        return found;
+    }
+
+    /** The files that differ between two versions, as git diff --name-status gives them. */
+    private static List<FileChange> between(Git git, String from, String to, Map<String, String> notes, boolean vault)
+            throws IOException {
+        Git.Result result = vault
+                ? git.run("diff", "--name-status", "-M", "--ignore-submodules=all", from, to)
+                : git.run("diff", "--name-status", "-M", from, to);
+        return result.ok() ? nameStatus(result.output(), notes) : List.of();
+    }
+
+    static List<FileChange> nameStatus(String output, Map<String, String> notes) {
+        List<FileChange> found = new ArrayList<>();
+        for (String line : output.split("\n")) {
+            String[] parts = line.split("\t");
+            if (parts.length < 2 || parts[0].isEmpty()) {
+                continue;
+            }
+            char code = parts[0].charAt(0);
+            String path = unquote(parts[parts.length - 1]);
+            Change change = switch (code) {
+                case 'A' -> Change.NEW;
+                case 'D' -> Change.DELETED;
+                case 'R' -> Change.RENAMED;
+                default -> Change.CHANGED;
+            };
+            found.add(new FileChange(path, change, cardOf(path, notes),
+                    change == Change.RENAMED && parts.length > 2 ? unquote(parts[1]) : null));
+        }
+        return found;
+    }
+
+    private static String unquote(String path) {
+        return path.length() > 1 && path.startsWith("\"") && path.endsWith("\"") ? path.substring(1, path.length() - 1) : path;
     }
 
     /** The card of a changed file: its .properties/cards/<id>.yaml, or its note. */

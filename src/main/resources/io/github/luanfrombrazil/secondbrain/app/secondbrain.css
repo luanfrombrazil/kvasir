@@ -3906,3 +3906,34 @@
 .draft-button {
     -fx-font-size: 0.9em;
 }
+
+/* Versões: the files under a row */
+.versions-section {
+    -fx-text-fill: -sb-text;
+    -fx-font-weight: bold;
+    -fx-padding: 8 0 2 0;
+}
+
+.versions-badge {
+    -fx-padding: 1 6 1 6;
+    -fx-background-radius: 4;
+    -fx-font-size: 0.85em;
+    -fx-text-fill: white;
+    -fx-background-color: -sb-doing;
+}
+
+.versions-new {
+    -fx-background-color: -sb-done;
+}
+
+.versions-deleted {
+    -fx-background-color: -sb-blocked;
+}
+
+.versions-renamed {
+    -fx-background-color: -sb-available;
+}
+
+.versions-file {
+    -fx-text-fill: -sb-text;
+}

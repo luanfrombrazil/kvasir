@@ -1011,6 +1011,24 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                         public void changed(String trackId) {
                             afterDownload(trackId);
                         }
+
+                        @Override
+                        public String cardTitle(String trackId, String cardId) {
+                            // Asked away from the window: a look at the cards, which only the window changes.
+                            Track track = vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
+                            if (track == null) {
+                                return null;
+                            }
+                            java.util.ArrayDeque<Card> pending = new java.util.ArrayDeque<>(track.cards());
+                            while (!pending.isEmpty()) {
+                                Card card = pending.pop();
+                                if (card.id().equals(cardId)) {
+                                    return card.title();
+                                }
+                                pending.addAll(card.innerCards());
+                            }
+                            return null;
+                        }
                     });
         }
         return versionsView;
@@ -1110,18 +1128,47 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return lines;
     }
 
-    /** Publicar: the link of an empty repository, or a private one made on GitHub with the token. */
+    /**
+     * Publicar: a repository made on GitHub with the name the user types (private unless the box
+     * says otherwise), or the link of an empty repository made elsewhere.
+     */
     private java.util.Optional<String> askPublishLink(String name) {
         var dialog = new io.github.luanfrombrazil.secondbrain.ui.AppDialog(window(), "Publicar " + name);
-        TextField link = new TextField();
-        link.setPromptText("Link de um repositório git vazio");
-        dialog.content(link);
-        dialog.cancel();
         String token = io.github.luanfrombrazil.secondbrain.config.UserConfig.githubTokenOrEnvironment();
-        if (token != null && !token.isBlank()) {
-            dialog.button("github", "Criar no GitHub (privado)", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.SECONDARY);
+        boolean github = token != null && !token.isBlank();
+        TextField repository = new TextField(io.github.luanfrombrazil.secondbrain.versions.GitHubRepositories
+                .repositoryName(name.equals("Acervo geral") ? "acervo" : name));
+        repository.setPromptText("Nome do repositório");
+        Label final_ = new Label();
+        final_.getStyleClass().add("home-meta");
+        Runnable showName = () -> {
+            String typed = repository.getText() == null ? "" : repository.getText().strip();
+            String used = io.github.luanfrombrazil.secondbrain.versions.GitHubRepositories.repositoryName(typed);
+            final_.setText(typed.isEmpty() ? "" : used.equals(typed) ? "" : "No GitHub fica: " + used);
+        };
+        repository.textProperty().addListener((o, was, now) -> showName.run());
+        CheckBox hidden = new CheckBox("Privado (só você vê)");
+        hidden.setSelected(true);
+        TextField link = new TextField();
+        link.setPromptText("Ou o link de um repositório vazio de outro lugar");
+        VBox content = new VBox(8);
+        if (github) {
+            content.getChildren().addAll(new Label("Criar no GitHub com o nome"), repository, final_, hidden,
+                    new Label("Ou publicar num repositório que já existe"), link);
+        } else {
+            Label none = new Label("Para criar o repositório daqui, ponha o token do GitHub em Configurações › Geral.");
+            none.setWrapText(true);
+            none.getStyleClass().add("home-meta");
+            content.getChildren().addAll(none, new Label("Link de um repositório vazio"), link);
         }
-        Button publish = dialog.button("link", "Publicar", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.PRIMARY);
+        dialog.content(content);
+        dialog.cancel();
+        if (github) {
+            Button create = dialog.button("github", "Criar no GitHub", io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.PRIMARY);
+            create.disableProperty().bind(repository.textProperty().isEmpty().or(link.textProperty().isNotEmpty()));
+        }
+        Button publish = dialog.button("link", "Publicar no link", github
+                ? io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.SECONDARY : io.github.luanfrombrazil.secondbrain.ui.AppDialog.Kind.PRIMARY);
         publish.disableProperty().bind(link.textProperty().isEmpty());
         String answer = dialog.showAndWait().orElse("");
         if (answer.equals("link")) {
@@ -1130,7 +1177,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (answer.equals("github")) {
             try {
                 return java.util.Optional.of(new io.github.luanfrombrazil.secondbrain.versions.GitHubRepositories()
-                        .create(token, name.equals("Acervo geral") ? "acervo" : name, true));
+                        .create(token, repository.getText().strip(), hidden.isSelected()));
             } catch (IOException e) {
                 status.setText(e.getMessage());
             }

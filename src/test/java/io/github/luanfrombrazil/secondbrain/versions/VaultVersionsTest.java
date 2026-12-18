@@ -85,6 +85,11 @@ class VaultVersionsTest {
         assertEquals(1, status.files());
         assertEquals("2 cards alterados · 1 arquivo alterado · Só neste computador", status.text());
         assertEquals(VaultVersions.Action.SAVE, status.action());
+        // Each file with what happened to it, the note and the card's file under the same card.
+        List<String> lines = VersionsView.lines("t1", status.unsaved(), id -> id.equals("c1") ? "Limites" : null);
+        assertTrue(lines.contains("Alterado · Limites · nota e propriedades · limites.md"), lines.toString());
+        assertTrue(lines.contains("Novo · Card · propriedades"), lines.toString());
+        assertTrue(lines.contains("Novo · figura.png · figura.png"), lines.toString());
         versions.save(line());
         assertFalse(versions.status(line(), false).changed());
         // The vault points at the new version of the track.
@@ -118,12 +123,32 @@ class VaultVersionsTest {
         there.save(line(otherTrack));
         VaultVersions.Status sending = there.status(line(otherTrack), false);
         assertEquals(VaultVersions.Action.SEND, sending.action());
+        assertEquals(List.of(new VaultVersions.FileChange("limites.md", VaultVersions.Change.CHANGED, "c1", null)), sending.toSend());
         there.send(otherTrack);
         VaultVersions.Status news = here.status(line(), true);
         assertEquals(1, news.behind());
         assertEquals("1 novidade", news.text());
+        assertEquals("limites.md", news.incoming().getFirst().path());
         here.download(track);
         assertEquals("# Limites\n\nde lá", Files.readString(track.resolve("limites.md")));
+    }
+
+    @Test
+    void readsWhatGitSaysOfEachFile() {
+        List<VaultVersions.FileChange> found = VaultVersions.porcelain(
+                " M limites.md\n?? nova nota.tex\n D velha.tex\nR  a.tex -> b.tex\nA  .properties/cards/c9.yaml\n",
+                Map.of("limites.md", "c1", "b.tex", "c2"));
+        assertEquals(List.of(
+                new VaultVersions.FileChange("limites.md", VaultVersions.Change.CHANGED, "c1", null),
+                new VaultVersions.FileChange("nova nota.tex", VaultVersions.Change.NEW, null, null),
+                new VaultVersions.FileChange("velha.tex", VaultVersions.Change.DELETED, null, null),
+                new VaultVersions.FileChange("b.tex", VaultVersions.Change.RENAMED, "c2", "a.tex"),
+                new VaultVersions.FileChange(".properties/cards/c9.yaml", VaultVersions.Change.NEW, "c9", null)), found);
+        assertEquals(List.of(new VaultVersions.FileChange("b.tex", VaultVersions.Change.RENAMED, null, "a.tex"),
+                        new VaultVersions.FileChange("x.md", VaultVersions.Change.DELETED, null, null)),
+                VaultVersions.nameStatus("R100\ta.tex\tb.tex\nD\tx.md\n", Map.of()));
+        assertEquals("Configuração da trilha", VersionsView.fileName(".properties/track.yaml"));
+        assertEquals("Lista das trilhas", VersionsView.fileName(".gitmodules"));
     }
 
     @Test

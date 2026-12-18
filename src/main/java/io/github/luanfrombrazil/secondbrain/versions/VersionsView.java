@@ -45,6 +45,11 @@ public final class VersionsView extends VBox {
 
         /** The files of a track changed on disk by Baixar: the app reads it again (null for the vault). */
         void changed(String trackId);
+
+        /** The title of a card of the track, to name its files; null when the app does not know it. */
+        default String cardTitle(String trackId, String cardId) {
+            return null;
+        }
     }
 
     /** A row of the screen: null id for the Acervo geral. */
@@ -58,6 +63,8 @@ public final class VersionsView extends VBox {
     private final Button syncAll = new Button("Sincronizar tudo", Icons.icon("sync", 14));
     private boolean busy;
     private List<Row> shown = List.of();
+    /** The rows whose files are open, by id ("" for the Acervo geral), kept across refreshes. */
+    private final java.util.Set<String> open = new java.util.HashSet<>();
 
     public VersionsView(VaultVersions versions, Host host) {
         this.versions = versions;
@@ -163,8 +170,133 @@ public final class VersionsView extends VBox {
         }
         box.setAlignment(Pos.CENTER_LEFT);
         box.setPadding(new Insets(12, 8, 12, 8));
-        box.getStyleClass().add("deck-row");
+        if (!row.status().detailed()) {
+            box.getStyleClass().add("deck-row");
+            return box;
+        }
+        String key = row.id() == null ? "" : row.id();
+        VBox details = details(row);
+        Button toggle = new Button(open.contains(key) ? "Ocultar arquivos" : "Ver arquivos");
+        toggle.getStyleClass().add("versions-files");
+        box.getChildren().add(box.getChildren().indexOf(state) + 1, toggle);
+        details.setVisible(open.contains(key));
+        details.setManaged(open.contains(key));
+        toggle.setOnAction(e -> {
+            boolean now = !open.remove(key);
+            if (now) {
+                open.add(key);
+            }
+            details.setVisible(now);
+            details.setManaged(now);
+            toggle.setText(now ? "Ocultar arquivos" : "Ver arquivos");
+        });
+        VBox whole = new VBox(0, box, details);
+        whole.getStyleClass().add("deck-row");
+        return whole;
+    }
+
+    /** The files under a row: what is not saved yet, what is saved and not sent, what came. */
+    private VBox details(Row row) {
+        VBox box = new VBox(2);
+        box.getStyleClass().add("versions-details");
+        box.setPadding(new Insets(0, 8, 12, 34));
+        section(box, row, "Ainda não salvo", row.status().unsaved());
+        section(box, row, "Salvo, para enviar", row.status().toSend());
+        section(box, row, "Novidades para baixar", row.status().incoming());
         return box;
+    }
+
+    private void section(VBox box, Row row, String title, List<VaultVersions.FileChange> changes) {
+        if (changes.isEmpty()) {
+            return;
+        }
+        Label head = new Label(title);
+        head.getStyleClass().add("versions-section");
+        box.getChildren().add(head);
+        for (Item item : items(row.id(), changes, cardId -> row.id() == null ? null : host.cardTitle(row.id(), cardId))) {
+            Label badge = new Label(item.change().label());
+            badge.getStyleClass().addAll("versions-badge", "versions-" + item.change().name().toLowerCase(java.util.Locale.ROOT));
+            badge.setMinWidth(Label.USE_PREF_SIZE);
+            Label name = new Label(item.name());
+            name.getStyleClass().add("versions-file");
+            Label where = new Label(item.where());
+            where.getStyleClass().add("home-meta");
+            where.setMinWidth(0);
+            HBox line = new HBox(10, badge, name, where);
+            line.setAlignment(Pos.CENTER_LEFT);
+            box.getChildren().add(line);
+        }
+    }
+
+    /** A line of the list: a card (its note and its properties together) or another file. */
+    record Item(VaultVersions.Change change, String name, String where) {
+    }
+
+    /** For tests: the lines a row would show, as "Novo · Limites · nota". */
+    static List<String> lines(String trackId, List<VaultVersions.FileChange> changes,
+                              java.util.function.Function<String, String> titles) {
+        return items(trackId, changes, titles).stream().map(i -> i.change().label() + " · " + i.name() + " · " + i.where()).toList();
+    }
+
+    static List<Item> items(String trackId, List<VaultVersions.FileChange> changes,
+                            java.util.function.Function<String, String> titles) {
+        Map<String, List<VaultVersions.FileChange>> byCard = new java.util.LinkedHashMap<>();
+        List<Item> items = new ArrayList<>();
+        for (VaultVersions.FileChange change : changes) {
+            if (change.cardId() != null) {
+                byCard.computeIfAbsent(change.cardId(), id -> new ArrayList<>()).add(change);
+            }
+        }
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (VaultVersions.FileChange change : changes) {
+            if (change.cardId() == null) {
+                String where = change.before() == null ? change.path() : change.before() + " → " + change.path();
+                items.add(new Item(change.change(), fileName(change.path()), where));
+                continue;
+            }
+            if (!done.add(change.cardId())) {
+                continue;
+            }
+            List<VaultVersions.FileChange> files = byCard.get(change.cardId());
+            VaultVersions.FileChange note = files.stream().filter(f -> !f.path().startsWith(".properties/")).findFirst().orElse(null);
+            boolean properties = files.stream().anyMatch(f -> f.path().startsWith(".properties/"));
+            VaultVersions.Change shown = files.stream().anyMatch(f -> f.change() == VaultVersions.Change.NEW
+                    && f.path().startsWith(".properties/")) ? VaultVersions.Change.NEW
+                    : files.stream().anyMatch(f -> f.change() == VaultVersions.Change.DELETED && f.path().startsWith(".properties/"))
+                    ? VaultVersions.Change.DELETED : note != null ? note.change() : files.getFirst().change();
+            String title = titles.apply(change.cardId());
+            String name = title != null ? title : note != null ? stem(note.path()) : "Card";
+            String what = note != null && properties ? "nota e propriedades" : note != null ? "nota" : "propriedades";
+            String where = note == null ? what : what + " · " + (note.before() == null ? note.path() : note.before() + " → " + note.path());
+            items.add(new Item(shown, name, where));
+        }
+        return items;
+    }
+
+    /** The name a person gives a file of the app, or the file's own name. */
+    static String fileName(String path) {
+        if (path.equals(".properties/track.yaml")) {
+            return "Configuração da trilha";
+        }
+        if (path.equals(".properties/track.bib")) {
+            return "Bibliografia";
+        }
+        if (path.startsWith(".properties/decks/")) {
+            return "Baralho";
+        }
+        if (path.equals(".gitmodules")) {
+            return "Lista das trilhas";
+        }
+        if (path.startsWith(".secondbrain/")) {
+            return "Dados do app (" + stem(path) + ")";
+        }
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    private static String stem(String path) {
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
     }
 
     private void act(Row row, VaultVersions.Action action) {
