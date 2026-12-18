@@ -1180,7 +1180,7 @@ Regras que valem para todas as linhas:
 | Interação | O que acontece | Regra |
 |---|---|---|
 | **Arrastar um card para outra coluna** | Troca o valor da propriedade agrupada. | Sempre funciona, mesmo com dependências pendentes. Para uma coluna de categoria Concluído, é o "forçar concluído"; se depois uma dependência deixar de estar concluída, a indicação automática passa por cima (seção 3). O lugar dentro da coluna vem do botão Ordenar. |
-| **Coluna Sem valor** | Junta os cards sem essa propriedade. | Arrastar para ela tira o valor; arrastar dela para outra coluna dá o valor ao card. |
+| **Coluna Sem valor** | Junta os cards sem essa propriedade e só aparece quando há algum (18/12/2026). | Arrastar para ela tira o valor; arrastar dela para outra coluna dá o valor ao card. |
 | **Agrupar por** | Escolhe Estado, outra seleção (Semestre, Prioridade...) ou Tipo. **Nova seleção…** cria uma seleção nas configurações. | Agrupado por Tipo, arrastar troca o tipo, que muda só nome e ícone (`cards-e-notas.md`). A faixa do card sempre mostra o estado. |
 | **+ no cabeçalho da coluna** ou **Novo card** | Cria um card já com o valor da coluna e abre o editor de card novo. | O card novo vai para a raiz da trilha. |
 | **··· no cabeçalho da coluna** | Edita a opção (nome e cor) (proposta). | Mudar a opção muda todos os cards que a usam. A categoria não se escolhe (ver Estados e seleções). |

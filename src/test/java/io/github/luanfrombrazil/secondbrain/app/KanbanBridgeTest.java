@@ -68,12 +68,24 @@ class KanbanBridgeTest {
         List<KanbanColumn> bySelection = KanbanBridge.build(track, track.cards(),
                 KanbanBridge.Grouping.fromKey("selection:term", track), KanbanBridge.Sort.TITLE, true, c -> "");
         assertEquals(List.of("1º", "2º", "Sem valor"), names(bySelection));
+
         assertEquals(List.of("Cálculo", "Álgebra"), titles(bySelection.get(1)));
 
         List<KanbanColumn> byType = KanbanBridge.build(track, track.cards(),
                 KanbanBridge.Grouping.TYPE, KanbanBridge.Sort.TITLE, false, c -> "");
         assertEquals(List.of("Módulo", "Assunto", "Atividade", "Nota", "Vídeo", "Projeto"), names(byType));
         assertEquals(List.of("Desenho"), titles(byType.get(2)));
+    }
+
+    @Test
+    void semValorIsHiddenWhenEveryCardHasAValue() {
+        card("a", "Estatística", "todo");
+        card("b", "Física", "done");
+
+        List<KanbanColumn> columns = KanbanBridge.build(track, track.cards(), KanbanBridge.Grouping.STATE,
+                KanbanBridge.Sort.TITLE, false, c -> "");
+
+        assertEquals(List.of("Disponível", "Concluído"), names(columns));
     }
 
     @Test

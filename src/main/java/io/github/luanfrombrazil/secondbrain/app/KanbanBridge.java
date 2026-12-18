@@ -108,12 +108,15 @@ final class KanbanBridge {
         for (KanbanColumn column : empty) {
             List<KanbanCard> cards = byValue.get(column.id()).stream().sorted(order)
                     .map(card -> card(track, card, noteText)).toList();
+            if (column.id() == null && cards.isEmpty()) {
+                continue; // "Sem valor" only shows when some card has no value
+            }
             columns.add(new KanbanColumn(column.id(), column.name(), column.color(), cards));
         }
         return columns;
     }
 
-    /** One column per option, in the user's order, then "Sem valor" for the cards without one. */
+    /** One column per option, in the user's order, then "Sem valor" for the cards without one (dropped later when empty). */
     private static List<KanbanColumn> columns(Track track, Grouping grouping) {
         List<KanbanColumn> columns = new ArrayList<>();
         switch (grouping.kind()) {
