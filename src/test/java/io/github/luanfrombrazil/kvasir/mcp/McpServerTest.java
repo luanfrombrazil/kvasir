@@ -174,6 +174,26 @@ class McpServerTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void offersTheThreeFixedRecipes() throws Exception {
+        List<Map<String, Object>> prompts = (List<Map<String, Object>>) ((Map<String, Object>) call("prompts/list", Map.of())
+                .get("result")).get("prompts");
+        assertEquals(List.of("Mapear assunto em trilha", "Flashcards deste capítulo", "Replanejar pelos meus erros"),
+                prompts.stream().map(p -> p.get("title")).toList());
+        Map<String, Object> got = (Map<String, Object>) call("prompts/get", Map.of("name", "mapear-assunto",
+                "arguments", Map.of("assunto", "Séries de Taylor"))).get("result");
+        Map<String, Object> message = ((List<Map<String, Object>>) got.get("messages")).getFirst();
+        assertEquals("user", message.get("role"));
+        String text = String.valueOf(((Map<String, Object>) message.get("content")).get("text"));
+        assertTrue(text.contains("Séries de Taylor") && text.contains("propose_card") && !text.contains("{"), text);
+        Map<String, Object> missing = call("prompts/get", Map.of("name", "replanejar-erros", "arguments", Map.of()));
+        assertTrue(missing.containsKey("error"), missing.toString());
+        Map<String, Object> init = (Map<String, Object>) call("initialize", Map.of("protocolVersion", "2025-06-18",
+                "capabilities", Map.of(), "clientInfo", Map.of("name", "teste", "version", "1"))).get("result");
+        assertTrue(((Map<String, Object>) init.get("capabilities")).containsKey("prompts"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void proposalsGoToTheDraftOnly() throws Exception {
         Map<String, Object> made = tool("propose_card", Map.of("track_id", seen.id(), "title", "Derivadas",
                 "dependencies", List.of(limits.id()), "note", "A derivada.", "state", "Disponível"));

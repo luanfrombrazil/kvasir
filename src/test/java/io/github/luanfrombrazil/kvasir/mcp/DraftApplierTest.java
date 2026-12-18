@@ -97,6 +97,9 @@ class DraftApplierTest {
             assertEquals(1, decks.size());
             assertEquals(List.of(made.id()), List.copyOf(decks.getFirst().cards()));
             assertEquals(2, decks.getFirst().flashcards().size());
+            assertTrue(AiOrigin.of(vault, AiOrigin.CARDS).containsAll(List.of(made.id(), inner.id())));
+            assertTrue(AiOrigin.of(vault, AiOrigin.DECKS).contains(decks.getFirst().id()));
+            assertFalse(AiOrigin.of(vault, AiOrigin.CARDS).contains(limits.id()));
 
             trackId = track.id();
         }
@@ -159,6 +162,32 @@ class DraftApplierTest {
             assertEquals(List.of(one.id()), List.copyOf(three.dependencies()));
             assertEquals("Cálculo 1", one.title());
             assertEquals(1, one.property(TasksProperty.class).orElseThrow().tasks().size());
+        }
+    }
+
+    @Test
+    void flashcardsProposedForADeckAreAcceptedOrRefusedOneByOne() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Deck deck = new Deck(track.id(), "Limites");
+            decks.add(deck);
+            Draft draft = new Draft();
+            Draft.Change change = Draft.Change.of(Draft.Kind.ADD_FLASHCARDS, track.id(), fields("deck", deck.id(),
+                    "flashcards", List.of(Map.of("front", "lim 1/x", "back", "0"), Map.of("front", "lim sen x / x", "back", "1"),
+                            Map.of("front", "e", "back", "2,718"))));
+            draft.add(change);
+            DraftApplier applier = new DraftApplier(vault, deckStore);
+
+            applier.acceptFlashcard(draft, change.id(), 1);
+            assertEquals(List.of("lim sen x / x"), deck.flashcards().stream().map(f -> f.front()).toList());
+            assertEquals(2, draft.find(change.id()).list("flashcards").size());
+            assertTrue(AiOrigin.of(vault, AiOrigin.FLASHCARDS).contains(deck.flashcards().getFirst().id()));
+
+            DraftApplier.refuseFlashcard(draft, change.id(), 0);
+            assertEquals(1, draft.find(change.id()).list("flashcards").size());
+            applier.acceptFlashcard(draft, change.id(), 0);
+            assertEquals(2, deck.flashcards().size());
+            assertTrue(draft.isEmpty(), "the change goes with its last flashcard");
         }
     }
 }

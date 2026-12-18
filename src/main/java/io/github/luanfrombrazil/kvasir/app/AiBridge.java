@@ -32,8 +32,9 @@ import java.util.concurrent.Executor;
 
 /**
  * The AI in the app (M-1 to M-12): the MCP server, which lives while the app is open and the
- * switch of Configurações is on; the draft of what the AI proposed, with its bar over the graph;
- * and the page IA (MCP) of Configurações, with the token and the buttons Conectar.
+ * switch of Configurações is on; what the AI proposed, which the graph draws as teal ghosts to
+ * accept or refuse (M-15 to M-21); and the page IA (MCP) of Configurações, with the token and
+ * the buttons Conectar.
  */
 final class AiBridge {
 
@@ -56,7 +57,9 @@ final class AiBridge {
     private final Vault vault;
     private final Host host;
     private final Executor app;
-    private final DraftBar bar;
+    /** Called when the proposals change: the graph and the deck page draw them again. */
+    private Runnable proposalsChanged = () -> {
+    };
     private VaultAccess access;
     private McpServer server;
     private String failure;
@@ -65,34 +68,6 @@ final class AiBridge {
         this.vault = vault;
         this.host = host;
         this.app = app;
-        this.bar = new DraftBar(new DraftBar.Host() {
-            @Override
-            public void acceptAll() {
-                act(applier -> applier.acceptAll(access.currentDraft()));
-            }
-
-            @Override
-            public void refuseAll() {
-                access.currentDraft().clear();
-                saved();
-            }
-
-            @Override
-            public void accept(String changeId) {
-                act(applier -> applier.accept(access.currentDraft(), changeId));
-            }
-
-            @Override
-            public void refuse(String changeId) {
-                access.currentDraft().remove(changeId);
-                saved();
-            }
-
-            @Override
-            public void edit(Draft.Change change) {
-                AiBridge.this.edit(change);
-            }
-        });
         try {
             access = new VaultAccess(vault, new VaultAccess.Host() {
                 @Override
@@ -117,18 +92,72 @@ final class AiBridge {
 
                 @Override
                 public void draftChanged() {
-                    showDraft();
+                    proposalsChanged.run();
                 }
             }, app);
         } catch (IOException e) {
-            host.problem("Não deu para ler o rascunho da IA: " + e.getMessage());
+            host.problem("Não deu para ler as propostas da IA: " + e.getMessage());
         }
-        showDraft();
     }
 
-    /** The bar of the draft, to put over the graph. */
-    DraftBar bar() {
-        return bar;
+    void onProposalsChanged(Runnable listener) {
+        proposalsChanged = listener;
+    }
+
+    /** What the AI proposed and waits for the user (M-15). */
+    Draft draft() {
+        return access == null ? new Draft() : access.currentDraft();
+    }
+
+    /** The check of one or more proposals (M-16, M-20), in the order the AI made them. */
+    void accept(List<String> changeIds) {
+        List<String> ordered = draft().changes().stream().map(Draft.Change::id).filter(changeIds::contains).toList();
+        act(applier -> {
+            DraftApplier.Outcome all = new DraftApplier.Outcome(new java.util.LinkedHashSet<>(), new java.util.ArrayList<>(), false);
+            boolean decks = false;
+            for (String id : ordered) {
+                DraftApplier.Outcome one = applier.accept(access.currentDraft(), id);
+                all.tracks().addAll(one.tracks());
+                all.problems().addAll(one.problems());
+                decks |= one.decks();
+            }
+            return new DraftApplier.Outcome(all.tracks(), all.problems(), decks);
+        });
+    }
+
+    /** The X of one or more proposals, and those that depend on them. */
+    void refuse(List<String> changeIds) {
+        changeIds.forEach(id -> access.currentDraft().remove(id));
+        saved();
+    }
+
+    /** Aceitar todas as propostas, on the menu of the graph's empty space (M-20). */
+    void acceptAll() {
+        act(applier -> applier.acceptAll(access.currentDraft()));
+    }
+
+    /** Recusar todas. */
+    void refuseAll() {
+        access.currentDraft().clear();
+        saved();
+    }
+
+    /** The check of one proposed flashcard on the page of its deck (M-21). */
+    void acceptFlashcard(String changeId, int index) {
+        act(applier -> applier.acceptFlashcard(access.currentDraft(), changeId, index));
+    }
+
+    void refuseFlashcard(String changeId, int index) {
+        DraftApplier.refuseFlashcard(access.currentDraft(), changeId, index);
+        saved();
+    }
+
+    /** A double click on a ghost: what may change before accepting (M-16). */
+    void edit(String changeId) {
+        Draft.Change change = draft().find(changeId);
+        if (change != null && !DraftApplier.editable(change).isEmpty()) {
+            edit(change);
+        }
     }
 
     VaultAccess access() {
@@ -159,19 +188,19 @@ final class AiBridge {
         try {
             access.saveDraft();
         } catch (IOException e) {
-            host.problem("Não deu para guardar o rascunho: " + e.getMessage());
+            host.problem("Não deu para guardar as propostas: " + e.getMessage());
         }
         showDraft();
     }
 
     private void showDraft() {
-        bar.show(access == null ? List.of() : access.currentDraft().changes());
+        proposalsChanged.run();
     }
 
-    /** Editar: the fields the user may change before accepting (M-8). */
+    /** Editar: the fields the user may change before accepting (M-8, M-16). */
     private void edit(Draft.Change change) {
         Map<String, String> fields = DraftApplier.editable(change);
-        AppDialog dialog = new AppDialog(host.window(), "Editar: " + change.describe());
+        AppDialog dialog = new AppDialog(host.window(), change.describe());
         VBox content = new VBox(8);
         Map<String, TextInputControl> inputs = new LinkedHashMap<>();
         fields.forEach((key, label) -> {

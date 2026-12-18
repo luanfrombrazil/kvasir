@@ -917,9 +917,25 @@ Cuidados:
 
 O acervo é um repositório git, e cada trilha é um repositório independente ligado a ele como submódulo; a Biblioteca fica fora. O módulo **Versões** mostra no centro uma linha por trilha, com **Acervo geral** na primeira, em palavras simples e sem termos de git: "5 cards alterados" com **Salvar versão**, "3 novidades" com **Baixar**, "Só neste computador" com **Publicar**, "N versões para enviar" com **Enviar**, ou **Sincronizado**. **Publicar** aceita o link de um repositório vazio ou cria um repositório privado no GitHub com o token. No topo, **Sincronizar tudo** e **Importar trilha**. Em aberto: um card agregador (como uma disciplina) ter o seu próprio submódulo.
 
-### 2.8 IA pelo MCP (M-1 a M-12, implementado em 17/12/2026)
+### 2.8 IA pelo MCP (M-1 a M-21, implementado em 17 e 18/12/2026)
 
-O app aberto é um servidor MCP só deste computador (127.0.0.1, porta 47213, com token), para o Claude Code e o Claude Desktop. A IA lê só as trilhas com **Compartilhar com IA** ligado (menu da trilha), as notas, o progresso de estudo, e a Biblioteca inteira só para leitura, com os grifos. Tudo o que ela propõe (cards, notas, estados, exclusões, baralhos) fica num **rascunho** em `.kvasir/ai/draft.yaml`, mostrado numa barra sobre o grafo com **Aceitar**, **Recusar** e **Editar** por mudança e para tudo; exclusões aparecem riscadas. Nunca há chat no app. **Configurações › IA (MCP)** liga o servidor (desligado por padrão), mostra o token e tem **Conectar** para os dois clientes. Em aberto: os prompts prontos e os cards-fantasma desenhados no grafo. Detalhes em [estado-atual.md](estado-atual.md).
+O app aberto é um servidor MCP só deste computador (127.0.0.1, porta 47213, com token), para o Claude Code e o Claude Desktop. A IA lê só as trilhas com **Compartilhar com IA** ligado (menu da trilha), as notas, o progresso de estudo, e a Biblioteca inteira só para leitura, com os grifos. Nunca há chat no app. **Configurações › IA (MCP)** liga o servidor (desligado por padrão), mostra o token e tem **Conectar** para os dois clientes. Detalhes em [estado-atual.md](estado-atual.md).
+
+Decisões de 18/12/2026, que substituem a barra de rascunho:
+
+| Id | Decisão |
+|---|---|
+| M-13 | Três receitas fixas, como prompts MCP, que não se editam: **Mapear assunto em trilha**, **Flashcards deste capítulo** e **Replanejar pelos meus erros**. |
+| M-14 | Depois de aceito, a origem "IA" fica só nos dados (`.kvasir/ai/origin.yaml`), nada na tela. Serve de filtro: **Origem › IA** no filtro das vistas e `origem:ia` na busca. |
+| M-15 | Sem pacotes de rascunho, sem lista nem barra. Um card proposto é um card fantasma num estado próprio, teal, separado dos estados da trilha. |
+| M-16 | O fantasma tem **✓** (aceitar) e **✕** (recusar) lado a lado no canto. Um duplo clique edita antes de aceitar. |
+| M-17 | A mudança de um card que existe é uma cópia fantasma teal com a versão nova, ao lado do original. ✓ troca, ✕ descarta. |
+| M-18 | Apagar um card que existe cobre o próprio card com hachuras teal. ✓ apaga, ✕ mantém. |
+| M-19 | Uma dependência proposta é uma seta teal tracejada. Se toca um fantasma, segue o card; se liga dois cards que existem, tem ✓ e ✕ próprios no meio. |
+| M-20 | Em lote: ✓ ou ✕ num fantasma selecionado vale para todos os selecionados. O menu do fundo do grafo ganha **Aceitar todas as propostas** e **Recusar todas**. |
+| M-21 | Um baralho novo é um fantasma teal no grafo, e aceitá-lo aceita todos os seus flashcards. Flashcards novos num baralho que existe são linhas teal com ✓ e ✕ na página do baralho. |
+
+As propostas esperando resposta ficam em `.kvasir/ai/draft.yaml`.
 
 ---
 
@@ -1329,6 +1345,20 @@ O módulo **Flashcards** fica na barra de módulos (**Shift+B**; **Ctrl+Shift+B*
 | **Baixar** e **Publicar** | Trazem as novidades ou mandam a trilha que só existe neste computador. | A Biblioteca nunca vai junto (D-85, D-96). |
 | **Sincronizar tudo** | Faz as duas coisas em todas as trilhas. | |
 | **Importar trilha** (D-87; nome de 16/12/2026) | Abre o mesmo popup do **+** do explorador: um link de repositório git (clona a trilha de outra pessoa como submódulo) ou um .zip feito por **Exportar trilha**. | Os livros dela aparecem como links sem arquivo. |
+
+### 5.15 Propostas da IA (M-15 a M-21, 18/12/2026)
+
+| Interação | O que acontece | Regra |
+|---|---|---|
+| **A IA propõe um card** | Aparece no grafo do nível dele um card fantasma, tingido de teal com borda tracejada, com **✓** e **✕** no canto de cima. | Teal é um estado próprio das propostas, fora dos estados da trilha. As setas de que ele depende são teal e tracejadas. |
+| **A IA propõe mudar um card** | Uma cópia fantasma com a versão nova (título, tarefas, estado) aparece ao lado do original, na mesma coluna. | ✓ troca o card pelo da cópia; ✕ descarta a cópia. Uma mudança só de dependências não faz cópia: as setas novas aparecem teal e tracejadas entre os dois cards, com ✓ e ✕ no meio. |
+| **A IA propõe apagar um card** | O próprio card fica coberto de hachuras teal, com ✓ e ✕. | ✓ apaga, religando a cadeia; ✕ mantém. |
+| **A IA propõe um baralho** | O baralho aparece como fantasma teal no grafo, ligado aos cards dele. | ✓ aceita o baralho com todos os flashcards. |
+| **A IA propõe flashcards num baralho que existe** | Linhas teal no fim da página do baralho, cada uma com ✓ e ✕. | Cada flashcard é aceito ou recusado sozinho. |
+| **Clique duplo num fantasma** | Abre o que pode mudar antes de aceitar: título e nota. | O botão direito tem Aceitar, Editar e Recusar. |
+| **✓ ou ✕ com vários selecionados** | Vale para todos os fantasmas selecionados. | Aceitar um card aceita antes o que ele cita (o card pai, o estado novo). Recusar um card recusa o que depende dele. |
+| **Menu do fundo do grafo** | **Aceitar todas as propostas** e **Recusar todas**, só quando há propostas. | Valem para todas as trilhas. |
+| **Origem IA** | Nada na tela. O filtro das vistas tem **Origem › IA**, e a busca aceita `origem:ia`. | Fica em `.kvasir/ai/origin.yaml`. |
 
 ---
 

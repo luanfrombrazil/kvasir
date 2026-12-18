@@ -69,6 +69,17 @@ final class ContextMenus {
 
     private List<MenuItem> graphCardItems(String id, Set<String> selection) {
         List<String> ids = selection.contains(id) ? List.copyOf(selection) : List.of(id);
+        var proposals = main.graphView().proposals();
+        if (proposals.containsKey(id) && proposals.get(id).ghost()) {
+            // A ghost of the AI (M-16): accept, edit or refuse it, or every selected one (M-20).
+            List<String> changes = ids.stream().filter(proposals::containsKey)
+                    .map(node -> proposals.get(node).changeId()).distinct().toList();
+            String change = proposals.get(id).changeId();
+            return List.of(
+                    Menus.item("Aceitar", () -> main.proposalsAnswered(changes, true)),
+                    Menus.item("Editar", () -> main.ai().edit(change)),
+                    Menus.item("Recusar", () -> main.proposalsAnswered(changes, false)));
+        }
         if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
             String deckId = id.substring(TrackGraphBridge.DECK_NODE.length());
             return deckItems(List.of(deckId), true);
@@ -291,6 +302,11 @@ final class ContextMenus {
                 Menus.choice("Links", main.showsLinks(), () -> main.setShowsLinks(!main.showsLinks())))));
         items.add(Menus.item("Ajustar à tela", Shortcuts.FIT, () -> main.graphView().fit()));
         items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, () -> main.graphView().selectAll()));
+        if (!main.ai().draft().isEmpty()) {
+            items.add(Menus.line());
+            items.add(Menus.item("Aceitar todas as propostas", () -> main.ai().acceptAll()));
+            items.add(Menus.item("Recusar todas", () -> main.ai().refuseAll()));
+        }
         items.add(Menus.line());
         MenuItem up = Menus.item("Voltar ao nível de cima", Shortcuts.LEVEL_UP, main::levelUp);
         up.setVisible(editor.parent() != null);

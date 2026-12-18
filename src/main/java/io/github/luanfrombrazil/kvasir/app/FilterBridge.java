@@ -36,6 +36,16 @@ final class FilterBridge {
     static final String TEXT = "text";
     static final String WORKS = "works";
     static final String VIDEOS = "videos";
+    /** Where a card came from (M-14): only the AI, so far, as the option "IA". */
+    static final String ORIGIN = "origin";
+    static final String FROM_AI = "ai";
+
+    private static java.util.function.Supplier<Set<String>> aiCards = Set::of;
+
+    /** The cards the AI made and the user accepted, as kept in .kvasir/ai/origin.yaml. */
+    static void setAiCards(java.util.function.Supplier<Set<String>> cards) {
+        aiCards = cards;
+    }
 
     private FilterBridge() {
     }
@@ -58,6 +68,7 @@ final class FilterBridge {
         fields.add(new Field(TEXT, "Texto", Filter.Kind.TEXT));
         fields.add(new Field(WORKS, "Bibliografia", Filter.Kind.NUMBER));
         fields.add(new Field(VIDEOS, "Vídeos", Filter.Kind.NUMBER));
+        fields.add(new Field(ORIGIN, "Origem", Filter.Kind.SELECTION, List.of(new Field.Option(FROM_AI, "IA", null))));
         return fields;
     }
 
@@ -134,6 +145,7 @@ final class FilterBridge {
                     .map(b -> (Filter.Value) new Filter.Number(b.works().size())).orElse(null);
             case VIDEOS -> card.property(VideosProperty.class)
                     .map(v -> (Filter.Value) new Filter.Number(v.videos().size())).orElse(null);
+            case ORIGIN -> aiCards.get().contains(card.id()) ? new Filter.Choice(Set.of(FROM_AI)) : null;
             default -> null;
         };
     }

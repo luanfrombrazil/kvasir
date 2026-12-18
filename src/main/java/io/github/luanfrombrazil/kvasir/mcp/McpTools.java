@@ -228,7 +228,7 @@ public final class McpTools {
                 object(props("path", string("Só deste documento"))), true,
                 a -> Result.data(access.highlights(a.optional("path"))));
 
-        add("propose_card", "Propor card", "Propõe um card novo numa trilha, com nota, estado, forma, dependências, datas e tarefas. Vai para o rascunho; o usuário aceita ou recusa no app. Devolve o id da mudança: use \"draft:<id>\" como pai ou dependência de outros cards propostos.",
+        add("propose_card", "Propor card", "Propõe um card novo numa trilha, com nota, estado, forma, dependências, datas e tarefas. Aparece no grafo como card fantasma; o usuário aceita ou recusa no app. Devolve o id da mudança: use \"draft:<id>\" como pai ou dependência de outros cards propostos.",
                 object(props("track_id", string("Id da trilha"),
                         "title", string("Título"),
                         "parent_card_id", string("Card cujo grafo interno recebe o novo (ou draft:<id>); sem ele, a raiz da trilha"),
@@ -242,7 +242,7 @@ public final class McpTools {
                         "tasks", strings("Tarefas")), "track_id", "title"), false,
                 a -> propose(Draft.Kind.CREATE_CARD, a.text("track_id"), a, "title", "parent_card_id", "note_format",
                         "note", "state", "shape", "dependencies", "dates", "tasks"));
-        add("propose_card_change", "Propor mudança de card", "Propõe mudar o título, o estado, as dependências, as datas ou as tarefas de um card. Vai para o rascunho.",
+        add("propose_card_change", "Propor mudança de card", "Propõe mudar o título, o estado, as dependências, as datas ou as tarefas de um card. Aparece como uma cópia fantasma ao lado do card.",
                 object(props("card_id", string("Id do card"),
                         "title", string("Novo título"),
                         "state", string("Id ou nome do novo estado"),
@@ -252,7 +252,7 @@ public final class McpTools {
                         "add_tasks", strings("Tarefas a acrescentar")), "card_id"), false,
                 a -> propose(Draft.Kind.UPDATE_CARD, null, a, "card_id", "title", "state", "add_dependencies",
                         "remove_dependencies", "add_dates", "add_tasks"));
-        add("propose_note", "Propor nota", "Propõe o texto inteiro da nota de um card (ou de um card proposto, draft:<id>). Num .tex, só o corpo do documento. Vai para o rascunho; use compile_note para ver se compila.",
+        add("propose_note", "Propor nota", "Propõe o texto inteiro da nota de um card (ou de um card proposto, draft:<id>). Num .tex, só o corpo do documento. Fica como proposta até o usuário aceitar; use compile_note para ver se compila.",
                 object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Texto inteiro da nota")), "card_id", "text"), false,
                 a -> {
                     Map<String, Object> fields = new LinkedHashMap<>();
@@ -260,30 +260,34 @@ public final class McpTools {
                     fields.put("text", a.raw("text"));
                     return proposed(access.propose(Draft.Change.of(Draft.Kind.WRITE_NOTE, null, fields)));
                 });
-        add("propose_delete_card", "Propor exclusão de card", "Propõe excluir um card e a sua nota. Aparece riscado no rascunho até o usuário aceitar.",
+        add("propose_delete_card", "Propor exclusão de card", "Propõe excluir um card e a sua nota. O card aparece hachurado até o usuário aceitar ou recusar.",
                 object(props("card_id", string("Id do card")), "card_id"), false,
                 a -> propose(Draft.Kind.DELETE_CARD, null, a, "card_id"));
         add("propose_state", "Propor estado", "Propõe um estado novo numa trilha. Como os estados feitos pelo usuário, conta como em andamento.",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome"),
                         "color", string("Cor, #RRGGBB")), "track_id", "name"), false,
                 a -> propose(Draft.Kind.CREATE_STATE, a.text("track_id"), a, "name", "color"));
-        add("propose_deck", "Propor baralho", "Propõe um baralho de flashcards numa trilha, ligado a cards. Vai para o rascunho.",
+        add("propose_deck", "Propor baralho", "Propõe um baralho de flashcards numa trilha, ligado a cards. Aceitar o baralho aceita todos os seus flashcards.",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome do baralho"),
                         "card_ids", strings("Cards ligados ao baralho (ou draft:<id>)"),
                         "flashcards", items(FLASHCARD, "Os flashcards")), "track_id", "name", "flashcards"), false,
                 a -> propose(Draft.Kind.CREATE_DECK, a.text("track_id"), a, "name", "card_ids", "flashcards"));
-        add("propose_delete_deck", "Propor exclusão de baralho", "Propõe excluir um baralho. Aparece riscado no rascunho até o usuário aceitar.",
+        add("propose_flashcards", "Propor flashcards", "Propõe flashcards novos num baralho que já existe. Cada um aparece na página do baralho para aceitar ou recusar.",
+                object(props("deck_id", string("Id do baralho"),
+                        "flashcards", items(FLASHCARD, "Os flashcards")), "deck_id", "flashcards"), false,
+                a -> propose(Draft.Kind.ADD_FLASHCARDS, null, a, "deck_id", "flashcards"));
+        add("propose_delete_deck", "Propor exclusão de baralho", "Propõe excluir um baralho. Fica como proposta até o usuário aceitar ou recusar.",
                 object(props("deck_id", string("Id do baralho")), "deck_id"), false,
                 a -> propose(Draft.Kind.DELETE_DECK, null, a, "deck_id"));
-        add("get_draft", "Rascunho", "As mudanças propostas que esperam o usuário aceitar ou recusar.",
+        add("get_draft", "Rascunho", "As propostas que esperam o usuário aceitar ou recusar.",
                 object(props()), true, a -> Result.data(access.draft()));
-        add("withdraw_proposal", "Retirar proposta", "Tira do rascunho uma mudança proposta (e as que dependem dela), ou todas sem change_id.",
+        add("withdraw_proposal", "Retirar proposta", "Retira uma proposta (e as que dependem dela), ou todas sem change_id.",
                 object(props("change_id", string("Id da mudança"))), false,
                 a -> {
                     access.withdraw(a.optional("change_id"));
                     return Result.text("Retirada.");
                 });
-        add("compile_note", "Compilar nota", "Compila um .tex à parte dos arquivos reais: a nota proposta para o card no rascunho, ou a nota do card, ou o text dado. Devolve os erros e as primeiras páginas do PDF como imagens.",
+        add("compile_note", "Compilar nota", "Compila um .tex à parte dos arquivos reais: a nota proposta para o card, ou a nota do card, ou o text dado. Devolve os erros e as primeiras páginas do PDF como imagens.",
                 object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Corpo LaTeX a compilar em vez da nota"),
                         "max_pages", integer("Quantas páginas devolver como imagem (1 a 6; padrão 2)")), "card_id"), true,
                 a -> compiled(access.compile(a.text("card_id"), a.has("text") ? a.raw("text") : null,
@@ -327,7 +331,7 @@ public final class McpTools {
     private static Result proposed(Map<String, Object> change) {
         Map<String, Object> data = new LinkedHashMap<>(change);
         data.put("reference", Draft.REFERENCE + change.get("id"));
-        data.put("status", "No rascunho, esperando o usuário aceitar ou recusar no app.");
+        data.put("status", "Proposta, esperando o usuário aceitar ou recusar no app.");
         return Result.data(data);
     }
 

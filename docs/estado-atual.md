@@ -33,7 +33,7 @@ flowchart TB
         Shell["shell: ModuleBar, DocumentTabs, Shortcuts"]
         Views["Telas: graph/view, kanban, list, calendar,<br/>explorer, home, shelf, reader, deck, versions"]
         Editors["Editores: LevelEditor, CardEditorPane,<br/>NoteEditorPane, FlashcardEditor"]
-        Bars["DraftBar (rascunho da IA)"]
+        Bars["Proposals (propostas da IA no grafo)"]
     end
     subgraph Bridges["Pontes (app/*Bridge)"]
         TGB["TrackGraphBridge"]
@@ -113,7 +113,7 @@ flowchart LR
 | `reminder`, `desk` | lembretes, caixa de captura e bandeja do sistema |
 | `video`, `project` | vídeos do YouTube e repositórios do GitHub nos cards |
 | `versions` | Versões (git): `Git`, `VaultVersions`, `VersionsView`, `GitHubRepositories` |
-| `mcp` | servidor MCP: `McpServer`, `McpTools`, `VaultAccess`, `Draft`, `DraftApplier`, `McpConnect`, `Json` |
+| `mcp` | servidor MCP: `McpServer`, `McpTools`, `McpPrompts`, `VaultAccess`, `Draft`, `DraftApplier`, `AiOrigin`, `McpConnect`, `Json` |
 | `config` | `UserConfig`: o que é do usuário e não do acervo (tokens, servidor MCP) em `~/.config/Kvasir/user.yaml` |
 | `shell`, `ui`, `system`, `search`, `filter` | barra de módulos, abas, atalhos, diálogos, ícones, busca e filtros |
 
@@ -454,12 +454,13 @@ classDiagram
     }
     class Kind {
         <<enum>>
-        CREATE_CARD UPDATE_CARD WRITE_NOTE DELETE_CARD CREATE_STATE CREATE_DECK DELETE_DECK
+        CREATE_CARD UPDATE_CARD WRITE_NOTE DELETE_CARD CREATE_STATE CREATE_DECK DELETE_DECK ADD_FLASHCARDS
     }
     class DraftApplier {
         accept(draft, id)
         acceptAll(draft)
         refuse(draft, id)
+        acceptFlashcard(draft, id, i)
     }
     class McpConnect {
         <<utility>>
@@ -470,7 +471,13 @@ classDiagram
         startIfOn() / stop()
         page() Configurações
     }
-    class DraftBar
+    class Proposals {
+        overlay(view, track, parent, level, draft)
+    }
+    class AiOrigin {
+        <<utility>>
+        of(vault, kind)
+    }
 
     McpServer --> McpTools
     McpTools --> McpAccess
@@ -484,7 +491,8 @@ classDiagram
     AiBridge --> McpServer
     AiBridge --> VaultAccess
     AiBridge --> DraftApplier
-    AiBridge --> DraftBar
+    AiBridge ..> Proposals
+    DraftApplier --> AiOrigin
     AiBridge ..> McpConnect
 ```
 
@@ -626,7 +634,8 @@ Acervo/                              ← repositório git (Versões)
     settings.yaml                    ← configurações do acervo
     reading.yaml, reminders.yaml...  ← dados do app (readData/saveData)
     focus/sessions/2026-12.yaml      ← sessões de foco por mês
-    ai/draft.yaml                    ← rascunho da IA
+    ai/draft.yaml                    ← propostas da IA esperando resposta
+    ai/origin.yaml                   ← o que veio da IA e foi aceito (M-14)
     library/                         ← Biblioteca (fora do git)
     cache/                           ← PDFs compilados, KaTeX, páginas .md
     elements/<id>.yaml               ← arquivos postos no grafo
@@ -657,7 +666,7 @@ sequenceDiagram
     participant S as McpServer
     participant A as VaultAccess
     participant D as Draft
-    participant B as DraftBar
+    participant B as Grafo (GraphView)
     participant P as DraftApplier
     participant V as Vault
 
@@ -667,13 +676,14 @@ sequenceDiagram
     A->>A: no thread do app: trilha visível? pai e dependências existem?
     A->>D: add(change)
     A->>V: saveData("ai/draft")
-    A-->>B: mostra "A IA propôs N mudanças"
+    A-->>B: Proposals.overlay desenha o card fantasma teal com ✓ e ✕
     S-->>C: id da mudança e "draft:id"
-    U->>B: Aceitar (ou Editar, ou Recusar)
-    B->>P: accept(draft, id)
+    U->>B: ✓ no fantasma (ou duplo clique para editar, ou ✕)
+    B->>P: accept(draft, id), um ou todos os selecionados
     P->>P: aceita antes as mudanças que esta cita (draft:...)
     P->>V: createCard / saveCards / escreve a nota
     P->>D: troca draft:id pelo id real nas que sobraram
+    P->>V: saveData("ai/origin"): a origem IA, só nos dados
     B-->>U: grafo, explorador e baralhos lidos de novo
 ```
 
@@ -700,7 +710,7 @@ sequenceDiagram
 |---|---|---|
 | Acervo | abrir, trava contra dois apps no mesmo acervo, mudanças por fora (`VaultWatcher`), lixeira do sistema, migração da versão 1 | montagem de pasta externa (em estudo) |
 | Trilhas | criar, renomear, cor, estados e seleções próprios, exportar (.zip) e importar (.zip ou git), excluir | |
-| Grafo | disposições em colunas de dependência, força e radial, cards internos, arrastar, conectar sem ciclo, religar a cadeia ao remover, fantasmas dos títulos, arquivos no grafo, fundo, laboratório | cards-fantasma da IA desenhados no grafo |
+| Grafo | disposições em colunas de dependência, força e radial, cards internos, arrastar, conectar sem ciclo, religar a cadeia ao remover, fantasmas dos títulos, arquivos no grafo, fundo, laboratório, propostas da IA em teal | |
 | Card | tipos, estado automático, datas com recorrência e alarmes, tarefas, texto, seleção, progresso, bibliografia, vídeos, repositórios, cor e fita de nota | |
 | Notas `.tex` | editor com destaque, completar, Vim, tabelas, figuras, compilar com Tectonic ou TeX, PDF ao lado com SyncTeX, preâmbulo da trilha, `\nota` e citações | |
 | Notas `.md` | editor e papel HTML atualizado com Compilar ou Ctrl S, fórmulas KaTeX sem internet, `[[nota]]`, `[@chave]`, títulos viram fantasmas, formato padrão por trilha em Configurações › Editor | exportar .md para PDF; trocar o formato de um card existente; .md no Compor |
@@ -711,7 +721,7 @@ sequenceDiagram
 | Foco | pomodoro, questionário de foco, sessões gravadas por mês | ligar sessão a uma trilha |
 | Captura | caixa de entrada (dados na raiz), nota diária (trilha Diário), lembretes, bandeja do sistema, atalho global no Windows | |
 | Versões | acervo como repositório e trilhas como submódulos, Salvar versão, Baixar, Enviar, Publicar (link ou repositório privado no GitHub), Sincronizar tudo | card agregador com submódulo próprio (em aberto) |
-| IA (MCP) | servidor no app (127.0.0.1, token), leitura das trilhas liberadas, notas, progresso, Biblioteca e grifos, rascunho com Aceitar/Recusar/Editar, exclusões riscadas, compilar à parte com páginas em imagem, Conectar ao Claude Code e Desktop | prompts (decisão sua); cards-fantasma no grafo |
+| IA (MCP) | servidor no app (127.0.0.1, token), leitura das trilhas liberadas, notas, progresso, Biblioteca e grifos, propostas como cards fantasma teal com ✓ e ✕ (cópia ao lado para mudanças, hachuras para exclusões, setas tracejadas, em lote), flashcards propostos na página do baralho, origem IA no filtro e na busca, três prompts fixos, compilar à parte com páginas em imagem, Conectar ao Claude Code e Desktop | estados propostos sozinhos não aparecem no grafo (entram com o card que os usa ou com Aceitar todas) |
 
 ### 7.1 Ferramentas MCP
 
@@ -720,9 +730,11 @@ sequenceDiagram
 | `list_tracks`, `get_track`, `get_card`, `read_note`, `search` | lê as trilhas com "Compartilhar com IA" |
 | `get_study_progress` | estados, datas, revisões dos flashcards, sessões de foco |
 | `list_library`, `read_library_document`, `get_highlights` | Biblioteca inteira, só leitura, e os grifos |
-| `propose_card`, `propose_card_change`, `propose_note`, `propose_delete_card`, `propose_state`, `propose_deck`, `propose_delete_deck` | tudo vai para o rascunho |
+| `propose_card`, `propose_card_change`, `propose_note`, `propose_delete_card`, `propose_state`, `propose_deck`, `propose_delete_deck`, `propose_flashcards` | tudo vira proposta no grafo ou na página do baralho |
 | `get_draft`, `withdraw_proposal` | ver e retirar propostas |
 | `compile_note` | compila um `.tex` numa pasta temporária e devolve erros e páginas em PNG |
+
+Prompts (M-13), fixos: **Mapear assunto em trilha** (`mapear-assunto`), **Flashcards deste capítulo** (`flashcards-capitulo`) e **Replanejar pelos meus erros** (`replanejar-erros`).
 
 ---
 
@@ -731,7 +743,7 @@ sequenceDiagram
 1. **`MainView` grande demais.** Proposta: continuar o padrão das classes com `Host` (como `AiBridge` e `VersionsView`) para tirar módulos inteiros de lá aos poucos.
 2. **Sessões de foco não pertencem a uma trilha.** Hoje a IA recebe todas. Se a M-11 deve valer por trilha, a sessão precisa guardar a trilha ou o card.
 3. **Estados criados pela IA** contam como "em andamento", igual aos criados por você. Se ela deve poder propor outra categoria, a regra dos estados muda.
-4. **M-8 parcial.** A revisão é uma barra sobre o grafo, com cada mudança numa linha. Os cards-fantasma desenhados no próprio grafo ainda não existem.
+4. **Propostas no grafo (M-15 a M-21).** Uma proposta só aparece no nível do grafo a que pertence. Um card proposto dentro de outro card proposto só aparece depois que o de fora for aceito. Um estado proposto sozinho não tem desenho.
 5. **Claude Desktop** chega ao app por `npx mcp-remote`, o que exige Node.js instalado. O Claude Code fala HTTP direto.
 6. **Dependências entre níveis.** Uma proposta de dependência entre cards de níveis diferentes é recusada na hora de aceitar, com aviso, porque o modelo só liga cards do mesmo grafo.
 7. **Nada foi testado com o app aberto** nesta rodada (só testes sem janela). Vale abrir o app, ligar o servidor em Configurações › IA (MCP) e conectar o Claude Code para um teste de ponta a ponta.

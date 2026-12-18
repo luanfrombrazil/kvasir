@@ -169,6 +169,24 @@ public final class McpServer implements AutoCloseable {
                     }
                     yield complete(called.toData());
                 }
+                case "prompts/list" -> {
+                    Map<String, Object> list = complete(new LinkedHashMap<>());
+                    list.put("prompts", McpPrompts.list());
+                    yield list;
+                }
+                case "prompts/get" -> {
+                    Map<?, ?> arguments = params.get("arguments") instanceof Map<?, ?> a ? a : Map.of();
+                    Map<String, Object> prompt;
+                    try {
+                        prompt = params.get("name") instanceof String name ? McpPrompts.get(name, arguments) : null;
+                    } catch (McpException e) {
+                        throw new Problem(-32602, e.getMessage());
+                    }
+                    if (prompt == null) {
+                        throw new Problem(-32602, "Unknown prompt: " + params.get("name"));
+                    }
+                    yield complete(prompt);
+                }
                 default -> throw new Problem(-32601, "Método desconhecido: " + method);
             };
             Map<String, Object> reply = new LinkedHashMap<>();
@@ -194,7 +212,7 @@ public final class McpServer implements AutoCloseable {
         String chosen = asked != null && VERSIONS.contains(asked) && !asked.equals(CURRENT) ? asked : VERSIONS.get(1);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("protocolVersion", chosen);
-        result.put("capabilities", Map.of("tools", Map.of("listChanged", false)));
+        result.put("capabilities", Map.of("tools", Map.of("listChanged", false), "prompts", Map.of("listChanged", false)));
         result.put("serverInfo", info());
         result.put("instructions", INSTRUCTIONS);
         return result;
@@ -203,7 +221,7 @@ public final class McpServer implements AutoCloseable {
     private Map<String, Object> discover() {
         Map<String, Object> result = complete(new LinkedHashMap<>());
         result.put("supportedVersions", VERSIONS);
-        result.put("capabilities", Map.of("tools", Map.of()));
+        result.put("capabilities", Map.of("tools", Map.of(), "prompts", Map.of()));
         result.put("instructions", INSTRUCTIONS);
         result.put("ttlMs", 3_600_000);
         result.put("cacheScope", "public");
@@ -224,8 +242,9 @@ public final class McpServer implements AutoCloseable {
             Kvasir é um app de estudo: cada trilha (curso, disciplina) tem cards num grafo de dependências, \
             cada card tem uma nota .tex ou .md, propriedades (estado, datas, tarefas) e baralhos de flashcards. \
             Você só vê as trilhas em que o usuário ligou "Compartilhar com IA"; a Biblioteca inteira pode ser lida. \
-            Nada que você muda é gravado direto: cada mudança entra num rascunho que o usuário aceita ou recusa \
-            no app. Use list_tracks e get_track para conhecer a estrutura antes de propor mudanças.""";
+            Nada que você muda é gravado direto: cada mudança vira uma proposta, desenhada no grafo do app como \
+            um card fantasma, que o usuário aceita ou recusa uma a uma. Use list_tracks e get_track para \
+            conhecer a estrutura antes de propor mudanças.""";
 
     private static Map<String, Object> complete(Map<String, Object> result) {
         result.put("resultType", "complete");

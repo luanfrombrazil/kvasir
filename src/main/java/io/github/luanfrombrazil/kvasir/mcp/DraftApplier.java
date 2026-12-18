@@ -44,6 +44,10 @@ public final class DraftApplier {
         void add(Deck deck) throws IOException;
 
         void delete(Deck deck) throws IOException;
+
+        /** Writes a deck that changed, as when flashcards are added to it. */
+        default void save(Deck deck) throws IOException {
+        }
     }
 
     /** What accepting did: the tracks it changed and what it could not do. */
@@ -113,7 +117,8 @@ public final class DraftApplier {
         if (change.trackId() != null) {
             tracks.add(change.trackId());
         }
-        if (change.kind() == Draft.Kind.CREATE_DECK || change.kind() == Draft.Kind.DELETE_DECK) {
+        if (change.kind() == Draft.Kind.CREATE_DECK || change.kind() == Draft.Kind.DELETE_DECK
+                || change.kind() == Draft.Kind.ADD_FLASHCARDS) {
             touchedDecks[0] = true;
         }
         if (made != null) {
@@ -192,15 +197,18 @@ public final class DraftApplier {
                     }
                 }
                 for (Object item : change.list("flashcards")) {
-                    if (item instanceof Map<?, ?> map && map.get("front") instanceof String front && !front.isBlank()) {
-                        Flashcard flashcard = new Flashcard();
-                        flashcard.setType(map.get("type") == null ? FlashcardType.BASIC : FlashcardType.fromKey(map.get("type")));
-                        flashcard.setFront(front);
-                        flashcard.setBack(map.get("back") instanceof String back ? back : "");
+                    Flashcard flashcard = flashcard(item);
+                    if (flashcard != null) {
                         deck.flashcards().add(flashcard);
                     }
                 }
                 decks.add(deck);
+                AiOrigin.add(vault, AiOrigin.DECKS, deck.id());
+                AiOrigin.add(vault, AiOrigin.FLASHCARDS, deck.flashcards().stream().map(Flashcard::id).toList());
+                yield null;
+            }
+            case ADD_FLASHCARDS -> {
+                addFlashcards(change, change.list("flashcards"));
                 yield null;
             }
             case DELETE_DECK -> {
@@ -238,7 +246,70 @@ public final class DraftApplier {
         if (change.fields().get("note") instanceof String note && !note.isBlank()) {
             writeNote(track, card, note);
         }
+        AiOrigin.add(vault, AiOrigin.CARDS, card.id());
         return card.id();
+    }
+
+    private static Flashcard flashcard(Object item) {
+        if (item instanceof Map<?, ?> map && map.get("front") instanceof String front && !front.isBlank()) {
+            Flashcard flashcard = new Flashcard();
+            flashcard.setType(map.get("type") == null ? FlashcardType.BASIC : FlashcardType.fromKey(map.get("type")));
+            flashcard.setFront(front);
+            flashcard.setBack(map.get("back") instanceof String back ? back : "");
+            return flashcard;
+        }
+        return null;
+    }
+
+    private void addFlashcards(Draft.Change change, List<Object> items) throws IOException {
+        Deck deck = decks.all().stream().filter(d -> d.id().equals(change.text("deck"))).findFirst()
+                .orElseThrow(() -> new McpException("o baralho não existe mais"));
+        List<String> made = new ArrayList<>();
+        for (Object item : items) {
+            Flashcard flashcard = flashcard(item);
+            if (flashcard != null) {
+                deck.flashcards().add(flashcard);
+                made.add(flashcard.id());
+            }
+        }
+        decks.save(deck);
+        AiOrigin.add(vault, AiOrigin.FLASHCARDS, made);
+    }
+
+    /**
+     * One flashcard of those proposed for a deck that exists (M-21): accepted, it goes into the
+     * deck; the others stay proposed. The change goes away with its last flashcard.
+     */
+    public Outcome acceptFlashcard(Draft draft, String changeId, int index) throws IOException {
+        Draft.Change change = draft.find(changeId);
+        if (change == null || change.kind() != Draft.Kind.ADD_FLASHCARDS || index < 0 || index >= change.list("flashcards").size()) {
+            return new Outcome(Set.of(), List.of(), false);
+        }
+        List<String> problems = new ArrayList<>();
+        try {
+            addFlashcards(change, List.of(change.list("flashcards").get(index)));
+        } catch (McpException e) {
+            problems.add(change.describe() + ": " + e.getMessage());
+            draft.remove(changeId, false);
+            return new Outcome(Set.of(), problems, true);
+        }
+        refuseFlashcard(draft, changeId, index);
+        return new Outcome(Set.of(), problems, true);
+    }
+
+    /** One proposed flashcard refused: it leaves the change, and the change goes when it is empty. */
+    public static void refuseFlashcard(Draft draft, String changeId, int index) {
+        Draft.Change change = draft.find(changeId);
+        if (change == null || change.kind() != Draft.Kind.ADD_FLASHCARDS || index < 0 || index >= change.list("flashcards").size()) {
+            return;
+        }
+        List<Object> left = new ArrayList<>(change.list("flashcards"));
+        left.remove(index);
+        if (left.isEmpty()) {
+            draft.remove(changeId, false);
+        } else {
+            draft.replace(change.with("flashcards", left));
+        }
     }
 
     private void setState(Track track, Card card, String stateId) {
@@ -323,7 +394,7 @@ public final class DraftApplier {
         return parent == null ? track.cards() : parent.innerCards();
     }
 
-    /** For the bar: the fields of a change the user may edit before accepting. */
+    /** The fields of a proposal the user may edit before accepting (M-16). */
     public static Map<String, String> editable(Draft.Change change) {
         Map<String, String> fields = new LinkedHashMap<>();
         switch (change.kind()) {

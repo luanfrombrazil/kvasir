@@ -69,6 +69,9 @@ public final class GraphView extends Region {
     final Map<String, Visual> visuals = new HashMap<>();
     List<PointNote> pointNotes = List.of();
     Map<String, List<String>> ghosts = Map.of();
+    /** What the AI proposed, by node, and the proposed arrows between cards that exist, by change. */
+    Map<String, Proposal> proposals = Map.of();
+    Map<io.github.luanfrombrazil.kvasir.graph.Edge, String> proposedEdges = Map.of();
 
     Layout layout;
     Backdrop backdrop = Backdrops.DEFAULT;
@@ -415,6 +418,49 @@ public final class GraphView extends Region {
             hovered = null;
         }
         recompute();
+    }
+
+    /** The proposals of the AI in this graph (M-15 to M-19); their ghost nodes are already in the graph. */
+    public void setProposals(Map<String, Proposal> marks, Map<io.github.luanfrombrazil.kvasir.graph.Edge, String> edges) {
+        proposals = Map.copyOf(marks);
+        proposedEdges = Map.copyOf(edges);
+        dirty = true;
+    }
+
+    public Map<String, Proposal> proposals() {
+        return proposals;
+    }
+
+    /** Whether an arrow is drawn as proposed: teal and dashed (M-19). */
+    boolean proposed(io.github.luanfrombrazil.kvasir.graph.Edge edge) {
+        if (proposedEdges.containsKey(edge)) {
+            return true;
+        }
+        Proposal source = proposals.get(edge.source());
+        Proposal target = proposals.get(edge.target());
+        return source != null && source.ghost() || target != null && target.ghost();
+    }
+
+    /**
+     * The proposals a check or an X answers: the one clicked or, when its node is among the
+     * selected ones, those of every selected node (M-20).
+     */
+    List<String> answered(String nodeId) {
+        Proposal clicked = proposals.get(nodeId);
+        if (clicked == null) {
+            return List.of();
+        }
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        if (multiSelected.contains(nodeId)) {
+            for (String id : multiSelected) {
+                Proposal proposal = proposals.get(id);
+                if (proposal != null) {
+                    ids.add(proposal.changeId());
+                }
+            }
+        }
+        ids.add(clicked.changeId());
+        return List.copyOf(ids);
     }
 
     /** The headings of each card's note that could become cards of their own. */
@@ -1283,6 +1329,15 @@ public final class GraphView extends Region {
     private void use(GraphRenderer.Control control) {
         String id = control.cardId();
         switch (control.kind()) {
+            case ACCEPT, REFUSE -> {
+                if (editor != null) {
+                    List<String> changes = id.startsWith(Proposal.EDGE) ? List.of(id.substring(Proposal.EDGE.length()))
+                            : answered(id);
+                    if (!changes.isEmpty()) {
+                        editor.proposalsAnswered(changes, control.kind() == GraphRenderer.Control.Kind.ACCEPT);
+                    }
+                }
+            }
             case EXPAND -> setExpanded(id, !expanded.contains(id));
             case TASK -> {
                 if (editor != null) {

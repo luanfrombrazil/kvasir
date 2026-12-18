@@ -61,6 +61,31 @@ public final class DeckPageView extends BorderPane {
         /** The right click: on the chosen flashcards, or on the empty space when there are none. */
         default void menu(List<String> flashcardIds, double screenX, double screenY) {
         }
+
+        /** The check or the X of a flashcard the AI proposed (M-21). */
+        default void proposalAnswered(Proposed proposed, boolean accept) {
+        }
+    }
+
+    /**
+     * A flashcard the AI proposed for this deck, drawn as a teal line with a check and an X (M-21).
+     *
+     * @param index its place among those of its proposal
+     */
+    public record Proposed(String changeId, int index, String type, String front) {
+    }
+
+    private List<Proposed> proposed = List.of();
+
+    /** The flashcards the AI proposed for the deck shown; they come after its own. */
+    public void setProposed(List<Proposed> flashcards) {
+        proposed = List.copyOf(flashcards);
+        fill();
+    }
+
+    /** For tests: the proposed lines drawn. */
+    public List<Proposed> proposed() {
+        return proposed;
     }
 
     private final Label name = new Label();
@@ -199,6 +224,9 @@ public final class DeckPageView extends BorderPane {
         for (Flashcard flashcard : deck.flashcards()) {
             list.getChildren().add(row(flashcard));
         }
+        for (Proposed flashcard : proposed) {
+            list.getChildren().add(row(flashcard));
+        }
         if (editor != null) {
             side.getChildren().setAll(editor);
             VBox.setVgrow(editor, Priority.ALWAYS);
@@ -209,6 +237,27 @@ public final class DeckPageView extends BorderPane {
         } else {
             setRight(null);
         }
+    }
+
+    private Node row(Proposed flashcard) {
+        Label type = new Label(flashcard.type());
+        type.getStyleClass().add("deck-type-chip");
+        type.setMinWidth(Region.USE_PREF_SIZE);
+        Label front = new Label(flashcard.front().strip().replaceAll("\\s+", " "));
+        front.getStyleClass().add("deck-name");
+        front.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(front, Priority.ALWAYS);
+        Button accept = new Button("✓");
+        accept.getStyleClass().add("proposal-accept");
+        accept.setOnAction(e -> actions.proposalAnswered(flashcard, true));
+        Button refuse = new Button("✕");
+        refuse.getStyleClass().add("proposal-refuse");
+        refuse.setOnAction(e -> actions.proposalAnswered(flashcard, false));
+        HBox line = new HBox(12, type, front, accept, refuse);
+        line.setAlignment(Pos.CENTER_LEFT);
+        line.setPadding(new Insets(10, 12, 10, 16));
+        line.getStyleClass().addAll("deck-row", "deck-row-proposed");
+        return line;
     }
 
     private Node row(Flashcard flashcard) {

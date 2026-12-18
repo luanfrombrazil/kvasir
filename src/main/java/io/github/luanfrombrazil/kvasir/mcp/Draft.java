@@ -31,7 +31,9 @@ public final class Draft {
         /** A new deck, linked to cards, with its flashcards. */
         CREATE_DECK,
         /** A deck to delete (M-9). */
-        DELETE_DECK
+        DELETE_DECK,
+        /** New flashcards in a deck that exists (M-21), accepted or refused one by one. */
+        ADD_FLASHCARDS
     }
 
     /**
@@ -98,6 +100,7 @@ public final class Draft {
                 case CREATE_STATE -> "Novo estado: " + text("name");
                 case CREATE_DECK -> "Novo baralho: " + text("name") + " (" + list("flashcards").size() + " flashcards)";
                 case DELETE_DECK -> "Excluir o baralho " + Objects.requireNonNullElse(text("deckName"), text("deck"));
+                case ADD_FLASHCARDS -> list("flashcards").size() + " flashcards em " + Objects.requireNonNullElse(text("deckName"), text("deck"));
             };
         }
 

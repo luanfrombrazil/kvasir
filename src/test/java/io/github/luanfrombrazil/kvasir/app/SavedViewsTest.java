@@ -81,7 +81,7 @@ class SavedViewsTest {
         assertTrue(FilterBridge.accepts(new Filter.Group(Filter.Join.ALL, false, List.of(
                 new Filter.Rule(FilterBridge.DATE, Filter.Operator.NEXT_DAYS, List.of("7")))), track, card));
         assertEquals(List.of("Título", "Estado", "Tipo", "Semestre", "Data", "Progresso", "Tarefas abertas", "Texto",
-                "Bibliografia", "Vídeos"), FilterBridge.fields(track).stream().map(f -> f.name()).toList());
+                "Bibliografia", "Vídeos", "Origem"), FilterBridge.fields(track).stream().map(f -> f.name()).toList());
 
         ListRow row = ListBridge.row(track, card);
         assertEquals("Disponível", row.cells().get(ListBridge.STATE).text());

@@ -114,4 +114,8 @@ public interface GraphEditor {
     /** A card dragged sideways and dropped in a column it is allowed to take (D-83). */
     default void columnChosen(String cardId, int column) {
     }
+
+    /** The check (accept) or the X (refuse) of proposals of the AI, by change (M-16, M-20). */
+    default void proposalsAnswered(java.util.List<String> changeIds, boolean accept) {
+    }
 }

@@ -52,6 +52,9 @@ public final class GraphRenderer {
     private static final Color COLOR_CONTROL_HOVER = Color.web("#ffffff", 0.08);
     private static final Color COLOR_EXPANDED_SHADOW = Color.web("#000000", 0.35);
     private static final Color COLOR_LIFT_SHADOW = Color.web("#000000", 0.55);
+    /** What the AI proposed (M-15): its own state, apart from those of the tracks. */
+    public static final Color COLOR_PROPOSAL = Color.web("#2bb3a3");
+    private static final Color COLOR_PROPOSAL_TINT = Color.web("#2bb3a3", 0.12);
     /** How far, in pixels, a card being dragged to another column rises. */
     private static final double LIFT = 6;
     /** Vertical centre of the first task, measured from the top of the card. */
@@ -149,11 +152,14 @@ public final class GraphRenderer {
                 g.setGlobalAlpha(alpha * t.levelTransition);
             }
             drawCard(t, g, c, card, v, t.level);
+            drawProposal(t, g, c, card, v, false);
             g.setGlobalAlpha(1);
         }
+        drawProposedEdgeButtons(t, g, c);
         drawLinkedElements(t, g, c);
         for (CardData card : expandedCards) {
             drawExpanded(t, g, c, card, t.visuals.get(card.id()));
+            drawProposal(t, g, c, card, t.visuals.get(card.id()), true);
         }
         drawLifted(t, g, c);
         drawNumbers(t, g, c);
@@ -163,6 +169,112 @@ public final class GraphRenderer {
         drawConnectionInProgress(t, g, c);
         drawTooltip(t, g, c);
         return drawn;
+    }
+
+    /**
+     * A proposal of the AI on its card (M-15 to M-18): a ghost is tinted teal with a dashed border,
+     * a card to delete is hatched teal; both have the check and the X on the top right corner.
+     */
+    private void drawProposal(GraphView t, GraphicsContext g, Camera c, CardData card, GraphView.Visual v, boolean open) {
+        Proposal proposal = v == null ? null : t.proposals.get(card.id());
+        if (proposal == null) {
+            return;
+        }
+        double e = c.scale();
+        double cx = c.screenX(v.x);
+        double cy = c.screenY(v.y);
+        if (t.level == ZoomLevel.FARTHEST) {
+            double r = dotRadius(card) + 3;
+            g.setStroke(COLOR_PROPOSAL);
+            g.setLineWidth(1.6);
+            g.setLineDashes(3, 3);
+            g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
+            g.setLineDashes((double[]) null);
+            return;
+        }
+        double[] size = open ? openSize(card) : new double[]{Node.WIDTH, height(card)};
+        double w = size[0] * e;
+        double h = size[1] * e;
+        double x = cx - Node.WIDTH * e / 2;
+        double y = cy - height(card) * e / 2;
+        double corner = Math.max(3, 16 * e);
+        g.save();
+        if (proposal.ghost()) {
+            g.setFill(COLOR_PROPOSAL_TINT);
+            g.fillRoundRect(x, y, w, h, corner, corner);
+            g.setStroke(COLOR_PROPOSAL);
+            g.setLineWidth(1.8);
+            g.setLineDashes(7, 5);
+            g.strokeRoundRect(x, y, w, h, corner, corner);
+            g.setLineDashes((double[]) null);
+        } else {
+            g.beginPath();
+            g.moveTo(x + corner / 2, y);
+            g.arcTo(x + w, y, x + w, y + h, corner / 2);
+            g.arcTo(x + w, y + h, x, y + h, corner / 2);
+            g.arcTo(x, y + h, x, y, corner / 2);
+            g.arcTo(x, y, x + w, y, corner / 2);
+            g.closePath();
+            g.clip();
+            g.setStroke(COLOR_PROPOSAL);
+            g.setGlobalAlpha(g.getGlobalAlpha() * 0.7);
+            g.setLineWidth(Math.max(1, 2.2 * e));
+            double step = Math.max(6, 12 * e);
+            for (double offset = -h; offset < w; offset += step) {
+                g.strokeLine(x + offset, y + h, x + offset + h, y);
+            }
+        }
+        g.restore();
+        if (!proposal.ghost()) {
+            g.setStroke(COLOR_PROPOSAL);
+            g.setLineWidth(1.8);
+            g.strokeRoundRect(x, y, w, h, corner, corner);
+        }
+        double r = Math.max(9, 11 * e);
+        drawAnswer(t, g, card.id(), x + w - r - 6 * e, y, r, true);
+        drawAnswer(t, g, card.id(), x + w - 3 * r - 12 * e, y, r, false);
+    }
+
+    /** The check and the X of each proposed arrow between two cards that exist, at its middle (M-19). */
+    private void drawProposedEdgeButtons(GraphView t, GraphicsContext g, Camera c) {
+        if (t.level.compareTo(ZoomLevel.MEDIUM) < 0 || !t.showConnections) {
+            return;
+        }
+        double r = Math.max(8, 10 * c.scale());
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (Map.Entry<Edge, String> entry : t.proposedEdges.entrySet()) {
+            GraphView.Visual o = t.visuals.get(entry.getKey().source());
+            GraphView.Visual d = t.visuals.get(entry.getKey().target());
+            if (o == null || d == null || !done.add(entry.getValue() + "\n" + entry.getKey())) {
+                continue;
+            }
+            double mx = c.screenX((o.x + d.x) / 2);
+            double my = c.screenY((o.y + d.y) / 2);
+            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx + r + 2, my, r, true);
+            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx - r - 2, my, r, false);
+        }
+    }
+
+    /** One round button of a proposal: the check, teal, or the X, dark with a teal ring. */
+    private void drawAnswer(GraphView t, GraphicsContext g, String id, double cx, double cy, double r, boolean accept) {
+        Control control = new Control(id, accept ? Control.Kind.ACCEPT : Control.Kind.REFUSE, -1,
+                cx - r, cy - r, 2 * r, 2 * r);
+        controls.add(control);
+        boolean hover = control.contains(t.mouseX, t.mouseY);
+        g.setFill(accept ? (hover ? COLOR_PROPOSAL.brighter() : COLOR_PROPOSAL) : (hover ? COLOR_BORDER : COLOR_CARD));
+        g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
+        g.setStroke(COLOR_PROPOSAL);
+        g.setLineWidth(1.5);
+        g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
+        g.setStroke(Color.WHITE);
+        g.setLineWidth(Math.max(1.5, r / 5));
+        double k = r * 0.45;
+        if (accept) {
+            g.strokePolyline(new double[]{cx - k, cx - k / 4, cx + k}, new double[]{cy, cy + k * 0.7, cy - k * 0.6}, 3);
+        } else {
+            g.strokeLine(cx - k * 0.8, cy - k * 0.8, cx + k * 0.8, cy + k * 0.8);
+            g.strokeLine(cx - k * 0.8, cy + k * 0.8, cx + k * 0.8, cy - k * 0.8);
+        }
     }
 
     /** The order of the cards being picked, on the corner of each one. */
@@ -185,7 +297,8 @@ public final class GraphRenderer {
     /** A clickable part of a card, as drawn on screen: the expand button, and each checkbox. */
     public record Control(String cardId, Kind kind, int index, double x, double y, double width, double height) {
         /** SCROLL is the column of an opened Módulo, under the wheel; SCROLL_BAR its bar, to drag. */
-        public enum Kind { EXPAND, TASK, REVEAL, MINIGRAPH, TITLE, LINK, PLAY, DONE, RELATED, OPEN, ADD_TASK, COLOR, SCROLL, SCROLL_BAR }
+        public enum Kind { EXPAND, TASK, REVEAL, MINIGRAPH, TITLE, LINK, PLAY, DONE, RELATED, OPEN, ADD_TASK, COLOR, SCROLL,
+            SCROLL_BAR, ACCEPT, REFUSE }
 
         boolean contains(double screenX, double screenY) {
             return screenX >= x && screenX <= x + width && screenY >= y && screenY <= y + height;
@@ -544,11 +657,16 @@ public final class GraphRenderer {
                 opacity *= FADED;
             }
             g.setGlobalAlpha(opacity);
-            Color color = highlight ? COLOR_HIGHLIGHT : COLOR_CONNECTION;
+            boolean proposed = t.proposed(a);
+            Color color = proposed ? COLOR_PROPOSAL : highlight ? COLOR_HIGHLIGHT : COLOR_CONNECTION;
             g.setStroke(color);
             g.setFill(color);
             g.setLineWidth(highlight ? thickness + 0.8 : thickness);
+            if (proposed) {
+                g.setLineDashes(7, 5);
+            }
             drawArrow(t, g, c, a, o, d, dots);
+            g.setLineDashes((double[]) null);
         }
         g.setGlobalAlpha(1);
     }

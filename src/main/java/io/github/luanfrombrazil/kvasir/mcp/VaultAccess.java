@@ -489,6 +489,14 @@ public final class VaultAccess implements McpAccess {
                     throw new McpException("O baralho precisa de flashcards");
                 }
             }
+            case ADD_FLASHCARDS -> {
+                Deck deck = deck(change.text("deck"));
+                visibleTrack(deck.track());
+                if (change.list("flashcards").isEmpty()) {
+                    throw new McpException("Faltam os flashcards");
+                }
+                checked = new Draft.Change(change.id(), change.kind(), deck.track(), change.fields()).with("deckName", deck.name());
+            }
             case DELETE_DECK -> {
                 Deck deck = deck(change.text("deck"));
                 visibleTrack(deck.track());

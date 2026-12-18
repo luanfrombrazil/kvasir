@@ -246,9 +246,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             modules.forEach(module -> hiddenModules.add(String.valueOf(module)));
         }
         ai = new AiBridge(vault, aiHost(), AiBridge.fxExecutor());
-        graphArea.getChildren().add(ai.bar());
-        StackPane.setAlignment(ai.bar(), javafx.geometry.Pos.TOP_CENTER);
-        StackPane.setMargin(ai.bar(), new Insets(10, 60, 0, 60));
+        ai.onProposalsChanged(this::proposalsChanged);
+        aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
+        FilterBridge.setAiCards(() -> aiCards);
         ai.startIfOn();
         externalLibrary = vault.externalLibrary();
         libraryFolder = vault.libraryFolder();
@@ -346,6 +346,15 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
         });
         deckPage.setActions(new io.github.luanfrombrazil.kvasir.deck.DeckPageView.Actions() {
+            @Override
+            public void proposalAnswered(io.github.luanfrombrazil.kvasir.deck.DeckPageView.Proposed proposed, boolean accept) {
+                if (accept) {
+                    ai.acceptFlashcard(proposed.changeId(), proposed.index());
+                } else {
+                    ai.refuseFlashcard(proposed.changeId(), proposed.index());
+                }
+            }
+
             @Override
             public void back() {
                 closeDeck();
@@ -454,7 +463,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         getChildren().add(day.board());
         homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(homeActions());
         searchPanel = new io.github.luanfrombrazil.kvasir.search.SearchPanel(
-                query -> SearchBridge.find(vault.tracks(), query, this::readNote), id -> {
+                query -> SearchBridge.find(vault.tracks(), query, this::readNote, aiCards), id -> {
                     runner.hide();
                     openCardInGraph(id);
                 });
@@ -1065,6 +1074,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
 
             @Override
+            public void save(io.github.luanfrombrazil.kvasir.deck.Deck deck) throws IOException {
+                deckStore.save(deck);
+            }
+
+            @Override
             public java.nio.file.Path libraryFolder() {
                 return libraryFolder;
             }
@@ -1106,6 +1120,52 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /** For tests: the bridge of the AI. */
     AiBridge ai() {
         return ai;
+    }
+
+    /** The cards the AI made and the user accepted (M-14), for the filter and the search. */
+    private java.util.Set<String> aiCards = java.util.Set.of();
+
+    /** The AI proposed, or the user answered a proposal: the graph and the deck page draw them again. */
+    private void proposalsChanged() {
+        aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
+        if (editor != null) {
+            showLevel(false);
+        } else {
+            showDeck();
+        }
+    }
+
+    /** The flashcards the AI proposed for a deck that exists (M-21), for its page. */
+    private List<io.github.luanfrombrazil.kvasir.deck.DeckPageView.Proposed> proposedFlashcards(
+            io.github.luanfrombrazil.kvasir.deck.Deck deck) {
+        List<io.github.luanfrombrazil.kvasir.deck.DeckPageView.Proposed> proposed = new ArrayList<>();
+        if (ai == null || deck == null) {
+            return proposed;
+        }
+        for (var change : ai.draft().changes()) {
+            if (change.kind() == io.github.luanfrombrazil.kvasir.mcp.Draft.Kind.ADD_FLASHCARDS && deck.id().equals(change.text("deck"))) {
+                List<Object> items = change.list("flashcards");
+                for (int i = 0; i < items.size(); i++) {
+                    if (items.get(i) instanceof Map<?, ?> item) {
+                        proposed.add(new io.github.luanfrombrazil.kvasir.deck.DeckPageView.Proposed(change.id(), i,
+                                io.github.luanfrombrazil.kvasir.flashcard.FlashcardType.fromKey(
+                                        item.get("type") == null ? "basic" : item.get("type")).label(),
+                                String.valueOf(item.get("front"))));
+                    }
+                }
+            }
+        }
+        return proposed;
+    }
+
+    /** The check or the X of proposals in the graph (M-16 to M-20). */
+    @Override
+    public void proposalsAnswered(List<String> changeIds, boolean accept) {
+        if (accept) {
+            ai.accept(changeIds);
+        } else {
+            ai.refuse(changeIds);
+        }
     }
 
     /** The tracks as the versions see them, with the note of each card inside the track's folder. */
@@ -3023,6 +3083,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             } else {
                 deckPage.show(open, open.today(now, today, flashcardSettings.newPerDay(),
                         flashcardSettings.reviewsPerDay()), now, java.time.ZoneId.systemDefault());
+                deckPage.setProposed(proposedFlashcards(open));
             }
         }
     }
@@ -5021,8 +5082,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** @param fresh true when the level changed, so the camera frames it */
     void showLevel(boolean fresh) {
-        TrackGraphBridge.View data = TrackGraphBridge.build(editor.track(), editor.level(), this::readNote, placedFiles(),
+        TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), this::readNote, placedFiles(),
                 placedDecks());
+        Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
+                ai == null ? null : ai.draft());
+        TrackGraphBridge.View data = proposals.view();
+        graphView.setProposals(proposals.marks(), proposals.edges());
         if (fresh) {
             composer.stop();
             graphView.show(data.graph(), data.cards(), fileNotes());
@@ -5232,6 +5297,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     @Override
     /** Between two cards, a dependency; with a file on either side, only a link. */
     public void connect(String sourceId, String targetId) {
+        if (sourceId.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)
+                || targetId.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)) {
+            return;
+        }
         if (sourceId.startsWith(TrackGraphBridge.DECK_NODE) != targetId.startsWith(TrackGraphBridge.DECK_NODE)) {
             boolean fromDeck = sourceId.startsWith(TrackGraphBridge.DECK_NODE);
             linkDeck((fromDeck ? sourceId : targetId).substring(TrackGraphBridge.DECK_NODE.length()),
@@ -5781,6 +5850,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
      */
     @Override
     public void editCard(String id) {
+        if (id.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)) {
+            ai.edit(id.substring(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE.length()));
+            return;
+        }
         if (id.startsWith(TrackGraphBridge.DECK_NODE)) {
             String deckId = id.substring(TrackGraphBridge.DECK_NODE.length());
             if (CardActions.of(CardActions.Target.DECK) == CardActions.Action.STUDY) {

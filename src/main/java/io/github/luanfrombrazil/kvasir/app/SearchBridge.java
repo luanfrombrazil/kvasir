@@ -22,11 +22,30 @@ final class SearchBridge {
 
     /** Titles first, then passages of notes; accents and case do not matter. */
     static List<SearchPanel.Result> find(List<Track> tracks, String query, Function<Card, String> noteText) {
+        return find(tracks, query, noteText, java.util.Set.of());
+    }
+
+    /** The words "origem:ia" in the query keep only the cards the AI made (M-14). */
+    static final String FROM_AI = "origem:ia";
+
+    /** @param fromAi the cards the AI made and the user accepted */
+    static List<SearchPanel.Result> find(List<Track> tracks, String query, Function<Card, String> noteText,
+                                         java.util.Set<String> fromAi) {
         String wanted = plain(query);
+        java.util.Set<String> only = null;
+        if (wanted.contains(FROM_AI)) {
+            only = fromAi;
+            wanted = wanted.replace(FROM_AI, " ").strip().replaceAll("\\s+", " ");
+        }
         List<SearchPanel.Result> titles = new ArrayList<>();
         List<SearchPanel.Result> passages = new ArrayList<>();
         for (Track track : tracks) {
             collect(track, track.cards(), wanted, noteText, titles, passages);
+        }
+        if (only != null) {
+            java.util.Set<String> kept = only;
+            titles.removeIf(result -> !kept.contains(result.id()));
+            passages.removeIf(result -> !kept.contains(result.id()));
         }
         titles.addAll(passages);
         return titles.size() > LIMIT ? titles.subList(0, LIMIT) : titles;
