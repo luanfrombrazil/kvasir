@@ -715,7 +715,7 @@ sequenceDiagram
 
 | Ferramenta | Faz |
 |---|---|
-| `list_tracks`, `get_track`, `get_card`, `read_note`, `search` | lê as trilhas com "IA pode ver" |
+| `list_tracks`, `get_track`, `get_card`, `read_note`, `search` | lê as trilhas com "Compartilhar com IA" |
 | `get_study_progress` | estados, datas, revisões dos flashcards, sessões de foco |
 | `list_library`, `read_library_document`, `get_highlights` | Biblioteca inteira, só leitura, e os grifos |
 | `propose_card`, `propose_card_change`, `propose_note`, `propose_delete_card`, `propose_state`, `propose_deck`, `propose_delete_deck` | tudo vai para o rascunho |

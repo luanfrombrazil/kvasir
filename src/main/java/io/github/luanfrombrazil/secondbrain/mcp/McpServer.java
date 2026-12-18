@@ -223,7 +223,7 @@ public final class McpServer implements AutoCloseable {
     static final String INSTRUCTIONS = """
             SecondBrain é um app de estudo: cada trilha (curso, disciplina) tem cards num grafo de dependências, \
             cada card tem uma nota .tex ou .md, propriedades (estado, datas, tarefas) e baralhos de flashcards. \
-            Você só vê as trilhas em que o usuário ligou "IA pode ver"; a Biblioteca inteira pode ser lida. \
+            Você só vê as trilhas em que o usuário ligou "Compartilhar com IA"; a Biblioteca inteira pode ser lida. \
             Nada que você muda é gravado direto: cada mudança entra num rascunho que o usuário aceita ou recusa \
             no app. Use list_tracks e get_track para conhecer a estrutura antes de propor mudanças.""";
 

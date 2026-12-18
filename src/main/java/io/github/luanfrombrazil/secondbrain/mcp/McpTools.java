@@ -197,7 +197,7 @@ public final class McpTools {
             "back", string("Verso ou resposta")), "front");
 
     private void define() {
-        add("list_tracks", "Trilhas", "As trilhas que o usuário liberou para a IA (\"IA pode ver\"), com id, nome e número de cards.",
+        add("list_tracks", "Trilhas", "As trilhas que o usuário liberou para a IA (\"Compartilhar com IA\"), com id, nome e número de cards.",
                 object(props()), true, a -> Result.data(access.tracks()));
         add("get_track", "Trilha", "Uma trilha: estados, seleções e a árvore dos cards, com estado, forma, dependências e cards internos.",
                 object(props("track_id", string("Id da trilha")), "track_id"), true,

@@ -1038,7 +1038,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     private AiBridge ai;
 
-    /** IA pode ver, in the menu of a track (M-3). */
+    /** Compartilhar com IA, in the menu of a track (M-3). */
     void setAiVisible(Track track, boolean visible) {
         track.setAiVisible(visible);
         attempt(() -> vault.saveTrack(track));

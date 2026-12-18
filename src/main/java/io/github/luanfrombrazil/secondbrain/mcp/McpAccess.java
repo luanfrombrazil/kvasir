@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * What the AI can reach through the MCP server, answered by the app. Reading sees only the
- * tracks with "IA pode ver" on (M-3) and the whole Biblioteca, read only (M-5, M-6). Writing
+ * tracks with "Compartilhar com IA" on (M-3) and the whole Biblioteca, read only (M-5, M-6). Writing
  * only proposes: each change goes into the draft the user accepts or refuses (M-2, M-4, M-9).
  * A refusal or a bad argument is an {@link McpException}, shown to the AI as the tool's error.
  */

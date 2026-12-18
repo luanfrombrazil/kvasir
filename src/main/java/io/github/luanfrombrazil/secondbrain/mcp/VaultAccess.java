@@ -44,7 +44,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * The vault as the MCP server sees it. What the app keeps in memory is read on the app's own
  * thread (given as an executor), so a request never sees a card half changed. Reading only goes
- * into the tracks with "IA pode ver" on (M-3); the Biblioteca is read whole (M-6).
+ * into the tracks with "Compartilhar com IA" on (M-3); the Biblioteca is read whole (M-6).
  */
 public final class VaultAccess implements McpAccess {
 
