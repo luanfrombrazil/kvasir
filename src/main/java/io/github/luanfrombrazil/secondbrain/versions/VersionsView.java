@@ -104,13 +104,11 @@ public final class VersionsView extends VBox {
     /** Reads the state of every repository again; with fetch, asks the remotes for news too. */
     public void refresh(boolean fetch) {
         if (!Git.available()) {
-            showMessage("O git não está instalado neste computador.",
-                    "Instale o git (git-scm.com) e abra Versões de novo.", null, null);
+            showMessage("Git não encontrado", null, null, null);
             return;
         }
         if (!versions.started()) {
-            showMessage("O acervo ainda não guarda versões.",
-                    "Cada trilha vira um repositório git ligado ao do acervo. A Biblioteca e o cache ficam de fora.",
+            showMessage("Sem versões", null,
                     "Começar a guardar versões", () -> work(null, () -> versions.start(host.lines())));
             return;
         }
@@ -352,10 +350,13 @@ public final class VersionsView extends VBox {
         rows.getChildren().clear();
         Label head = new Label(title);
         head.getStyleClass().add("deck-name");
-        Label body = new Label(text);
-        body.getStyleClass().add("home-meta");
-        body.setWrapText(true);
-        VBox box = new VBox(10, head, body);
+        VBox box = new VBox(10, head);
+        if (text != null) {
+            Label body = new Label(text);
+            body.getStyleClass().add("home-meta");
+            body.setWrapText(true);
+            box.getChildren().add(body);
+        }
         if (button != null) {
             Button start = new Button(button);
             start.getStyleClass().add("primary-button");

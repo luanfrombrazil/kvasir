@@ -349,14 +349,9 @@ final class AiBridge {
         HBox connect = new HBox(8, connectCode, connectDesktop);
         connect.setAlignment(Pos.CENTER_RIGHT);
 
-        Label note = new Label("A IA só vê as trilhas com “IA pode ver” ligado (no menu da trilha) e a Biblioteca, só para ler. "
-                + "Tudo o que ela propõe fica no rascunho, numa barra sobre o grafo, até você aceitar ou recusar. "
-                + "O Claude Desktop precisa do Node.js (npx) para chegar ao app; reinicie-o depois de conectar.");
-        note.setWrapText(true);
-        note.getStyleClass().add("label-text");
         return new VBox(0, SettingsPages.row("Servidor MCP", new HBox(8, state, on)),
                 SettingsPages.row("Porta", port), SettingsPages.row("Token", tokenRow),
-                SettingsPages.row("Conectar", connect), SettingsPages.row("", connected), note);
+                SettingsPages.row("Conectar", connect), SettingsPages.row("", connected));
     }
 
     private interface Writing {

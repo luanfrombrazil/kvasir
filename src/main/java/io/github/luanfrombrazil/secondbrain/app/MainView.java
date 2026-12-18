@@ -1144,22 +1144,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         Runnable showName = () -> {
             String typed = repository.getText() == null ? "" : repository.getText().strip();
             String used = io.github.luanfrombrazil.secondbrain.versions.GitHubRepositories.repositoryName(typed);
-            final_.setText(typed.isEmpty() ? "" : used.equals(typed) ? "" : "No GitHub fica: " + used);
+            final_.setText(typed.isEmpty() || used.equals(typed) ? "" : used);
         };
         repository.textProperty().addListener((o, was, now) -> showName.run());
         CheckBox hidden = new CheckBox("Privado (só você vê)");
         hidden.setSelected(true);
         TextField link = new TextField();
-        link.setPromptText("Ou o link de um repositório vazio de outro lugar");
+        link.setPromptText("Link de um repositório vazio");
         VBox content = new VBox(8);
         if (github) {
-            content.getChildren().addAll(new Label("Criar no GitHub com o nome"), repository, final_, hidden,
-                    new Label("Ou publicar num repositório que já existe"), link);
+            content.getChildren().addAll(repository, final_, hidden, link);
         } else {
-            Label none = new Label("Para criar o repositório daqui, ponha o token do GitHub em Configurações › Geral.");
-            none.setWrapText(true);
-            none.getStyleClass().add("home-meta");
-            content.getChildren().addAll(none, new Label("Link de um repositório vazio"), link);
+            content.getChildren().add(link);
         }
         dialog.content(content);
         dialog.cancel();

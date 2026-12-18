@@ -158,7 +158,7 @@ final class Composer {
     private void refresh() {
         panel.show(picked.stream().flatMap(id -> card(id).stream())
                 .map(card -> new ComposePanel.Item(card.id(), markdown(card)
-                        ? card.title() + "  (.md, fica de fora)" : card.title())).toList());
+                        ? card.title() + "  .md" : card.title())).toList());
         panel.setStatus("", false);
         graph.showPicked(picked);
         fade();
