@@ -347,8 +347,6 @@ final class ContextMenus {
     void explorerTrack(Track track, Node owner, double screenX, double screenY) {
         List<MenuItem> fresh = new ArrayList<>();
         fresh.addAll(newKinds(track, true, kind -> main.createCardInTrack(track, kind)));
-        fresh.add(Menus.line());
-        fresh.add(Menus.withIcon(Menus.item("Pasta", () -> main.createFolderInTrack(track)), "folder"));
         List<MenuItem> views = new ArrayList<>();
         for (String[] view : List.of(new String[]{"graph", "Grafo"}, new String[]{"kanban", "Kanban"},
                 new String[]{"list", "Lista"}, new String[]{"calendar", "Calendário"})) {

@@ -4773,24 +4773,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         });
     }
 
-    /** Novo › Pasta: a Módulo at the root of the track, whose inner graph holds what goes inside it. */
-    void createFolderInTrack(Track track) {
-        ensureTrackView();
-        attempt(() -> {
-            if (editor == null || editor.track() != track) {
-                openTrack(track);
-            }
-            if (editor.parent() != null) {
-                editor.open(null);
-                showLevel(true);
-            }
-            Card card = editor.createCard("Nova pasta", null, null);
-            editor.setShape(card, io.github.luanfrombrazil.secondbrain.card.CardShape.CONTAINER);
-            afterEdit();
-            showNewCard(card, NewCardPlace.EXPLORER);
-        });
-    }
-
     /** Recolher tudo: every track and card of the explorer folds down to its own row. */
     void collapseExplorer() {
         collapse(explorer.getRoot());
