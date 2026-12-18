@@ -1073,8 +1073,9 @@ sequenceDiagram
 
     U->>E: digita
     E->>N: atualiza o texto
-    Note over E,N: pausa curta sem digitar, ou salvar
+    Note over E,N: ~1 s sem digitar: grava o .md no disco (sem atualizar o papel)
     N->>N: grava o .md no disco
+    U->>E: Compilar ou Ctrl S (D-80)
     N->>R: converte (cada bloco leva a linha de origem)
     R-->>W: HTML novo
     W-->>U: papel atualizado, na mesma posição de rolagem
@@ -1239,7 +1240,7 @@ Regras que valem para todas as linhas:
 | **Ctrl S ou Compilar no `.tex`** | Compila fora da thread do JavaFX; o visor fica no último PDF bom com "Compilando…". | Seção 4.1. Digitar só grava o texto (~1 s depois de parar), não compila (D-80). Ao abrir a nota, o papel mostra o último PDF compilado. |
 | **Clique duplo num ponto do PDF** | Abre o editor LaTeX já posicionado no trecho do `.tex` que gerou aquele ponto, com o cursor na linha. | Vale no PDF espiando, ao lado e no documento composto (aí abre a nota da parte certa). Usa o SyncTeX gerado na compilação. Sem SyncTeX (compilação antiga ou com erro), abre a nota no começo. |
 | **Ctrl + clique numa linha do `.tex`** | Realça no PDF o trecho que saiu daquela linha e rola o papel até ele. | Se o texto mudou depois da última compilação, a linha é seguida até o lugar em que estava. |
-| **Digitar no `.md`** | O editor fica à esquerda e o papel à direita. A cada pausa, o Markdown vira HTML e o WebView mostra o papel atualizado, sem compilar nada. | Seção 4.5. Fórmulas `$…$` e `$$…$$` são desenhadas no HTML (proposta: KaTeX). Uma referência `[[…]]` vira link, como em 4.3. |
+| **Digitar no `.md`** | O editor fica à esquerda e o papel à direita. O texto se salva sozinho a cada pausa; o papel só muda com **Compilar** ou **Ctrl S**, como no `.tex` (D-80), quando o Markdown vira HTML no WebView. | Seção 4.5. Fórmulas `$…$` e `$$…$$` são desenhadas no HTML (proposta: KaTeX). Uma referência `[[…]]` vira link, como em 4.3. |
 | **Clique duplo no papel do `.md`** | Abre o editor do `.md` no bloco (parágrafo, título, item) que gerou aquele ponto. | Cada bloco do HTML guarda a linha do `.md` de onde veio. Funciona no papel do WebView. No PDF exportado, não (proposta). |
 | **Gerar o PDF de um `.md`** | O PDF sai do mesmo HTML do papel, com o mesmo visual. | Só quando precisa de um arquivo: exportar, imprimir ou entrar num documento composto. Na tela o `.md` sempre mostra o HTML. |
 | **Erro de compilação** | Marca a linha no editor, mostra o log resumido embaixo e mantém o PDF anterior. | Nada trava a edição. Um erro dentro do preâmbulo da trilha aparece como erro do preâmbulo, com o botão para abri-lo. |

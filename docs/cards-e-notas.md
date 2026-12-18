@@ -104,7 +104,7 @@ A solução para editar as informações da nota que não são texto.
   - rodapé com **Excluir card** (ou Descartar, no card novo) e **Pronto**.
 - **No card novo:** ele fica selecionado no grafo e o título vem selecionado, pronto para digitar o nome; não há seções até o usuário adicionar propriedades pelo **+**.
 - **Com o PDF:** o PDF da nota aparece à direita, com abas para editar o LaTeX ou recolher, o zoom (− e +) e o botão **Salvar PDF**.
-- **Nota Markdown:** o editor `.md` à esquerda e o papel à direita, feito de HTML no WebView e atualizado a cada pausa, sem compilação. Clique duplo no papel leva o cursor ao trecho correspondente.
+- **Nota Markdown:** o editor `.md` à esquerda e o papel à direita, feito de HTML no WebView. Como no `.tex` (D-80), o texto se salva sozinho e o papel só muda com Compilar ou Ctrl S. Clique duplo no papel leva o cursor ao trecho correspondente.
 - **Interface única:** editor do card à esquerda, editor `.tex` no centro e PDF à direita, tudo na mesma tela.
 
 ## Bibliografia

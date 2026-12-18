@@ -302,10 +302,8 @@ public final class NoteEditorPane extends BorderPane {
                 paste, Menus.line(), wrap, insert, onPaper, Menus.line(),
                 Menus.item("Buscar", Shortcuts.FIND, this::showFind),
                 Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, code::selectAll)));
-        if (!markdown) {
-            items.add(Menus.line());
-            items.add(Menus.item("Compilar", Shortcuts.COMPILE, this::saveAndCompile));
-        }
+        items.add(Menus.line());
+        items.add(Menus.item("Compilar", Shortcuts.COMPILE, this::saveAndCompile));
         javafx.scene.control.ContextMenu menu = Menus.menu(items);
         menu.setOnShowing(e -> {
             boolean none = code.getSelection().getLength() == 0;
@@ -322,7 +320,7 @@ public final class NoteEditorPane extends BorderPane {
     private static final String ERROR_LINE_STYLE = "tex-error-line";
 
     private final Supplier<Path> texFile;
-    /** A .md note: its paper is HTML in a WebView, changed at each pause, with nothing to compile (4.5). */
+    /** A .md note: its paper is HTML in a WebView, made again by Compilar or Ctrl S, as a .tex (4.5, D-80). */
     private final boolean markdown;
     private MarkdownPaper markdownPaper;
     private java.util.function.Consumer<String> onNoteLink = name -> {
@@ -451,9 +449,6 @@ public final class NoteEditorPane extends BorderPane {
         typingPause.setOnFinished(e -> {
             saveNow();
             status.setText("Salvo");
-            if (markdown) {
-                renderPaper();
-            }
         });
 
         Button close = toolButton(Icons.icon("close", 14), "Fechar a nota");
@@ -532,8 +527,9 @@ public final class NoteEditorPane extends BorderPane {
         HBox tools = new HBox(2, undo, redo, divider(), headings, bold, italic, divider(), inlineMath, displayMath,
                 divider(), list, table, link, figure, cite, toolSpace, reading, compileButton);
         if (markdown) {
-            // Nothing to compile: the paper follows the text. Citations are written by hand, as [@key].
-            tools.getChildren().removeAll(compileButton, cite);
+            // As a .tex (D-80): the text saves itself, the paper changes with Compilar or Ctrl S.
+            // Citations are written by hand, as [@key].
+            tools.getChildren().remove(cite);
         }
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.getStyleClass().add("note-toolbar");
