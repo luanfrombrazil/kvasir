@@ -163,7 +163,7 @@ flowchart LR
 | **Estados** | Cria estados com nome e cor (RGB ou hexadecimal). Os quatro de base têm cada um a sua categoria; os criados contam como em andamento (07/12/2026). Servem de colunas no kanban. | README, decidido em 07/11 |
 | **Pasta do acervo** | Escolhe onde ficam as trilhas, notas e arquivos no disco. Na primeira abertura o app pede a pasta (criar uma nova ou abrir uma existente). | Telas v2 |
 | **Propriedades órfãs** | Lista as propriedades de notas renomeadas ou movidas com o app fechado, para religar a uma nota. Nunca são apagadas sozinhas. | Telas v2, seção 2.5 |
-| **Formato padrão da nota** | `.md` ou `.tex` para os cards novos. Cada card pode mudar. | Proposta, a partir de "à sua escolha" no README |
+| **Formato padrão da nota** | `.md` ou `.tex` para os cards novos, escolhido em cada trilha (Configurações › Editor › Trilha) e gravado no `track.yaml` dela. | Decidido em 18/12/2026 |
 | **Autor padrão** | O nome que vai no `\author` das notas LaTeX. | `latex.md` |
 | **Compilador LaTeX** | Usa o Tectonic embutido ou o TeX instalado na máquina. | Conversa de 07/11 |
 | **Módulos** | Quais módulos aparecem na barra da esquerda (D-84). É o mesmo que o clique direito na barra. | Figma, Barra de módulos |

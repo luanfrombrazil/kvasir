@@ -2311,7 +2311,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             pages.put(SettingsWindow.STATES, () -> trackPage(this::statesPage));
             // Editor and LaTeX are one page: what the editor does, then how the notes compile.
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
-                    SettingsPages.latexPage(this::saveSettings), SettingsPages.heading("Preâmbulo da trilha"),
+                    SettingsPages.latexPage(this::saveSettings), SettingsPages.heading("Trilha"),
                     trackPage(this::latexPage)));
             pages.put(SettingsWindow.ACTIONS, this::actionsPage);
             pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
@@ -2408,19 +2408,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return page;
     }
 
-    /** Geral: the vault, the format and author of the notes, what a dropped file does, the orphan notes. */
+    /** Geral: the vault, the author of the notes, what a dropped file does, the orphan notes. */
     private javafx.scene.Node generalPage() {
         Label root = new Label(vault.root().toString());
         root.getStyleClass().add("settings-path");
         root.setTextOverrun(javafx.scene.control.OverrunStyle.LEADING_ELLIPSIS);
         root.setMinWidth(0);
-        HBox format = SettingsPages.segmented(List.of("md", "tex"), List.of(".md", ".tex"),
-                io.github.luanfrombrazil.secondbrain.note.NoteFormat.preferred().id(), List.of(),
-                chosen -> {
-                    io.github.luanfrombrazil.secondbrain.note.NoteFormat.setPreferred(
-                            io.github.luanfrombrazil.secondbrain.note.NoteFormat.byId(chosen));
-                    saveSettings();
-                });
         TextField author = new TextField(io.github.luanfrombrazil.secondbrain.note.NoteDocument.author());
         author.setPrefColumnCount(18);
         Runnable keepAuthor = () -> {
@@ -2454,7 +2447,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         HBox orphansRow = SettingsPages.row("Propriedades órfãs", count);
         orphansRow.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("alert"), !orphans.isEmpty());
         return new VBox(0, SettingsPages.row("Pasta do acervo", root),
-                SettingsPages.row("Formato padrão da nota", format), SettingsPages.row("Autor padrão", author),
+                SettingsPages.row("Autor padrão", author),
                 SettingsPages.row("Ao adicionar arquivos", drop),
                 SettingsPages.row("Cards internos no explorador", inner),
                 SettingsPages.githubToken(token -> {
@@ -2514,6 +2507,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** LaTeX: the track's preamble, what comes before the document in every note (D-78). */
     private javafx.scene.Node latexPage(Track track) {
+        HBox format = SettingsPages.segmented(List.of("md", "tex"), List.of(".md", ".tex"),
+                io.github.luanfrombrazil.secondbrain.vault.Vault.noteFormat(track).id(), List.of(),
+                chosen -> attempt(() -> {
+                    track.setNoteFormat(chosen);
+                    vault.saveTrack(track);
+                }));
         TextArea text = new TextArea(track.preamble());
         text.setPrefRowCount(18);
         Button save = new Button("Salvar");
@@ -2524,7 +2523,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             vault.saveTrack(track);
             save.setDisable(true);
         }));
-        return new VBox(8, text, save);
+        return new VBox(8, SettingsPages.row("Formato da nota", format), SettingsPages.row("Preâmbulo", null), text, save);
     }
 
     /** Visualização padrão: what a track without its own display shows, and a new track starts with. */

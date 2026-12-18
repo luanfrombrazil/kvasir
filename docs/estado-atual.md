@@ -142,6 +142,7 @@ classDiagram
         id, name, color, folder
         preamble
         aiVisible
+        noteFormat
         display: Display
         views: Map
     }
@@ -532,6 +533,7 @@ erDiagram
         string folder
         string preamble
         bool aiVisible
+        string noteFormat
     }
     ESTADO {
         string id PK
@@ -631,7 +633,7 @@ Acervo/                              ← repositório git (Versões)
   Diário/                            ← trilha do app para a nota diária
   Cálculo/                           ← trilha (repositório próprio)
     .properties/
-      track.yaml                     ← trilha, estados, seleções, aiVisible
+      track.yaml                     ← trilha, estados, seleções, formato da nota, aiVisible
       track.bib                      ← bibliografia
       cards/<id>.yaml                ← um arquivo por card
       decks/<id>.yaml                ← baralhos da trilha
@@ -701,7 +703,7 @@ sequenceDiagram
 | Grafo | disposições em colunas de dependência, força e radial, cards internos, arrastar, conectar sem ciclo, religar a cadeia ao remover, fantasmas dos títulos, arquivos no grafo, fundo, laboratório | cards-fantasma da IA desenhados no grafo |
 | Card | tipos, estado automático, datas com recorrência e alarmes, tarefas, texto, seleção, progresso, bibliografia, vídeos, repositórios, cor e fita de nota | |
 | Notas `.tex` | editor com destaque, completar, Vim, tabelas, figuras, compilar com Tectonic ou TeX, PDF ao lado com SyncTeX, preâmbulo da trilha, `\nota` e citações | |
-| Notas `.md` | editor e papel HTML atualizado com Compilar ou Ctrl S, fórmulas KaTeX sem internet, `[[nota]]`, `[@chave]`, títulos viram fantasmas, formato padrão em Configurações | exportar .md para PDF; trocar o formato de um card existente; .md no Compor |
+| Notas `.md` | editor e papel HTML atualizado com Compilar ou Ctrl S, fórmulas KaTeX sem internet, `[[nota]]`, `[@chave]`, títulos viram fantasmas, formato padrão por trilha em Configurações › Editor | exportar .md para PDF; trocar o formato de um card existente; .md no Compor |
 | Compor documento | junta notas `.tex` de vários cards num PDF | traduzir .md (D-26) |
 | Visualizações | kanban, lista com colunas e filtros, calendário, explorador, início, busca, visões salvas | sincronizar com Google Calendar (futuro) |
 | Flashcards | baralhos ligados a cards, 5 tipos, FSRS e SM-2, estudo do dia, histórico, exportar | |

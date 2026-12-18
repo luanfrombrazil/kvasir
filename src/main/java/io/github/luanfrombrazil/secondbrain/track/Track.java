@@ -22,6 +22,8 @@ public final class Track {
     private Display display;
     /** Whether the AI of the MCP server may see this track (M-3); off until the user turns it on. */
     private boolean aiVisible;
+    /** The format of the notes of new cards, "md" or "tex"; null follows the app's default. */
+    private String noteFormat;
     private final java.util.Map<String, Object> views = new java.util.LinkedHashMap<>();
 
     /**
@@ -68,6 +70,14 @@ public final class Track {
 
     public String id() {
         return id;
+    }
+
+    public String noteFormat() {
+        return noteFormat;
+    }
+
+    public void setNoteFormat(String format) {
+        noteFormat = "md".equals(format) || "tex".equals(format) ? format : null;
     }
 
     public boolean aiVisible() {

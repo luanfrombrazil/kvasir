@@ -222,7 +222,7 @@ public final class DraftApplier {
             }
             parent = found.card();
         }
-        NoteFormat format = change.text("format") == null ? NoteFormat.preferred() : NoteFormat.byId(change.text("format"));
+        NoteFormat format = change.text("format") == null ? Vault.noteFormat(track) : NoteFormat.byId(change.text("format"));
         Card card = vault.createCard(track, parent, change.text("title"), format);
         if (change.text("shape") != null) {
             card.setShape(CardShape.fromKey(change.text("shape")));

@@ -174,10 +174,15 @@ public final class Vault implements AutoCloseable {
     }
 
     private Card createCard(Track track, Card parent, String title, String fileName) throws IOException {
-        return createCard(track, parent, title, fileName, NoteFormat.preferred());
+        return createCard(track, parent, title, fileName, noteFormat(track));
     }
 
-    /** A card whose note is of this format, whatever the default (Configurações › Geral). */
+    /** The format of a new card's note: the track's own (Configurações › Editor), else the app's default. */
+    public static NoteFormat noteFormat(Track track) {
+        return track.noteFormat() != null ? NoteFormat.byId(track.noteFormat()) : NoteFormat.preferred();
+    }
+
+    /** A card whose note is of this format, whatever the track's default. */
     public Card createCard(Track track, Card parent, String title, NoteFormat format) throws IOException {
         return createCard(track, parent, title, title, format);
     }
@@ -234,6 +239,9 @@ public final class Vault implements AutoCloseable {
         }
         if (!track.views().isEmpty()) {
             data.put("views", track.views());
+        }
+        if (track.noteFormat() != null) {
+            data.put("noteFormat", track.noteFormat());
         }
         if (track.aiVisible()) {
             data.put("aiVisible", true);
@@ -1180,6 +1188,7 @@ public final class Vault implements AutoCloseable {
             track.setPreamble(preamble);
         }
         track.setAiVisible(Boolean.TRUE.equals(data.get("aiVisible")));
+        track.setNoteFormat(data.get("noteFormat") instanceof String format ? format : null);
         if (data.get("views") instanceof Map<?, ?> views) {
             views.forEach((key, value) -> track.views().put(String.valueOf(key), value));
         }

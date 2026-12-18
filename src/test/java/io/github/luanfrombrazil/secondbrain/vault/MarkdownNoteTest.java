@@ -46,6 +46,25 @@ class MarkdownNoteTest {
     }
 
     @Test
+    void eachTrackHasItsOwnFormat() throws Exception {
+        Path folder;
+        try (Vault vault = Vault.open(root)) {
+            Track notes = vault.createTrack("Leituras");
+            Track math = vault.createTrack("Cálculo");
+            notes.setNoteFormat("md");
+            vault.saveTrack(notes);
+            assertTrue(vault.createCard(notes, null, "Resumo").notePath().endsWith(".md"));
+            assertTrue(vault.createCard(math, null, "Limites").notePath().endsWith(".tex"));
+            folder = vault.root();
+        }
+        try (Vault again = Vault.open(folder)) {
+            Track notes = again.tracks().stream().filter(t -> t.name().equals("Leituras")).findFirst().orElseThrow();
+            assertEquals("md", notes.noteFormat());
+            assertEquals(NoteFormat.MD, Vault.noteFormat(notes));
+        }
+    }
+
+    @Test
     void renamingAndMovingKeepTheFormat() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
