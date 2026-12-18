@@ -1,0 +1,65 @@
+package io.github.luanfrombrazil.kvasir.app;
+
+import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
+import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.property.DateProperty;
+import io.github.luanfrombrazil.kvasir.property.StateProperty;
+import io.github.luanfrombrazil.kvasir.track.StateOption;
+import io.github.luanfrombrazil.kvasir.track.Track;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class CalendarBridgeTest {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 11, 20);
+
+    @Test
+    void everyTrackShowsItsDatesInItsColorAndAHiddenTrackShowsNone() {
+        Track engineering = new Track("e", "Engenharia", "#4f8fea", "e");
+        engineering.states().add(new StateOption("done", "Concluído", "#47b26b", StateOption.Category.DONE));
+        Track languages = new Track("l", "Idiomas", "#e7b53c", "l");
+        Card calculus = new Card("a", "Cálculo II", "e/calculo-ii.tex");
+        calculus.properties().add(new StateProperty("done"));
+        calculus.properties().add(DateProperty.onDay("Prova", DAY));
+        Card inner = new Card("b", "Limites", "e/calculo-ii/limites.tex");
+        inner.properties().add(new DateProperty("w", "Lista", "", DAY.atStartOfDay(), DAY.plusDays(2).atStartOfDay(),
+                true, null, null, DateProperty.CONFIRMED, java.time.Instant.EPOCH, 0));
+        calculus.innerCards().add(inner);
+        engineering.cards().add(calculus);
+        Card french = new Card("c", "Francês", "l/frances.tex");
+        french.properties().add(DateProperty.onDay("", DAY));
+        languages.cards().add(french);
+
+        List<CalendarEntry> all = CalendarBridge.entries(List.of(engineering, languages), Set.of(), (t, c) -> true, DAY, DAY.plusDays(30));
+
+        assertEquals(List.of("Prova · Cálculo II", "Lista · Limites", "Lista · Limites", "Lista · Limites", "Francês"),
+                all.stream().map(CalendarEntry::label).toList());
+        assertEquals(true, all.getFirst().done());
+        assertEquals(javafx.scene.paint.Color.web("#e7b53c"), all.getLast().color());
+        assertEquals(List.of(DAY, DAY.plusDays(1), DAY.plusDays(2)),
+                all.stream().filter(e -> e.cardId().equals("b")).map(CalendarEntry::day).toList());
+
+        assertEquals(List.of("Prova · Cálculo II", "Lista · Limites", "Lista · Limites", "Lista · Limites"),
+                CalendarBridge.entries(List.of(engineering, languages), Set.of("l"), (t, c) -> true, DAY, DAY.plusDays(30))
+                        .stream().map(CalendarEntry::label).toList());
+    }
+
+    @Test
+    void aDateWithAnEndOnItsDayGivesTheWeekItsLength() {
+        Track track = new Track("e", "Engenharia", "#4f8fea", "e");
+        Card card = new Card("a", "Cálculo II", "e/calculo-ii.tex");
+        card.properties().add(DateProperty.between("Aula", DAY, java.time.LocalTime.of(14, 0), java.time.LocalTime.of(15, 30)));
+        card.properties().add(DateProperty.at("Monitoria", DAY, java.time.LocalTime.of(18, 0)));
+        track.cards().add(card);
+
+        List<CalendarEntry> all = CalendarBridge.entries(List.of(track), Set.of(), (t, c) -> true, DAY, DAY);
+
+        assertEquals(java.time.LocalTime.of(15, 30), all.get(0).end());
+        assertEquals(null, all.get(1).end());
+    }
+}

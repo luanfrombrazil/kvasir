@@ -1,6 +1,6 @@
 # Concorrentes
 
-O que os apps de notas e produtividade mais usados oferecem hoje, o que as pessoas de fato usam, e o que o SecondBrain ainda não contempla. Pesquisa feita em 07/11/2026.
+O que os apps de notas e produtividade mais usados oferecem hoje, o que as pessoas de fato usam, e o que o Kvasir ainda não contempla. Pesquisa feita em 07/11/2026.
 
 Apps olhados: Notion, Obsidian, Logseq, Roam Research, Anytype, Tana, Capacities, Heptabase, Reflect, Mem, Craft, e, por áreas próximas, Zotero, Readwise, RemNote, Todoist e TickTick.
 
@@ -38,7 +38,7 @@ Total acumulado em 07/11/2026. São 10.075 plugins e cerca de 168,7 milhões de 
 | 23  | Smart Connections | Busca por significado e notas parecidas (IA)           | 1,26 mi       |
 | 30  | Advanced Canvas   | Canvas com mais recursos                               | 0,98 mi       |
 
-Mais abaixo, relevantes para o SecondBrain: Day Planner (917 mil), Mind Map (907 mil), PDF++ (882 mil), Advanced Slides (842 mil), Latex Suite (712 mil), Spaced Repetition (629 mil), Annotator (606 mil), Zotero Integration (603 mil) e Full Calendar (475 mil).
+Mais abaixo, relevantes para o Kvasir: Day Planner (917 mil), Mind Map (907 mil), PDF++ (882 mil), Advanced Slides (842 mil), Latex Suite (712 mil), Spaced Repetition (629 mil), Annotator (606 mil), Zotero Integration (603 mil) e Full Calendar (475 mil).
 
 Os números são acumulados, então favorecem plugins antigos. Claudian e TaskNotes são novos e já estão entre os 12 primeiros, o que mostra para onde a demanda está indo.
 
@@ -80,13 +80,13 @@ Os números são acumulados, então favorecem plugins antigos. Claudian e TaskNo
 
 ---
 
-## 3. O que o SecondBrain não contempla
+## 3. O que o Kvasir não contempla
 
 Comparação com o README e os documentos de `docs/`. **Falta** é o que não aparece em lugar nenhum; **Parcial** é o que existe só em parte; **Ideia** é o que já foi anotado como ideia, mas não decidido.
 
 ### Captura
 
-| Funcionalidade                                               | Quem tem                                                | No SecondBrain                                                                                                               |
+| Funcionalidade                                               | Quem tem                                                | No Kvasir                                                                                                               |
 | ------------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | ==🟡Nota diária / diário==                                   | Roam, Logseq, Obsidian, Tana, Reflect, Craft, Heptabase | **Falta.** Tudo começa num card dentro de uma trilha.                                                                        |
 | ==🟡Caixa de entrada para anotar rápido sem escolher lugar== | Heptabase, Craft, Obsidian QuickAdd, Todoist            | **Falta.**                                                                                                                   |
@@ -97,7 +97,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Estrutura e links
 
-| Funcionalidade                                | Quem tem                               | No SecondBrain                                                                                                    |
+| Funcionalidade                                | Quem tem                               | No Kvasir                                                                                                    |
 | --------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Backlinks e menções não ligadas               | Todos                                  | **Ideia.**                                                                                                        |
 | Prévia ao passar o mouse num link             | Obsidian, Roam, Logseq                 | **Ideia.**                                                                                                        |
@@ -110,7 +110,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Visual
 
-| Funcionalidade                     | Quem tem                                     | No SecondBrain                                                                                            |
+| Funcionalidade                     | Quem tem                                     | No Kvasir                                                                                            |
 | ---------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | ==🟡Canvas livre e desenho à mão== | Excalidraw, Obsidian Canvas, Heptabase       | **Ideia** (desenho dentro da nota). Um canvas livre vai contra a decisão de que o usuário não move cards. |
 | Mapa mental                        | Plugins do Obsidian e do Logseq              | **Parcial.** A disposição radial lembra um mapa mental.                                                   |
@@ -119,7 +119,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Leitura e pesquisa
 
-| Funcionalidade                              | Quem tem                                      | No SecondBrain                                                                           |
+| Funcionalidade                              | Quem tem                                      | No Kvasir                                                                           |
 | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | ==🟡Anotar e grifar PDF e EPUB==            | Zotero, PDF++, Heptabase, Capacities, RemNote | **Ideia** (grifos que viram links). O app lê PDF e EPUB, mas não anota.                  |
 | Integração com Zotero / importar `.bib`     | Zotero Integration, Obsidian                  | **Parcial.** Há biblioteca por trilha e busca por ISBN ou DOI, sem ligação com o Zotero. |
@@ -129,7 +129,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Tarefas e tempo
 
-| Funcionalidade                               | Quem tem                             | No SecondBrain                                                                                     |
+| Funcionalidade                               | Quem tem                             | No Kvasir                                                                                     |
 | -------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | ==🟡Lembretes e notificações==               | Todoist, TickTick, Notion, Craft     | **Falta.** Há datas e calendário, mas nada avisa.                                                  |
 | Tarefas recorrentes                          | Todoist, TickTick, Tasks, Capacities | **Parcial.** O modelo segue o iCalendar (`RRULE`), mas a tela não mostra como criar uma repetição. |
@@ -138,7 +138,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### IA
 
-| Funcionalidade                          | Quem tem                                      | No SecondBrain |
+| Funcionalidade                          | Quem tem                                      | No Kvasir |
 | --------------------------------------- | --------------------------------------------- | -------------- |
 | Conversar com o acervo                  | Notion, Mem, Heptabase, Capacities, Copilot   | **Falta.**     |
 | Busca por significado e notas parecidas | Mem, Smart Connections, Heptabase             | **Falta.**     |
@@ -148,7 +148,7 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Sincronização, privacidade e plataforma
 
-| Funcionalidade                           | Quem tem                                  | No SecondBrain                                                                             |
+| Funcionalidade                           | Quem tem                                  | No Kvasir                                                                             |
 | ---------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Sincronizar entre computadores e celular | Obsidian Sync, Notion, Anytype, Logseq    | **Falta.** Como tudo é arquivo numa pasta, Dropbox, OneDrive ou git já funcionam por fora. |
 | ==🟡Versionar com git==                  | Plugin Git do Obsidian                    | **Ideia.**                                                                                 |
@@ -158,14 +158,14 @@ Comparação com o README e os documentos de `docs/`. **Falta** é o que não ap
 
 ### Colaboração e publicação
 
-| Funcionalidade                          | Quem tem                                                        | No SecondBrain                                         |
+| Funcionalidade                          | Quem tem                                                        | No Kvasir                                         |
 | --------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
 | Editar junto em tempo real, comentários | Notion, Anytype, Heptabase                                      | **Falta.** O app é para uma pessoa.                    |
 | Publicar na web / link público          | Notion Sites, Obsidian Publish, Tana, Craft, Anytype, Heptabase | **Falta.** O mais perto é o documento composto em PDF. |
 
 ---
 
-## 4. O que o SecondBrain tem e os outros não
+## 4. O que o Kvasir tem e os outros não
 
 Para não perder de vista o diferencial:
 
@@ -180,8 +180,8 @@ Para não perder de vista o diferencial:
 
 ## 5. Leitura rápida
 
-- O que mais puxa downloads e que falta ao SecondBrain: **modelos de nota**, **nota diária / captura rápida**, **busca e anotação em PDF**, **lembretes** e **IA sobre o acervo**.
-- Tarefas, calendário e kanban, o maior grupo de demanda, o SecondBrain já cobre pelo modelo de propriedades e visualizações.
+- O que mais puxa downloads e que falta ao Kvasir: **modelos de nota**, **nota diária / captura rápida**, **busca e anotação em PDF**, **lembretes** e **IA sobre o acervo**.
+- Tarefas, calendário e kanban, o maior grupo de demanda, o Kvasir já cobre pelo modelo de propriedades e visualizações.
 - Canvas livre é muito usado, mas bate de frente com a decisão de que a posição dos cards é sempre calculada.
 
 ---

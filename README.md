@@ -1,10 +1,10 @@
-# SecondBrain
+# Kvasir
 
-> Nome provisório. Em desenvolvimento.
+> Em desenvolvimento.
 
 Um app para organizar o que você estuda, pesquisa e planeja. Suas notas viram cards ligados entre si, e você vê o caminho inteiro: do que já sabe até o que vem depois.
 
-Pense numa graduação, num idioma ou num projeto grande. Hoje esse conhecimento fica espalhado: a ementa num PDF, as anotações num editor, as provas no calendário, os livros numa pasta, as tarefas numa lista. No SecondBrain tudo isso se ne. Cada matéria, capítulo ou etapa é um card com a sua nota, as suas tarefas, as suas datas e os livros que você usa, e os cards se ligam pela ordem em que fazem sentido. Assim dá para ver de uma vez o que você já domina, o que está estudando agora e o que ainda depende de outra coisa.
+Pense numa graduação, num idioma ou num projeto grande. Hoje esse conhecimento fica espalhado: a ementa num PDF, as anotações num editor, as provas no calendário, os livros numa pasta, as tarefas numa lista. No Kvasir tudo isso se ne. Cada matéria, capítulo ou etapa é um card com a sua nota, as suas tarefas, as suas datas e os livros que você usa, e os cards se ligam pela ordem em que fazem sentido. Assim dá para ver de uma vez o que você já domina, o que está estudando agora e o que ainda depende de outra coisa.
 
 O mesmo conteúdo aparece do jeito que a hora pede: um mapa para planejar, um quadro para acompanhar o andamento, um calendário para não perder prazos, uma estante para ler. Você escreve suas notas em LaTeX ou Markdown, lê seus livros, revisa com flashcards e mantém o foco com pomodoro, sem trocar de programa. 
 

@@ -1,0 +1,1215 @@
+package io.github.luanfrombrazil.kvasir.app;
+
+import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
+import io.github.luanfrombrazil.kvasir.graph.layout.dependency.Columns;
+import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
+import io.github.luanfrombrazil.kvasir.property.Properties;
+import io.github.luanfrombrazil.kvasir.property.Property;
+import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
+import io.github.luanfrombrazil.kvasir.property.StateProperty;
+import io.github.luanfrombrazil.kvasir.track.StateOption;
+import io.github.luanfrombrazil.kvasir.property.TasksProperty;
+import io.github.luanfrombrazil.kvasir.property.TasksProperty.Task;
+import io.github.luanfrombrazil.kvasir.property.TextProperty;
+import io.github.luanfrombrazil.kvasir.track.Connections;
+import io.github.luanfrombrazil.kvasir.track.Selection;
+import io.github.luanfrombrazil.kvasir.track.StateRules;
+import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.vault.Vault;
+
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Applies the user's edits to one level of a track: saves them, runs the automatic state
+ * rules and keeps the undo history. Knows nothing about the screen.
+ */
+public final class LevelEditor {
+
+    private interface Step {
+        void run() throws IOException;
+    }
+
+    private record StateValue(String option, String previous) {
+    }
+
+    private record StoredProperty(String kind, Map<String, Object> data) {
+    }
+
+    /**
+     * @param chosenByUser a card whose state the user has just picked: the rules leave it alone
+     */
+    private record Edit(Step apply, Step revert, Map<Card, StateValue> statesBefore, Card chosenByUser) {
+    }
+
+    private static final double PLACED_FILE_STEP = 40;
+
+    private final Vault vault;
+    private final Track track;
+    private final Deque<Edit> undoStack = new ArrayDeque<>();
+    private final Deque<Edit> redoStack = new ArrayDeque<>();
+    private Card parent;
+
+    public LevelEditor(Vault vault, Track track) throws IOException {
+        this.vault = vault;
+        this.track = track;
+        saveRuleChanges(null);
+    }
+
+    public Track track() {
+        return track;
+    }
+
+    /** The card whose inner graph is open, or null at the root of the track. */
+    public Card parent() {
+        return parent;
+    }
+
+    public void open(Card newParent) {
+        parent = newParent;
+    }
+
+    public List<Card> level() {
+        return parent == null ? track.cards() : parent.innerCards();
+    }
+
+    public Card createCard(String title, double[] fixedPoint) throws IOException {
+        return createCard(title, fixedPoint, null);
+    }
+
+    /**
+     * Novo › with a type (D-117): the card is born with it, in one step that one Ctrl Z undoes.
+     *
+     * @param typeId {@link #NEW_SHAPE} and the type's key, {@link #NEW_VIDEO}, or null for a plain card
+     */
+    public Card createCard(String title, double[] fixedPoint, String typeId) throws IOException {
+        Card owner = parent;
+        Card[] created = new Card[1];
+        byte[][] note = new byte[1][];
+        perform(new Edit(
+                () -> {
+                    if (created[0] == null) {
+                        created[0] = vault.createCard(track, owner, title);
+                        created[0].setFixedPoint(fixedPoint);
+                        if (typeId != null && typeId.startsWith(NEW_SHAPE)) {
+                            // Novo › Atividade, Módulo, Nota or Vídeo: a blank card in that shape.
+                            created[0].setShape(CardShape.fromKey(typeId.substring(NEW_SHAPE.length())));
+                        }
+                        vault.saveCard(track, created[0], owner);
+                    } else {
+                        vault.restoreCard(track, owner, created[0], note[0]);
+                    }
+                },
+                () -> note[0] = vault.deleteCard(track, owner, created[0]),
+                snapshot(), null));
+        return created[0];
+    }
+
+    /**
+     * Duplicar (Ctrl D): a copy of the card beside it, with its type, shape, properties, links and
+     * the text of its note, but no connections. A card with an inner graph is not copied.
+     *
+     * @return the copy, or null when the card cannot be copied
+     */
+    public Card duplicate(Card original) throws IOException {
+        if (!original.innerCards().isEmpty() || !level().contains(original)) {
+            return null;
+        }
+        Card owner = parent;
+        String title = original.title() + " (cópia)";
+        java.nio.file.Path originalNote = vault.notePath(original);
+        String source = java.nio.file.Files.exists(originalNote)
+                ? io.github.luanfrombrazil.kvasir.note.NoteDocument.source(
+                java.nio.file.Files.readString(originalNote, java.nio.charset.StandardCharsets.UTF_8))
+                : io.github.luanfrombrazil.kvasir.note.NoteDocument.EMPTY_SOURCE;
+        Card[] created = new Card[1];
+        byte[][] note = new byte[1][];
+        perform(new Edit(
+                () -> {
+                    if (created[0] == null) {
+                        Card copy = vault.createCard(track, owner, title);
+                        copy.setShape(original.shape());
+                        copy.setNoteColor(original.noteColor());
+                        copy.properties().clear();
+                        original.properties().forEach(p ->
+                                Properties.fromData(p.kind(), p.toData()).ifPresent(copy.properties()::add));
+                        copy.links().addAll(original.links());
+                        double[] point = original.fixedPoint();
+                        if (point != null) {
+                            copy.setFixedPoint(new double[]{point[0] + 40, point[1] + 40});
+                        }
+                        java.nio.file.Files.writeString(vault.notePath(copy),
+                                io.github.luanfrombrazil.kvasir.note.NoteDocument.compose(track.preamble(), title, source),
+                                java.nio.charset.StandardCharsets.UTF_8);
+                        vault.saveCard(track, copy, owner);
+                        created[0] = copy;
+                    } else {
+                        vault.restoreCard(track, owner, created[0], note[0]);
+                    }
+                },
+                () -> note[0] = vault.deleteCard(track, owner, created[0]),
+                snapshot(), null));
+        return created[0];
+    }
+
+    /**
+     * Recortar and Colar: a card of this level goes into the inner graph of another card of the
+     * track, or to its root. Its connections stay behind and the chain is relinked (D-51).
+     *
+     * @param to the card that receives it, or null for the root
+     * @return false for a card with an inner graph, or one that is already there
+     */
+    public boolean moveToLevel(Card card, Card to) throws IOException {
+        Card from = parent;
+        List<Card> source = level();
+        if (!card.innerCards().isEmpty() || card == to || from == to || !source.contains(card)) {
+            return false;
+        }
+        Map<Card, Set<String>> before = new HashMap<>();
+        source.forEach(c -> before.put(c, new java.util.LinkedHashSet<>(c.dependencies())));
+        double[] fixed = card.fixedPoint();
+        Integer column = card.column();
+        perform(new Edit(
+                () -> {
+                    Connections.removeKeepingChain(source, card);
+                    card.setFixedPoint(null);
+                    card.setColumn(null);
+                    vault.moveCardWithin(track, from, card, to);
+                    vault.saveCards(track, source);
+                },
+                () -> {
+                    vault.moveCardWithin(track, to, card, from);
+                    before.forEach((c, deps) -> {
+                        c.dependencies().clear();
+                        c.dependencies().addAll(deps);
+                    });
+                    card.setFixedPoint(fixed);
+                    card.setColumn(column);
+                    vault.saveCards(track, source);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /**
+     * Agrupar num Módulo novo: the cards go into the inner graph of a new Módulo card, keeping
+     * the connections among them. What came into them from outside comes into the Módulo, and
+     * what left them leaves the Módulo, unless it would close a cycle. Cards with an inner graph
+     * stay where they are.
+     *
+     * @return the Módulo, or null when none of the cards can move
+     */
+    public Card groupIntoModule(List<Card> chosen) throws IOException {
+        Card owner = parent;
+        List<Card> level = level();
+        List<Card> moving = chosen.stream().filter(c -> c.innerCards().isEmpty() && level.contains(c)).distinct().toList();
+        if (moving.isEmpty()) {
+            return null;
+        }
+        Set<String> ids = new HashSet<>();
+        moving.forEach(c -> ids.add(c.id()));
+        Map<Card, Set<String>> before = new HashMap<>();
+        level.forEach(c -> before.put(c, new java.util.LinkedHashSet<>(c.dependencies())));
+        Map<Card, double[]> fixedBefore = new HashMap<>();
+        Map<Card, Integer> columnBefore = new HashMap<>();
+        moving.forEach(c -> {
+            fixedBefore.put(c, c.fixedPoint());
+            columnBefore.put(c, c.column());
+        });
+        double[] point = moving.stream().map(Card::fixedPoint).filter(Objects::nonNull).findFirst().orElse(null);
+        Card[] module = new Card[1];
+        perform(new Edit(
+                () -> {
+                    module[0] = vault.createCard(track, owner, "Módulo");
+                    module[0].setShape(CardShape.CONTAINER);
+                    Set<String> prerequisites = new java.util.LinkedHashSet<>();
+                    moving.forEach(c -> c.dependencies().stream().filter(d -> !ids.contains(d)).forEach(prerequisites::add));
+                    List<Card> dependents = level.stream()
+                            .filter(c -> !ids.contains(c.id()) && c != module[0] && c.dependencies().stream().anyMatch(ids::contains))
+                            .toList();
+                    for (Card c : moving) {
+                        c.dependencies().removeIf(d -> !ids.contains(d));
+                        c.setFixedPoint(null);
+                        c.setColumn(null);
+                    }
+                    dependents.forEach(c -> c.dependencies().removeAll(ids));
+                    module[0].dependencies().addAll(prerequisites);
+                    if (prerequisites.isEmpty()) {
+                        module[0].setFixedPoint(point);
+                    }
+                    for (Card dependent : dependents) {
+                        if (Connections.canConnect(level, module[0], dependent)) {
+                            dependent.dependencies().add(module[0].id());
+                        }
+                    }
+                    for (Card c : moving) {
+                        vault.moveCardWithin(track, owner, c, module[0]);
+                    }
+                    vault.saveCards(track, level);
+                    vault.saveCards(track, moving);
+                },
+                () -> {
+                    for (Card c : moving) {
+                        vault.moveCardWithin(track, module[0], c, owner);
+                    }
+                    vault.deleteCard(track, owner, module[0]);
+                    before.forEach((c, deps) -> {
+                        c.dependencies().clear();
+                        c.dependencies().addAll(deps);
+                    });
+                    fixedBefore.forEach(Card::setFixedPoint);
+                    columnBefore.forEach(Card::setColumn);
+                    vault.saveCards(track, level);
+                },
+                snapshot(), null));
+        return module[0];
+    }
+
+    /** Novo › a shape: not a type, only a blank card with that shape ("shape:task"). */
+    static final String NEW_SHAPE = "shape:";
+    static final String NEW_VIDEO = NEW_SHAPE + CardShape.VIDEO.key();
+
+    /** Files dropped on a card: added to the vault and linked to the card by hand. */
+    public void addFiles(Card card, List<java.nio.file.Path> files, boolean move) throws IOException {
+        List<io.github.luanfrombrazil.kvasir.vault.FileElement> added = new ArrayList<>();
+        List<Card> touched = List.of(card);
+        perform(new Edit(
+                () -> {
+                    added.clear();
+                    for (java.nio.file.Path file : files) {
+                        var element = vault.addFile(card, file, move);
+                        added.add(element);
+                        card.links().add(element.id());
+                    }
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    for (int i = 0; i < added.size(); i++) {
+                        card.links().remove(added.get(i).id());
+                        vault.removeFile(added.get(i), files.get(i));
+                    }
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+    }
+
+    /** Files dropped on empty space: each one placed there on its own, slightly apart. */
+    public void placeFiles(List<java.nio.file.Path> files, boolean move, double x, double y) throws IOException {
+        Card owner = parent;
+        List<io.github.luanfrombrazil.kvasir.vault.FileElement> added = new ArrayList<>();
+        perform(new Edit(
+                () -> {
+                    added.clear();
+                    for (int i = 0; i < files.size(); i++) {
+                        added.add(vault.placeFile(track, owner, files.get(i), move,
+                                new double[]{x + i * PLACED_FILE_STEP, y + i * PLACED_FILE_STEP}));
+                    }
+                },
+                () -> {
+                    for (int i = 0; i < added.size(); i++) {
+                        vault.removeFile(added.get(i), files.get(i));
+                    }
+                },
+                snapshot(), null));
+    }
+
+    /** Takes a placed file out of the graph and out of the cards linked to it. The file stays on disk. */
+    public void forgetFile(String elementId) throws IOException {
+        var element = vault.elements().get(elementId);
+        if (element == null) {
+            return;
+        }
+        List<Card> linking = new ArrayList<>();
+        forEachCard(track.cards(), card -> {
+            if (card.links().contains(elementId)) {
+                linking.add(card);
+            }
+        });
+        perform(new Edit(
+                () -> {
+                    vault.forgetFile(element);
+                    linking.forEach(card -> card.links().remove(elementId));
+                    vault.saveCards(track, linking);
+                },
+                () -> {
+                    vault.saveElement(element);
+                    linking.forEach(card -> card.links().add(elementId));
+                    vault.saveCards(track, linking);
+                },
+                snapshot(), null));
+    }
+
+    /** Links a card to a file or to another card: only a link, never a dependency. */
+    public void link(Card card, String otherId) throws IOException {
+        if (card.links().contains(otherId)) {
+            return;
+        }
+        List<Card> touched = List.of(card);
+        perform(new Edit(
+                () -> {
+                    card.links().add(otherId);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    card.links().remove(otherId);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+    }
+
+    /** Takes off a link made by hand, whichever card holds it; a link written in a note stays. */
+    public boolean unlink(String a, String b) throws IOException {
+        Card first = find(level(), a);
+        Card second = find(level(), b);
+        Card holder = first != null && first.links().contains(b) ? first
+                : second != null && second.links().contains(a) ? second : null;
+        if (holder == null) {
+            return false;
+        }
+        String other = holder == first ? b : a;
+        List<Card> touched = List.of(holder);
+        perform(new Edit(
+                () -> {
+                    holder.links().remove(other);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    holder.links().add(other);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** Whether the link between the two was made by hand, and so can be taken off. */
+    public boolean linkedByHand(String a, String b) {
+        Card first = find(level(), a);
+        Card second = find(level(), b);
+        return first != null && first.links().contains(b) || second != null && second.links().contains(a);
+    }
+
+    /** Whether the connection can turn the other way without closing a cycle. */
+    public boolean canReverse(String prerequisiteId, String dependentId) {
+        List<Card> level = level();
+        Card prerequisite = find(level, prerequisiteId);
+        Card dependent = find(level, dependentId);
+        if (prerequisite == null || dependent == null || !dependent.dependencies().contains(prerequisiteId)) {
+            return false;
+        }
+        List<String> before = List.copyOf(dependent.dependencies());
+        dependent.dependencies().remove(prerequisiteId);
+        try {
+            return Connections.canConnect(level, dependent, prerequisite);
+        } finally {
+            dependent.dependencies().clear();
+            dependent.dependencies().addAll(before);
+        }
+    }
+
+    /** Inverter direção: the dependent becomes the prerequisite; Ctrl Z turns it back. */
+    public boolean reverse(String prerequisiteId, String dependentId) throws IOException {
+        if (!canReverse(prerequisiteId, dependentId)) {
+            return false;
+        }
+        Card prerequisite = find(level(), prerequisiteId);
+        Card dependent = find(level(), dependentId);
+        List<String> dependentBefore = List.copyOf(dependent.dependencies());
+        List<String> prerequisiteBefore = List.copyOf(prerequisite.dependencies());
+        List<Card> touched = List.of(prerequisite, dependent);
+        perform(new Edit(
+                () -> {
+                    dependent.dependencies().remove(prerequisiteId);
+                    prerequisite.dependencies().add(dependentId);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    dependent.dependencies().clear();
+                    dependent.dependencies().addAll(dependentBefore);
+                    prerequisite.dependencies().clear();
+                    prerequisite.dependencies().addAll(prerequisiteBefore);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** A ghost became a card: it goes into the inner graph of the card whose heading it was. */
+    public Card createInnerCard(Card owner, String title) throws IOException {
+        Card open = parent;
+        parent = owner;
+        try {
+            return createCard(title, null);
+        } finally {
+            parent = open;
+        }
+    }
+
+    /**
+     * A suggestion taken (a section of the note): a card of its own beside the one that suggested
+     * it, in the same graph, each linked to the other. One Ctrl Z takes it all back.
+     */
+    public Card createFromSuggestion(Card from, String title) throws IOException {
+        Card owner = parent;
+        Card[] created = new Card[1];
+        byte[][] note = new byte[1][];
+        List<Card> suggesting = List.of(from);
+        perform(new Edit(
+                () -> {
+                    if (created[0] == null) {
+                        created[0] = vault.createCard(track, owner, title);
+                    } else {
+                        vault.restoreCard(track, owner, created[0], note[0]);
+                    }
+                    if (!created[0].links().contains(from.id())) {
+                        created[0].links().add(from.id());
+                    }
+                    from.links().add(created[0].id());
+                    vault.saveCard(track, created[0], owner);
+                    vault.saveCards(track, suggesting);
+                },
+                () -> {
+                    from.links().remove(created[0].id());
+                    vault.saveCards(track, suggesting);
+                    note[0] = vault.deleteCard(track, owner, created[0]);
+                },
+                snapshot(), null));
+        return created[0];
+    }
+
+    public void refuseSection(Card card, String title) throws IOException {
+        editCard(card, c -> c.refusedSections().add(title), false);
+    }
+
+    /** @return false if the connection is not allowed; nothing changes then */
+    public boolean connect(String prerequisiteId, String dependentId) throws IOException {
+        List<Card> level = level();
+        Card prerequisite = find(level, prerequisiteId);
+        Card dependent = find(level, dependentId);
+        if (!Connections.canConnect(level, prerequisite, dependent)) {
+            return false;
+        }
+        double[] prerequisitePoint = prerequisite.fixedPoint();
+        double[] dependentPoint = dependent.fixedPoint();
+        // The new prerequisite goes right before the dependent, and its chain steps left with it (D-83).
+        Map<Card, Integer> columnsAfter = new HashMap<>();
+        Columns.forConnection(TrackGraphBridge.build(track, level, c -> "").graph(), prerequisiteId, dependentId)
+                .forEach((id, column) -> columnsAfter.put(find(level, id), column));
+        Map<Card, Integer> columnsBefore = new HashMap<>();
+        columnsAfter.keySet().forEach(card -> columnsBefore.put(card, card.column()));
+        Set<Card> touchedSet = new java.util.LinkedHashSet<>(List.of(prerequisite, dependent));
+        touchedSet.addAll(columnsAfter.keySet());
+        List<Card> touched = List.copyOf(touchedSet);
+        perform(new Edit(
+                () -> {
+                    Connections.connect(level, prerequisite, dependent);
+                    columnsAfter.forEach(Card::setColumn);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    Connections.disconnect(prerequisite, dependent);
+                    prerequisite.setFixedPoint(prerequisitePoint);
+                    dependent.setFixedPoint(dependentPoint);
+                    columnsBefore.forEach(Card::setColumn);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** Whether one of the two cards of the level depends directly on the other. */
+    public boolean linked(String a, String b) {
+        Card first = find(level(), a);
+        Card second = find(level(), b);
+        return first != null && second != null
+                && (second.dependencies().contains(a) || first.dependencies().contains(b));
+    }
+
+    /**
+     * Undoes the dependency between the two cards, whichever way it goes; the states follow, and
+     * Ctrl Z brings it back.
+     *
+     * @return false when there was none
+     */
+    public boolean disconnect(String a, String b) throws IOException {
+        if (!linked(a, b)) {
+            return false;
+        }
+        Card first = find(level(), a);
+        Card second = find(level(), b);
+        Card dependent = second.dependencies().contains(a) ? second : first;
+        Card prerequisite = dependent == second ? first : second;
+        List<Card> touched = List.of(dependent);
+        perform(new Edit(
+                () -> {
+                    Connections.disconnect(prerequisite, dependent);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    dependent.dependencies().add(prerequisite.id());
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** Devolver à disposição: the card leaves the point and the column it was put in, and the layout places it. */
+    public void release(Card card) throws IOException {
+        Integer column = card.column();
+        double[] point = card.fixedPoint();
+        if (column == null && point == null) {
+            return;
+        }
+        List<Card> touched = List.of(card);
+        perform(new Edit(
+                () -> {
+                    card.setColumn(null);
+                    card.setFixedPoint(null);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    card.setColumn(column);
+                    card.setFixedPoint(point);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+    }
+
+    /** The column the user dragged the card to in the dependency layout; null lets the layout choose (D-83). */
+    public void setColumn(Card card, Integer column) throws IOException {
+        Integer before = card.column();
+        double[] pointBefore = card.fixedPoint();
+        if (Objects.equals(before, column) && (column == null || pointBefore == null)) {
+            return;
+        }
+        List<Card> touched = List.of(card);
+        perform(new Edit(
+                () -> {
+                    card.setColumn(column);
+                    // A loose card dragged into a column leaves the point where it was created.
+                    if (column != null) {
+                        card.setFixedPoint(null);
+                    }
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    card.setColumn(before);
+                    card.setFixedPoint(pointBefore);
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), null));
+    }
+
+    /**
+     * Deletes the card and, with it, its whole inner graph; every note goes to the system trash
+     * (D-34). One Ctrl Z brings them all back, in their places.
+     *
+     * @return true; kept for the callers that once had to handle a card that could not go
+     */
+    public boolean deleteCard(String id) throws IOException {
+        Card owner = parent;
+        List<Card> level = level();
+        Card card = find(level, id);
+        List<Card> dependents = level.stream().filter(c -> c.dependencies().contains(id)).toList();
+        List<Card[]> removed = new ArrayList<>();
+        List<byte[]> notes = new ArrayList<>();
+        perform(new Edit(
+                () -> {
+                    removed.clear();
+                    notes.clear();
+                    removeDeep(owner, card, removed, notes);
+                    dependents.forEach(c -> c.dependencies().remove(id));
+                    vault.saveCards(track, dependents);
+                },
+                () -> {
+                    // The card comes back first, then what was inside it, in the order it had.
+                    for (int i = removed.size() - 1; i >= 0; i--) {
+                        vault.restoreCard(track, removed.get(i)[0], removed.get(i)[1], notes.get(i));
+                    }
+                    dependents.forEach(c -> c.dependencies().add(id));
+                    vault.saveCards(track, dependents);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** The inner cards first, the last one first, so that undoing in reverse keeps their order. */
+    private void removeDeep(Card owner, Card card, List<Card[]> removed, List<byte[]> notes) throws IOException {
+        List<Card> inner = card.innerCards();
+        for (int i = inner.size() - 1; i >= 0; i--) {
+            removeDeep(card, inner.get(i), removed, notes);
+        }
+        notes.add(vault.deleteCard(track, owner, card));
+        removed.add(new Card[]{owner, card});
+    }
+
+    /**
+     * Moves a card of this track, from the given level, to the root of another track (2.4): its
+     * connections leave with it and the chain is relinked, its prerequisites passing to its
+     * dependents. The state keeps its category, and a type or selection the other track does not
+     * have is matched by name or left out. Undo puts everything back.
+     *
+     * @return false for a card with an inner graph, which cannot move yet
+     */
+    public boolean moveToTrack(Card owner, Card card, Track to) throws IOException {
+        if (!card.innerCards().isEmpty() || to == track) {
+            return false;
+        }
+        List<Card> from = owner == null ? track.cards() : owner.innerCards();
+        Map<Card, Set<String>> dependenciesBefore = new HashMap<>();
+        from.forEach(c -> dependenciesBefore.put(c, new java.util.LinkedHashSet<>(c.dependencies())));
+        // Kept as data, because the state property is changed in place when the card moves.
+        List<StoredProperty> propertiesBefore = new ArrayList<>();
+        card.properties().forEach(p -> propertiesBefore.add(new StoredProperty(p.kind(), p.toData())));
+        String noteBefore = Vault.baseName(card);
+        double[] fixedBefore = card.fixedPoint();
+        Integer columnBefore = card.column();
+        perform(new Edit(
+                () -> {
+                    Connections.removeKeepingChain(from, card);
+                    adoptTrackValues(card, to);
+                    card.setFixedPoint(null);
+                    card.setColumn(null);
+                    vault.moveCard(track, owner, card, to, null);
+                    StateRules.reevaluate(to, null).forEach(change -> {
+                        try {
+                            vault.saveCards(to, List.of(change.card()));
+                        } catch (IOException e) {
+                            throw new java.io.UncheckedIOException(e);
+                        }
+                    });
+                    vault.saveCards(track, from);
+                },
+                () -> {
+                    vault.moveCard(to, null, card, track, noteBefore);
+                    // moveCard puts it at the root; an inner card goes back inside its owner.
+                    if (owner != null) {
+                        track.cards().remove(card);
+                        owner.innerCards().add(card);
+                    }
+                    card.properties().clear();
+                    propertiesBefore.forEach(p -> Properties.fromData(p.kind(), p.data()).ifPresent(card.properties()::add));
+                    card.setFixedPoint(fixedBefore);
+                    card.setColumn(columnBefore);
+                    dependenciesBefore.forEach((c, deps) -> {
+                        c.dependencies().clear();
+                        c.dependencies().addAll(deps);
+                    });
+                    vault.saveCards(track, from);
+                },
+                snapshot(), null));
+        return true;
+    }
+
+    /** States by category and selections by name: what the other track calls the same thing. */
+    private void adoptTrackValues(Card card, Track to) {
+        if (track.states().isEmpty() && card.property(StateProperty.class).isEmpty()) {
+            // Out of the inbox, which has no states.
+            to.firstOption(io.github.luanfrombrazil.kvasir.track.StateOption.Category.AVAILABLE)
+                    .ifPresent(option -> card.properties().add(new StateProperty(option.id())));
+        }
+        card.property(StateProperty.class).ifPresent(state -> {
+            var category = track.option(state.optionId()).map(io.github.luanfrombrazil.kvasir.track.StateOption::category);
+            var target = to.option(state.optionId()).or(() -> category.flatMap(to::firstOption));
+            if (target.isPresent()) {
+                state.setOptionId(target.get().id());
+            } else {
+                card.properties().remove(state);
+            }
+        });
+        card.properties().replaceAll(property -> {
+            if (!(property instanceof SelectionProperty selection)) {
+                return property;
+            }
+            var mine = track.selections().stream().filter(s -> s.id().equals(selection.selectionId())).findFirst();
+            var theirs = mine.flatMap(m -> to.selections().stream().filter(s -> s.name().equals(m.name())).findFirst());
+            var optionName = mine.flatMap(m -> m.options().stream()
+                    .filter(o -> o.id().equals(selection.optionId())).map(Selection.Option::name).findFirst());
+            var option = theirs.flatMap(t -> optionName.flatMap(n -> t.options().stream()
+                    .filter(o -> o.name().equals(n)).findFirst()));
+            return theirs.isPresent() && option.isPresent()
+                    ? new SelectionProperty(theirs.get().id(), option.get().id()) : null;
+        });
+        card.properties().removeIf(Objects::isNull);
+    }
+
+    /** The title renames the note too, and the links to it in the other notes are rewritten (D-49). */
+    public void setTitle(Card card, String title) throws IOException {
+        String oldTitle = card.title();
+        String oldBase = Vault.baseName(card);
+        String oldPath = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+        String newBase = vault.freeNoteName(card, title);
+        List<java.nio.file.Path> rewritten = new ArrayList<>();
+        perform(new Edit(
+                () -> {
+                    card.setTitle(title);
+                    vault.renameNote(track, card, newBase);
+                    String newPath = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+                    rewritten.clear();
+                    rewritten.addAll(vault.replaceLinks(track, linkRenames(oldPath, newPath, oldBase, newBase), null));
+                },
+                () -> {
+                    String newPath = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+                    card.setTitle(oldTitle);
+                    vault.renameNote(track, card, oldBase);
+                    vault.replaceLinks(track, linkRenames(newPath, oldPath, newBase, oldBase), rewritten);
+                },
+                snapshot(), null));
+    }
+
+    /** The full path first, so a link written with it is not touched by the short name. */
+    private static Map<String, String> linkRenames(String fromPath, String toPath, String fromBase, String toBase) {
+        Map<String, String> renames = new java.util.LinkedHashMap<>();
+        renames.put(fromPath, toPath);
+        renames.put(fromBase, toBase);
+        return renames;
+    }
+
+    /** The type of this card (D-105, D-117), when the card can have it (D-111). */
+    public void setShape(Card card, CardShape shape) throws IOException {
+        if (!ShapeRules.allowed(card, shape)) {
+            return;
+        }
+        editCard(card, c -> c.setShape(shape), false);
+    }
+
+    /** @param color the note's color, or null for grey */
+    public void setNoteColor(Card card, NoteColor color) throws IOException {
+        editCard(card, c -> c.setNoteColor(color), false);
+    }
+
+    /** @param optionId the new state, or null for a card with no state */
+    public void setState(Card card, String optionId) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(StateProperty.class::isInstance);
+            if (optionId != null) {
+                c.properties().add(new StateProperty(optionId));
+            }
+        }, true);
+    }
+
+    /**
+     * Marks the card done, or no longer: it goes back to the state it had, and the rules of the
+     * prerequisites run for it and for the cards that depend on it.
+     */
+    public void setDone(Card card, boolean done) throws IOException {
+        StateProperty now = card.property(StateProperty.class).orElse(null);
+        String before = now == null ? null : done ? now.optionId() : now.previousOptionId();
+        // A block is not a state to go back to: the rules put it again if there is still a reason.
+        boolean free = before != null && track.option(before).map(StateOption::category)
+                .filter(c -> c == StateOption.Category.AVAILABLE || c == StateOption.Category.IN_PROGRESS).isPresent();
+        String available = track.firstOption(StateOption.Category.AVAILABLE).map(StateOption::id).orElse(null);
+        String next = done ? track.firstOption(StateOption.Category.DONE).map(StateOption::id).orElse(null)
+                : free ? before : available;
+        if (next == null) {
+            return;
+        }
+        editCard(card, c -> {
+            StateProperty state = new StateProperty(next);
+            state.setPreviousOptionId(done && free ? before : null);
+            c.properties().removeIf(StateProperty.class::isInstance);
+            c.properties().add(state);
+        }, false);
+    }
+
+    public void setProgressShown(Card card, boolean shown) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(ProgressProperty.class::isInstance);
+            if (shown) {
+                c.properties().add(new ProgressProperty());
+            }
+        }, false);
+    }
+
+    /** The first task gives the card its tasks and its progress bar; nothing is added before that. */
+    public void addTask(Card card, String text) throws IOException {
+        editCard(card, c -> {
+            TasksProperty tasks = c.property(TasksProperty.class).orElseGet(() -> {
+                TasksProperty created = new TasksProperty();
+                c.properties().add(created);
+                return created;
+            });
+            tasks.tasks().add(new Task(text, false));
+            if (c.property(ProgressProperty.class).isEmpty()) {
+                c.properties().add(new ProgressProperty());
+            }
+            StateRules.tasksChanged(track, c);
+        }, false);
+    }
+
+    public void setTaskDone(Card card, int index, boolean done) throws IOException {
+        editTasks(card, tasks -> tasks.set(index, new Task(tasks.get(index).text(), done)));
+    }
+
+    /** Taking away the last task takes away the tasks and the bar too: an empty field is no property. */
+    public void removeTask(Card card, int index) throws IOException {
+        editCard(card, c -> {
+            c.property(TasksProperty.class).ifPresent(tasks -> {
+                tasks.tasks().remove(index);
+                if (tasks.tasks().isEmpty()) {
+                    c.properties().removeIf(p -> p instanceof TasksProperty || p instanceof ProgressProperty);
+                }
+            });
+            StateRules.tasksChanged(track, c);
+        }, false);
+    }
+
+    /** A pasted link: the card gains Vídeos with its first one; the data comes later. */
+    public void addVideo(Card card, String url) throws IOException {
+        editCard(card, c -> {
+            var videos = c.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElseGet(() -> {
+                var created = new io.github.luanfrombrazil.kvasir.property.VideosProperty();
+                c.properties().add(created);
+                return created;
+            });
+            videos.videos().add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(url.strip()));
+        }, false);
+    }
+
+    /** The repository of a Projeto (D-109): its link; the data comes later. */
+    public void setRepository(Card card, String url) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(p -> p instanceof io.github.luanfrombrazil.kvasir.property.RepositoryProperty);
+            c.properties().add(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(
+                    new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(
+                            io.github.luanfrombrazil.kvasir.project.GitHub.canonical(url.strip()))));
+        }, false);
+    }
+
+    /** Takes the repository away; a Projeto without it goes back to the plain card (D-109, as D-111). */
+    public void removeRepository(Card card) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(p -> p instanceof io.github.luanfrombrazil.kvasir.property.RepositoryProperty);
+            if (TrackGraphBridge.shape(track, c) == CardShape.PROJECT) {
+                c.setShape(CardShape.TOPIC);
+            }
+        }, false);
+    }
+
+    /**
+     * The data fetched for the repository. Not an edit of the user's, so it is not undone; a
+     * repository taken away or changed in the meantime is left as it is.
+     *
+     * @return whether the card changed
+     */
+    public boolean learnRepository(Card card, io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository learned)
+            throws IOException {
+        var property = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class).orElse(null);
+        if (property == null || !property.repository().url().equals(learned.url())
+                || property.repository().equals(learned)) {
+            return false;
+        }
+        property.setRepository(learned);
+        vault.saveCards(track, List.of(card));
+        return true;
+    }
+
+    /** The folder of the vault, where the files a card points at are. */
+    public java.nio.file.Path vaultRoot() {
+        return vault.root();
+    }
+
+    /** Takes a video away; with the last one the card loses Vídeos. */
+    public void removeVideo(Card card, int index) throws IOException {
+        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class)
+                .ifPresent(videos -> {
+                    videos.videos().remove(index);
+                    if (videos.videos().isEmpty()) {
+                        c.properties().remove(videos);
+                        // A Vídeo with no video left goes back to the plain card (D-111).
+                        if (TrackGraphBridge.shape(track, c) == CardShape.VIDEO) {
+                            c.setShape(CardShape.TOPIC);
+                        }
+                    }
+                }), false);
+    }
+
+    /**
+     * The data fetched for a link: title, channel, date and thumbnail. Not an edit of the user's,
+     * so it is not undone; a link removed in the meantime stays removed.
+     *
+     * @return whether the card changed
+     */
+    public boolean learnVideo(Card card, io.github.luanfrombrazil.kvasir.property.VideosProperty.Video learned)
+            throws IOException {
+        var videos = card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElse(null);
+        if (videos == null) {
+            return false;
+        }
+        boolean changed = false;
+        for (int i = 0; i < videos.videos().size(); i++) {
+            var video = videos.videos().get(i);
+            if (video.url().equals(learned.url()) && !video.equals(learned)) {
+                videos.videos().set(i, learned);
+                changed = true;
+            }
+        }
+        if (changed) {
+            vault.saveCards(track, List.of(card));
+        }
+        return changed;
+    }
+
+    /** A work of the Biblioteca: the card gains Bibliografia with its first one. */
+    public void addWork(Card card, io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work work)
+            throws IOException {
+        editCard(card, c -> {
+            var bibliography = c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+                    .orElseGet(() -> {
+                        var created = new io.github.luanfrombrazil.kvasir.property.BibliographyProperty();
+                        c.properties().add(created);
+                        return created;
+                    });
+            if (!bibliography.has(work.key())) {
+                bibliography.works().add(work);
+            }
+        }, false);
+    }
+
+    /** Takes a work away; with the last one the card loses Bibliografia. */
+    public void removeWork(Card card, int index) throws IOException {
+        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+                .ifPresent(bibliography -> {
+                    bibliography.works().remove(index);
+                    if (bibliography.works().isEmpty()) {
+                        c.properties().remove(bibliography);
+                    }
+                }), false);
+    }
+
+    /** The ★: a main work of the card, or a complementary one. */
+    public void setWorkMain(Card card, int index, boolean main) throws IOException {
+        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+                .ifPresent(bibliography -> bibliography.works().set(index,
+                        bibliography.works().get(index).withMain(main))), false);
+    }
+
+    public void addText(Card card, String name, String value) throws IOException {
+        editCard(card, c -> c.properties().add(new TextProperty(name, value)), false);
+    }
+
+    /** The value of one of the card's texts, edited in place. */
+    public void setTextValue(Card card, TextProperty text, String value) throws IOException {
+        int index = card.properties().indexOf(text);
+        if (index < 0) {
+            return;
+        }
+        editCard(card, c -> c.properties().set(index, new TextProperty(text.name(), value)), false);
+    }
+
+    /** The checklist, empty, added from the + of Propriedades, with its progress bar. */
+    public void addTasks(Card card) throws IOException {
+        if (card.property(TasksProperty.class).isEmpty()) {
+            editCard(card, c -> {
+                c.properties().add(new TasksProperty());
+                if (c.property(ProgressProperty.class).isEmpty()) {
+                    c.properties().add(new ProgressProperty());
+                }
+            }, false);
+        }
+    }
+
+    /** Takes a kind of property off the card: the checklist with its progress bar, or every date. */
+    public void removeAll(Card card, Class<? extends Property> kind) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(kind::isInstance);
+            if (kind == TasksProperty.class) {
+                c.properties().removeIf(ProgressProperty.class::isInstance);
+            }
+        }, false);
+    }
+
+    /** A new date on the card, such as one dropped on a day of the calendar. */
+    public void addDate(Card card, io.github.luanfrombrazil.kvasir.property.DateProperty date) throws IOException {
+        editCard(card, c -> c.properties().add(date), false);
+    }
+
+    /** Replaces the card's date that has the same uid: a new name, day or time. */
+    public void updateDate(Card card, io.github.luanfrombrazil.kvasir.property.DateProperty date) throws IOException {
+        editCard(card, c -> c.properties().replaceAll(p ->
+                p instanceof io.github.luanfrombrazil.kvasir.property.DateProperty d && d.uid().equals(date.uid())
+                        ? date : p), false);
+    }
+
+    public void removeDate(Card card, String uid) throws IOException {
+        editCard(card, c -> c.properties().removeIf(p ->
+                p instanceof io.github.luanfrombrazil.kvasir.property.DateProperty d && d.uid().equals(uid)), false);
+    }
+
+    public void removeProperty(Card card, Property property) throws IOException {
+        int index = card.properties().indexOf(property);
+        editCard(card, c -> c.properties().remove(index), false);
+    }
+
+    /** @param optionId the chosen option, or null to clear this selection on the card */
+    public void setSelection(Card card, String selectionId, String optionId) throws IOException {
+        editCard(card, c -> {
+            c.properties().removeIf(p -> p instanceof SelectionProperty s && s.selectionId().equals(selectionId));
+            if (optionId != null) {
+                c.properties().add(new SelectionProperty(selectionId, optionId));
+            }
+        }, false);
+    }
+
+    public Selection createSelection(String name, List<String> optionNames) throws IOException {
+        List<Selection.Option> options = optionNames.stream()
+                .map(option -> new Selection.Option(UUID.randomUUID().toString(), option))
+                .toList();
+        Selection selection = new Selection(UUID.randomUUID().toString(), name, options);
+        track.selections().add(selection);
+        vault.saveTrack(track);
+        return selection;
+    }
+
+    public boolean undo() throws IOException {
+        if (undoStack.isEmpty()) {
+            return false;
+        }
+        Edit edit = undoStack.pop();
+        Map<Card, StateValue> current = snapshot();
+        edit.revert().run();
+        restore(edit.statesBefore());
+        saveStatesThatDiffer(current);
+        redoStack.push(edit);
+        return true;
+    }
+
+    public boolean redo() throws IOException {
+        if (redoStack.isEmpty()) {
+            return false;
+        }
+        Edit edit = redoStack.pop();
+        edit.apply().run();
+        saveRuleChanges(edit.chosenByUser());
+        undoStack.push(edit);
+        return true;
+    }
+
+    private void editTasks(Card card, Consumer<List<Task>> change) throws IOException {
+        editCard(card, c -> {
+            TasksProperty tasks = c.property(TasksProperty.class).orElseGet(() -> {
+                TasksProperty created = new TasksProperty();
+                c.properties().add(created);
+                return created;
+            });
+            change.accept(tasks.tasks());
+            StateRules.tasksChanged(track, c);
+        }, false);
+    }
+
+    private void editCard(Card card, Consumer<Card> change, boolean stateChosenByUser) throws IOException {
+        String title = card.title();
+        var noteColor = card.noteColor();
+        var shape = card.shape();
+        java.util.Set<String> refused = new java.util.LinkedHashSet<>(card.refusedSections());
+        List<StoredProperty> properties = new ArrayList<>();
+        card.properties().forEach(p -> properties.add(new StoredProperty(p.kind(), p.toData())));
+        List<Card> touched = List.of(card);
+        perform(new Edit(
+                () -> {
+                    java.time.LocalDate doneBefore = doneOn(card);
+                    change.accept(card);
+                    stampDone(card, doneBefore);
+                    vault.saveCards(track, touched);
+                },
+                () -> {
+                    card.setTitle(title);
+                    card.setNoteColor(noteColor);
+                    card.setShape(shape);
+                    card.refusedSections().clear();
+                    card.refusedSections().addAll(refused);
+                    card.properties().clear();
+                    properties.forEach(p -> Properties.fromData(p.kind(), p.data()).ifPresent(card.properties()::add));
+                    vault.saveCards(track, touched);
+                },
+                snapshot(), stateChosenByUser ? card : null));
+    }
+
+    /** The day the card became done, when it is done now; null when it is not. */
+    private java.time.LocalDate doneOn(Card card) {
+        return card.property(StateProperty.class)
+                .filter(s -> track.option(s.optionId()).map(StateOption::category)
+                        .filter(c -> c == StateOption.Category.DONE).isPresent())
+                .map(s -> s.doneOn() == null ? java.time.LocalDate.MIN : s.doneOn()).orElse(null);
+    }
+
+    /**
+     * The day of the conclusion (shown under ENTREGUE): today when the card has just become done,
+     * the same day when it was done already, and none once it is not done.
+     */
+    private void stampDone(Card card, java.time.LocalDate before) {
+        card.property(StateProperty.class).ifPresent(state -> {
+            boolean done = track.option(state.optionId()).map(StateOption::category)
+                    .filter(c -> c == StateOption.Category.DONE).isPresent();
+            if (!done) {
+                state.setDoneOn(null);
+            } else if (before == null) {
+                state.setDoneOn(java.time.LocalDate.now());
+            } else {
+                state.setDoneOn(before == java.time.LocalDate.MIN ? null : before);
+            }
+        });
+    }
+
+    private void perform(Edit edit) throws IOException {
+        edit.apply().run();
+        saveRuleChanges(edit.chosenByUser());
+        undoStack.push(edit);
+        redoStack.clear();
+    }
+
+    private void saveRuleChanges(Card chosenByUser) throws IOException {
+        Set<Card> changed = new HashSet<>();
+        StateRules.reevaluate(track, chosenByUser).forEach(change -> changed.add(change.card()));
+        vault.saveCards(track, changed);
+    }
+
+    private Map<Card, StateValue> snapshot() {
+        Map<Card, StateValue> values = new HashMap<>();
+        forEachCard(track.cards(), card -> card.property(StateProperty.class).ifPresent(
+                state -> values.put(card, new StateValue(state.optionId(), state.previousOptionId()))));
+        return values;
+    }
+
+    private static void restore(Map<Card, StateValue> values) {
+        values.forEach((card, value) -> card.property(StateProperty.class).ifPresent(state -> {
+            state.setOptionId(value.option());
+            state.setPreviousOptionId(value.previous());
+        }));
+    }
+
+    private void saveStatesThatDiffer(Map<Card, StateValue> before) throws IOException {
+        List<Card> changed = new ArrayList<>();
+        forEachCard(track.cards(), card -> card.property(StateProperty.class).ifPresent(state -> {
+            StateValue old = before.get(card);
+            if (old == null || !Objects.equals(old.option(), state.optionId())
+                    || !Objects.equals(old.previous(), state.previousOptionId())) {
+                changed.add(card);
+            }
+        }));
+        vault.saveCards(track, changed);
+    }
+
+    private static void forEachCard(List<Card> level, Consumer<Card> action) {
+        for (Card card : level) {
+            action.accept(card);
+            forEachCard(card.innerCards(), action);
+        }
+    }
+
+    private static Card find(List<Card> level, String id) {
+        return level.stream().filter(c -> c.id().equals(id)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown card: " + id));
+    }
+}

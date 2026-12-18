@@ -44,7 +44,7 @@ O espaço da disposição por dependência é dividido em **colunas invisíveis*
 - **Card sem pré-requisito e sem dependente** pode ficar em qualquer coluna, por exemplo Estatística ao lado de Cálculo II.
 - Card que nunca foi arrastado fica na coluna mínima pela cadeia, como antes.
 
-A coluna escolhida fica no arquivo do card em `.secondbrain/` (campo `column`). As disposições radial e por forças ignoram as colunas. Protótipo na seção "Colunas de encaixe" da página Ideias do Figma.
+A coluna escolhida fica no arquivo do card em `.kvasir/` (campo `column`). As disposições radial e por forças ignoram as colunas. Protótipo na seção "Colunas de encaixe" da página Ideias do Figma.
 
 ## Edição no espaço
 

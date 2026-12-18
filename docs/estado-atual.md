@@ -1,4 +1,4 @@
-# Estado atual do SecondBrain (17/12/2026, branch `tools`)
+# Estado atual do Kvasir (17/12/2026, branch `tools`)
 
 Retrato do que **está implementado** no código, para validar a estrutura e a arquitetura. O que foi decidido mas ainda não existe está marcado como pendente. A modelagem (o que o app deve ser) continua em [modelagem.md](modelagem.md); este arquivo descreve o que o app **é** hoje.
 
@@ -10,7 +10,7 @@ Números: cerca de 61 mil linhas de Java em 31 pacotes, 150 arquivos de teste, 4
 
 | Peça | O que usa |
 |---|---|
-| Linguagem e build | Java 25, Maven, `module-info` (módulo `io.github.luanfrombrazil.secondbrain`) |
+| Linguagem e build | Java 25, Maven, `module-info` (módulo `io.github.luanfrombrazil.kvasir`) |
 | Interface | JavaFX 27 (controls e web), RichTextFX (editor de código) |
 | Dados | YAML (snakeyaml-engine), um arquivo por card |
 | Notas `.tex` | Tectonic embutido ou o TeX do sistema, PDF mostrado com PDFBox, SyncTeX |
@@ -29,7 +29,7 @@ O app é uma janela única (`MainView`) que monta as telas. Cada tela fala com o
 ```mermaid
 flowchart TB
     subgraph UI["Interface (JavaFX)"]
-        App["SecondBrainApp<br/>MainView"]
+        App["KvasirApp<br/>MainView"]
         Shell["shell: ModuleBar, DocumentTabs, Shortcuts"]
         Views["Telas: graph/view, kanban, list, calendar,<br/>explorer, home, shelf, reader, deck, versions"]
         Editors["Editores: LevelEditor, CardEditorPane,<br/>NoteEditorPane, FlashcardEditor"]
@@ -53,9 +53,9 @@ flowchart TB
         Mcp["mcp"]
     end
     subgraph Disk["Disco e programas externos"]
-        Yaml[("YAML em .properties/ e .secondbrain/")]
+        Yaml[("YAML em .properties/ e .kvasir/")]
         NoteFiles[(".tex / .md")]
-        Library[(".secondbrain/library/")]
+        Library[(".kvasir/library/")]
         Git(["git"])
         Tex(["Tectonic / TeX"])
         Clients(["Claude Code / Claude Desktop"])
@@ -114,7 +114,7 @@ flowchart LR
 | `video`, `project` | vídeos do YouTube e repositórios do GitHub nos cards |
 | `versions` | Versões (git): `Git`, `VaultVersions`, `VersionsView`, `GitHubRepositories` |
 | `mcp` | servidor MCP: `McpServer`, `McpTools`, `VaultAccess`, `Draft`, `DraftApplier`, `McpConnect`, `Json` |
-| `config` | `UserConfig`: o que é do usuário e não do acervo (tokens, servidor MCP) em `~/.config/SecondBrain/user.yaml` |
+| `config` | `UserConfig`: o que é do usuário e não do acervo (tokens, servidor MCP) em `~/.config/Kvasir/user.yaml` |
 | `shell`, `ui`, `system`, `search`, `filter` | barra de módulos, abas, atalhos, diálogos, ícones, busca e filtros |
 
 ---
@@ -497,8 +497,8 @@ Não há banco de dados: cada entidade é um arquivo YAML (ou uma entrada dentro
 ```mermaid
 erDiagram
     ACERVO ||--o{ TRILHA : "pastas da raiz"
-    ACERVO ||--|| CONFIG_ACERVO : ".secondbrain/settings.yaml"
-    ACERVO ||--o{ DOCUMENTO_BIBLIOTECA : ".secondbrain/library/"
+    ACERVO ||--|| CONFIG_ACERVO : ".kvasir/settings.yaml"
+    ACERVO ||--o{ DOCUMENTO_BIBLIOTECA : ".kvasir/library/"
     ACERVO ||--o{ ELEMENTO_ARQUIVO : "elements/"
     ACERVO ||--o{ SESSAO_FOCO : "focus/sessions/AAAA-MM"
     ACERVO ||--o{ LEMBRETE : "reminders"
@@ -524,7 +524,7 @@ erDiagram
     ELEMENTO_ARQUIVO }o--|| TRILHA : "trackId"
     RASCUNHO_IA ||--o{ MUDANCA_IA : changes
     MUDANCA_IA }o--o| CARD : "card / draft:id"
-    USUARIO ||--|| CONFIG_USUARIO : "~/.config/SecondBrain/user.yaml"
+    USUARIO ||--|| CONFIG_USUARIO : "~/.config/Kvasir/user.yaml"
 
     TRILHA {
         string id PK
@@ -621,7 +621,7 @@ erDiagram
 ```
 Acervo/                              ← repositório git (Versões)
   .gitmodules                        ← uma trilha = um submódulo
-  .secondbrain/
+  .kvasir/
     .gitignore                       ← library/, cache/, lock, library-cache.yaml...
     settings.yaml                    ← configurações do acervo
     reading.yaml, reminders.yaml...  ← dados do app (readData/saveData)
@@ -641,7 +641,7 @@ Acervo/                              ← repositório git (Versões)
     derivadas.md
     derivadas/                       ← grafo interno do card Derivadas
       regra-da-cadeia.tex
-~/.config/SecondBrain/user.yaml      ← tokens do GitHub e do MCP, fora do acervo
+~/.config/Kvasir/user.yaml      ← tokens do GitHub e do MCP, fora do acervo
 ```
 
 ---

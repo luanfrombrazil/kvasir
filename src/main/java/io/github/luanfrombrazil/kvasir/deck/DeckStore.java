@@ -1,0 +1,105 @@
+package io.github.luanfrombrazil.kvasir.deck;
+
+import io.github.luanfrombrazil.kvasir.vault.Vault;
+import io.github.luanfrombrazil.kvasir.vault.YamlFiles;
+
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The decks of a vault (2.4, D-115): one file each, with its flashcards and their schedules, in
+ * the .properties/decks of its track's folder, so it travels with the track; a deck of no track
+ * stays in .kvasir/decks. The notes never hold a flashcard (D-28).
+ */
+public final class DeckStore {
+
+    private static final int VERSION = 2;
+    private static final String DECKS = "decks";
+
+    private final Path root;
+    /** Where each deck's file is, so that a deck moved to another track leaves no copy. */
+    private final Map<String, Path> files = new HashMap<>();
+
+    public DeckStore(Path vaultRoot) {
+        this.root = vaultRoot;
+    }
+
+    /**
+     * Every deck, by name. A file that cannot be read is left out. A deck from before version 2,
+     * in .kvasir/decks, goes to its track's folder here.
+     */
+    public List<Deck> load() throws IOException {
+        List<Deck> decks = new ArrayList<>();
+        files.clear();
+        Path legacy = root.resolve(".kvasir").resolve(DECKS);
+        for (Path folder : Vault.dataFolders(root)) {
+            Path directory = folder.resolve(DECKS);
+            if (!Files.isDirectory(directory)) {
+                continue;
+            }
+            List<Path> found = new ArrayList<>();
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory, "*.yaml")) {
+                stream.forEach(found::add);
+            }
+            {
+                for (Path file : found.stream().sorted().toList()) {
+                    try {
+                        Map<String, Object> data = YamlFiles.read(file);
+                        if (data == null) {
+                            continue;
+                        }
+                        Deck deck = Deck.fromData(data);
+                        if (files.containsKey(deck.id())) {
+                            continue;
+                        }
+                        decks.add(deck);
+                        files.put(deck.id(), file);
+                        if (directory.equals(legacy) && deck.track() != null
+                                && !folder(deck.track()).equals(legacy)) {
+                            save(deck);
+                        }
+                    } catch (IOException | RuntimeException e) {
+                        // A broken file does not hide the other decks.
+                    }
+                }
+            }
+        }
+        decks.sort(Comparator.comparing(Deck::name, String.CASE_INSENSITIVE_ORDER));
+        return decks;
+    }
+
+    public void save(Deck deck) throws IOException {
+        Path file = folder(deck.track()).resolve(deck.id() + ".yaml");
+        YamlFiles.write(file, deck.toData(VERSION));
+        Path before = files.put(deck.id(), file);
+        if (before != null && !before.equals(file)) {
+            Files.deleteIfExists(before);
+        }
+    }
+
+    public void delete(Deck deck) throws IOException {
+        Path file = files.remove(deck.id());
+        Files.deleteIfExists(file != null ? file : folder(deck.track()).resolve(deck.id() + ".yaml"));
+    }
+
+    /** A track was deleted: its decks go with it. */
+    public void forgetTrack(List<Deck> decks, String trackId) throws IOException {
+        for (Deck deck : List.copyOf(decks)) {
+            if (trackId.equals(deck.track())) {
+                delete(deck);
+                decks.remove(deck);
+            }
+        }
+    }
+
+    private Path folder(String trackId) {
+        return Vault.dataFolder(root, trackId).resolve(DECKS);
+    }
+}

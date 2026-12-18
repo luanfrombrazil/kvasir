@@ -1,0 +1,98 @@
+package io.github.luanfrombrazil.kvasir.app;
+
+import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
+import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
+import io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work;
+import io.github.luanfrombrazil.kvasir.property.Properties;
+import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.vault.Vault;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BibliographyTest {
+
+    @TempDir
+    Path root;
+
+    private static final Work STEWART = new Work("Calculo/stewart.pdf", "Cálculo, vol. 1", "James Stewart", false);
+    private static final Work STRANG = new Work("Calculo/strang.pdf", "Álgebra Linear", null, false);
+
+    @Test
+    void theWorksSurviveTheCardFile() {
+        BibliographyProperty bibliography = new BibliographyProperty();
+        bibliography.works().add(STEWART.withMain(true));
+        bibliography.works().add(STRANG);
+        var read = (BibliographyProperty) Properties.fromData(bibliography.kind(), bibliography.toData()).orElseThrow();
+        assertEquals(bibliography.works(), read.works());
+    }
+
+    @Test
+    void theCardGainsBibliografiaWithItsFirstWorkAndLosesItWithTheLast() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            LevelEditor editor = new LevelEditor(vault, track);
+            Card card = editor.createCard("Derivadas", null);
+            assertTrue(card.property(BibliographyProperty.class).isEmpty());
+            editor.addWork(card, STEWART);
+            editor.addWork(card, STRANG);
+            editor.addWork(card, STEWART);
+            assertEquals(List.of(STEWART, STRANG), card.property(BibliographyProperty.class).orElseThrow().works());
+            editor.setWorkMain(card, 0, true);
+            assertTrue(card.property(BibliographyProperty.class).orElseThrow().works().getFirst().main());
+            editor.removeWork(card, 1);
+            editor.removeWork(card, 0);
+            assertTrue(card.property(BibliographyProperty.class).isEmpty());
+            editor.undo();
+            assertEquals(List.of(STEWART.withMain(true)), card.property(BibliographyProperty.class).orElseThrow().works());
+        }
+    }
+
+    @Test
+    void theCiteKeyIsTheSurnameOfTheFirstAuthorAndTheYear() {
+        assertEquals("stewart2013", key("James Stewart", "2013"));
+        assertEquals("stewart2013", key("Stewart, James", "2013"));
+        assertEquals("vaswani2017", key("Vaswani et al.", "2017"));
+        assertEquals("marquez1967", key("G. García Márquez", "1967"));
+        assertEquals("cormen", key("Thomas Cormen and Charles Leiserson", null));
+        assertEquals("anon", key(null, null));
+    }
+
+    private static String key(String author, String year) {
+        return ShelfBridge.citeKey(new io.github.luanfrombrazil.kvasir.library.LibraryItem(Path.of("a.pdf"),
+                io.github.luanfrombrazil.kvasir.library.LibraryItem.Kind.BOOK,
+                io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.PDF, "A", author, null, year, 0, null, null));
+    }
+
+    @Test
+    void aWorkWhoseFileWentAwayIsAGhostWithNoLink() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            LevelEditor editor = new LevelEditor(vault, track);
+            Card card = editor.createCard("Derivadas", null);
+            editor.addWork(card, STEWART);
+            editor.addWork(card, STRANG);
+            TrackGraphBridge.setWorkFound(key -> key.equals(STEWART.key()));
+            try {
+                List<CardData.Detail> details = TrackGraphBridge.details(track, card).stream()
+                        .filter(d -> "Bibliografia".equals(d.section())).toList();
+                assertEquals(2, details.size());
+                assertEquals("James Stewart", details.getFirst().value());
+                assertEquals(TrackGraphBridge.WORK_LINK + STEWART.key(), details.getFirst().link());
+                assertFalse(details.getFirst().ghost());
+                assertTrue(details.get(1).ghost());
+                assertNull(details.get(1).link());
+            } finally {
+                TrackGraphBridge.setWorkFound(key -> true);
+            }
+        }
+    }
+}

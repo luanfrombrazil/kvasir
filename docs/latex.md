@@ -52,7 +52,7 @@ O arquivo de uma nota no disco:
 - **No grafo,** clicar num card faz um pedaço do papel **espiar** pela borda direita, com uma aba **<**. Clicar na aba abre a nota **ao lado do grafo**, com uma sombra forte separando o papel dos cards.
 - **Aba do papel aberto:** **>** recolhe o papel de volta para espiando. Não há página dupla (D-77).
 - **Zoom do papel:** − e + na barra do papel, ou Ctrl e a roda do mouse. Vai de 25% a 300% e abre em 70%.
-- **Salvar PDF:** um botão no papel grava uma cópia do PDF compilado onde o usuário escolher. O PDF de trabalho continua no cache de `.secondbrain/` (D-53).
+- **Salvar PDF:** um botão no papel grava uma cópia do PDF compilado onde o usuário escolher. O PDF de trabalho continua no cache de `.kvasir/` (D-53).
 - **No modal do card,** o estado **Nota** mostra a folha em tela cheia.
 
 ## Edição

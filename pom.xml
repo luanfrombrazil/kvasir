@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.luanfrombrazil</groupId>
-    <artifactId>secondbrain</artifactId>
+    <artifactId>kvasir</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>SecondBrain</name>
+    <name>Kvasir</name>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
@@ -15,7 +15,7 @@
         <javafx.version>27.0.1</javafx.version>
         <commonmark.version>0.33.0</commonmark.version>
         <junit.version>6.1.3</junit.version>
-        <app.main>io.github.luanfrombrazil.secondbrain.app.SecondBrainApp</app.main>
+        <app.main>io.github.luanfrombrazil.kvasir.app.KvasirApp</app.main>
     </properties>
 
     <dependencies>
@@ -94,7 +94,7 @@
                     <useModulePath>false</useModulePath>
                     <!-- Os testes nunca leem nem gravam a configuração do usuário de verdade -->
                     <systemPropertyVariables>
-                        <secondbrain.userConfig>${project.build.directory}/user-config</secondbrain.userConfig>
+                        <kvasir.userConfig>${project.build.directory}/user-config</kvasir.userConfig>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -123,9 +123,9 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>io.github.luanfrombrazil.secondbrain/${app.main}</mainClass>
+                    <mainClass>io.github.luanfrombrazil.kvasir/${app.main}</mainClass>
                     <options>
-                        <option>--enable-native-access=javafx.graphics,io.github.luanfrombrazil.secondbrain</option>
+                        <option>--enable-native-access=javafx.graphics,io.github.luanfrombrazil.kvasir</option>
                         <!-- PDFBox libera a memória dos arquivos por reflexão -->
                         <option>--add-opens=java.base/java.nio=ALL-UNNAMED</option>
                         <option>--add-opens=java.base/jdk.internal.ref=ALL-UNNAMED</option>
@@ -140,7 +140,7 @@
             <!-- mvn javafx:run -Plab abre o laboratório do grafo -->
             <id>lab</id>
             <properties>
-                <app.main>io.github.luanfrombrazil.secondbrain.graph.lab.GraphLabApp</app.main>
+                <app.main>io.github.luanfrombrazil.kvasir.graph.lab.GraphLabApp</app.main>
             </properties>
         </profile>
     </profiles>

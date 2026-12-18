@@ -1,0 +1,149 @@
+package io.github.luanfrombrazil.kvasir.track;
+
+import io.github.luanfrombrazil.kvasir.card.Card;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** A root graph of cards, with its own states, types and color. Inner graphs are not tracks (D-54). */
+public final class Track {
+
+    public static final String DEFAULT_PREAMBLE = "\\documentclass{article}\n\\usepackage{amsmath}\n\\usepackage{hyperref}\n";
+
+    private final String id;
+    private String name;
+    private String color;
+    private final String folder;
+    private String preamble = DEFAULT_PREAMBLE;
+    private final List<StateOption> states = new ArrayList<>();
+    private final List<Selection> selections = new ArrayList<>();
+    private final List<Card> cards = new ArrayList<>();
+    private Display display;
+    /** Whether the AI of the MCP server may see this track (M-3); off until the user turns it on. */
+    private boolean aiVisible;
+    /** The format of the notes of new cards, "md" or "tex"; null follows the app's default. */
+    private String noteFormat;
+    private final java.util.Map<String, Object> views = new java.util.LinkedHashMap<>();
+
+    /**
+     * How the graph of this track is shown: its layout, its backdrop and what it draws, by name, so
+     * each track keeps its own (dependency in one, forces in another). Null fields take the defaults
+     * of the settings.
+     */
+    public record Display(String layout, String backdrop, Boolean connections, Boolean links) {
+
+        public static final Display NONE = new Display(null, null, null, null);
+
+        public Display withLayout(String layout) {
+            return new Display(layout, backdrop, connections, links);
+        }
+
+        public Display withBackdrop(String backdrop) {
+            return new Display(layout, backdrop, connections, links);
+        }
+
+        public Display withConnections(Boolean connections) {
+            return new Display(layout, backdrop, connections, links);
+        }
+
+        public Display withLinks(Boolean links) {
+            return new Display(layout, backdrop, connections, links);
+        }
+    }
+
+    public Track(String id, String name, String color, String folder) {
+        this.id = id;
+        this.name = name;
+        this.color = color;
+        this.folder = folder;
+    }
+
+    /** Automatic changes use the first option of the category, in the user's order (D-44). */
+    public Optional<StateOption> firstOption(StateOption.Category category) {
+        return states.stream().filter(s -> s.category() == category).findFirst();
+    }
+
+    public Optional<StateOption> option(String optionId) {
+        return states.stream().filter(s -> s.id().equals(optionId)).findFirst();
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String noteFormat() {
+        return noteFormat;
+    }
+
+    public void setNoteFormat(String format) {
+        noteFormat = "md".equals(format) || "tex".equals(format) ? format : null;
+    }
+
+    public boolean aiVisible() {
+        return aiVisible;
+    }
+
+    public void setAiVisible(boolean visible) {
+        aiVisible = visible;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String color() {
+        return color;
+    }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
+
+    /** The track's folder, relative to the vault. */
+    public String folder() {
+        return folder;
+    }
+
+    /** The start of every new note of this track (D-55). */
+    public String preamble() {
+        return preamble;
+    }
+
+    public void setPreamble(String preamble) {
+        this.preamble = preamble;
+    }
+
+    public List<StateOption> states() {
+        return states;
+    }
+
+    public List<Selection> selections() {
+        return selections;
+    }
+
+    /** The track's own display, never null: {@link Display#NONE} when it has none yet. */
+    public Display display() {
+        return display == null ? Display.NONE : display;
+    }
+
+    public void setDisplay(Display display) {
+        this.display = display;
+    }
+
+    /**
+     * The saved views of the track, by module (graph, kanban, list), each with its filter and its
+     * own choices. Kept as plain data: the modules read and write their part.
+     */
+    public java.util.Map<String, Object> views() {
+        return views;
+    }
+
+    public List<Card> cards() {
+        return cards;
+    }
+}

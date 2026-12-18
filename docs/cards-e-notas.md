@@ -109,7 +109,7 @@ A solução para editar as informações da nota que não são texto.
 
 ## Bibliografia
 
-Há uma **Biblioteca** só, a pasta `.secondbrain/library/` do acervo, ignorada pelo git (D-85, D-96), ou uma pasta externa escolhida nas configurações: um livro usado em vários cards existe uma vez só, e as notas guardam só o link para ele. Cada card escolhe da biblioteca os seus livros, marcando-os como principais ou complementares.
+Há uma **Biblioteca** só, a pasta `.kvasir/library/` do acervo, ignorada pelo git (D-85, D-96), ou uma pasta externa escolhida nas configurações: um livro usado em vários cards existe uma vez só, e as notas guardam só o link para ele. Cada card escolhe da biblioteca os seus livros, marcando-os como principais ou complementares.
 
 No editor do card, a seção **Bibliografia** lista as obras do card: livros, slides e artigos da Biblioteca. O campo "Adicionar da Biblioteca" busca por título ou autor, e Enter adiciona a primeira obra encontrada. A ★ marca as principais. Um clique abre a obra no leitor. Se o arquivo sumiu da Biblioteca, a obra continua na lista como fantasma, apagada e riscada, até o arquivo voltar ou ela ser removida. O card expandido no grafo mostra as mesmas obras. Na Estante, o livro mostra os cards que o citam.
 

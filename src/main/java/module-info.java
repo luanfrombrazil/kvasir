@@ -1,4 +1,4 @@
-module io.github.luanfrombrazil.secondbrain {
+module io.github.luanfrombrazil.kvasir {
     requires javafx.controls;
     requires javafx.web;
     requires org.commonmark;
@@ -18,6 +18,6 @@ module io.github.luanfrombrazil.secondbrain {
     requires reactfx;
     requires org.apache.pdfbox;
 
-    exports io.github.luanfrombrazil.secondbrain.app to javafx.graphics;
-    exports io.github.luanfrombrazil.secondbrain.graph.lab to javafx.graphics;
+    exports io.github.luanfrombrazil.kvasir.app to javafx.graphics;
+    exports io.github.luanfrombrazil.kvasir.graph.lab to javafx.graphics;
 }

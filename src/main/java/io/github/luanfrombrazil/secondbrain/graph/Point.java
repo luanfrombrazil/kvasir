@@ -1,5 +1,0 @@
-package io.github.luanfrombrazil.secondbrain.graph;
-
-/** A point in world coordinates. For cards, it is the center. */
-public record Point(double x, double y) {
-}
