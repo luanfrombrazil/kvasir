@@ -1,6 +1,4 @@
-# SecondBrain
-
-> Nome provisório. Projeto em fase de **planejamento**.
+# Kvasir
 
 Um aplicativo de notas no estilo de um vault, um second brain: guarda o que você já sabe e organiza um roadmap do que vem depois. As notas ficam num **grafo de cards** espalhados num espaço infinito, ligados por **links** e por **dependências**, e agrupados em **grafos** independentes. Com funcionalidades feitas por, e para, quem estuda, pesquisa e desenvolve.
 
