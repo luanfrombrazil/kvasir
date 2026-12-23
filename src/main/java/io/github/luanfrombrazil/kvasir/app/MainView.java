@@ -1704,7 +1704,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     }
                     if (++count % 6 == 0 || count == scan.items().size()) {
                         Map<String, java.nio.file.Path> ready = Map.copyOf(found);
-                        boolean last = count == scan.items().size();
                         javafx.application.Platform.runLater(() -> {
                             if (folder.equals(libraryFolder)) {
                                 covers = ready;
@@ -1713,19 +1712,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                                     refreshHome();
                                 }
                             }
-                            if (last) {
-                                scanning = false;
-                                if (scanAgain) {
-                                    scanAgain = false;
-                                    scanLibrary();
-                                }
-                            }
                         });
                     }
                 }
-                if (scan.items().isEmpty()) {
-                    javafx.application.Platform.runLater(() -> scanning = false);
-                }
+                completeLibrary(folder, scan);
+                javafx.application.Platform.runLater(() -> {
+                    scanning = false;
+                    if (scanAgain) {
+                        scanAgain = false;
+                        scanLibrary();
+                    }
+                });
             } catch (IOException | RuntimeException e) {
                 javafx.application.Platform.runLater(() -> {
                     scanning = false;
@@ -1735,6 +1732,53 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }, "library-scan");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    /**
+     * Then what the files do not say (author, publisher, year), from the online search, once per
+     * file: what was found, or that nothing was, stays in the cache. Without internet the
+     * documents keep what they have and are asked again the next time.
+     */
+    private void completeLibrary(java.nio.file.Path folder, io.github.luanfrombrazil.kvasir.library.LibraryScanner.Scan scan) {
+        List<io.github.luanfrombrazil.kvasir.library.LibraryItem> items = new ArrayList<>(scan.items());
+        Map<String, Object> cache = scan.cache();
+        boolean changed = false;
+        for (int i = 0; i < items.size(); i++) {
+            var item = items.get(i);
+            String key = item.key(folder);
+            if (!io.github.luanfrombrazil.kvasir.bibliography.MissingDetails.lacking(item)
+                    || io.github.luanfrombrazil.kvasir.library.LibraryScanner.searched(cache, key)) {
+                continue;
+            }
+            io.github.luanfrombrazil.kvasir.library.LibraryItem filled;
+            try {
+                filled = io.github.luanfrombrazil.kvasir.bibliography.MissingDetails.complete(item, bookSource);
+            } catch (IOException | RuntimeException offline) {
+                break;
+            }
+            io.github.luanfrombrazil.kvasir.library.LibraryScanner.remember(cache, key, filled);
+            changed = true;
+            if (!filled.equals(item)) {
+                items.set(i, filled);
+                List<io.github.luanfrombrazil.kvasir.library.LibraryItem> ready = List.copyOf(items);
+                javafx.application.Platform.runLater(() -> {
+                    if (folder.equals(libraryFolder)) {
+                        libraryItems = ready;
+                        showShelf();
+                        if (workspace.getCenter() == homeView) {
+                            refreshHome();
+                        }
+                    }
+                });
+            }
+        }
+        if (changed) {
+            try {
+                vault.saveData(LIBRARY_CACHE, cache);
+            } catch (IOException | RuntimeException ignored) {
+                // Only the cache: the search is asked again the next time.
+            }
+        }
     }
 
     private void showShelf() {

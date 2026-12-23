@@ -35,6 +35,7 @@ import java.util.zip.ZipFile;
  */
 public final class LibraryScanner {
 
+    private static final String SEARCHED = "searched";
     private static final Pattern DOI = Pattern.compile("10\\.\\d{4,9}/[^\\s\"<>]+");
 
     /** The documents found, and the cache to keep for the next time. */
@@ -63,9 +64,11 @@ public final class LibraryScanner {
             long size = Files.size(file);
             long modified = Files.getLastModifiedTime(file).toMillis();
             LibraryItem item = null;
+            boolean searched = false;
             if (cache != null && cache.get(key) instanceof Map<?, ?> entry
                     && number(entry.get("size")) == size && number(entry.get("modified")) == modified) {
                 item = fromData(file, entry);
+                searched = item != null && Boolean.TRUE.equals(entry.get(SEARCHED));
             }
             if (item == null) {
                 item = read(file, kind(folder, file));
@@ -74,10 +77,32 @@ public final class LibraryScanner {
             Map<String, Object> data = toData(item);
             data.put("size", size);
             data.put("modified", modified);
+            if (searched) {
+                data.put(SEARCHED, true);
+            }
             kept.put(key, data);
         }
         items.sort(Comparator.comparing(i -> i.title().toLowerCase(Locale.ROOT)));
         return new Scan(items, kept);
+    }
+
+    /** Whether the online search was already asked about the document, kept with it in the cache. */
+    public static boolean searched(Map<String, Object> cache, String key) {
+        return cache.get(key) instanceof Map<?, ?> entry && Boolean.TRUE.equals(entry.get(SEARCHED));
+    }
+
+    /**
+     * Keeps in the cache what the online search gave a document, and that it was asked, so it
+     * is not asked again until the file changes.
+     */
+    public static void remember(Map<String, Object> cache, String key, LibraryItem item) {
+        Map<String, Object> data = toData(item);
+        if (cache.get(key) instanceof Map<?, ?> entry) {
+            data.put("size", entry.get("size"));
+            data.put("modified", entry.get("modified"));
+        }
+        data.put(SEARCHED, true);
+        cache.put(key, data);
     }
 
     /** Reads one file, without the cache. A file that cannot be read still shows, by its name. */
