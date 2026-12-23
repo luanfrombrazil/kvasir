@@ -60,10 +60,38 @@ public final class Palette {
     public static final Color SHADE = color("-sb-shade");
     public static final Color VEIL = color("-sb-veil");
     public static final Color ON_COLOR = color("-sb-on-color");
+    public static final Color KNOB = color("-sb-knob");
     public static final Color HOVER_VEIL = color("-sb-hover-veil");
     public static final Color ROW_HOVER = color("-sb-row-hover");
+    public static final Color SHADOW = color("-sb-shadow");
     public static final Color SHADOW_SOFT = color("-sb-shadow-soft");
     public static final Color SHADOW_STRONG = color("-sb-shadow-strong");
+
+    // Controls
+    public static final Color PREVIEW_LIGHT = color("-sb-preview-light");
+    public static final Color PREVIEW_LIGHT_PANEL = color("-sb-preview-light-panel");
+
+    // Cards, boards, the calendar and focus
+    public static final Color NO_STATE = color("-sb-no-state");
+    public static final Color LOST_STATE = color("-sb-lost-state");
+    public static final Color KIND = color("-sb-kind");
+    public static final Color CALENDAR_FALLBACK = color("-sb-calendar-fallback");
+    public static final Color STAR = color("-sb-star");
+    public static final Color STAR_OFF = color("-sb-star-off");
+    public static final Color PLAY = color("-sb-play");
+    public static final Color BREAK = color("-sb-break");
+
+    // The editor of notes
+    public static final Color PAPER_DESK = color("-sb-paper-desk");
+    public static final Color SHEET = color("-sb-sheet");
+
+    // The reader and the shelf
+    public static final Color ARTICLE_PAPER = color("-sb-article-paper");
+    public static final Color ARTICLE_TEXT = color("-sb-article-text");
+    public static final Color ARTICLE_RULE = color("-sb-article-rule");
+    public static final Color ARTICLE_ABSTRACT = color("-sb-article-abstract");
+    public static final Color READER_PAPER = color("-sb-reader-paper");
+    public static final Color TEXT_SELECTION = color("-sb-text-selection");
 
     // The graph
     public static final Color EDGE = color("-sb-edge");
@@ -116,6 +144,17 @@ public final class Palette {
     public static String hex(Color color) {
         return String.format(Locale.ROOT, "#%02x%02x%02x", channel(color.getRed()), channel(color.getGreen()),
                 channel(color.getBlue()));
+    }
+
+    /** {@code rgba(r,g,b,a)}, as a color with its opacity is written in a style. */
+    public static String rgba(Color color) {
+        return rgba(color, color.getOpacity());
+    }
+
+    /** {@code rgba(r,g,b,a)} of the color with that opacity. */
+    public static String rgba(Color color, double opacity) {
+        return String.format(Locale.ROOT, "rgba(%d,%d,%d,%.2f)", channel(color.getRed()), channel(color.getGreen()),
+                channel(color.getBlue()), opacity);
     }
 
     private static int channel(double value) {

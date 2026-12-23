@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.desk;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 
 import java.awt.AWTException;
@@ -71,7 +72,7 @@ public final class TrayDesk implements Desk, AutoCloseable {
         BufferedImage image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(0x3574f0));
+        g.setColor(Color.decode(Palette.hex(Palette.ACCENT)));
         int arc = size.width / 3;
         g.fillRoundRect(1, 1, size.width - 2, size.height - 2, arc, arc);
         g.dispose();

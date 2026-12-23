@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.deck;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -318,7 +319,7 @@ public final class DeckListView extends VBox {
 
     private Button toggle(String icon, String tip, boolean on, Runnable action) {
         Button button = new Button();
-        button.setGraphic(Icons.icon(icon, 16, on ? Color.web("#dfe1e5") : Icons.DEFAULT));
+        button.setGraphic(Icons.icon(icon, 16, on ? Palette.TEXT : Icons.DEFAULT));
         button.getStyleClass().add("shelf-toggle");
         button.pseudoClassStateChanged(ON, on);
         button.setTooltip(new Tooltip(tip));
@@ -554,6 +555,6 @@ public final class DeckListView extends VBox {
     }
 
     private static String color(Row row) {
-        return row.color() == null ? "#3574f0" : row.color();
+        return row.color() == null ? Palette.hex(Palette.ACCENT) : row.color();
     }
 }

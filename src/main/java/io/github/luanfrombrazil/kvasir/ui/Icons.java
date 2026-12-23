@@ -18,7 +18,7 @@ import java.util.Map;
  */
 public final class Icons {
 
-    public static final Color DEFAULT = Color.web("#9da0a8");
+    public static final Color DEFAULT = Palette.TEXT_2;
 
     /** Icons of the bars (tabs, tool buttons), as in IntelliJ's New UI. */
     public static final double TOOLBAR = 16;

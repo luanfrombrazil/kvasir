@@ -12,6 +12,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
@@ -431,7 +432,7 @@ public final class NoteEditorPane extends BorderPane {
                 Platform.runLater(this::alignEnd);
             }
         });
-        code.setLineHighlighterFill(javafx.scene.paint.Color.web("#2e436e", 0.45));
+        code.setLineHighlighterFill(Palette.alpha(Palette.SELECTED, 0.45));
         code.setOnMouseClicked(e -> {
             if (e.isShortcutDown() && e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
                 showOnPaper(code.getCurrentParagraph());

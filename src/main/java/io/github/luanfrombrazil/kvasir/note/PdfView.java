@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.note;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -16,7 +17,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -314,8 +314,8 @@ public final class PdfView extends BorderPane {
         while (pages.getChildren().size() < found.size()) {
             StackPane sheet = new StackPane();
             sheet.getStyleClass().add("pdf-sheet");
-            sheet.setStyle("-fx-background-color: white;");
-            sheet.setEffect(new javafx.scene.effect.DropShadow(18, Color.rgb(0, 0, 0, 0.45)));
+            sheet.setStyle("-fx-background-color: " + Palette.hex(Palette.SHEET) + ";");
+            sheet.setEffect(new javafx.scene.effect.DropShadow(18, Palette.SHADOW));
             pages.getChildren().add(sheet);
             drawnFor.add(-1L);
         }

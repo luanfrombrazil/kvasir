@@ -1,6 +1,8 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.animation.FadeTransition;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -336,9 +338,9 @@ public final class ReaderView extends StackPane {
     }
 
     /** The colors of the notes (D-82), for the underline of a mark. */
-    static final List<String[]> MARK_COLORS = List.of(new String[]{"Amarelo", "#F2D16B"},
-            new String[]{"Rosa", "#F29BB5"}, new String[]{"Verde", "#7FC890"}, new String[]{"Azul", "#8EC5F2"},
-            new String[]{"Lilás", "#C3A6F2"});
+    static final List<String[]> MARK_COLORS = List.of(new String[]{"Amarelo", NoteColor.YELLOW.hex()},
+            new String[]{"Rosa", NoteColor.PINK.hex()}, new String[]{"Verde", NoteColor.GREEN.hex()},
+            new String[]{"Azul", NoteColor.BLUE.hex()}, new String[]{"Lilás", NoteColor.LILAC.hex()});
     private final List<Pages.Mark> marks = new java.util.ArrayList<>();
 
     /** The marks kept for this document, drawn as soon as they are given. */
@@ -609,7 +611,7 @@ public final class ReaderView extends StackPane {
         ticks.getChildren().clear();
         double width = ticks.getWidth() - 14;
         for (double at : pages.chapterMarks()) {
-            Rectangle tick = new Rectangle(1, 6, Color.web("#7a7e86"));
+            Rectangle tick = new Rectangle(1, 6, Palette.TEXT_3);
             tick.relocate(7 + at * width, 5);
             ticks.getChildren().add(tick);
         }
@@ -816,13 +818,13 @@ public final class ReaderView extends StackPane {
         for (ReaderSettings.Theme theme : ReaderSettings.Theme.values()) {
             Label sample = new Label("Aa");
             sample.setStyle("-fx-font-family: \"" + ReaderSettings.Style.LATEX.body() + "\"; -fx-font-size: 15px;"
-                    + "-fx-text-fill: " + hex(theme.ink) + ";");
+                    + "-fx-text-fill: " + Palette.rgba(theme.ink) + ";");
             Label name = new Label(theme.label);
-            name.setStyle("-fx-font-size: 11px; -fx-text-fill: " + hex(theme.ink.deriveColor(0, 1, 1, 0.7)) + ";");
+            name.setStyle("-fx-font-size: 11px; -fx-text-fill: " + Palette.rgba(theme.ink.deriveColor(0, 1, 1, 0.7)) + ";");
             VBox swatch = new VBox(0, sample, name);
             swatch.setPadding(new Insets(6, 10, 6, 10));
             swatch.setPrefWidth(84);
-            swatch.setStyle("-fx-background-color: " + hex(theme.paper) + "; -fx-background-radius: 4;");
+            swatch.setStyle("-fx-background-color: " + Palette.rgba(theme.paper) + "; -fx-background-radius: 4;");
             swatch.getStyleClass().add("reader-theme");
             swatch.pseudoClassStateChanged(ON, theme == settings.theme());
             swatch.setOnMouseClicked(e -> change(settings.with(theme)));
@@ -955,7 +957,7 @@ public final class ReaderView extends StackPane {
     }
 
     private void paintPaper() {
-        paper.setStyle("-fx-background-color: " + hex(settings.theme().paper) + ";");
+        paper.setStyle("-fx-background-color: " + Palette.rgba(settings.theme().paper) + ";");
         pseudoClassStateChanged(PseudoClass.getPseudoClass("light"), settings.theme() != ReaderSettings.Theme.DARK);
     }
 
@@ -966,10 +968,5 @@ public final class ReaderView extends StackPane {
             }
         }
         return false;
-    }
-
-    private static String hex(Color color) {
-        return String.format(Locale.ROOT, "rgba(%d,%d,%d,%.2f)", (int) Math.round(color.getRed() * 255),
-                (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255), color.getOpacity());
     }
 }

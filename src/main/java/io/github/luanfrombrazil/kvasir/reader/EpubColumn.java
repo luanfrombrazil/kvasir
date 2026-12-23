@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.reader;
 import io.github.luanfrombrazil.kvasir.reader.EpubBook.Block;
 import io.github.luanfrombrazil.kvasir.reader.EpubBook.Role;
 import io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
@@ -77,7 +78,7 @@ final class EpubColumn {
     private static Color accent(ReaderSettings settings) {
         boolean dark = settings.theme() == ReaderSettings.Theme.DARK;
         if (settings.style() == Style.MODERN) {
-            return Color.web("#3574f0");
+            return Palette.ACCENT;
         }
         return Color.web(dark ? "#cf6a52" : "#8e3a2f");
     }
@@ -297,9 +298,7 @@ final class EpubColumn {
         rule.setMinSize(0, thickness);
         rule.setPrefSize(length, thickness);
         rule.setMaxSize(length, thickness);
-        rule.setStyle("-fx-background-color: " + String.format(Locale.ROOT, "rgba(%d,%d,%d,%.2f)",
-                Math.round(color.getRed() * 255), Math.round(color.getGreen() * 255), Math.round(color.getBlue() * 255),
-                color.getOpacity()) + ";");
+        rule.setStyle("-fx-background-color: " + Palette.rgba(color) + ";");
         rule.getStyleClass().add(KEEP);
         VBox.setMargin(rule, margin);
         column.getChildren().add(rule);

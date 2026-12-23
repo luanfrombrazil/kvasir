@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -16,7 +17,7 @@ import java.util.function.Consumer;
  */
 final class PdfTextLayer extends Pane {
 
-    private static final Color SELECTION = Color.web("#3574f0", 0.32);
+    private static final Color SELECTION = Palette.TEXT_SELECTION;
 
     /** What the layer asks of the document. */
     interface Source {

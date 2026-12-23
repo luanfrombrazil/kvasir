@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 
@@ -19,7 +20,8 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
             Margins.NORMAL, true, Mode.SINGLE);
 
     public enum Theme {
-        LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"), DARK("Escuro", "#1e1f22", "#d9d7d2");
+        LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
+        DARK("Escuro", Palette.hex(Palette.APP), "#d9d7d2");
 
         final String label;
         final Color paper;

@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.shelf;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -451,7 +452,7 @@ public final class ShelfView extends BorderPane {
 
     private Button toggle(String icon, String tip, boolean on, Runnable action) {
         Button button = new Button();
-        button.setGraphic(Icons.icon(icon, 16, on ? Color.web("#dfe1e5") : Icons.DEFAULT));
+        button.setGraphic(Icons.icon(icon, 16, on ? Palette.TEXT : Icons.DEFAULT));
         button.getStyleClass().add("shelf-toggle");
         button.pseudoClassStateChanged(ON, on);
         button.setTooltip(new Tooltip(tip));
@@ -479,7 +480,7 @@ public final class ShelfView extends BorderPane {
             name.getStyleClass().add("shelf-section");
             if (byTrack) {
                 Color color = group.getValue().getFirst().trackColor();
-                name.setGraphic(new javafx.scene.shape.Circle(4, color == null ? Color.web("#7a7e86") : color));
+                name.setGraphic(new javafx.scene.shape.Circle(4, color == null ? Palette.TEXT_3 : color));
                 name.setGraphicTextGap(10);
             }
             Label n = new Label(String.valueOf(group.getValue().size()));
@@ -590,7 +591,7 @@ public final class ShelfView extends BorderPane {
         VBox box = new VBox(4, frame, title, byline);
         VBox.setMargin(title, new Insets(8, 0, 0, 0));
         if (finished(book)) {
-            Label done = new Label("Lido", Icons.icon("check", 12, Color.web("#3a8f5c")));
+            Label done = new Label("Lido", Icons.icon("check", 12, Palette.DONE));
             done.getStyleClass().add("shelf-done");
             box.getChildren().add(done);
         } else if (book.progress() > 0) {
@@ -668,7 +669,7 @@ public final class ShelfView extends BorderPane {
         title.setWrapText(true);
         title.setMaxWidth(w - 22 * scale);
         title.setMaxHeight(h * 0.55);
-        Rectangle rule = new Rectangle(24 * scale, 2 * scale, Color.web("#ffffff", 0.75));
+        Rectangle rule = new Rectangle(24 * scale, 2 * scale, Palette.alpha(Palette.ON_COLOR, 0.75));
         Label author = new Label(book.author() == null ? "" : book.author());
         author.getStyleClass().add("cover-author");
         author.setStyle("-fx-font-size: " + Math.round(9 * scale) + "px;");
@@ -708,7 +709,7 @@ public final class ShelfView extends BorderPane {
         title.setStyle("-fx-font-size: " + Math.round(14 * scale) + "px;");
         title.setWrapText(true);
         title.setMaxWidth(w - 28 * scale);
-        Rectangle rule = new Rectangle(40 * scale, 2 * scale, Color.web("#ffffff", 0.7));
+        Rectangle rule = new Rectangle(40 * scale, 2 * scale, Palette.alpha(Palette.ON_COLOR, 0.7));
         Pane page = new Pane(card, title, rule);
         title.relocate(14 * scale, 30 * scale);
         rule.relocate(14 * scale, 76 * scale);
@@ -739,7 +740,7 @@ public final class ShelfView extends BorderPane {
         }
         double w = COVER_WIDTH * scale;
         double h = 160 * scale;
-        Rectangle paper = new Rectangle(w, h, Color.web("#f3f1ec"));
+        Rectangle paper = new Rectangle(w, h, Palette.ARTICLE_PAPER);
         Label title = new Label(book.title());
         title.getStyleClass().add("article-title");
         title.setStyle("-fx-font-size: " + Math.round(7 * scale) + "px;");
@@ -749,9 +750,9 @@ public final class ShelfView extends BorderPane {
         title.setPrefWidth(w - 20 * scale);
         Pane page = new Pane(paper, title);
         title.relocate(10 * scale, 9 * scale);
-        Color ink = Color.web("#b9b8b2");
-        page.getChildren().add(line(28 * scale, 33 * scale, w - 56 * scale, 1, Color.web("#8c8b86")));
-        page.getChildren().add(line(22 * scale, 40 * scale, w - 44 * scale, 10 * scale, Color.web("#dcdbd6")));
+        Color ink = Palette.ARTICLE_TEXT;
+        page.getChildren().add(line(28 * scale, 33 * scale, w - 56 * scale, 1, Palette.ARTICLE_RULE));
+        page.getChildren().add(line(22 * scale, 40 * scale, w - 44 * scale, 10 * scale, Palette.ARTICLE_ABSTRACT));
         // Two columns of text, as on the first page of a paper.
         double column = (w - 30 * scale) / 2;
         for (int i = 0; i < 13; i++) {

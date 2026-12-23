@@ -17,6 +17,7 @@ import io.github.luanfrombrazil.kvasir.note.NoteSections;
 import io.github.luanfrombrazil.kvasir.note.NoteLinks;
 import io.github.luanfrombrazil.kvasir.note.NotePaper;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import io.github.luanfrombrazil.kvasir.vault.VaultWatcher;
 import javafx.geometry.Insets;
@@ -2071,7 +2072,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 if (item instanceof Map<?, ?> m && m.get("chapter") instanceof Number chapter
                         && m.get("block") instanceof Number block && m.get("start") instanceof Number start
                         && m.get("end") instanceof Number end) {
-                    String color = m.get("color") instanceof String c && c.startsWith("#") ? c : "#F2D16B";
+                    String color = m.get("color") instanceof String c && c.startsWith("#") ? c
+                            : io.github.luanfrombrazil.kvasir.card.NoteColor.YELLOW.hex();
                     marks.add(new io.github.luanfrombrazil.kvasir.reader.Pages.Mark(chapter.intValue(),
                             block.intValue(), start.intValue(), end.intValue(), color,
                             m.get("note") instanceof String note ? note : null,
@@ -5378,7 +5380,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 continue;
             }
             var counts = deck.today(now, today, flashcardSettings.newPerDay(), flashcardSettings.reviewsPerDay());
-            javafx.scene.paint.Color color = javafx.scene.paint.Color.web(deck.color() == null ? "#3574f0" : deck.color());
+            javafx.scene.paint.Color color = deck.color() == null ? Palette.ACCENT : javafx.scene.paint.Color.web(deck.color());
             placed.add(new TrackGraphBridge.PlacedDeck(TrackGraphBridge.DECK_NODE + deck.id(), deck.name(), color,
                     counts.fresh(), counts.learning(), counts.review(), deck.flashcards().size(),
                     new double[]{where.x(), where.y()}, List.copyOf(deck.cards())));

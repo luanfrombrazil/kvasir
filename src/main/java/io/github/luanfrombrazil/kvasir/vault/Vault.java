@@ -112,8 +112,8 @@ public final class Vault implements AutoCloseable {
         return tracks;
     }
 
-    /** Creates a track with the default states, and its folder. */
-    private static final List<String> TRACK_COLORS = List.of("#4f8fea", "#e7b53c", "#47b26b", "#8f7fd1",
+    /** The colors new tracks take in turn; the columns of a selection take the first ones. */
+    public static final List<String> TRACK_COLORS = List.of("#4f8fea", "#e7b53c", "#47b26b", "#8f7fd1",
             "#e0524d", "#5cc7bd", "#e8a25c", "#d66ba0");
 
     /** The id of the inbox in the cards' files, and of the Diário among the tracks. */
@@ -163,6 +163,7 @@ public final class Vault implements AutoCloseable {
         return card;
     }
 
+    /** Creates a track with the default states, and its folder. */
     public Track createTrack(String name) throws IOException {
         return createTrack(UUID.randomUUID().toString(), name);
     }

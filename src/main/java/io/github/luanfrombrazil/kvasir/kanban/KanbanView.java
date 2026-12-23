@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.kanban;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -163,7 +164,7 @@ public final class KanbanView extends ScrollPane {
         stripe.setMinHeight(6);
         stripe.setPrefHeight(6);
         stripe.setMaxWidth(66);
-        stripe.setStyle("-fx-background-color: " + web(card.stateColor()) + ";");
+        stripe.setStyle("-fx-background-color: " + Palette.hex(card.stateColor()) + ";");
 
         Label title = new Label(card.title());
         title.getStyleClass().add("kanban-card-title");
@@ -323,10 +324,5 @@ public final class KanbanView extends ScrollPane {
             selected = id;
             cardNodes.get(id).getStyleClass().add("selected");
         }
-    }
-
-    private static String web(Color color) {
-        return String.format("#%02x%02x%02x", Math.round(color.getRed() * 255),
-                Math.round(color.getGreen() * 255), Math.round(color.getBlue() * 255));
     }
 }

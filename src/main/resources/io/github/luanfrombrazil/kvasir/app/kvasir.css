@@ -27,7 +27,7 @@
     -sb-veil: #ffffff;
     -sb-on-color: white;                        /* text and marks on an accent, a state or a picture */
     -sb-on-color-dim: rgba(255, 255, 255, 0.85);
-    -sb-knob: white;                            /* the thumb of a slider, the knob of a switch */
+    -sb-knob: white;                            /* the thumb of a slider, the knob of a switch, the hand of the clock */
     -sb-hover-veil: rgba(255, 255, 255, 0.08);  /* a small control under the mouse */
     -sb-row-hover: rgba(255, 255, 255, 0.05);   /* a link row of a card under the mouse */
     -sb-shadow: rgba(0, 0, 0, 0.45);            /* menus, popups and dialogs */
@@ -50,6 +50,18 @@
     -sb-theater: #111214;                       /* around the reader in full screen */
     -sb-ghost: rgba(53, 116, 240, 0.30);        /* an event being dragged in the calendar */
     -sb-block-edge-hover: rgba(255, 255, 255, 0.25);
+    -sb-preview-light: #c9cbd0;                 /* the light theme as Aparência shows it */
+    -sb-preview-light-panel: #e8e9ec;
+
+    /* Cards, boards, the calendar and focus */
+    -sb-no-state: #6b7280;                      /* a card with no state, the column of those with no value */
+    -sb-lost-state: #e0524d;                    /* a card whose state the track no longer has */
+    -sb-kind: #8f96a3;                          /* the columns of a board grouped by type */
+    -sb-calendar-fallback: #5b8def;             /* a track whose color cannot be read */
+    -sb-star: #f2c94c;                          /* the main work of a card */
+    -sb-star-off: #5c6068;
+    -sb-play: #c8cad0;                          /* a video with no picture */
+    -sb-break: #4ca866;                         /* the breaks of a focus session */
 
     /* The editor of notes */
     -sb-code-keyword: #e8a25c;                  /* \commands and the marks of Markdown */
@@ -59,6 +71,7 @@
     -sb-code-link: #6fa8ff;
     -sb-error-line: #4a2424;                    /* the line LaTeX complained about */
     -sb-paper-desk: #e9e9ec;                    /* around the page of a Markdown note */
+    -sb-sheet: white;                           /* a page of the PDF of a .tex */
 
     /* The reader and the shelf */
     -sb-reader-bar: rgba(30, 31, 34, 0.96);
@@ -69,6 +82,12 @@
     -sb-presenter-note-light: #3a3a3a;
     -sb-shelf-arrow: rgba(30, 31, 34, 0.88);
     -sb-article-ink: #2b2b2b;                   /* the title on the first page of an article */
+    -sb-article-paper: #f3f1ec;
+    -sb-article-text: #b9b8b2;                  /* its lines of text */
+    -sb-article-rule: #8c8b86;
+    -sb-article-abstract: #dcdbd6;
+    -sb-reader-paper: #fbfaf7;                  /* a page of a PDF in the reader */
+    -sb-text-selection: rgba(53, 116, 240, 0.32);
 
     /* Flashcards */
     -sb-study-good: #4caf7a;

@@ -9,6 +9,7 @@ import io.github.luanfrombrazil.kvasir.property.Recurrence;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.paint.Color;
 
 import java.time.LocalDate;
@@ -22,7 +23,7 @@ import java.util.function.BiPredicate;
 /** Turns the dates of every track into the entries of the calendar. The calendar never sees a Card. */
 final class CalendarBridge {
 
-    private static final Color FALLBACK = Color.web("#5b8def");
+    private static final Color FALLBACK = Palette.CALENDAR_FALLBACK;
     private static final String CANCELLED = "CANCELLED";
 
     private CalendarBridge() {

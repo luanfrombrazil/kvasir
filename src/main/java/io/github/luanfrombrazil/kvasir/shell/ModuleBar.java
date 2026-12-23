@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.shell;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -43,8 +44,8 @@ public final class ModuleBar extends VBox {
     /** The width of the bar, also what is left of the side when the explorer is collapsed. */
     public static final double WIDTH = 44;
     private static final double ICON = 18;
-    private static final Color IDLE = Color.web("#7a7e86");
-    private static final Color ACTIVE = Color.web("#dfe1e5");
+    private static final Color IDLE = Palette.TEXT_3;
+    private static final Color ACTIVE = Palette.TEXT;
     private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
 
     /** What the app does with the bar: it never decides by itself what a module shows. */
@@ -145,7 +146,7 @@ public final class ModuleBar extends VBox {
 
     private static Node[] ring(Ring ring) {
         Circle track = new Circle(13, null);
-        track.setStroke(Color.web("#43454a"));
+        track.setStroke(Palette.BORDER);
         track.setStrokeWidth(2);
         Arc done = new Arc(0, 0, 13, 13, 90, -360 * Math.min(1, ring.progress()));
         done.setType(ArcType.OPEN);

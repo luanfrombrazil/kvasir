@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.note;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -143,7 +144,7 @@ public final class ComposePanel extends VBox {
         remove.getStyleClass().add("icon-button");
         remove.setAccessibleText("Tirar " + item.title());
         remove.setOnAction(e -> host.reordered(items.stream().filter(i -> i != item).map(Item::id).toList()));
-        HBox row = new HBox(8, Icons.icon("handle", 12, Color.web("#7a7e86")), number, name, remove);
+        HBox row = new HBox(8, Icons.icon("handle", 12, Palette.TEXT_3), number, name, remove);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("compose-row");
         row.setOnMousePressed(e -> dragged = item);

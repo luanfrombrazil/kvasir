@@ -16,6 +16,7 @@ import io.github.luanfrombrazil.kvasir.reminder.NoticeQueue.Due;
 import io.github.luanfrombrazil.kvasir.reminder.Reminder;
 import io.github.luanfrombrazil.kvasir.reminder.ReminderBox;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.geometry.Side;
 import javafx.scene.Parent;
@@ -62,7 +63,7 @@ final class DayBridge {
     /** A reminder in the calendar has this before its id, where a date has its card. */
     static final String REMINDER = "reminder:";
     private static final String REMINDERS = "reminders";
-    private static final Color REMINDER_COLOR = Color.web("#9da0a8");
+    private static final Color REMINDER_COLOR = Palette.TEXT_2;
     private static final LocalTime MORNING = LocalTime.of(9, 0);
     private static final int POSTPONE = 10;
 

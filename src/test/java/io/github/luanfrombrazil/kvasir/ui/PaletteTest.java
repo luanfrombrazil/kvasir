@@ -128,6 +128,9 @@ class PaletteTest {
         assertEquals("#9da0a8", Palette.hex(Palette.TEXT_2));
         assertEquals("#3574f0", Palette.hex(Palette.ACCENT));
         assertEquals(Color.web("#3574f0", 0.32), Palette.alpha(Palette.ACCENT, 0.32));
+        assertEquals("rgba(53,116,240,0.32)", Palette.rgba(Palette.TEXT_SELECTION));
+        assertEquals("rgba(58,143,92,1.00)", Palette.rgba(Palette.DONE));
+        assertEquals("rgba(58,143,92,0.40)", Palette.rgba(Palette.DONE, 0.4));
     }
 
     private static String stylesheet() throws Exception {

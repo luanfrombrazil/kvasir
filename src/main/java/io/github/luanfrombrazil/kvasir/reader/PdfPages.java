@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -11,7 +12,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -390,7 +390,7 @@ final class PdfPages implements Pages {
         boolean side = view.turns() % 2 == 1;
         double faceWidth = side ? height : width;
         double faceHeight = side ? width : height;
-        StackPane face = new StackPane(new Rectangle(faceWidth, faceHeight, Color.web("#fbfaf7")));
+        StackPane face = new StackPane(new Rectangle(faceWidth, faceHeight, Palette.READER_PAPER));
         if (index >= 0) {
             PdfTextLayer layer = new PdfTextLayer(index, textSource);
             layers.add(layer);
@@ -400,7 +400,7 @@ final class PdfPages implements Pages {
         face.setMaxSize(faceWidth, faceHeight);
         face.setRotate(-90 * view.turns());
         StackPane sheet = new StackPane(face);
-        sheet.setEffect(new DropShadow(18, 0, 6, Color.rgb(0, 0, 0, 0.45)));
+        sheet.setEffect(new DropShadow(18, 0, 6, Palette.SHADOW));
         sheet.setMinSize(width, height);
         sheet.setMaxSize(width, height);
         return sheet;

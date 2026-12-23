@@ -21,6 +21,8 @@ public final class GitHub {
     /** How much of the README is kept in the card: its start is all the card shows. */
     static final int README_KEPT = 4000;
 
+    /** The grey of a language GitHub gives no color, and of the rest of a project's languages. */
+    public static final String OTHER = "#8b8f98";
     /** The colors GitHub gives the common languages; any other is grey. */
     private static final Map<String, String> COLORS = Map.ofEntries(
             Map.entry("java", "#b07219"), Map.entry("css", "#663399"), Map.entry("shell", "#89e051"),
@@ -39,7 +41,7 @@ public final class GitHub {
 
     /** The color of a language on GitHub, as #rrggbb. */
     public static String colorOf(String language) {
-        return COLORS.getOrDefault(language == null ? "" : language.toLowerCase(java.util.Locale.ROOT), "#8b8f98");
+        return COLORS.getOrDefault(language == null ? "" : language.toLowerCase(java.util.Locale.ROOT), OTHER);
     }
 
     /** Whether the link is of a repository on GitHub. */

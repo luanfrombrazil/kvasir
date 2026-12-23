@@ -7,6 +7,7 @@ import io.github.luanfrombrazil.kvasir.flashcard.Phases;
 import io.github.luanfrombrazil.kvasir.flashcard.ReviewItem;
 import io.github.luanfrombrazil.kvasir.flashcard.Study;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -375,7 +376,7 @@ public final class DeckPageView extends BorderPane {
                 phase.getStyleClass().add("deck-when");
                 Region dot = new Region();
                 dot.getStyleClass().add("deck-phase-dot");
-                dot.setStyle("-fx-background-color: " + Phases.color(first.phase()) + ";");
+                dot.setStyle("-fx-background-color: " + phaseColor(first.phase()) + ";");
                 HBox line = new HBox(8, dot, phase);
                 line.setAlignment(Pos.CENTER_LEFT);
                 side.getChildren().add(line);
@@ -416,5 +417,15 @@ public final class DeckPageView extends BorderPane {
         Label label = new Label(String.valueOf(n));
         label.getStyleClass().addAll("deck-count", n == 0 ? "deck-zero-count" : style);
         return label;
+    }
+
+    /** Novo blue, Aprendendo amber, Revisão green, Reaprendendo red: the colors of the states. */
+    private static String phaseColor(Phase phase) {
+        return Palette.hex(switch (phase) {
+            case NEW -> Palette.ACCENT;
+            case LEARNING -> Palette.AVAILABLE;
+            case REVIEW -> Palette.DONE;
+            case RELEARNING -> Palette.BLOCKED;
+        });
     }
 }

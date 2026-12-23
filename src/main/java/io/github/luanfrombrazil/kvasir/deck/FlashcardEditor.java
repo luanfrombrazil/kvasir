@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.deck;
 import io.github.luanfrombrazil.kvasir.flashcard.Cloze;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -501,7 +502,7 @@ public final class FlashcardEditor extends VBox {
         icon.setPrefSize(s, s);
         icon.setMinSize(s, s);
         icon.setMaxSize(s, s);
-        Color ink = Color.web("#9da0a8");
+        Color ink = Palette.TEXT_2;
         switch (cover) {
             case OUTLINE -> {
                 Rectangle square = new Rectangle(2, 2, s - 4, s - 4);

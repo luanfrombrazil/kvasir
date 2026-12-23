@@ -16,6 +16,7 @@ import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -199,7 +200,7 @@ final class CardEditorPane extends BorderPane {
     void refresh() {
         box.getChildren().clear();
         Track track = editor.track();
-        stripe.setStyle("-fx-background-color: " + web(TrackGraphBridge.color(track, card)) + ";");
+        stripe.setStyle("-fx-background-color: " + Palette.hex(TrackGraphBridge.color(track, card)) + ";");
         // Every field shows, empty or not; the card only gains a property once its field is filled.
         box.getChildren().add(header(track));
         for (String key : sectionOrder(TrackGraphBridge.shape(track, card))) {
@@ -317,9 +318,9 @@ final class CardEditorPane extends BorderPane {
         List<NoteColor> colors = new ArrayList<>(Arrays.asList(NoteColor.values()));
         colors.add(null);
         for (NoteColor color : colors) {
-            Circle dot = new Circle(6, color == null ? Color.web("#9da0a8") : Color.web(color.hex()));
+            Circle dot = new Circle(6, color == null ? Palette.TEXT_2 : Color.web(color.hex()));
             if (color == card.noteColor()) {
-                dot.setStroke(Color.web("#dfe1e5"));
+                dot.setStroke(Palette.TEXT);
                 dot.setStrokeWidth(2);
             }
             Button button = new Button();
@@ -682,7 +683,7 @@ final class CardEditorPane extends BorderPane {
             task.setOnAction(e -> apply(() -> editor.setTaskDone(card, index, task.isSelected())));
             task.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(task, Priority.ALWAYS);
-            HBox row = new HBox(8, Icons.icon("handle", 14, Color.web("#7a7e86")), task,
+            HBox row = new HBox(8, Icons.icon("handle", 14, Palette.TEXT_3), task,
                     removeButton(() -> apply(() -> editor.removeTask(card, index))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("editor-row");
@@ -865,7 +866,7 @@ final class CardEditorPane extends BorderPane {
             text.setMinWidth(0);
             HBox.setHgrow(text, Priority.ALWAYS);
             Button star = new Button();
-            star.setGraphic(Icons.icon("star", 14, work.main() ? Color.web("#f2c94c") : Color.web("#5c6068")));
+            star.setGraphic(Icons.icon("star", 14, work.main() ? Palette.STAR : Palette.STAR_OFF));
             star.getStyleClass().addAll("icon-button", "work-star");
             star.setTooltip(new Tooltip(work.main() ? "Principal" : "Complementar"));
             star.setAccessibleText(work.main() ? "Principal" : "Complementar");
@@ -968,7 +969,7 @@ final class CardEditorPane extends BorderPane {
             image.setClip(clip);
             frame.getChildren().add(image);
         } else {
-            frame.getChildren().add(Icons.icon("play", 14, Color.web("#c8cad0")));
+            frame.getChildren().add(Icons.icon("play", 14, Palette.PLAY));
         }
         return frame;
     }
@@ -980,7 +981,7 @@ final class CardEditorPane extends BorderPane {
     private Node footer() {
         // Only the red bin; its name shows under the mouse.
         Button delete = new Button();
-        delete.setGraphic(Icons.icon("trash", 16, Color.web("#e5484d")));
+        delete.setGraphic(Icons.icon("trash", 16, Palette.BLOCKED));
         delete.getStyleClass().addAll("icon-button", "danger-button");
         delete.setTooltip(new Tooltip("Excluir card"));
         delete.setAccessibleText("Excluir card");
@@ -1196,10 +1197,5 @@ final class CardEditorPane extends BorderPane {
         } catch (IOException e) {
             host.showError(e);
         }
-    }
-
-    private static String web(Color color) {
-        return String.format("#%02x%02x%02x", Math.round(color.getRed() * 255),
-                Math.round(color.getGreen() * 255), Math.round(color.getBlue() * 255));
     }
 }

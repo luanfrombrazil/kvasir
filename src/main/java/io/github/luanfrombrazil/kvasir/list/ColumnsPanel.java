@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.list;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -17,7 +18,7 @@ import java.util.function.Consumer;
 /** Propriedades visíveis: the columns of the list, each shown or hidden by a click and dragged into order. */
 final class ColumnsPanel extends VBox {
 
-    private static final Color FAINT = Color.web("#7a7e86");
+    private static final Color FAINT = Palette.TEXT_3;
 
     private final List<CardListView.Column> order = new ArrayList<>();
     private final List<String> shown;

@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.reminder;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -53,7 +54,7 @@ public final class NoticeBoard extends VBox {
         close.getStyleClass().add("icon-button");
         close.setAccessibleText("Fechar aviso");
         close.setOnAction(e -> remove(notice.key()));
-        Rectangle mark = new Rectangle(16, 16, Color.web("#3574f0"));
+        Rectangle mark = new Rectangle(16, 16, Palette.ACCENT);
         mark.setArcWidth(6);
         mark.setArcHeight(6);
         HBox head = new HBox(8, mark, place, space, close);

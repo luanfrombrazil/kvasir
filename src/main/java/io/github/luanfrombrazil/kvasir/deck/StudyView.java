@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.deck;
 
 import io.github.luanfrombrazil.kvasir.flashcard.Answer;
 import io.github.luanfrombrazil.kvasir.flashcard.TypedAnswer;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -423,7 +424,7 @@ public final class StudyView extends StackPane {
         prompt = null;
         javafx.scene.shape.Circle ring = new javafx.scene.shape.Circle(28);
         ring.getStyleClass().add("study-end-ring");
-        Node check = io.github.luanfrombrazil.kvasir.ui.Icons.icon("check", 26, javafx.scene.paint.Color.web("#3a8f5c"));
+        Node check = io.github.luanfrombrazil.kvasir.ui.Icons.icon("check", 26, Palette.DONE);
         StackPane badge = new StackPane(ring, check);
         Label title = new Label(end.deck() + " em dia");
         title.getStyleClass().add("study-end-title");

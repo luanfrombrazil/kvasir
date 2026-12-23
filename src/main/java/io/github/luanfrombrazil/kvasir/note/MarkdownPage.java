@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.note;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -114,8 +116,7 @@ public final class MarkdownPage {
     }
 
     /** The paper as in the PDF of a .tex: white, with the margins and the type of an article. */
-    private static final String STYLE = """
-            html { background: #e9e9ec; }
+    private static final String STYLE = "html { background: " + Palette.hex(Palette.PAPER_DESK) + "; }\n" + """
             body { margin: 0; padding: 24px 0 48px; }
             .paper { box-sizing: border-box; background: #fff; color: #1d1d1f; max-width: 794px; min-height: 1000px;
               margin: 0 auto; padding: 72px 84px; box-shadow: 0 1px 4px rgba(0,0,0,.18);

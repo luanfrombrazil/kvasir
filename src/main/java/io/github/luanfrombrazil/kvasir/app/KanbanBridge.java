@@ -10,6 +10,8 @@ import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
+import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.scene.paint.Color;
 
 import java.text.Collator;
@@ -24,11 +26,10 @@ import java.util.function.Function;
 /** Turns one level of a track into the columns of the board. The board never sees a Card. */
 final class KanbanBridge {
 
-    private static final Color NO_VALUE = Color.web("#6b7280");
-    private static final Color TYPE_COLOR = Color.web("#8f96a3");
-    /** Selections have no colors of their own; their columns take these, in order. */
-    private static final List<Color> SELECTION_COLORS = List.of(Color.web("#4f8fea"), Color.web("#e7b53c"),
-            Color.web("#47b26b"), Color.web("#8f7fd1"), Color.web("#e0524d"), Color.web("#5cc7bd"));
+    private static final Color NO_VALUE = Palette.NO_STATE;
+    private static final Color TYPE_COLOR = Palette.KIND;
+    /** Selections have no colors of their own; their columns take the first ones of the tracks, in order. */
+    private static final List<Color> SELECTION_COLORS = Vault.TRACK_COLORS.stream().limit(6).map(Color::web).toList();
     static final String NO_VALUE_NAME = "Sem valor";
 
     /** What the board is grouped by: the state, the type, or one of the track's selections. */

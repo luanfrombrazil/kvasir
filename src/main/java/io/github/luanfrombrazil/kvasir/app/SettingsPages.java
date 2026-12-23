@@ -7,6 +7,7 @@ import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -243,7 +244,7 @@ final class SettingsPages {
         for (StateOption state : List.copyOf(track.states())) {
             ColorPicker color = new ColorPicker(Color.web(state.color()));
             color.getStyleClass().addAll("button", "state-color");
-            color.setOnAction(e -> attempt.run(() -> options.changeState(state.id(), null, hex(color.getValue()), null)));
+            color.setOnAction(e -> attempt.run(() -> options.changeState(state.id(), null, Palette.hex(color.getValue()), null)));
             TextField name = new TextField(state.name());
             name.setPrefColumnCount(14);
             name.setOnAction(e -> attempt.run(() -> options.changeState(state.id(), name.getText(), null, null)));
@@ -335,17 +336,13 @@ final class SettingsPages {
         return page;
     }
 
-    static String hex(Color color) {
-        return String.format(Locale.ROOT, "#%02x%02x%02x", (int) Math.round(color.getRed() * 255),
-                (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255));
-    }
-
     // Aparência
 
     /** The theme: only the dark one for now; light and system come later and are grey. */
     static VBox appearancePage(List<Node> more) {
-        HBox themes = new HBox(14, swatch("Escuro", "#1e1f22", "#2b2d30", true),
-                swatch("Claro", "#c9cbd0", "#e8e9ec", false), swatch("Sistema", "#1e1f22", "#c9cbd0", false));
+        HBox themes = new HBox(14, swatch("Escuro", Palette.hex(Palette.APP), Palette.hex(Palette.PANEL), true),
+                swatch("Claro", Palette.hex(Palette.PREVIEW_LIGHT), Palette.hex(Palette.PREVIEW_LIGHT_PANEL), false),
+                swatch("Sistema", Palette.hex(Palette.APP), Palette.hex(Palette.PREVIEW_LIGHT), false));
         VBox page = new VBox(0, row("Tema", themes));
         page.getChildren().addAll(more);
         return page;

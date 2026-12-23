@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.home;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -164,7 +165,7 @@ public final class HomeView extends ScrollPane {
     private Node item(Color state, String title, Color track, String detail, Label when, Runnable open) {
         Region bar = new Region();
         bar.getStyleClass().add("home-state");
-        bar.setStyle("-fx-background-color: " + web(state) + ";");
+        bar.setStyle("-fx-background-color: " + Palette.hex(state) + ";");
         Label name = new Label(title);
         name.getStyleClass().add("home-title");
         name.setMinWidth(0);
@@ -231,10 +232,5 @@ public final class HomeView extends ScrollPane {
         view.setFitHeight(50);
         view.setClip(clip);
         return view;
-    }
-
-    private static String web(Color color) {
-        return String.format("#%02x%02x%02x", (int) Math.round(color.getRed() * 255),
-                (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255));
     }
 }

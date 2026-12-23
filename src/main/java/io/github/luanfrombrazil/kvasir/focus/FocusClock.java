@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.focus;
 
 import io.github.luanfrombrazil.kvasir.focus.FocusSettings.Block;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -15,8 +16,8 @@ import java.util.List;
 /** The analog clock of the session: focus and breaks around it, each hour a ring further in. */
 final class FocusClock extends Canvas {
 
-    static final Color FOCUS = Color.web("#3574f0");
-    static final Color BREAK = Color.web("#4ca866");
+    static final Color FOCUS = Palette.ACCENT;
+    static final Color BREAK = Palette.BREAK;
     private static final double SIZE = 200;
     private static final double CENTER = SIZE / 2;
     private static final double EDGE = 92;
@@ -30,9 +31,9 @@ final class FocusClock extends Canvas {
     void draw(List<Block> blocks, double elapsed) {
         GraphicsContext g = getGraphicsContext2D();
         g.clearRect(0, 0, SIZE, SIZE);
-        g.setFill(Color.web("#1e1f22"));
+        g.setFill(Palette.APP);
         g.fillOval(1, 1, SIZE - 2, SIZE - 2);
-        g.setStroke(Color.web("#43454a"));
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.strokeOval(1, 1, SIZE - 2, SIZE - 2);
         int total = blocks.stream().mapToInt(Block::minutes).sum();
@@ -75,12 +76,12 @@ final class FocusClock extends Canvas {
             double angle = Math.toRadians(minute * 6);
             double out = radius - 4;
             double in = radius - (big ? 14 : 9);
-            g.setStroke(Color.web(big ? "#dfe1e5" : "#7a7e86"));
+            g.setStroke(big ? Palette.TEXT : Palette.TEXT_3);
             g.setLineWidth(big ? 1.5 : 1);
             g.strokeLine(CENTER + Math.sin(angle) * out, CENTER - Math.cos(angle) * out,
                     CENTER + Math.sin(angle) * in, CENTER - Math.cos(angle) * in);
         }
-        g.setFill(Color.web("#7a7e86"));
+        g.setFill(Palette.TEXT_3);
         g.setFont(Font.font("JetBrains Mono", 10));
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.CENTER);
@@ -94,11 +95,11 @@ final class FocusClock extends Canvas {
     private static void hand(GraphicsContext g, double minutes, double radius) {
         double angle = Math.toRadians(minutes * 6);
         double length = radius - 20;
-        g.setStroke(Color.WHITE);
+        g.setStroke(Palette.KNOB);
         g.setLineWidth(2);
         g.setLineCap(StrokeLineCap.ROUND);
         g.strokeLine(CENTER, CENTER, CENTER + Math.sin(angle) * length, CENTER - Math.cos(angle) * length);
-        g.setFill(Color.WHITE);
+        g.setFill(Palette.KNOB);
         g.fillOval(CENTER - 4, CENTER - 4, 8, 8);
     }
 }

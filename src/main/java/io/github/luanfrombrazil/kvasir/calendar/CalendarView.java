@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.calendar;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -26,7 +27,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
 import java.time.DayOfWeek;
@@ -201,7 +201,7 @@ public final class CalendarView extends BorderPane {
             stripe.setMinHeight(6);
             stripe.setPrefHeight(6);
             stripe.setMaxWidth(66);
-            stripe.setStyle("-fx-background-color: " + web(card.color(), 1) + ";");
+            stripe.setStyle("-fx-background-color: " + Palette.hex(card.color()) + ";");
             Label name = new Label(card.title());
             name.getStyleClass().add("kanban-card-title");
             name.setWrapText(true);
@@ -324,7 +324,7 @@ public final class CalendarView extends BorderPane {
         label.getStyleClass().add("calendar-entry");
         label.setMaxWidth(Double.MAX_VALUE);
         // A dark chip with the state's color on its left edge, as in the Figma.
-        label.setStyle("-fx-border-color: " + web(entry.color(), 1) + ";");
+        label.setStyle("-fx-border-color: " + Palette.hex(entry.color()) + ";");
         label.setOnDragDetected(e -> {
             Dragboard board = label.startDragAndDrop(TransferMode.MOVE);
             ClipboardContent content = new ClipboardContent();
@@ -867,10 +867,5 @@ public final class CalendarView extends BorderPane {
         column.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(column, Priority.ALWAYS);
         return column;
-    }
-
-    private static String web(Color color, double alpha) {
-        return String.format(Locale.ROOT, "rgba(%d,%d,%d,%.2f)", Math.round(color.getRed() * 255),
-                Math.round(color.getGreen() * 255), Math.round(color.getBlue() * 255), alpha);
     }
 }

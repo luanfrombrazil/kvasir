@@ -17,6 +17,7 @@ import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
@@ -31,9 +32,9 @@ import java.util.function.Function;
 /** Turns one level of a track into what the graph view shows. The graph never sees a Card. */
 final class TrackGraphBridge {
 
-    private static final Color NO_STATE = Color.web("#6b7280");
-    private static final Color FILE_COLOR = Color.web("#8f7fd1");
-    private static final Color ERROR = Color.web("#e0524d");
+    private static final Color NO_STATE = Palette.NO_STATE;
+    private static final Color FILE_COLOR = Palette.LINK;
+    private static final Color ERROR = Palette.LOST_STATE;
     private static final double FULL_WEIGHT = 8;
 
     record View(Graph graph, Map<String, CardData> cards) {
@@ -341,7 +342,7 @@ final class TrackGraphBridge {
             }
         }
         if (others >= 0.01) {
-            languages.add(new Look.Language("Outras", others, Color.web("#8b8f98")));
+            languages.add(new Look.Language("Outras", others, Color.web(io.github.luanfrombrazil.kvasir.project.GitHub.OTHER)));
         }
         return languages;
     }

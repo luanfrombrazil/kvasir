@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
@@ -39,7 +40,7 @@ final class SelectionLayer extends Pane {
     /** The characters of the block a text shows: a paragraph may be set as more than one. */
     static final String FROM = "kvasir.from";
     static final String TO = "kvasir.to";
-    private static final Color SELECTION = Color.web("#3574f0", 0.32);
+    private static final Color SELECTION = Palette.TEXT_SELECTION;
 
     private final List<TextFlow> flows = new ArrayList<>();
     private final Pane selection = new Pane();
