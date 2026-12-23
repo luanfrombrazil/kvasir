@@ -26,10 +26,68 @@
     -sb-shade: #000000;
     -sb-veil: #ffffff;
     -sb-on-color: white;                        /* text and marks on an accent, a state or a picture */
+    -sb-on-color-dim: rgba(255, 255, 255, 0.85);
+    -sb-knob: white;                            /* the thumb of a slider, the knob of a switch */
     -sb-hover-veil: rgba(255, 255, 255, 0.08);  /* a small control under the mouse */
     -sb-row-hover: rgba(255, 255, 255, 0.05);   /* a link row of a card under the mouse */
+    -sb-shadow: rgba(0, 0, 0, 0.45);            /* menus, popups and dialogs */
     -sb-shadow-soft: rgba(0, 0, 0, 0.35);
+    -sb-shadow-knob: rgba(0, 0, 0, 0.4);
+    -sb-shadow-panel: rgba(0, 0, 0, 0.5);       /* the panels that float over a page */
     -sb-shadow-strong: rgba(0, 0, 0, 0.55);
+    -sb-scrim: rgba(0, 0, 0, 0.5);              /* the dark over the screen behind a search */
+
+    /* Controls */
+    -sb-accent-hover: #4a85f5;
+    -sb-blocked-hover: #ee5d61;
+    -sb-danger-surface: #3a2a2d;                /* a card in error, a dangerous button under the mouse */
+    -sb-border-hover: #5a5d63;
+    -sb-key-edge: #2a2c30;                      /* the lower edge of a key */
+    -sb-prompt: #868a91;                        /* the hint inside an empty search */
+    -sb-notice: #2c2c2c;
+    -sb-close-hover: #c42b1c;                   /* the close button of the window, as in Windows 11 */
+    -sb-close-pressed: #b22a1b;
+    -sb-theater: #111214;                       /* around the reader in full screen */
+    -sb-ghost: rgba(53, 116, 240, 0.30);        /* an event being dragged in the calendar */
+    -sb-block-edge-hover: rgba(255, 255, 255, 0.25);
+
+    /* The editor of notes */
+    -sb-code-keyword: #e8a25c;                  /* \commands and the marks of Markdown */
+    -sb-code-structure: #5cc7bd;                /* environments and headings */
+    -sb-code-math: #7fce7f;
+    -sb-code-literal: #c9a0dc;                  /* `code` */
+    -sb-code-link: #6fa8ff;
+    -sb-error-line: #4a2424;                    /* the line LaTeX complained about */
+    -sb-paper-desk: #e9e9ec;                    /* around the page of a Markdown note */
+
+    /* The reader and the shelf */
+    -sb-reader-bar: rgba(30, 31, 34, 0.96);
+    -sb-reader-bar-clear: rgba(30, 31, 34, 0);  /* where the bar at the bottom fades out */
+    -sb-page-edge-hover: rgba(53, 116, 240, 0.45);
+    -sb-pdf-mark: rgba(53, 116, 240, 0.16);     /* where the source line is in the PDF */
+    -sb-presenter-note: #c9c9c9;
+    -sb-presenter-note-light: #3a3a3a;
+    -sb-shelf-arrow: rgba(30, 31, 34, 0.88);
+    -sb-article-ink: #2b2b2b;                   /* the title on the first page of an article */
+
+    /* Flashcards */
+    -sb-study-good: #4caf7a;
+    -sb-study-hard: #d39a1c;
+    -sb-study-easy: #5b8def;
+    -sb-study-good-tint: rgba(76, 175, 122, 0.12);
+    -sb-study-wrong-tint: rgba(229, 72, 77, 0.10);
+    -sb-study-ring: rgba(76, 175, 122, 0.15);
+    -sb-study-area: rgba(176, 125, 18, 0.9);    /* a hidden area of a picture */
+    -sb-study-area-asked: rgba(229, 72, 77, 0.92);
+    -sb-study-blur: rgba(222, 222, 228, 0.93);
+    -sb-study-hatch: #d9dbe0;
+    -sb-study-hatch-ink: #8a8f98;
+    -sb-study-grid: #e3e5ea;
+    -sb-region: rgba(53, 116, 240, 0.25);       /* an area being drawn in the editor of a flashcard */
+    -sb-region-outline: rgba(30, 31, 34, 0.85);
+    -sb-region-blur: rgba(157, 160, 168, 0.55);
+    -sb-region-hatch: rgba(58, 143, 92, 0.45);
+    -sb-region-grid: rgba(176, 125, 18, 0.45);
 
     /* The graph */
     -sb-edge: -sb-text-3;                       /* the arrows between cards */
@@ -213,7 +271,7 @@
 }
 
 .check-box:selected .mark {
-    -fx-background-color: white;
+    -fx-background-color: -sb-on-color;
 }
 
 .tooltip {
@@ -255,14 +313,14 @@
 .primary-button {
     -fx-background-color: -sb-accent;
     -fx-border-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
     -fx-font-family: "Roboto Medium";
     -fx-padding: 8 12 8 12;
     -fx-graphic-text-gap: 8;
 }
 
 .primary-button:hover {
-    -fx-background-color: #4a85f5;
+    -fx-background-color: -sb-accent-hover;
 }
 
 /* Panels */
@@ -414,15 +472,15 @@
 }
 
 .tex-code .tex-command {
-    -fx-fill: #e8a25c;
+    -fx-fill: -sb-code-keyword;
 }
 
 .tex-code .tex-environment {
-    -fx-fill: #5cc7bd;
+    -fx-fill: -sb-code-structure;
 }
 
 .tex-code .tex-math {
-    -fx-fill: #7fce7f;
+    -fx-fill: -sb-code-math;
 }
 
 .tex-code .tex-comment {
@@ -431,7 +489,7 @@
 
 /* Notas .md: títulos, ênfase, código, links e marcadores de lista */
 .tex-code .md-heading {
-    -fx-fill: #5cc7bd;
+    -fx-fill: -sb-code-structure;
     -fx-font-weight: bold;
 }
 
@@ -444,23 +502,23 @@
 }
 
 .tex-code .md-code {
-    -fx-fill: #c9a0dc;
+    -fx-fill: -sb-code-literal;
 }
 
 .tex-code .md-link {
-    -fx-fill: #6fa8ff;
+    -fx-fill: -sb-code-link;
 }
 
 .tex-code .md-marker {
-    -fx-fill: #e8a25c;
+    -fx-fill: -sb-code-keyword;
 }
 
 .markdown-paper {
-    -fx-background-color: #e9e9ec;
+    -fx-background-color: -sb-paper-desk;
 }
 
 .tex-error-line {
-    -fx-background-color: #4a2424;
+    -fx-background-color: -sb-error-line;
 }
 
 /* Kanban */
@@ -515,7 +573,7 @@
 }
 
 .kanban-card:hover {
-    -fx-border-color: #5a5d63;
+    -fx-border-color: -sb-border-hover;
 }
 
 .kanban-card.selected {
@@ -524,7 +582,7 @@
 }
 
 .kanban-card.in-error {
-    -fx-background-color: #3a2a2d;
+    -fx-background-color: -sb-danger-surface;
     -fx-border-color: -sb-blocked;
     -fx-border-style: segments(5, 4);
 }
@@ -631,7 +689,7 @@
 
 .calendar-day-number.today {
     -fx-background-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
     -fx-background-radius: 10;
     -fx-font-family: "Roboto Medium";
     -fx-padding: 0 6 0 6;
@@ -753,7 +811,7 @@
 }
 
 .video-thumb {
-    -fx-background-color: #0e0f11;
+    -fx-background-color: -sb-media-well;
     -fx-background-radius: 4;
 }
 
@@ -845,7 +903,7 @@
 }
 
 .danger-button:hover {
-    -fx-background-color: #3a2a2d;
+    -fx-background-color: -sb-danger-surface;
 }
 
 /* Note editor */
@@ -996,7 +1054,7 @@
     -fx-background-radius: 8;
     -fx-border-radius: 8;
     -fx-padding: 12;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .tree-cell.drop-target {
@@ -1147,16 +1205,16 @@
 }
 
 .window-button.window-close:hover {
-    -fx-background-color: #c42b1c;
+    -fx-background-color: -sb-close-hover;
 }
 
 .window-button.window-close:pressed {
-    -fx-background-color: #b22a1b;
+    -fx-background-color: -sb-close-pressed;
 }
 
 .window-button.window-close:hover .window-glyph,
 .window-button.window-close:pressed .window-glyph {
-    -fx-stroke: white;
+    -fx-stroke: -sb-on-color;
 }
 
 /* The explorer sits on the panel color, as in the screens: hover a step lighter. */
@@ -1510,7 +1568,7 @@
 }
 
 .shelf-item:hover .shelf-cover {
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0.2, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 14, 0.2, 0, 4);
 }
 
 .shelf-item-title {
@@ -1524,7 +1582,7 @@
 }
 
 .shelf-done {
-    -fx-text-fill: #3a8f5c;
+    -fx-text-fill: -sb-done;
     -fx-font-size: 11px;
     -fx-graphic-text-gap: 4;
     -fx-padding: 2 0 0 0;
@@ -1533,24 +1591,24 @@
 .cover-title {
     -fx-font-family: "Roboto";
     -fx-font-weight: bold;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
 }
 
 .cover-author {
-    -fx-text-fill: rgba(255, 255, 255, 0.85);
+    -fx-text-fill: -sb-on-color-dim;
 }
 
 .article-title {
     -fx-font-family: "Roboto";
     -fx-font-weight: bold;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: -sb-article-ink;
 }
 
 .slides-count {
     -fx-font-family: "JetBrains Mono";
     -fx-font-size: 9px;
-    -fx-text-fill: white;
-    -fx-background-color: rgba(0, 0, 0, 0.55);
+    -fx-text-fill: -sb-on-color;
+    -fx-background-color: -sb-media-overlay;
     -fx-background-radius: 3;
     -fx-padding: 1 12 1 12;
 }
@@ -1594,8 +1652,8 @@
 .app-frame:theater .module-bar,
 .app-frame:theater .explorer,
 .app-frame:theater .track-bar {
-    -fx-background-color: #111214;
-    -fx-border-color: #18191b;
+    -fx-background-color: -sb-theater;
+    -fx-border-color: -sb-deep;
 }
 
 .app-frame:theater .module-bar > *,
@@ -1611,7 +1669,7 @@
 }
 
 .app-frame:theater .document-tab:open {
-    -fx-background-color: #1e1f22;
+    -fx-background-color: -sb-app;
 }
 
 /* Reader */
@@ -1621,11 +1679,11 @@
 }
 
 .reader-top {
-    -fx-background-color: rgba(30, 31, 34, 0.96);
+    -fx-background-color: -sb-reader-bar;
 }
 
 .reader-bottom {
-    -fx-background-color: linear-gradient(to bottom, rgba(30, 31, 34, 0), rgba(30, 31, 34, 0.96) 40%);
+    -fx-background-color: linear-gradient(to bottom, -sb-reader-bar-clear, -sb-reader-bar 40%);
     -fx-padding: 24 180 18 180;
 }
 
@@ -1679,21 +1737,21 @@
 }
 
 .reader-arrow:hover {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-color: -sb-hover-veil;
 }
 
 .reader-progress .track {
-    -fx-background-color: #43454a;
+    -fx-background-color: -sb-border;
     -fx-background-radius: 1;
     -fx-pref-height: 2;
     -fx-padding: 1;
 }
 
 .reader-progress .thumb {
-    -fx-background-color: #dfe1e5;
+    -fx-background-color: -sb-text;
     -fx-background-radius: 7;
     -fx-padding: 6;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 4, 0, 0, 1);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-knob, 4, 0, 0, 1);
 }
 
 .reader-bubble {
@@ -1708,7 +1766,7 @@
     -fx-background-color: -sb-deep;
     -fx-border-color: -sb-border;
     -fx-border-width: 0 1 0 0;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 24, 0.1, 4, 0);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-panel, 24, 0.1, 4, 0);
 }
 
 .reader-tabs {
@@ -1765,7 +1823,7 @@
     -fx-background-radius: 8;
     -fx-border-radius: 8;
     -fx-padding: 14;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 24, 0.1, 0, 8);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-panel, 24, 0.1, 0, 8);
 }
 
 .reader-find-field {
@@ -1801,7 +1859,7 @@
     -fx-border-color: -sb-border;
     -fx-background-radius: 8;
     -fx-border-radius: 8;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 24, 0.1, 0, 8);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-panel, 24, 0.1, 0, 8);
 }
 
 .reader-aa {
@@ -1861,7 +1919,7 @@
     -fx-border-width: 1;
     -fx-background-radius: 10;
     -fx-border-radius: 10;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 30, 0.15, 0, 10);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-strong, 30, 0.15, 0, 10);
 }
 
 /* The plain text of the card, the last field of the editor. */
@@ -1892,7 +1950,7 @@
     -fx-pref-height: 40;
     -fx-padding: 0;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0.1, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 14, 0.1, 0, 4);
 }
 
 .floating-eye:hover {
@@ -1969,7 +2027,7 @@
 }
 
 .paper-edge:hover {
-    -fx-background-color: rgba(53, 116, 240, 0.45);
+    -fx-background-color: -sb-page-edge-hover;
 }
 
 .presenter-notes {
@@ -1977,12 +2035,12 @@
 }
 
 .presenter-note {
-    -fx-text-fill: #c9c9c9;
+    -fx-text-fill: -sb-presenter-note;
     -fx-font-size: 14px;
 }
 
 .reader:light .presenter-note {
-    -fx-text-fill: #3a3a3a;
+    -fx-text-fill: -sb-presenter-note-light;
 }
 
 /* Configurações: the categories on the left, the chosen one on the right. */
@@ -2227,7 +2285,7 @@
 
 .key-cap {
     -fx-background-color: -sb-raised;
-    -fx-border-color: -sb-border -sb-border #2a2c30 -sb-border;
+    -fx-border-color: -sb-border -sb-border -sb-key-edge -sb-border;
     -fx-border-width: 1 1 2 1;
     -fx-background-radius: 4;
     -fx-border-radius: 4;
@@ -2268,12 +2326,12 @@
 }
 
 .calendar-block-edge:hover {
-    -fx-background-color: rgba(255, 255, 255, 0.25);
+    -fx-background-color: -sb-block-edge-hover;
     -fx-background-radius: 0 0 4 4;
 }
 
 .calendar-ghost {
-    -fx-background-color: rgba(53, 116, 240, 0.30);
+    -fx-background-color: -sb-ghost;
     -fx-border-color: -sb-accent;
     -fx-border-radius: 4;
     -fx-background-radius: 4;
@@ -2291,7 +2349,7 @@
 .weekday-toggle:selected:hover {
     -fx-background-color: -sb-accent;
     -fx-border-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
 }
 
 /* Novo, as IntelliJ's New: search on top, the plain card, a line and the types, each with its icon. */
@@ -2303,7 +2361,7 @@
     -fx-padding: 6;
     -fx-spacing: 4;
     -fx-min-width: 220;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 14, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-soft, 14, 0, 0, 4);
 }
 
 .new-menu-search {
@@ -2312,7 +2370,7 @@
     -fx-border-color: -sb-border;
     -fx-border-radius: 4;
     -fx-text-fill: -sb-text;
-    -fx-prompt-text-fill: #868a91;
+    -fx-prompt-text-fill: -sb-prompt;
     -fx-padding: 4 8 4 8;
 }
 
@@ -2486,7 +2544,7 @@
 }
 
 .pdf-mark {
-    -fx-fill: rgba(53, 116, 240, 0.16);
+    -fx-fill: -sb-pdf-mark;
 }
 
 .columns-panel {
@@ -2496,7 +2554,7 @@
     -fx-border-radius: 8;
     -fx-padding: 8 4 8 4;
     -fx-pref-width: 240;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 6);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 6);
 }
 
 .columns-title {
@@ -2546,7 +2604,7 @@
     -fx-border-radius: 8;
     -fx-padding: 12;
     -fx-min-width: 420;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 6);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 6);
 }
 
 .filter-group {
@@ -2633,7 +2691,7 @@
 }
 
 .check-box.switch .mark {
-    -fx-background-color: white;
+    -fx-background-color: -sb-knob;
     -fx-background-radius: 6;
     -fx-shape: "M 0 6 A 6 6 0 1 1 12 6 A 6 6 0 1 1 0 6 Z";
     -fx-padding: 6;
@@ -2654,7 +2712,7 @@
     -fx-padding: 14 16 16 16;
     -fx-spacing: 10;
     -fx-pref-width: 340;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 24, 0.1, 0, 8);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-panel, 24, 0.1, 0, 8);
 }
 
 .compose-title {
@@ -2702,7 +2760,7 @@
 
 /* Buscar livro. */
 .library-search-shade {
-    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-background-color: -sb-scrim;
 }
 
 .library-search {
@@ -2715,7 +2773,7 @@
     -fx-pref-height: 414;
     -fx-max-height: 414;
     -fx-padding: 0 0 6 0;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 30, 0.15, 0, 10);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-strong, 30, 0.15, 0, 10);
 }
 
 .library-search-head {
@@ -2821,7 +2879,7 @@
     -fx-border-radius: 8;
     -fx-padding: 20 8 20 20;
     -fx-spacing: 24;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .focus-menu .label.focus-title {
@@ -2950,7 +3008,7 @@
     -fx-spacing: 8;
     -fx-min-width: 440;
     -fx-max-width: 440;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .app-dialog .label.app-dialog-title {
@@ -2981,7 +3039,7 @@
 .toggle-button.focus-scale:selected {
     -fx-background-color: -sb-accent;
     -fx-border-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
     -fx-font-family: "Roboto Medium";
 }
 
@@ -2999,14 +3057,14 @@
 
 /* The notices in the corner of the window. */
 .notice {
-    -fx-background-color: #2c2c2c;
+    -fx-background-color: -sb-notice;
     -fx-background-radius: 8;
     -fx-border-color: -sb-border;
     -fx-border-radius: 8;
     -fx-padding: 12 14 14 14;
     -fx-min-width: 364;
     -fx-max-width: 364;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .notice .label.notice-place,
@@ -3032,7 +3090,7 @@
     -fx-border-color: -sb-border;
     -fx-border-radius: 10;
     -fx-padding: 14 16 14 16;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .capture-box .label.capture-enter {
@@ -3059,7 +3117,7 @@
     -fx-border-color: -sb-border;
     -fx-border-radius: 6;
     -fx-padding: 1;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 12, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 12, 0, 0, 4);
 }
 
 .completion-list .list-cell {
@@ -3095,7 +3153,7 @@
     -fx-border-color: -sb-border;
     -fx-border-radius: 8;
     -fx-padding: 10;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 12, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 12, 0, 0, 4);
 }
 
 .table-square {
@@ -3201,7 +3259,7 @@
     -fx-border-radius: 10;
     -fx-background-radius: 10;
     -fx-padding: 18 20 20 20;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 24, 0.2, 0, 6);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-strong, 24, 0.2, 0, 6);
 }
 .app-dialog-title {
     -fx-text-fill: -sb-text;
@@ -3230,18 +3288,18 @@
 .app-dialog-primary {
     -fx-background-color: -sb-accent;
     -fx-border-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
 }
 .app-dialog-primary:hover {
-    -fx-background-color: #4a85f5;
+    -fx-background-color: -sb-accent-hover;
 }
 .app-dialog-danger {
     -fx-background-color: -sb-blocked;
     -fx-border-color: -sb-blocked;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
 }
 .app-dialog-danger:hover {
-    -fx-background-color: #ee5d61;
+    -fx-background-color: -sb-blocked-hover;
 }
 .app-dialog-primary:disabled,
 .app-dialog-danger:disabled {
@@ -3258,7 +3316,7 @@
 .app-dialog-primary:focused,
 .app-dialog-secondary:focused,
 .app-dialog-danger:focused {
-    -fx-border-color: white;
+    -fx-border-color: -sb-on-color;
 }
 .app-dialog .text-field {
     -fx-background-color: -sb-deep;
@@ -3314,7 +3372,7 @@
     -fx-cursor: hand;
 }
 .import-track-head:focused .radio {
-    -fx-border-color: white;
+    -fx-border-color: -sb-on-color;
 }
 .import-track-field {
     -fx-background-color: -sb-deep;
@@ -3387,10 +3445,10 @@
     -fx-padding: 2;
 }
 .slider .thumb {
-    -fx-background-color: white;
+    -fx-background-color: -sb-knob;
     -fx-background-radius: 8;
     -fx-padding: 6;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 4, 0, 0, 1);
+    -fx-effect: dropshadow(gaussian, -sb-shadow-knob, 4, 0, 0, 1);
 }
 .slider .axis {
     -fx-tick-label-fill: -sb-text-3;
@@ -3406,7 +3464,7 @@
     -fx-border-color: -sb-border;
     -fx-border-radius: 8;
     -fx-padding: 6;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 16, 0.1, 0, 4);
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 16, 0.1, 0, 4);
 }
 .date-picker-popup > .month-year-pane {
     -fx-background-color: transparent;
@@ -3457,7 +3515,7 @@
 }
 .date-picker-popup > * > .calendar-grid > .selected {
     -fx-background-color: -sb-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
 }
 
 .color-palette {
@@ -3514,20 +3572,20 @@
 }
 
 .study-marked {
-    -fx-fill: #5b8def;
+    -fx-fill: -sb-study-easy;
 }
 
 .study-same {
-    -fx-fill: #4caf7a;
+    -fx-fill: -sb-study-good;
 }
 
 .study-missing {
-    -fx-fill: #e5484d;
+    -fx-fill: -sb-blocked;
     -fx-underline: true;
 }
 
 .study-extra {
-    -fx-fill: #e5484d;
+    -fx-fill: -sb-blocked;
     -fx-strikethrough: true;
 }
 
@@ -3572,19 +3630,19 @@
 }
 
 .study-again {
-    -fx-text-fill: #e5484d;
+    -fx-text-fill: -sb-blocked;
 }
 
 .study-hard {
-    -fx-text-fill: #d39a1c;
+    -fx-text-fill: -sb-study-hard;
 }
 
 .study-good {
-    -fx-text-fill: #4caf7a;
+    -fx-text-fill: -sb-study-good;
 }
 
 .study-easy {
-    -fx-text-fill: #5b8def;
+    -fx-text-fill: -sb-study-easy;
 }
 
 .study-link {
@@ -3600,17 +3658,17 @@
 }
 
 .study-area {
-    -fx-background-color: rgba(176, 125, 18, 0.9);
+    -fx-background-color: -sb-study-area;
     -fx-background-radius: 3;
 }
 
 .study-area-asked {
-    -fx-background-color: rgba(229, 72, 77, 0.92);
+    -fx-background-color: -sb-study-area-asked;
     -fx-background-radius: 3;
 }
 
 .study-area-shown {
-    -fx-border-color: #e5484d;
+    -fx-border-color: -sb-blocked;
     -fx-border-width: 2;
     -fx-border-radius: 3;
 }
@@ -3641,7 +3699,7 @@
 
 /* The round arrows over the ends of a shelf row */
 .shelf-arrow {
-    -fx-background-color: rgba(30, 31, 34, 0.88);
+    -fx-background-color: -sb-shelf-arrow;
     -fx-background-radius: 16;
     -fx-border-color: -sb-border;
     -fx-border-radius: 16;
@@ -3853,23 +3911,23 @@
     -fx-cursor: crosshair;
 }
 .flashcard-region {
-    -fx-fill: rgba(53, 116, 240, 0.25);
+    -fx-fill: -sb-region;
     -fx-stroke: -sb-accent;
     -fx-stroke-width: 1.5;
 }
 .flashcard-region-outline {
-    -fx-fill: rgba(30, 31, 34, 0.85);
+    -fx-fill: -sb-region-outline;
     -fx-stroke-dash-array: 4 3;
 }
 .flashcard-region-blur {
-    -fx-fill: rgba(157, 160, 168, 0.55);
+    -fx-fill: -sb-region-blur;
     -fx-stroke: transparent;
 }
 .flashcard-region-hatch {
-    -fx-fill: rgba(58, 143, 92, 0.45);
+    -fx-fill: -sb-region-hatch;
 }
 .flashcard-region-grid {
-    -fx-fill: rgba(176, 125, 18, 0.45);
+    -fx-fill: -sb-region-grid;
 }
 .flashcard-region-picked {
     -fx-stroke: -sb-text;
@@ -3899,20 +3957,20 @@
 
 /* Review (R1 to R3): the covers of the occlusion, the alternatives and the end. */
 .study-area-blur {
-    -fx-background-color: rgba(222, 222, 228, 0.93);
+    -fx-background-color: -sb-study-blur;
 }
 
 .study-area-hatch {
-    -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, #8a8f98 0%, #8a8f98 30%, #d9dbe0 30%, #d9dbe0 100%);
+    -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, -sb-study-hatch-ink 0%, -sb-study-hatch-ink 30%, -sb-study-hatch 30%, -sb-study-hatch 100%);
 }
 
 .study-area-grid {
-    -fx-background-color: linear-gradient(from 0px 0px to 0px 10px, repeat, #8a8f98 0%, #8a8f98 15%, #e3e5ea 15%),
-                          linear-gradient(from 0px 0px to 10px 0px, repeat, #8a8f98 0%, #8a8f98 15%, transparent 15%);
+    -fx-background-color: linear-gradient(from 0px 0px to 0px 10px, repeat, -sb-study-hatch-ink 0%, -sb-study-hatch-ink 15%, -sb-study-grid 15%),
+                          linear-gradient(from 0px 0px to 10px 0px, repeat, -sb-study-hatch-ink 0%, -sb-study-hatch-ink 15%, transparent 15%);
 }
 
 .study-area-asked.study-area-blur, .study-area-asked.study-area-hatch, .study-area-asked.study-area-grid {
-    -fx-border-color: #e5484d;
+    -fx-border-color: -sb-blocked;
     -fx-border-width: 2;
     -fx-border-radius: 3;
 }
@@ -3933,13 +3991,13 @@
 }
 
 .study-choice-right {
-    -fx-border-color: #4caf7a;
-    -fx-background-color: rgba(76, 175, 122, 0.12);
+    -fx-border-color: -sb-study-good;
+    -fx-background-color: -sb-study-good-tint;
 }
 
 .study-choice-wrong {
-    -fx-border-color: #e5484d;
-    -fx-background-color: rgba(229, 72, 77, 0.10);
+    -fx-border-color: -sb-blocked;
+    -fx-background-color: -sb-study-wrong-tint;
 }
 
 .study-end {
@@ -3947,8 +4005,8 @@
 }
 
 .study-end-ring {
-    -fx-fill: rgba(76, 175, 122, 0.15);
-    -fx-stroke: #4caf7a;
+    -fx-fill: -sb-study-ring;
+    -fx-stroke: -sb-study-good;
     -fx-stroke-width: 2;
 }
 
@@ -3999,21 +4057,21 @@
 
 /* A flashcard the AI proposed on the page of its deck (M-21) */
 .deck-row-proposed {
-    -fx-background-color: rgba(43, 179, 163, 0.12);
-    -fx-border-color: transparent transparent transparent #2bb3a3;
+    -fx-background-color: -sb-proposal-tint;
+    -fx-border-color: transparent transparent transparent -sb-proposal;
     -fx-border-width: 0 0 0 3;
 }
 
 .proposal-accept {
-    -fx-background-color: #2bb3a3;
-    -fx-text-fill: white;
+    -fx-background-color: -sb-proposal;
+    -fx-text-fill: -sb-on-color;
     -fx-background-radius: 12;
     -fx-padding: 2 8 2 8;
 }
 
 .proposal-refuse {
     -fx-background-color: transparent;
-    -fx-border-color: #2bb3a3;
+    -fx-border-color: -sb-proposal;
     -fx-border-radius: 12;
     -fx-background-radius: 12;
     -fx-text-fill: -sb-text;
@@ -4031,7 +4089,7 @@
     -fx-padding: 1 6 1 6;
     -fx-background-radius: 4;
     -fx-font-size: 0.85em;
-    -fx-text-fill: white;
+    -fx-text-fill: -sb-on-color;
     -fx-background-color: -sb-doing;
 }
 
