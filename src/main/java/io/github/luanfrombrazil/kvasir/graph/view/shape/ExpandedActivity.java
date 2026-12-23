@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.About;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
@@ -41,10 +42,7 @@ final class ExpandedActivity implements ExpandedForm {
     private static final double DONE_MIN = 180;
     private static final int DONE_TASKS = 4;
     private static final double DONE_ROW = 24;
-    private static final Color LATE = Color.web("#f08a8d");
-    private static final Color TODAY = Color.web("#e0b450");
-    static final Color OVERDUE = Color.web("#e5484d");
-    private static final Color CRUMPLED = Color.web("#73363a");
+    static final Color OVERDUE = Palette.BLOCKED;
 
     @Override
     public double[] size(CardData card) {
@@ -153,11 +151,11 @@ final class ExpandedActivity implements ExpandedForm {
         double stubX = x + STUB * e;
         Color state = card.stateColor();
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         TaskPainter.ticket(x, y, w, h, r, stubX, n).fill(g);
-        g.setFill(Pen.alpha(state, 0.16));
+        g.setFill(Palette.alpha(state, 0.16));
         TaskPainter.stub(x, y, h, r, stubX, n).fill(g);
-        g.setStroke(Pen.BORDER);
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.setLineDashes(Math.max(2, 4 * e), Math.max(2, 4 * e));
         g.strokeLine(stubX, y + n + 4 * e, stubX, y + h - n - 4 * e);
@@ -168,29 +166,29 @@ final class ExpandedActivity implements ExpandedForm {
         About about = card.about();
         LocalDate due = look.due();
         if (due == null) {
-            pen.centered("—", cx, y + 74 * e, 34 * e, true, Pen.TEXT_DIM);
+            pen.centered("—", cx, y + 74 * e, 34 * e, true, Palette.TEXT_2);
         } else {
-            pen.centered(String.format("%02d", due.getDayOfMonth()), cx, y + 68 * e, 40 * e, true, Pen.TEXT);
+            pen.centered(String.format("%02d", due.getDayOfMonth()), cx, y + 68 * e, 40 * e, true, Palette.TEXT);
             pen.mono(TaskPainter.month(due), cx, y + 102 * e, STUB * e, 13 * e, state, TextAlignment.CENTER);
             if (about != null && about.time() != null) {
-                pen.centered(about.time(), cx, y + 124 * e, 11 * e, false, Pen.TEXT_DIM);
+                pen.centered(about.time(), cx, y + 124 * e, 11 * e, false, Palette.TEXT_2);
             }
             long days = ChronoUnit.DAYS.between(LocalDate.now(), due);
             String countdown = TaskPainter.countdown(due, LocalDate.now());
             double chipW = pen.textWidth(countdown, 11 * e, false, 200 * e) + 27 * e;
             TaskPainter.chip(pen, countdown, cx - chipW / 2, y + 170 * e, e,
-                    days < 0 ? LATE : days == 0 ? TODAY : state);
+                    days < 0 ? Palette.LATE : days == 0 ? Palette.TODAY : state);
         }
         double big = 18 * e;
         double bigY = y + h - 54 * e;
         boolean hovered = f.control(Control.Kind.DONE, -1, cx - big - 4 * e, bigY - big - 4 * e, 2 * big + 8 * e,
                 2 * big + 8 * e);
         if (hovered) {
-            g.setFill(Pen.alpha(Pen.DONE, 0.25));
+            g.setFill(Palette.alpha(Palette.DONE, 0.25));
             g.fillOval(cx - big, bigY - big, 2 * big, 2 * big);
-            pen.check(cx, bigY, big * 0.8, Pen.TEXT, Math.max(1.5, 2.2 * e));
+            pen.check(cx, bigY, big * 0.8, Palette.TEXT, Math.max(1.5, 2.2 * e));
         }
-        g.setStroke(hovered ? Pen.DONE : Pen.TEXT_DIM);
+        g.setStroke(hovered ? Palette.DONE : Palette.TEXT_2);
         g.setLineWidth(Math.max(1.2, 2 * e));
         g.strokeOval(cx - big, bigY - big, 2 * big, 2 * big);
 
@@ -198,27 +196,27 @@ final class ExpandedActivity implements ExpandedForm {
         double left = x + BODY_LEFT * e;
         double right = x + w - 16 * e;
         double titleY = y + 26 * e;
-        circle(pen, f, left + 8 * e, titleY, 8 * e, false, Pen.TEXT_DIM);
+        circle(pen, f, left + 8 * e, titleY, 8 * e, false, Palette.TEXT_2);
         double titleX = left + 26 * e;
         double titleRoom = right - 56 * e - titleX;
-        pen.text(card.title(), titleX, titleY, titleRoom, 16 * e, true, Pen.TEXT);
+        pen.text(card.title(), titleX, titleY, titleRoom, 16 * e, true, Palette.TEXT);
         f.control(Control.Kind.TITLE, -1, titleX - 4 * e, titleY - 12 * e,
                 Math.min(titleRoom, pen.textWidth(card.title(), 16 * e, true, titleRoom)) + 8 * e, 24 * e);
-        Sheet.buttons(pen, f, right + 4 * e, titleY, Pen.TEXT_DIM);
+        Sheet.buttons(pen, f, right + 4 * e, titleY, Palette.TEXT_2);
         String where = where(about);
         if (where != null) {
-            pen.text(where, titleX, titleY + 22 * e, titleRoom, 11.5 * e, false, Pen.TEXT_DIM);
+            pen.text(where, titleX, titleY + 22 * e, titleRoom, 11.5 * e, false, Palette.TEXT_2);
         }
 
         // The subtasks.
         double top = y + TOP * e;
         double columnW = COLUMN * e;
-        pen.text("Subtarefas", left, top + 6 * e, columnW, 11 * e, false, Pen.TEXT_FAINT);
+        pen.text("Subtarefas", left, top + 6 * e, columnW, 11 * e, false, Palette.TEXT_3);
         if (!card.tasks().isEmpty()) {
             pen.mono(card.tasksDone() + "/" + card.tasks().size(), left + columnW, top + 6 * e, 60 * e, 11 * e,
-                    Pen.TEXT_DIM, TextAlignment.RIGHT);
+                    Palette.TEXT_2, TextAlignment.RIGHT);
             pen.bar(left, top + 20 * e, columnW, Math.max(2, 4 * e), (double) card.tasksDone() / card.tasks().size(),
-                    Pen.DONE);
+                    Palette.DONE);
         }
         double row = top + 38 * e;
         for (int i = 0; i < card.tasks().size(); i++) {
@@ -229,13 +227,13 @@ final class ExpandedActivity implements ExpandedForm {
         // Adding a subtask is done in the card's editor, its field ready to type in.
         double boxH = 26 * e;
         boolean overAdd = f.control(Control.Kind.ADD_TASK, -1, left, row + 4 * e, columnW, boxH);
-        g.setStroke(overAdd ? Pen.TEXT_DIM : Pen.BORDER);
+        g.setStroke(overAdd ? Palette.TEXT_2 : Palette.BORDER);
         g.setLineWidth(1);
         g.setLineDashes(Math.max(2, 4 * e), Math.max(2, 3 * e));
         g.strokeRoundRect(left, row + 4 * e, columnW, boxH, 8 * e, 8 * e);
         g.setLineDashes((double[]) null);
         pen.text("+ Nova subtarefa", left + 12 * e, row + 4 * e + boxH / 2, columnW - 24 * e, 11.5 * e, false,
-                overAdd ? Pen.TEXT : Pen.TEXT_FAINT);
+                overAdd ? Palette.TEXT : Palette.TEXT_3);
 
         // The right column.
         double sideX = x + SIDE_LEFT * e;
@@ -246,35 +244,35 @@ final class ExpandedActivity implements ExpandedForm {
             if (sy + SIDE_TITLE * e > y + h - 10 * e) {
                 break;
             }
-            pen.text(group.title(), sideX, sy + 6 * e, sideW, 11 * e, false, Pen.TEXT_FAINT);
+            pen.text(group.title(), sideX, sy + 6 * e, sideW, 11 * e, false, Palette.TEXT_3);
             sy += SIDE_TITLE * e;
             for (Line line : group.lines()) {
                 double lh = (line.detail() == null ? SIDE_ROW : SIDE_TALL) * e;
                 if (sy + lh > y + h - 8 * e) {
-                    pen.text("…", sideX, sy + 8 * e, sideW, 12 * e, false, Pen.TEXT_FAINT);
+                    pen.text("…", sideX, sy + 8 * e, sideW, 12 * e, false, Palette.TEXT_3);
                     return;
                 }
                 double cy = sy + (line.detail() == null ? lh / 2 : 11 * e);
                 if (line.link() >= 0 && line.link() < details.size()
                         && f.control(Control.Kind.LINK, line.link(), sideX - 4 * e, sy, sideW + 8 * e, lh)) {
-                    g.setFill(Color.web("#ffffff", 0.05));
+                    g.setFill(Palette.ROW_HOVER);
                     g.fillRoundRect(sideX - 4 * e, sy + 1 * e, sideW + 8 * e, lh - 2 * e, 6 * e, 6 * e);
                 }
                 double textX = sideX;
                 if (line.icon() != null) {
-                    Sheet.icon(g, line.icon(), sideX, cy - 6.5 * e, 13 * e, Pen.TEXT_DIM);
+                    Sheet.icon(g, line.icon(), sideX, cy - 6.5 * e, 13 * e, Palette.TEXT_2);
                     textX += 20 * e;
                 }
-                pen.text(line.text(), textX, cy, right - textX, 12 * e, false, line.faded() ? Pen.TEXT_FAINT : Pen.TEXT);
+                pen.text(line.text(), textX, cy, right - textX, 12 * e, false, line.faded() ? Palette.TEXT_3 : Palette.TEXT);
                 if (line.detail() != null) {
-                    pen.text(line.detail(), textX, cy + 15 * e, right - textX, 10.5 * e, false, Pen.TEXT_FAINT);
+                    pen.text(line.detail(), textX, cy + 15 * e, right - textX, 10.5 * e, false, Palette.TEXT_3);
                 }
                 sy += lh;
             }
             sy += SIDE_GAP * e;
         }
 
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         TaskPainter.ticket(x, y, w, h, r, stubX, n).stroke(g);
         if (card.inError()) {
@@ -303,11 +301,11 @@ final class ExpandedActivity implements ExpandedForm {
         double target = Math.max(16, 2 * radius + 6 * e);
         boolean hovered = f.control(Control.Kind.DONE, -1, cx - target / 2, cy - target / 2, target, target);
         if (done) {
-            g.setFill(Pen.DONE);
+            g.setFill(Palette.DONE);
             g.fillOval(cx - radius, cy - radius, 2 * radius, 2 * radius);
-            pen.check(cx, cy, radius * 0.9, Pen.TEXT, Math.max(1, 1.6 * e));
+            pen.check(cx, cy, radius * 0.9, Palette.TEXT, Math.max(1, 1.6 * e));
         } else {
-            g.setStroke(hovered ? Pen.DONE : ring);
+            g.setStroke(hovered ? Palette.DONE : ring);
             g.setLineWidth(Math.max(1, 1.4 * e));
             g.strokeOval(cx - radius, cy - radius, 2 * radius, 2 * radius);
         }
@@ -329,7 +327,7 @@ final class ExpandedActivity implements ExpandedForm {
         double h = f.h();
         double r = Math.max(3, 14 * e);
         double n = NOTCH * e;
-        Color green = late ? OVERDUE : Pen.DONE;
+        Color green = late ? OVERDUE : Palette.DONE;
 
         // The stub, torn off and a little tilted, stamped ENTREGUE (or crumpled and stamped VENCIDA).
         double stubW = DONE_STUB * e;
@@ -343,13 +341,13 @@ final class ExpandedActivity implements ExpandedForm {
         if (late) {
             crumpled(g, stubW, stubH, r, n, e, card.id());
         } else {
-            g.setFill(Color.web("#000000", 0.25));
+            g.setFill(Palette.STUB_SHADOW);
             TaskPainter.stub(2 * e, 4 * e, stubH, r, stubW + 2 * e, n).fill(g);
-            g.setFill(Pen.CARD);
+            g.setFill(Palette.PANEL);
             TaskPainter.stub(0, 0, stubH, r, stubW, n).fill(g);
-            g.setFill(Pen.alpha(green, 0.2));
+            g.setFill(Palette.alpha(green, 0.2));
             TaskPainter.stub(0, 0, stubH, r, stubW, n).fill(g);
-            g.setStroke(Pen.alpha(green, 0.6));
+            g.setStroke(Palette.alpha(green, 0.6));
             g.setLineWidth(1);
             g.setLineDashes(Math.max(2, 4 * e), Math.max(2, 4 * e));
             g.strokeLine(stubW, n + 4 * e, stubW, stubH - n - 4 * e);
@@ -358,7 +356,7 @@ final class ExpandedActivity implements ExpandedForm {
         double cx = stubW / 2;
         LocalDate due = look.due();
         if (due != null) {
-            pen.centered(String.format("%02d", due.getDayOfMonth()), cx, 38 * e, 34 * e, true, Pen.TEXT);
+            pen.centered(String.format("%02d", due.getDayOfMonth()), cx, 38 * e, 34 * e, true, Palette.TEXT);
             pen.mono(TaskPainter.month(due), cx, 66 * e, stubW, 12 * e, green, TextAlignment.CENTER);
         } else {
             pen.check(cx, 44 * e, 26 * e, green, Math.max(1.5, 3 * e));
@@ -377,14 +375,14 @@ final class ExpandedActivity implements ExpandedForm {
         LocalDate doneOn = look.doneOn();
         if (!late && doneOn != null) {
             String day = String.format("%02d/%02d", doneOn.getDayOfMonth(), doneOn.getMonthValue());
-            pen.centered(day, cx, stubH - 22 * e, 11 * e, false, Pen.TEXT_DIM);
+            pen.centered(day, cx, stubH - 22 * e, 11 * e, false, Palette.TEXT_2);
         }
         g.restore();
 
         // The ticket without its stub.
         double bx = x + DONE_BODY * e;
         Pen.Outline body = body(bx, y, x + w, h, r, n);
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         body.fill(g);
         double left = bx + 22 * e;
         double right = x + w - 16 * e;
@@ -392,19 +390,19 @@ final class ExpandedActivity implements ExpandedForm {
         circle(pen, f, left + 8 * e, titleY, 9 * e, !late, green);
         double titleX = left + 26 * e;
         double titleRoom = right - 56 * e - titleX;
-        pen.text(card.title(), titleX, titleY, titleRoom, 16 * e, true, Pen.TEXT);
+        pen.text(card.title(), titleX, titleY, titleRoom, 16 * e, true, Palette.TEXT);
         f.control(Control.Kind.TITLE, -1, titleX - 4 * e, titleY - 12 * e,
                 Math.min(titleRoom, pen.textWidth(card.title(), 16 * e, true, titleRoom)) + 8 * e, 24 * e);
-        Sheet.buttons(pen, f, right + 4 * e, titleY, Pen.TEXT_DIM);
+        Sheet.buttons(pen, f, right + 4 * e, titleY, Palette.TEXT_2);
         String where = late ? lateFor(due, LocalDate.now()) : where(card.about());
         if (where != null) {
-            pen.text(where, titleX, titleY + 20 * e, titleRoom, 11.5 * e, false, late ? green : Pen.TEXT_DIM);
+            pen.text(where, titleX, titleY + 20 * e, titleRoom, 11.5 * e, false, late ? green : Palette.TEXT_2);
         }
         double row = y + 70 * e;
         if (!card.tasks().isEmpty()) {
             double barW = right - left - 50 * e;
             pen.bar(left, row - 2 * e, barW, Math.max(2, 4 * e), (double) card.tasksDone() / card.tasks().size(), green);
-            pen.mono(card.tasksDone() + "/" + card.tasks().size(), right, row, 50 * e, 11 * e, Pen.TEXT_DIM,
+            pen.mono(card.tasksDone() + "/" + card.tasks().size(), right, row, 50 * e, 11 * e, Palette.TEXT_2,
                     TextAlignment.RIGHT);
             row += 26 * e;
             int shown = Math.min(DONE_TASKS, card.tasks().size());
@@ -414,11 +412,11 @@ final class ExpandedActivity implements ExpandedForm {
                 row += DONE_ROW * e;
             }
             if (card.tasks().size() > shown) {
-                pen.text("+ " + (card.tasks().size() - shown), left, row, right - left, 11.5 * e, false, Pen.TEXT_FAINT);
+                pen.text("+ " + (card.tasks().size() - shown), left, row, right - left, 11.5 * e, false, Palette.TEXT_3);
             }
         }
 
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         body.stroke(g);
         if (card.inError()) {
@@ -441,14 +439,14 @@ final class ExpandedActivity implements ExpandedForm {
         double jag = 3 * e;
         // The stub keeps its shape: the round corners, the notches by the perforation, and the perforation.
         Pen.Outline edge = TaskPainter.stub(0, 0, h, r, w, n);
-        g.setFill(Color.web("#000000", 0.3));
+        g.setFill(Palette.alpha(Palette.SHADE, 0.3));
         g.save();
         g.translate(2 * e, 4 * e);
         edge.fill(g);
         g.restore();
         g.save();
         edge.clip(g);
-        g.setFill(CRUMPLED);
+        g.setFill(Palette.CRUMPLED);
         g.fillRect(-jag, -jag, w + 2 * jag, h + 2 * jag);
         int cols = Math.max(2, (int) Math.round(w / (16 * e)));
         int rows = Math.max(2, (int) Math.round(h / (16 * e)));
@@ -471,10 +469,10 @@ final class ExpandedActivity implements ExpandedForm {
             }
         }
         g.restore();
-        g.setStroke(Pen.alpha(OVERDUE, 0.55));
+        g.setStroke(Palette.alpha(OVERDUE, 0.55));
         g.setLineWidth(1);
         edge.stroke(g);
-        g.setStroke(Pen.alpha(OVERDUE, 0.75));
+        g.setStroke(Palette.alpha(OVERDUE, 0.75));
         g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
         g.strokeLine(w, n + 3 * e, w, h - n - 3 * e);
         g.setLineDashes((double[]) null);
@@ -483,8 +481,8 @@ final class ExpandedActivity implements ExpandedForm {
     private static void facet(GraphicsContext g, java.util.Random random, double x0, double y0, double x1, double y1,
                               double x2, double y2) {
         double shade = (random.nextDouble() - 0.5) * 0.14;
-        g.setFill(shade >= 0 ? CRUMPLED.interpolate(Color.web("#a0494d"), shade * 4)
-                : CRUMPLED.interpolate(Color.web("#4a2023"), -shade * 4));
+        g.setFill(shade >= 0 ? Palette.CRUMPLED.interpolate(Palette.CRUMPLED_LIGHT, shade * 4)
+                : Palette.CRUMPLED.interpolate(Palette.CRUMPLED_DARK, -shade * 4));
         g.fillPolygon(new double[]{x0, x1, x2}, new double[]{y0, y1, y2}, 3);
     }
 

@@ -12,6 +12,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.shape.ShapePainters;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.effect.BlurType;
@@ -28,33 +29,11 @@ import java.util.Map;
 /** Draws the graph in screen coordinates, with one card drawing per zoom level. */
 public final class GraphRenderer {
 
-    public static final Color COLOR_BLOCKED = Color.web("#e5484d");
-    private static final Color COLOR_ERROR_TINT = Color.web("#e5484d", 0.16);
-    public static final Color COLOR_AVAILABLE = Color.web("#b07d12");
-    public static final Color COLOR_IN_PROGRESS = Color.web("#3574f0");
-    public static final Color COLOR_DONE = Color.web("#3a8f5c");
-
-    private static final Color COLOR_SPACE = Color.web("#1e1f22");
-    private static final Color COLOR_CARD = Color.web("#2b2d30");
-    private static final Color COLOR_BORDER = Color.web("#43454a");
-    private static final Color COLOR_SELECTION = Color.web("#3574f0");
-    private static final Color COLOR_TEXT = Color.web("#dfe1e5");
-    private static final Color COLOR_TEXT_DIM = Color.web("#9da0a8");
-    private static final Color COLOR_CONNECTION = Color.web("#7a7e86");
-    private static final Color COLOR_HIGHLIGHT = Color.web("#d7dae1");
-    private static final Color COLOR_LINK = Color.web("#8f7fd1");
-    private static final Color COLOR_TRACK = Color.web("#3a3c41");
-    private static final Color COLOR_PROGRESS = Color.web("#3a8f5c");
-    private static final Color COLOR_SHADOW = Color.web("#ffffff", 0.05);
+    /** The faint light around a card, on the dark of the space. */
+    private static final Color HALO = Palette.alpha(Palette.VEIL, 0.05);
     private static final double NOTE_WIDTH = 150;
     private static final double NOTE_HEIGHT = 40;
 
-    private static final Color COLOR_CONTROL_HOVER = Color.web("#ffffff", 0.08);
-    private static final Color COLOR_EXPANDED_SHADOW = Color.web("#000000", 0.35);
-    private static final Color COLOR_LIFT_SHADOW = Color.web("#000000", 0.55);
-    /** What the AI proposed (M-15): its own state, apart from those of the tracks. */
-    public static final Color COLOR_PROPOSAL = Color.web("#2bb3a3");
-    private static final Color COLOR_PROPOSAL_TINT = Color.web("#2bb3a3", 0.12);
     /** How far, in pixels, a card being dragged to another column rises. */
     private static final double LIFT = 6;
     /** Vertical centre of the first task, measured from the top of the card. */
@@ -102,7 +81,7 @@ public final class GraphRenderer {
         smoothZone = FULL_QUALITY_ZONE + (LOWEST_QUALITY_ZONE - FULL_QUALITY_ZONE) * economy;
         minLineSegments = MAX_LINE_SEGMENTS + (LOWEST_QUALITY_SEGMENTS - MAX_LINE_SEGMENTS) * economy;
         g.setGlobalAlpha(1);
-        g.setFill(COLOR_SPACE);
+        g.setFill(Palette.APP);
         g.fillRect(0, 0, width, height);
         t.backdrop.draw(g, c, width, height);
 
@@ -185,7 +164,7 @@ public final class GraphRenderer {
         double cy = c.screenY(v.y);
         if (t.level == ZoomLevel.FARTHEST) {
             double r = dotRadius(card) + 3;
-            g.setStroke(COLOR_PROPOSAL);
+            g.setStroke(Palette.PROPOSAL);
             g.setLineWidth(1.6);
             g.setLineDashes(3, 3);
             g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
@@ -200,9 +179,9 @@ public final class GraphRenderer {
         double corner = Math.max(3, 16 * e);
         g.save();
         if (proposal.ghost()) {
-            g.setFill(COLOR_PROPOSAL_TINT);
+            g.setFill(Palette.PROPOSAL_TINT);
             g.fillRoundRect(x, y, w, h, corner, corner);
-            g.setStroke(COLOR_PROPOSAL);
+            g.setStroke(Palette.PROPOSAL);
             g.setLineWidth(1.8);
             g.setLineDashes(7, 5);
             g.strokeRoundRect(x, y, w, h, corner, corner);
@@ -216,7 +195,7 @@ public final class GraphRenderer {
             g.arcTo(x, y, x + w, y, corner / 2);
             g.closePath();
             g.clip();
-            g.setStroke(COLOR_PROPOSAL);
+            g.setStroke(Palette.PROPOSAL);
             g.setGlobalAlpha(g.getGlobalAlpha() * 0.7);
             g.setLineWidth(Math.max(1, 2.2 * e));
             double step = Math.max(6, 12 * e);
@@ -226,7 +205,7 @@ public final class GraphRenderer {
         }
         g.restore();
         if (!proposal.ghost()) {
-            g.setStroke(COLOR_PROPOSAL);
+            g.setStroke(Palette.PROPOSAL);
             g.setLineWidth(1.8);
             g.strokeRoundRect(x, y, w, h, corner, corner);
         }
@@ -261,12 +240,12 @@ public final class GraphRenderer {
                 cx - r, cy - r, 2 * r, 2 * r);
         controls.add(control);
         boolean hover = control.contains(t.mouseX, t.mouseY);
-        g.setFill(accept ? (hover ? COLOR_PROPOSAL.brighter() : COLOR_PROPOSAL) : (hover ? COLOR_BORDER : COLOR_CARD));
+        g.setFill(accept ? (hover ? Palette.PROPOSAL.brighter() : Palette.PROPOSAL) : (hover ? Palette.BORDER : Palette.PANEL));
         g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-        g.setStroke(COLOR_PROPOSAL);
+        g.setStroke(Palette.PROPOSAL);
         g.setLineWidth(1.5);
         g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
-        g.setStroke(Color.WHITE);
+        g.setStroke(Palette.ON_COLOR);
         g.setLineWidth(Math.max(1.5, r / 5));
         double k = r * 0.45;
         if (accept) {
@@ -288,9 +267,9 @@ public final class GraphRenderer {
             double width = 10 + 8 * number.length();
             double x = c.screenX(v.x - (t.level == ZoomLevel.FARTHEST ? 0 : Node.WIDTH / 2)) - width / 2;
             double y = c.screenY(v.y - (t.level == ZoomLevel.FARTHEST ? 0 : t.heightOf(t.picked.get(i)) / 2)) - 9;
-            g.setFill(COLOR_SELECTION);
+            g.setFill(Palette.ACCENT);
             g.fillRoundRect(x, y, width, 16, 16, 16);
-            text(g, number, x + (width - 7 * number.length()) / 2, y + 8, width, 11, true, Color.WHITE, VPos.CENTER);
+            text(g, number, x + (width - 7 * number.length()) / 2, y + 8, width, 11, true, Palette.ON_COLOR, VPos.CENTER);
         }
     }
 
@@ -450,16 +429,16 @@ public final class GraphRenderer {
             double x = element.fromX() + (v.x + slot[0] - element.fromX()) * eased;
             double y = element.fromY() + (v.y + slot[1] - element.fromY()) * eased;
             double[] border = onBorder(v.x, v.y, x, y, t.heightOf(t.focus) / 2);
-            g.setStroke(COLOR_LINK);
+            g.setStroke(Palette.LINK);
             g.setLineWidth(1.2);
             g.setLineDashes(5, 5);
             g.strokeLine(c.screenX(x), c.screenY(y), c.screenX(border[0]), c.screenY(border[1]));
             g.setLineDashes((double[]) null);
             double px = c.screenX(x) - w / 2;
             double py = c.screenY(y) - h / 2;
-            g.setFill(element.ghost() ? COLOR_SPACE : COLOR_CARD);
+            g.setFill(element.ghost() ? Palette.APP : Palette.PANEL);
             g.fillRoundRect(px, py, w, h, 8, 8);
-            g.setStroke(element.ghost() ? COLOR_TEXT_DIM : COLOR_LINK);
+            g.setStroke(element.ghost() ? Palette.TEXT_2 : Palette.LINK);
             if (element.ghost()) {
                 // A ghost: a dashed suggestion that a click turns into a card.
                 g.setLineDashes(4, 4);
@@ -475,14 +454,14 @@ public final class GraphRenderer {
                 double arm = Math.min(h, 24 * c.scale()) * 0.18;
                 double cx = px + w - h / 2;
                 double cy = py + h / 2;
-                g.setStroke(COLOR_TEXT_DIM);
+                g.setStroke(Palette.TEXT_2);
                 g.setLineWidth(1.4);
                 g.strokeLine(cx - arm, cy - arm, cx + arm, cy + arm);
                 g.strokeLine(cx - arm, cy + arm, cx + arm, cy - arm);
                 room -= h - 8 * c.scale();
             }
             text(g, element.ghost() ? "+ " + element.title() : element.title(), px + 8 * c.scale(), py + h / 2, room,
-                    12 * c.scale(), false, COLOR_TEXT, VPos.CENTER);
+                    12 * c.scale(), false, Palette.TEXT, VPos.CENTER);
         }
         g.setGlobalAlpha(1);
     }
@@ -522,9 +501,9 @@ public final class GraphRenderer {
                 double[] handle = handle(t, t.cards.get(id), v);
                 double x = c.screenX(handle[0]);
                 double y = c.screenY(handle[1]);
-                g.setFill(COLOR_PROGRESS);
+                g.setFill(Palette.DONE);
                 g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
-                g.setStroke(COLOR_SPACE);
+                g.setStroke(Palette.APP);
                 g.setLineWidth(1.5);
                 g.strokeOval(x - radius, y - radius, 2 * radius, 2 * radius);
             }
@@ -538,7 +517,7 @@ public final class GraphRenderer {
         }
         boolean invalid = t.dropTarget != null && !t.graph.canConnect(t.connectingFrom, t.dropTarget)
                 && !t.graph.connected(t.connectingFrom, t.dropTarget);
-        Color color = invalid ? COLOR_BLOCKED : COLOR_HIGHLIGHT;
+        Color color = invalid ? Palette.BLOCKED : Palette.EDGE_HIGHLIGHT;
         double x1 = c.screenX(from.x + Node.WIDTH / 2);
         double y1 = c.screenY(from.y);
         g.setStroke(color);
@@ -658,7 +637,7 @@ public final class GraphRenderer {
             }
             g.setGlobalAlpha(opacity);
             boolean proposed = t.proposed(a);
-            Color color = proposed ? COLOR_PROPOSAL : highlight ? COLOR_HIGHLIGHT : COLOR_CONNECTION;
+            Color color = proposed ? Palette.PROPOSAL : highlight ? Palette.EDGE_HIGHLIGHT : Palette.EDGE;
             g.setStroke(color);
             g.setFill(color);
             g.setLineWidth(highlight ? thickness + 0.8 : thickness);
@@ -923,7 +902,7 @@ public final class GraphRenderer {
 
     /** Only links with both ends on screen: the ones leading off screen would just cross the view. */
     private void drawLinks(GraphView t, GraphicsContext g, Camera c, double width, double height) {
-        g.setStroke(COLOR_LINK);
+        g.setStroke(Palette.LINK);
         g.setLineWidth(1.4);
         g.setLineDashes(6, 6);
         for (Edge a : t.graph.links()) {
@@ -960,8 +939,8 @@ public final class GraphRenderer {
             double h = height(card) * e;
             double corner = Math.max(3, 16 * e);
             g.save();
-            g.setEffect(new DropShadow(BlurType.GAUSSIAN, COLOR_LIFT_SHADOW, 24, 0, 0, LIFT + 4));
-            g.setFill(COLOR_CARD);
+            g.setEffect(new DropShadow(BlurType.GAUSSIAN, Palette.SHADOW_STRONG, 24, 0, 0, LIFT + 4));
+            g.setFill(Palette.PANEL);
             g.fillRoundRect(c.screenX(raised.x) - w / 2, c.screenY(raised.y) - h / 2, w, h, corner, corner);
             g.restore();
         }
@@ -982,7 +961,7 @@ public final class GraphRenderer {
             g.setFill(card.stateColor());
             g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
             if (selected) {
-                g.setStroke(COLOR_SELECTION);
+                g.setStroke(Palette.ACCENT);
                 g.setLineWidth(1.5);
                 g.strokeOval(cx - r - 2, cy - r - 2, 2 * r + 4, 2 * r + 4);
             }
@@ -1004,7 +983,7 @@ public final class GraphRenderer {
             return;
         }
         if (renderLevel != ZoomLevel.FAR) {
-            g.setFill(COLOR_SHADOW);
+            g.setFill(HALO);
             double corner = Math.max(3, 16 * e);
             g.fillRoundRect(x - 2, y - 2, w + 4, h + 4, corner + 3, corner + 3);
         }
@@ -1020,12 +999,12 @@ public final class GraphRenderer {
         switch (renderLevel) {
             // Up to the middle of a short card, above the bar in a full one.
             case MEDIUM -> text(g, card.title(), x + margin, y + Math.min(42 * e, h / 2), usableWidth,
-                    21 * e, true, COLOR_TEXT, VPos.CENTER);
+                    21 * e, true, Palette.TEXT, VPos.CENTER);
             case NEAR -> {
                 drawFullCard(t, g, card, x, y, w, margin, e, renderLevel == t.level, false);
                 if (!card.tasks().isEmpty()) {
                     text(g, card.tasksDone() + "/" + card.tasks().size(), x + w - margin - 28 * e, y + 82 * e,
-                            30 * e, 10.5 * e, false, COLOR_TEXT_DIM, VPos.CENTER);
+                            30 * e, 10.5 * e, false, Palette.TEXT_2, VPos.CENTER);
                 } else if (card.headline() != null) {
                     drawHeadline(g, card.headline(), x + margin, y + HEADLINE_ROW * e, usableWidth, e);
                 }
@@ -1048,7 +1027,7 @@ public final class GraphRenderer {
             double mx = c.screenX(v.x) - Node.WIDTH * e / 2;
             double my = c.screenY(v.y) - height(card) * e / 2;
             double shade = ExpandedForms.shadowLeft(card) * e;
-            g.setFill(COLOR_EXPANDED_SHADOW);
+            g.setFill(Palette.SHADOW_SOFT);
             g.fillRoundRect(mx + shade - 3, my + 2, size[0] * e - shade + 6, size[1] * e + 8, 22, 22);
             ExpandedForms.paint(pen.use(g), card, new Frame(mx, my, size[0] * e, size[1] * e, e, ZoomLevel.NEAR,
                     t.isSelected(card.id()), true, false, (owner, kind, index, cx0, cy0, cw, ch) -> {
@@ -1063,7 +1042,7 @@ public final class GraphRenderer {
         double x = c.screenX(v.x) - w / 2;
         double y = c.screenY(v.y) - height(card) * e / 2;
         double corner = Math.max(3, 16 * e);
-        g.setFill(COLOR_EXPANDED_SHADOW);
+        g.setFill(Palette.SHADOW_SOFT);
         g.fillRoundRect(x - 3, y + 2, w + 6, h + 8, corner + 6, corner + 6);
         drawBody(g, card, x, y, w, h, e, t.isSelected(card.id()), true);
 
@@ -1074,7 +1053,7 @@ public final class GraphRenderer {
         List<CardData.Detail> plainDetails = card.details().stream().filter(d -> d.section() == null).toList();
         if (!plainDetails.isEmpty()) {
             double rule = row - ROW / 2 * e + DETAILS_GAP / 2 * e;
-            g.setStroke(COLOR_BORDER);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.strokeLine(x + margin, rule, x + w - margin, rule);
             row += DETAILS_GAP * e;
@@ -1082,13 +1061,13 @@ public final class GraphRenderer {
             for (CardData.Detail detail : plainDetails) {
                 if (detail.value() == null) {
                     // A free text, without a name: it takes the whole line.
-                    text(g, detail.label(), x + margin, row, w - 2 * margin, 11.5 * e, false, COLOR_TEXT, VPos.CENTER);
+                    text(g, detail.label(), x + margin, row, w - 2 * margin, 11.5 * e, false, Palette.TEXT, VPos.CENTER);
                     row += ROW * e;
                     continue;
                 }
-                text(g, detail.label(), x + margin, row, labelWidth - 6 * e, 11 * e, false, COLOR_TEXT_DIM, VPos.CENTER);
+                text(g, detail.label(), x + margin, row, labelWidth - 6 * e, 11 * e, false, Palette.TEXT_2, VPos.CENTER);
                 text(g, detail.value(), x + margin + labelWidth, row, w - 2 * margin - labelWidth, 11.5 * e,
-                        false, COLOR_TEXT, VPos.CENTER);
+                        false, Palette.TEXT, VPos.CENTER);
                 row += ROW * e;
             }
         }
@@ -1102,10 +1081,10 @@ public final class GraphRenderer {
             }
             if (!detail.section().equals(section)) {
                 section = detail.section();
-                g.setStroke(COLOR_BORDER);
+                g.setStroke(Palette.BORDER);
                 g.setLineWidth(1);
                 g.strokeLine(x, top + 4 * e, x + w, top + 4 * e);
-                text(g, section, x + margin, top + 20 * e, w - 2 * margin, 11 * e, false, COLOR_TEXT_DIM, VPos.CENTER);
+                text(g, section, x + margin, top + 20 * e, w - 2 * margin, 11 * e, false, Palette.TEXT_2, VPos.CENTER);
                 top += SECTION_HEAD * e;
             }
             if (detail.image() != null || "video".equals(detail.icon())) {
@@ -1118,22 +1097,22 @@ public final class GraphRenderer {
                             w - 2 * margin + 8 * e, (VIDEO_ITEM - 4) * e));
                 }
                 javafx.scene.image.Image picture = detail.image() == null ? null : picture(t, detail.image());
-                g.setFill(Color.web("#0e0f11"));
+                g.setFill(Palette.MEDIA_WELL);
                 g.fillRoundRect(x + margin, thumbY, thumbW, thumbH, 6 * e, 6 * e);
                 if (picture != null && picture.getProgress() >= 1 && !picture.isError()) {
                     g.drawImage(picture, x + margin, thumbY, thumbW, thumbH);
                 } else {
                     double cx = x + margin + thumbW / 2;
                     double cy = thumbY + thumbH / 2;
-                    g.setFill(COLOR_TEXT_DIM);
+                    g.setFill(Palette.TEXT_2);
                     g.fillPolygon(new double[]{cx - 4 * e, cx - 4 * e, cx + 6 * e},
                             new double[]{cy - 6 * e, cy + 6 * e, cy}, 3);
                 }
                 double textX = x + margin + thumbW + 10 * e;
                 double room = x + w - margin - textX;
-                text(g, detail.label(), textX, top + 12 * e, room, 12 * e, false, COLOR_TEXT, VPos.CENTER);
+                text(g, detail.label(), textX, top + 12 * e, room, 12 * e, false, Palette.TEXT, VPos.CENTER);
                 if (detail.value() != null) {
-                    text(g, detail.value(), textX, top + 29 * e, room, 10 * e, false, COLOR_TEXT_DIM, VPos.CENTER);
+                    text(g, detail.value(), textX, top + 29 * e, room, 10 * e, false, Palette.TEXT_2, VPos.CENTER);
                 }
                 top += VIDEO_ITEM * e;
                 continue;
@@ -1147,10 +1126,10 @@ public final class GraphRenderer {
             }
             detailIcon(g, detail.icon(), x + margin, top + 3 * e, 14 * e);
             text(g, detail.label(), x + margin + 22 * e, top + 9 * e, w - 2 * margin - 22 * e, 12.5 * e, false,
-                    COLOR_TEXT, VPos.CENTER);
+                    Palette.TEXT, VPos.CENTER);
             if (detail.value() != null) {
                 text(g, detail.value(), x + margin + 22 * e, top + 23 * e, w - 2 * margin - 22 * e, 10 * e, false,
-                        COLOR_TEXT_DIM, VPos.CENTER);
+                        Palette.TEXT_2, VPos.CENTER);
             }
             g.setGlobalAlpha(1);
             top += ITEM * e;
@@ -1158,7 +1137,7 @@ public final class GraphRenderer {
         // The foot: a line across, then the progress with the count beside it.
         double footY = y + h - 16 * e;
         if (card.showsProgress() || !card.tasks().isEmpty()) {
-            g.setStroke(COLOR_BORDER);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.strokeLine(x, y + h - FOOTER * e + 4 * e, x + w, y + h - FOOTER * e + 4 * e);
         }
@@ -1168,7 +1147,7 @@ public final class GraphRenderer {
         }
         if (!card.tasks().isEmpty()) {
             text(g, card.tasksDone() + "/" + card.tasks().size(), x + w - margin - countWidth + 8 * e, footY,
-                    countWidth, 10.5 * e, false, COLOR_TEXT_DIM, VPos.CENTER);
+                    countWidth, 10.5 * e, false, Palette.TEXT_2, VPos.CENTER);
         }
     }
 
@@ -1197,7 +1176,7 @@ public final class GraphRenderer {
             "link", "M10 13A5 5 0 0 0 17.54 13.54L20.54 10.54A5 5 0 0 0 13.46 3.46L11.75 5.16M14 11A5 5 0 0 0 6.46 10.46L3.46 13.46A5 5 0 0 0 10.54 20.54L12.24 18.84");
 
     private static void detailIcon(GraphicsContext g, String name, double x, double y, double size) {
-        detailIcon(g, name, x, y, size, COLOR_TEXT_DIM);
+        detailIcon(g, name, x, y, size, Palette.TEXT_2);
     }
 
     private static void detailIcon(GraphicsContext g, String name, double x, double y, double size, Color color) {
@@ -1276,21 +1255,21 @@ public final class GraphRenderer {
         double strip = Math.max(2, 4 * e);
         // The body first, then only the band of the stripe over it. Laying the body over a colored
         // card would show the color through the body while the card fades between zoom levels.
-        g.setFill(COLOR_CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         g.setFill(card.stateColor());
         fillTopBand(g, x, y, w, strip, corner / 2);
 
         if (selected || bordered) {
-            g.setStroke(selected ? COLOR_SELECTION : COLOR_BORDER);
+            g.setStroke(selected ? Palette.ACCENT : Palette.BORDER);
             g.setLineWidth(selected ? 2 : 1);
             g.strokeRoundRect(x, y, w, h, corner, corner);
         }
         if (card.inError()) {
             // The system's error state: faint red over the card, dashed red border.
-            g.setFill(COLOR_ERROR_TINT);
+            g.setFill(Palette.ERROR_TINT);
             g.fillRoundRect(x, y, w, h, corner, corner);
-            g.setStroke(COLOR_BLOCKED);
+            g.setStroke(Palette.BLOCKED);
             g.setLineWidth(1.6);
             g.setLineDashes(6, 5);
             g.strokeRoundRect(x, y, w, h, corner, corner);
@@ -1311,7 +1290,7 @@ public final class GraphRenderer {
             controls.add(new Control(card.id(), Control.Kind.TITLE, -1, x + margin - 4 * e, y + 16 * e,
                     w - 2 * margin - buttonsWidth + 4 * e, 24 * e));
         }
-        text(g, card.title(), x + margin, y + 28 * e, w - 2 * margin - buttonsWidth, 15 * e, true, COLOR_TEXT, VPos.CENTER);
+        text(g, card.title(), x + margin, y + 28 * e, w - 2 * margin - buttonsWidth, 15 * e, true, Palette.TEXT, VPos.CENTER);
         List<CardData.Task> tasks = card.tasks();
         List<Integer> shown = expanded ? java.util.stream.IntStream.range(0, tasks.size()).boxed().toList()
                 : collapsedTasks(tasks);
@@ -1341,7 +1320,7 @@ public final class GraphRenderer {
     private void drawHeadline(GraphicsContext g, io.github.luanfrombrazil.kvasir.graph.view.data.Headline line,
                               double x, double centerY, double width, double e) {
         double icon = 12 * e;
-        detailIcon(g, line.icon(), x, centerY - icon / 2, icon, line.alert() ? COLOR_BLOCKED : COLOR_TEXT_DIM);
+        detailIcon(g, line.icon(), x, centerY - icon / 2, icon, line.alert() ? Palette.BLOCKED : Palette.TEXT_2);
         double left = x + icon + 6 * e;
         double room = x + width - left;
         Font font = fontFor(11.5 * e, false);
@@ -1353,12 +1332,12 @@ public final class GraphRenderer {
         double textRoom = Math.min(textNeeds, Math.max(room - detailNeeds, room * 0.6));
         String text = fitted(line.text(), textRoom, font);
         g.setTextBaseline(VPos.CENTER);
-        g.setFill(COLOR_TEXT);
+        g.setFill(Palette.TEXT);
         g.setFont(font);
         g.fillText(text, left, centerY);
         if (line.detail() != null) {
             double after = left + measured(text, font) + gap;
-            g.setFill(line.alert() ? COLOR_BLOCKED : COLOR_TEXT_DIM);
+            g.setFill(line.alert() ? Palette.BLOCKED : Palette.TEXT_2);
             g.setFont(small);
             g.fillText(fitted(line.detail(), x + width - after, small), after, centerY);
         }
@@ -1402,7 +1381,7 @@ public final class GraphRenderer {
         drawButton(t, g, card.id(), Control.Kind.EXPAND, expandX, centerY, size, interactive);
         double arm = 4.5 * e;
         double lift = expanded ? -arm / 2 : arm / 2;
-        g.setStroke(COLOR_TEXT_DIM);
+        g.setStroke(Palette.TEXT_2);
         g.setLineWidth(Math.max(1, 1.4 * e));
         g.strokePolyline(new double[]{expandX - arm, expandX, expandX + arm},
                 new double[]{centerY - lift, centerY + lift, centerY - lift}, 3);
@@ -1419,7 +1398,7 @@ public final class GraphRenderer {
         Control control = new Control(cardId, kind, -1, centerX - target / 2, centerY - target / 2, target, target);
         controls.add(control);
         if (control.contains(t.mouseX, t.mouseY)) {
-            g.setFill(COLOR_CONTROL_HOVER);
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(centerX - size / 2, centerY - size / 2, size, size, size / 3, size / 3);
         }
     }
@@ -1440,23 +1419,23 @@ public final class GraphRenderer {
         if (open) {
             // The open card, as in the screens: a rounded box, green with a check when done.
             if (task.done()) {
-                g.setFill(COLOR_PROGRESS);
+                g.setFill(Palette.DONE);
                 g.fillRoundRect(x, centerY - side / 2, side, side, 3 * e, 3 * e);
-                g.setStroke(COLOR_TEXT);
+                g.setStroke(Palette.TEXT);
                 g.setLineWidth(Math.max(1, 1.5 * e));
                 g.strokePolyline(new double[]{x + side * 0.22, x + side * 0.42, x + side * 0.78},
                         new double[]{centerY, centerY + side * 0.2, centerY - side * 0.22}, 3);
             } else {
-                g.setStroke(hovered ? COLOR_TEXT : COLOR_TEXT_DIM);
+                g.setStroke(hovered ? Palette.TEXT : Palette.TEXT_2);
                 g.setLineWidth(1);
                 g.strokeRoundRect(x, centerY - side / 2, side, side, 3 * e, 3 * e);
             }
         } else {
-            g.setStroke(hovered ? COLOR_TEXT : COLOR_TEXT_DIM);
+            g.setStroke(hovered ? Palette.TEXT : Palette.TEXT_2);
             g.setLineWidth(1);
             g.strokeRect(x, centerY - side / 2, side, side);
             if (task.done()) {
-                g.setFill(COLOR_PROGRESS);
+                g.setFill(Palette.DONE);
                 g.fillRect(x + 2 * e, centerY - side / 2 + 2 * e, side - 4 * e, side - 4 * e);
             }
         }
@@ -1464,10 +1443,10 @@ public final class GraphRenderer {
         double textX = x + (open ? 20 : 15) * e;
         double room = width - (open ? 20 : 15) * e;
         text(g, task.text(), textX, centerY, room, size, false,
-                open && !task.done() ? COLOR_TEXT : COLOR_TEXT_DIM, VPos.CENTER);
+                open && !task.done() ? Palette.TEXT : Palette.TEXT_2, VPos.CENTER);
         if (task.done()) {
             double length = Math.min(room, textWidth(task.text(), size, room));
-            g.setStroke(COLOR_TEXT_DIM);
+            g.setStroke(Palette.TEXT_2);
             g.setLineWidth(Math.max(0.8, e));
             g.strokeLine(textX, centerY, textX + length, centerY);
         }
@@ -1482,10 +1461,10 @@ public final class GraphRenderer {
     }
 
     private void drawBar(GraphicsContext g, double x, double y, double width, double height, double value) {
-        g.setFill(COLOR_TRACK);
+        g.setFill(Palette.TRACK);
         g.fillRoundRect(x, y, width, height, height, height);
         if (value > 0) {
-            g.setFill(COLOR_PROGRESS);
+            g.setFill(Palette.DONE);
             g.fillRoundRect(x, y, width * Math.min(1, value), height, height, height);
         }
     }
@@ -1504,12 +1483,12 @@ public final class GraphRenderer {
         double x = c.screenX(v.x) - width / 2;
         double lift = t.level == ZoomLevel.FARTHEST ? 12 : t.heightOf(t.hovered) * c.scale() / 2;
         double y = c.screenY(v.y) - lift - 34;
-        g.setFill(Color.web("#0f1013"));
+        g.setFill(Palette.TIP);
         g.fillRoundRect(x, y, width, 26, 8, 8);
-        g.setStroke(COLOR_BORDER);
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.strokeRoundRect(x, y, width, 26, 8, 8);
-        text(g, phrase, x + 9, y + 13, width, 12, false, COLOR_TEXT, VPos.CENTER);
+        text(g, phrase, x + 9, y + 13, width, 12, false, Palette.TEXT, VPos.CENTER);
     }
 
     private void text(GraphicsContext g, String phrase, double x, double y, double width, double size,

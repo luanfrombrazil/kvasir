@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -16,10 +17,8 @@ import java.util.List;
 final class NotePainter implements ShapePainter {
 
     /** A note without a color. */
-    static final Color GREY = Color.web("#9da0a8");
-    private static final Color TAPE = Color.web("#edebe0", 0.28);
-    private static final Color TAPE_EDGE = Color.web("#edebe0", 0.18);
-    private static final Color SHADOW = Color.web("#000000", 0.22);
+    static final Color GREY = Palette.TEXT_2;
+    private static final Color SHADOW = Palette.alpha(Palette.SHADE, 0.22);
     private static final double TAPE_LENGTH = 64;
     private static final double CORNER_TAPE_LENGTH = 46;
     private static final double TAPE_WIDTH = 17;
@@ -43,16 +42,16 @@ final class NotePainter implements ShapePainter {
         g.fillRect(x + 3 * e, y + h, w - 1 * e, 3 * e);
         g.fillRect(x + w, y + 3 * e, 3 * e, h);
         g.setFill(new LinearGradient(x, y, x + w, y + h, false, CycleMethod.NO_CYCLE,
-                new Stop(0, Pen.alpha(color, 0.20)), new Stop(1, Pen.alpha(color, 0.13))));
+                new Stop(0, Palette.alpha(color, 0.20)), new Stop(1, Palette.alpha(color, 0.13))));
         g.fillRoundRect(x, y, w, h, corner, corner);
-        g.setStroke(f.selected() ? Pen.SELECTION : Pen.alpha(color, 0.45));
+        g.setStroke(f.selected() ? Palette.ACCENT : Palette.alpha(color, 0.45));
         g.setLineWidth(f.selected() ? 2 : 1);
         g.strokeRoundRect(x, y, w, h, corner, corner);
         if (card.inError()) {
             pen.errorMarks(x, y, w, h, corner);
         }
 
-        Color ink = look.color() == null ? Pen.TEXT : color;
+        Color ink = look.color() == null ? Palette.TEXT : color;
         double margin = 14 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             pen.text(card.title(), x + margin, y + h / 2 + 4 * e, w - 2 * margin, 19 * e, true, ink);
@@ -63,7 +62,7 @@ final class NotePainter implements ShapePainter {
             List<CardData.Task> tasks = card.tasks();
             for (int i = 0; i < Math.min(3, tasks.size()); i++) {
                 pen.text("· " + tasks.get(i).text(), x + margin, y + (54 + i * 16) * e, w - 2 * margin, 11.5 * e,
-                        false, Pen.alpha(Pen.TEXT, tasks.get(i).done() ? 0.45 : 0.8));
+                        false, Palette.alpha(Palette.TEXT, tasks.get(i).done() ? 0.45 : 0.8));
             }
         }
         drawTape(pen, look, x, y, w, e);
@@ -100,9 +99,9 @@ final class NotePainter implements ShapePainter {
         g.save();
         g.translate(cx, cy);
         g.rotate(degrees);
-        g.setFill(TAPE);
+        g.setFill(Palette.TAPE);
         strip.fill(g);
-        g.setStroke(TAPE_EDGE);
+        g.setStroke(Palette.TAPE_EDGE);
         g.setLineWidth(0.8);
         g.strokeLine(-half + tooth, -width / 2, half - tooth, -width / 2);
         g.strokeLine(-half + tooth, width / 2, half - tooth, width / 2);
@@ -117,7 +116,7 @@ final class NotePainter implements ShapePainter {
         g.setFill(look.color() == null ? GREY : look.color());
         g.fillRect(x - DOT / 2, y - DOT / 2, DOT, DOT);
         if (selected) {
-            g.setStroke(Pen.SELECTION);
+            g.setStroke(Palette.ACCENT);
             g.setLineWidth(1.5);
             g.strokeRect(x - DOT / 2 - 2, y - DOT / 2 - 2, DOT + 4, DOT + 4);
         }

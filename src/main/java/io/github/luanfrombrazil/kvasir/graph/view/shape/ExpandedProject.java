@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.graph.view.shape;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
@@ -25,8 +26,6 @@ final class ExpandedProject implements ExpandedForm {
     private static final double MARGIN = 14;
     private static final double README_MAX = 190;
     private static final Pen LAYOUT = new Pen();
-    private static final Color TOPIC = Color.web("#2e436e");
-    private static final Color TOPIC_TEXT = Color.web("#8ab4ff");
 
     /** One line of the README as shown: its text, size, whether bold and whether a bullet. */
     record ReadmeLine(String text, double size, boolean bold, boolean bullet, boolean indent, double gapBefore) {
@@ -189,27 +188,27 @@ final class ExpandedProject implements ExpandedForm {
         double right = x + w - margin;
         double room = right - left;
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         g.setFill(card.stateColor());
         pen.topBand(x, y, w, Math.max(2, 4 * e), corner / 2);
 
         // The head: the branch, the owner over the name, and on the right the link out and the arrow.
-        Sheet.icon(g, ProjectPainter.BRANCH, left, y + 18 * e, 14 * e, Pen.TEXT_DIM);
+        Sheet.icon(g, ProjectPainter.BRANCH, left, y + 18 * e, 14 * e, Palette.TEXT_2);
         double nameX = left + 22 * e;
         double nameRoom = right - 56 * e - nameX;
         String name = look.name() == null ? card.title() : look.name();
         if (look.owner() != null) {
-            pen.text(look.owner() + " /", nameX, y + 22 * e, nameRoom, 11 * e, false, Pen.TEXT_DIM);
+            pen.text(look.owner() + " /", nameX, y + 22 * e, nameRoom, 11 * e, false, Palette.TEXT_2);
         }
-        pen.text(name, nameX, y + 39 * e, nameRoom, 15 * e, true, Pen.TEXT);
+        pen.text(name, nameX, y + 39 * e, nameRoom, 15 * e, true, Palette.TEXT);
         f.control(Control.Kind.TITLE, -1, nameX - 4 * e, y + 28 * e,
                 Math.min(nameRoom, pen.textWidth(name, 15 * e, true, nameRoom)) + 8 * e, 22 * e);
         buttons(pen, f, look, right + 4 * e, y + 26 * e);
 
         double at = y + 52 * e;
         for (int i = 0; i < layout.description().size(); i++) {
-            pen.text(layout.description().get(i), left, at + (8 + 9 + i * 18) * e, room, 12 * e, false, Pen.TEXT);
+            pen.text(layout.description().get(i), left, at + (8 + 9 + i * 18) * e, room, 12 * e, false, Palette.TEXT);
         }
         if (layout.topics() >= 0) {
             topics(pen, look.topics(), left, y + layout.topics() * e, room, e);
@@ -225,10 +224,10 @@ final class ExpandedProject implements ExpandedForm {
 
         if (layout.readme() >= 0) {
             double top = y + layout.readme() * e;
-            g.setStroke(Pen.BORDER);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.strokeLine(x, top, x + w, top);
-            pen.mono("README.md", left, top + 20 * e, room, 10.5 * e, Pen.TEXT_FAINT, TextAlignment.LEFT);
+            pen.mono("README.md", left, top + 20 * e, room, 10.5 * e, Palette.TEXT_3, TextAlignment.LEFT);
             double line = top + 26 * e;
             List<ReadmeLine> lines = layout.lines();
             for (int i = 0; i < lines.size(); i++) {
@@ -236,7 +235,7 @@ final class ExpandedProject implements ExpandedForm {
                 line += shown.gapBefore() * e;
                 double cy = line + shown.size() * 0.75 * e;
                 // The last line fades: there is more in the repository.
-                Color ink = i == lines.size() - 1 && lines.size() > 2 ? Pen.TEXT_FAINT : Pen.TEXT;
+                Color ink = i == lines.size() - 1 && lines.size() > 2 ? Palette.TEXT_3 : Palette.TEXT;
                 double textX = left;
                 if (shown.bullet()) {
                     g.setFill(ink);
@@ -249,13 +248,13 @@ final class ExpandedProject implements ExpandedForm {
                 line += shown.size() * 1.5 * e;
             }
             double bottom = y + (layout.rows() - 10) * e;
-            g.setStroke(Pen.BORDER);
+            g.setStroke(Palette.BORDER);
             g.strokeLine(x, bottom, x + w, bottom);
         }
 
         Sheet.paintRows(pen, f, card, rows(card), x, y + layout.rows() * e, right);
 
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         g.strokeRoundRect(x, y, w, h, corner, corner);
         if (card.inError()) {
@@ -272,23 +271,23 @@ final class ExpandedProject implements ExpandedForm {
         double collapseX = right - 9 * e;
         double outX = collapseX - 22 * e;
         if (f.control(Control.Kind.EXPAND, -1, collapseX - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(collapseX - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         if (look.url() != null
                 && f.control(Control.Kind.PLAY, -1, outX - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(outX - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         double arm = 4.5 * e;
-        g.setStroke(Pen.TEXT_DIM);
+        g.setStroke(Palette.TEXT_2);
         g.setLineWidth(Math.max(1, 1.5 * e));
         g.setLineCap(StrokeLineCap.ROUND);
         g.strokePolyline(new double[]{collapseX - arm, collapseX, collapseX + arm},
                 new double[]{cy + arm / 2, cy - arm / 2, cy + arm / 2}, 3);
         g.setLineCap(StrokeLineCap.SQUARE);
         if (look.url() != null) {
-            Sheet.icon(g, ProjectPainter.OUTSIDE, outX - 6.5 * e, cy - 6.5 * e, 13 * e, Pen.TEXT_DIM);
+            Sheet.icon(g, ProjectPainter.OUTSIDE, outX - 6.5 * e, cy - 6.5 * e, 13 * e, Palette.TEXT_2);
         }
     }
 
@@ -302,9 +301,9 @@ final class ExpandedProject implements ExpandedForm {
             if (at + width > x + room) {
                 break;
             }
-            g.setFill(TOPIC);
+            g.setFill(Palette.SELECTED);
             g.fillRoundRect(at, top, width, 20 * e, 20 * e, 20 * e);
-            pen.text(topic, at + 9 * e, top + 10 * e, width, size, false, TOPIC_TEXT);
+            pen.text(topic, at + 9 * e, top + 10 * e, width, size, false, Palette.TOPIC_TEXT);
             at += width + 6 * e;
         }
     }
@@ -323,8 +322,8 @@ final class ExpandedProject implements ExpandedForm {
             }
             g.setFill(language.color());
             g.fillOval(at, cy - 3 * e, 6 * e, 6 * e);
-            pen.text(language.name(), at + 10 * e, cy, nameW * 1.3 + 8 * e, 11 * e, false, Pen.TEXT_DIM);
-            pen.mono(share, at + 10 * e + nameW + 5 * e, cy, shareW * 1.3 + 8 * e, 10 * e, Pen.TEXT_FAINT, TextAlignment.LEFT);
+            pen.text(language.name(), at + 10 * e, cy, nameW * 1.3 + 8 * e, 11 * e, false, Palette.TEXT_2);
+            pen.mono(share, at + 10 * e + nameW + 5 * e, cy, shareW * 1.3 + 8 * e, 10 * e, Palette.TEXT_3, TextAlignment.LEFT);
             at += width + 14 * e;
         }
     }

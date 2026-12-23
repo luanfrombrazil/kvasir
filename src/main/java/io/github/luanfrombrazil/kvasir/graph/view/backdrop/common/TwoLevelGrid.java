@@ -1,8 +1,8 @@
 package io.github.luanfrombrazil.kvasir.graph.view.backdrop.common;
 
 import io.github.luanfrombrazil.kvasir.graph.view.camera.Camera;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
 
 /** A helper for regular patterns with two levels: zooming in fades in a level 5 times smaller. */
 public final class TwoLevelGrid {
@@ -12,7 +12,6 @@ public final class TwoLevelGrid {
     private static final double WORLD_STEP = 230;
     private static final double MIN_SCREEN_STEP = 15;
     private static final double OPACITY = 0.2;
-    private static final Color COLOR = Color.web("#8d93a3");
 
     /** Draws one level of the pattern. */
     @FunctionalInterface
@@ -36,8 +35,8 @@ public final class TwoLevelGrid {
         double ramp = Math.min(1, t * 2);
         double fadeIn = ramp * ramp * (3 - 2 * ramp);
 
-        g.setStroke(COLOR);
-        g.setFill(COLOR);
+        g.setStroke(Palette.GRAPH_GRID);
+        g.setFill(Palette.GRAPH_GRID);
         g.setLineWidth(LINE_WIDTH);
         g.setGlobalAlpha(OPACITY * fadeIn);
         markLevel(c, minorStep, level);

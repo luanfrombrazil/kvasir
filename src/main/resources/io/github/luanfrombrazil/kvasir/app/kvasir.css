@@ -22,6 +22,42 @@
     -sb-hover: #383a3f;
     -sb-grid: #2e3135;             /* borda/grade */
 
+    /* Light and shade: what veils, shadows and marks on strong colors are made of */
+    -sb-shade: #000000;
+    -sb-veil: #ffffff;
+    -sb-on-color: white;                        /* text and marks on an accent, a state or a picture */
+    -sb-hover-veil: rgba(255, 255, 255, 0.08);  /* a small control under the mouse */
+    -sb-row-hover: rgba(255, 255, 255, 0.05);   /* a link row of a card under the mouse */
+    -sb-shadow-soft: rgba(0, 0, 0, 0.35);
+    -sb-shadow-strong: rgba(0, 0, 0, 0.55);
+
+    /* The graph */
+    -sb-edge: -sb-text-3;                       /* the arrows between cards */
+    -sb-edge-highlight: #d7dae1;                /* the arrows of the card under the mouse */
+    -sb-link: #8f7fd1;                          /* files and the dashed links to them */
+    -sb-proposal: #2bb3a3;                      /* what the AI proposed (M-15), apart from the states */
+    -sb-proposal-tint: rgba(43, 179, 163, 0.12);
+    -sb-error-tint: rgba(229, 72, 77, 0.16);    /* a card that cannot be read */
+    -sb-track: #3a3c41;                         /* the empty part of a bar, the edge of a pile */
+    -sb-well: #232528;                          /* a hollow in a card, the far card of a pile */
+    -sb-pile: #27292c;                          /* the near card of a pile */
+    -sb-tip: #0f1013;                           /* the label over the card under the mouse */
+    -sb-graph-grid: #8d93a3;                    /* the dots and lines of the background */
+    -sb-late: #f08a8d;                          /* a date gone by */
+    -sb-today: #e0b450;                         /* a date that is today */
+    -sb-stub-shadow: rgba(0, 0, 0, 0.25);       /* under the stub of a ticket */
+    -sb-crumpled: #73363a;                      /* the ticket of a late activity, crumpled */
+    -sb-crumpled-light: #a0494d;
+    -sb-crumpled-dark: #4a2023;
+    -sb-tape: rgba(237, 235, 224, 0.28);        /* the tape that holds a note */
+    -sb-tape-edge: rgba(237, 235, 224, 0.18);
+    -sb-topic-text: #8ab4ff;                    /* the topics of a project */
+    -sb-terminal: #1b1c1f;                      /* the last commit of a project, as a prompt */
+    -sb-terminal-prompt: #5fb878;
+    -sb-media-well: #0e0f11;                    /* behind the picture of a video */
+    -sb-media-shade: rgba(0, 0, 0, 0.12);       /* over the picture of a video */
+    -sb-media-overlay: rgba(0, 0, 0, 0.55);     /* a button or a count on a picture */
+
     -fx-base: -sb-panel;
     -fx-background: -sb-app;
     -fx-control-inner-background: -sb-deep;

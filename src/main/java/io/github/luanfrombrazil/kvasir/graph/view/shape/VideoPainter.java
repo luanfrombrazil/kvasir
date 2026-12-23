@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
@@ -25,11 +26,8 @@ final class VideoPainter implements ShapePainter {
     /** The bar under the thumbnail: two lines of title and one of channel. */
     static final double BAR = 62;
 
-    private static final Color EMPTY = Color.web("#1e1f22");
-    private static final Color SHADE = Color.web("#000000", 0.12);
-    private static final Color SHADE_DONE = Color.web("#1e1f22", 0.55);
-    private static final Color BUTTON = Color.web("#000000", 0.55);
-    private static final Color BUTTON_HOVER = Color.web("#000000", 0.8);
+    private static final Color SHADE_DONE = Palette.alpha(Palette.APP, 0.55);
+    private static final Color BUTTON_HOVER = Palette.alpha(Palette.SHADE, 0.8);
     private static final double STATE = 4;
     private static final double MARGIN = 12;
 
@@ -51,13 +49,13 @@ final class VideoPainter implements ShapePainter {
         double r = corner / 2;
         double thumb = THUMBNAIL * e;
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
 
         boolean far = f.level() == ZoomLevel.FAR;
         Image picture = far ? null : look.ready();
         if (picture == null) {
-            g.setFill(EMPTY);
+            g.setFill(Palette.APP);
         } else {
             // The picture covers the thumbnail cut to keep its proportions; a pattern follows the corners without a clip.
             double scale = Math.max(w / picture.getWidth(), thumb / picture.getHeight());
@@ -67,7 +65,7 @@ final class VideoPainter implements ShapePainter {
         }
         topRounded(x, y, w, thumb, r).fill(g);
         if (picture != null) {
-            g.setFill(look.done() ? SHADE_DONE : SHADE);
+            g.setFill(look.done() ? SHADE_DONE : Palette.MEDIA_SHADE);
             topRounded(x, y, w, thumb, r).fill(g);
         }
 
@@ -76,14 +74,14 @@ final class VideoPainter implements ShapePainter {
             if (look.link() != null) {
                 play(pen, f, look, x + w / 2, middle, 16 * e);
             } else {
-                triangle(g, x + w / 2, middle, 10 * e, Pen.TEXT_DIM);
+                triangle(g, x + w / 2, middle, 10 * e, Palette.TEXT_2);
             }
             if (look.duration() != null) {
                 duration(pen, look.duration(), x + w - 7 * e, y + thumb - 12 * e, e);
             }
             check(pen, f, look.done(), x + w - 16 * e, y + 18 * e, 8 * e);
         } else if (picture == null) {
-            triangle(g, x + w / 2, middle, (far ? 16 : 10) * e, Pen.TEXT_DIM);
+            triangle(g, x + w / 2, middle, (far ? 16 : 10) * e, Palette.TEXT_2);
         }
         if (!far) {
             bar(pen, card, look, f, x, y + thumb, w, h - thumb);
@@ -121,14 +119,14 @@ final class VideoPainter implements ShapePainter {
         boolean showAbout = near && !about.isEmpty();
         double block = title.size() * line + (showAbout ? 15 * e : 0);
         double first = top + Math.max(8 * e, (height - block) / 2);
-        Color color = look.done() ? Pen.TEXT_DIM : Pen.TEXT;
+        Color color = look.done() ? Palette.TEXT_2 : Palette.TEXT;
         for (int i = 0; i < title.size(); i++) {
             pen.text(title.get(i), x + MARGIN * e, first + (i + 0.5) * line, room, size, true, color);
         }
         f.control(Control.Kind.TITLE, -1, x + MARGIN * e - 4 * e, first, room + 8 * e, title.size() * line);
         if (showAbout) {
             pen.text(String.join(" · ", about), x + MARGIN * e, first + title.size() * line + 8 * e, room,
-                    10.5 * e, false, Pen.TEXT_DIM);
+                    10.5 * e, false, Palette.TEXT_2);
         }
     }
 
@@ -144,9 +142,9 @@ final class VideoPainter implements ShapePainter {
         boolean hovered = look.link() != null
                 && f.control(Control.Kind.PLAY, -1, x - radius, y - radius, 2 * radius, 2 * radius);
         GraphicsContext g = pen.g();
-        g.setFill(hovered ? BUTTON_HOVER : BUTTON);
+        g.setFill(hovered ? BUTTON_HOVER : Palette.MEDIA_OVERLAY);
         g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
-        triangle(g, x, y, radius * 0.5, Color.WHITE);
+        triangle(g, x, y, radius * 0.5, Palette.ON_COLOR);
     }
 
     static void triangle(GraphicsContext g, double x, double y, double size, Color color) {
@@ -160,20 +158,20 @@ final class VideoPainter implements ShapePainter {
         GraphicsContext g = pen.g();
         g.setFill(BUTTON_HOVER);
         g.fillRoundRect(right - width, middle - 7 * e, width, 14 * e, 6 * e, 6 * e);
-        pen.centered(length, right - width / 2, middle, size, true, Color.WHITE);
+        pen.centered(length, right - width / 2, middle, size, true, Palette.ON_COLOR);
     }
 
     static void check(Pen pen, Frame f, boolean done, double x, double y, double radius) {
         double target = Math.max(16, 2 * radius + 6 * f.e());
         boolean hovered = f.control(Control.Kind.DONE, -1, x - target / 2, y - target / 2, target, target);
         GraphicsContext g = pen.g();
-        g.setFill(done ? Pen.DONE : hovered ? BUTTON_HOVER : BUTTON);
+        g.setFill(done ? Palette.DONE : hovered ? BUTTON_HOVER : Palette.MEDIA_OVERLAY);
         g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
         if (!done) {
-            g.setStroke(Color.WHITE);
+            g.setStroke(Palette.ON_COLOR);
             g.setLineWidth(Math.max(1, 1.2 * f.e()));
             g.strokeOval(x - radius, y - radius, 2 * radius, 2 * radius);
         }
-        pen.check(x, y, radius * 0.9, Color.WHITE, Math.max(1, 1.5 * f.e()));
+        pen.check(x, y, radius * 0.9, Palette.ON_COLOR, Math.max(1, 1.5 * f.e()));
     }
 }

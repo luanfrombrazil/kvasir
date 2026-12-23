@@ -3,9 +3,9 @@ package io.github.luanfrombrazil.kvasir.graph.view.shape;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 
 import java.util.Locale;
@@ -16,7 +16,6 @@ import java.util.Locale;
  */
 final class FilePainter implements ShapePainter {
 
-    private static final Color WELL = Color.web("#232528");
     private static final double WIDTH_SHARE = 0.68;
     private static final double HEADER = 28;
     private static final double LEAF_WIDTH = 10;
@@ -33,7 +32,7 @@ final class FilePainter implements ShapePainter {
         double y = f.y();
         double corner = f.px(8, 3);
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         pen.outline(f, x, y, w, h, corner);
 
@@ -45,7 +44,7 @@ final class FilePainter implements ShapePainter {
             double margin = 10 * e;
             double centerY = y + HEADER * e / 2 + 1 * e;
             g.setLineWidth(Math.max(1, 1.2 * e));
-            pen.page(x + margin, centerY - 6 * e, 9.5 * e, 12 * e, Pen.TEXT_DIM, null);
+            pen.page(x + margin, centerY - 6 * e, 9.5 * e, 12 * e, Palette.TEXT_2, null);
             String extension = look.extension().toUpperCase(Locale.ROOT);
             double extensionWidth = extension.isEmpty() ? 0 : pen.monoWidth(extension, 10 * e) + 6 * e;
             String name = card.title();
@@ -53,9 +52,9 @@ final class FilePainter implements ShapePainter {
                 name = name.substring(0, name.length() - look.extension().length() - 1);
             }
             pen.text((card.inError() ? "⚠ " : "") + name, x + margin + 15 * e, centerY,
-                    w - 2 * margin - 15 * e - extensionWidth, 12 * e, true, Pen.TEXT);
-            pen.mono(extension, x + w - margin, centerY, extensionWidth + 10, 10 * e, Pen.TEXT_DIM, TextAlignment.RIGHT);
-            g.setStroke(Pen.BORDER);
+                    w - 2 * margin - 15 * e - extensionWidth, 12 * e, true, Palette.TEXT);
+            pen.mono(extension, x + w - margin, centerY, extensionWidth + 10, 10 * e, Palette.TEXT_2, TextAlignment.RIGHT);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.strokeLine(x, y + HEADER * e, x + w, y + HEADER * e);
         }
@@ -76,7 +75,7 @@ final class FilePainter implements ShapePainter {
             return;
         }
         // TODO: draw the real thumbnail once the vault generates them (first PDF page, EPUB cover, image).
-        g.setFill(WELL);
+        g.setFill(Palette.WELL);
         g.fillRoundRect(x, y, w, h, 4 * e, 4 * e);
         if (far) {
             return;
@@ -86,8 +85,8 @@ final class FilePainter implements ShapePainter {
         double px = x + (w - pageW) / 2;
         double py = y + (h - pageH) / 2;
         g.setLineWidth(1);
-        pen.page(px, py, pageW, pageH, Pen.TEXT_FAINT, Pen.CARD);
-        g.setStroke(Pen.alpha(Pen.TEXT_FAINT, 0.6));
+        pen.page(px, py, pageW, pageH, Palette.TEXT_3, Palette.PANEL);
+        g.setStroke(Palette.alpha(Palette.TEXT_3, 0.6));
         for (int i = 0; i < 3; i++) {
             double lineY = py + pageH * (0.45 + i * 0.16);
             g.strokeLine(px + pageW * 0.18, lineY, px + pageW * (i == 2 ? 0.6 : 0.82), lineY);
@@ -100,7 +99,7 @@ final class FilePainter implements ShapePainter {
         GraphicsContext g = pen.g();
         g.setLineWidth(selected ? 1.8 : 1.3);
         pen.page(x - LEAF_WIDTH / 2, y - LEAF_HEIGHT / 2, LEAF_WIDTH, LEAF_HEIGHT,
-                selected ? Pen.SELECTION : card.inError() ? Pen.BLOCKED : card.stateColor(), Pen.SPACE);
+                selected ? Palette.ACCENT : card.inError() ? Palette.BLOCKED : card.stateColor(), Palette.APP);
         return true;
     }
 }

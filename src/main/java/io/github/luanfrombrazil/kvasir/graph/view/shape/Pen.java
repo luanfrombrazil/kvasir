@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.graph.view.shape;
 
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
@@ -15,24 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The colors of the Telas v2 and the text, bar and outline helpers every shape uses. */
+/** The text, bar and outline helpers every shape uses; the colors are those of {@link Palette}. */
 public final class Pen {
-
-    public static final Color SPACE = Color.web("#1e1f22");
-    public static final Color CARD = Color.web("#2b2d30");
-    public static final Color ELEVATED = Color.web("#313438");
-    public static final Color BORDER = Color.web("#43454a");
-    public static final Color SELECTION = Color.web("#3574f0");
-    public static final Color SELECTION_FILL = Color.web("#2e436e");
-    public static final Color TEXT = Color.web("#dfe1e5");
-    public static final Color TEXT_DIM = Color.web("#9da0a8");
-    public static final Color TEXT_FAINT = Color.web("#7a7e86");
-    public static final Color TRACK = Color.web("#3a3c41");
-    public static final Color BLOCKED = Color.web("#e5484d");
-    public static final Color AVAILABLE = Color.web("#b07d12");
-    public static final Color IN_PROGRESS = Color.web("#3574f0");
-    public static final Color DONE = Color.web("#3a8f5c");
-    private static final Color ERROR_TINT = Color.web("#e5484d", 0.16);
 
     private static final double CHAR = 0.54;
     private static final double BOLD_CHAR = 0.58;
@@ -52,10 +37,6 @@ public final class Pen {
 
     public GraphicsContext g() {
         return g;
-    }
-
-    public static Color alpha(Color color, double opacity) {
-        return Color.color(color.getRed(), color.getGreen(), color.getBlue(), opacity);
     }
 
     // Text
@@ -149,7 +130,7 @@ public final class Pen {
     // Shapes
 
     public void bar(double x, double y, double width, double height, double value, Color color) {
-        g.setFill(TRACK);
+        g.setFill(Palette.TRACK);
         g.fillRoundRect(x, y, width, height, height, height);
         if (value > 0) {
             g.setFill(color);
@@ -169,16 +150,16 @@ public final class Pen {
         if (!f.selected() && f.level() == ZoomLevel.FAR) {
             return false;
         }
-        g.setStroke(f.selected() ? SELECTION : BORDER);
+        g.setStroke(f.selected() ? Palette.ACCENT : Palette.BORDER);
         g.setLineWidth(f.selected() ? 2 : 1);
         return true;
     }
 
     /** The system's error state (D-61): faint red over the card, dashed red border. */
     public void errorMarks(double x, double y, double w, double h, double corner) {
-        g.setFill(ERROR_TINT);
+        g.setFill(Palette.ERROR_TINT);
         g.fillRoundRect(x, y, w, h, corner, corner);
-        g.setStroke(BLOCKED);
+        g.setStroke(Palette.BLOCKED);
         g.setLineWidth(1.6);
         g.setLineDashes(6, 5);
         g.strokeRoundRect(x, y, w, h, corner, corner);

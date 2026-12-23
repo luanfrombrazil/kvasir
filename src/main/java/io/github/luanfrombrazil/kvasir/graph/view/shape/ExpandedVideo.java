@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.graph.view.shape;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
@@ -26,8 +27,6 @@ final class ExpandedVideo implements ExpandedForm {
     private static final double MARGIN = 14;
     private static final double BUTTONS = 56;
     private static final Pen LAYOUT = new Pen();
-    private static final Color EMPTY = Color.web("#1e1f22");
-    private static final Color SHADE = Color.web("#000000", 0.12);
 
     @Override
     public double[] size(CardData card) {
@@ -61,11 +60,11 @@ final class ExpandedVideo implements ExpandedForm {
         double corner = Math.max(3, 16 * e);
         double thumb = THUMBNAIL * e;
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         Image picture = look.ready();
         if (picture == null) {
-            g.setFill(EMPTY);
+            g.setFill(Palette.APP);
         } else {
             double scale = Math.max(w / picture.getWidth(), thumb / picture.getHeight());
             double pw = picture.getWidth() * scale;
@@ -74,14 +73,14 @@ final class ExpandedVideo implements ExpandedForm {
         }
         VideoPainter.topRounded(x, y, w, thumb, corner / 2).fill(g);
         if (picture != null) {
-            g.setFill(SHADE);
+            g.setFill(Palette.MEDIA_SHADE);
             VideoPainter.topRounded(x, y, w, thumb, corner / 2).fill(g);
         }
         if (look.link() != null) {
             // The play button opens the video in the browser, not in the card.
             VideoPainter.play(pen, f, look, x + w / 2, y + thumb / 2, 26 * e);
         } else {
-            VideoPainter.triangle(g, x + w / 2, y + thumb / 2, 14 * e, Pen.TEXT_DIM);
+            VideoPainter.triangle(g, x + w / 2, y + thumb / 2, 14 * e, Palette.TEXT_2);
         }
         if (look.duration() != null) {
             VideoPainter.duration(pen, look.duration(), x + w - 9 * e, y + thumb - 14 * e, e);
@@ -94,13 +93,13 @@ final class ExpandedVideo implements ExpandedForm {
         List<String> title = title(card);
         double line = TITLE_LINE * e;
         double titleTop = y + thumb + 14 * e;
-        Color ink = look.done() ? Pen.TEXT_DIM : Pen.TEXT;
+        Color ink = look.done() ? Palette.TEXT_2 : Palette.TEXT;
         for (int i = 0; i < title.size(); i++) {
             pen.text(title.get(i), x + margin, titleTop + (i + 0.5) * line, w - 2 * margin - BUTTONS * e,
                     TITLE_SIZE * e, true, ink);
         }
         f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, titleTop, w - 2 * margin - BUTTONS * e, title.size() * line);
-        Sheet.buttons(pen, f, x + w - margin + 4 * e, titleTop + line / 2, Pen.TEXT_DIM);
+        Sheet.buttons(pen, f, x + w - margin + 4 * e, titleTop + line / 2, Palette.TEXT_2);
         List<String> about = new ArrayList<>();
         if (look.channel() != null) {
             about.add(look.channel());
@@ -113,17 +112,17 @@ final class ExpandedVideo implements ExpandedForm {
         }
         double aboutY = titleTop + title.size() * line + 9 * e;
         if (!about.isEmpty()) {
-            pen.text(String.join(" · ", about), x + margin, aboutY, w - 2 * margin, 11 * e, false, Pen.TEXT_DIM);
+            pen.text(String.join(" · ", about), x + margin, aboutY, w - 2 * margin, 11 * e, false, Palette.TEXT_2);
         }
         double divider = aboutY + 11 * e;
-        g.setStroke(Pen.BORDER);
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.strokeLine(x, divider, x + w, divider);
 
         Sheet.paintRows(pen, f, card, rows(card), x, y + top(card) * e, x + w - margin);
 
         // The blue border of an open card.
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         g.strokeRoundRect(x, y, w, h, corner, corner);
         if (card.inError()) {

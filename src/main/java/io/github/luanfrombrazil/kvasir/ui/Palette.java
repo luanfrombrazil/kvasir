@@ -56,6 +56,42 @@ public final class Palette {
     public static final Color DOING = color("-sb-doing");
     public static final Color DONE = color("-sb-done");
 
+    // Light and shade
+    public static final Color SHADE = color("-sb-shade");
+    public static final Color VEIL = color("-sb-veil");
+    public static final Color ON_COLOR = color("-sb-on-color");
+    public static final Color HOVER_VEIL = color("-sb-hover-veil");
+    public static final Color ROW_HOVER = color("-sb-row-hover");
+    public static final Color SHADOW_SOFT = color("-sb-shadow-soft");
+    public static final Color SHADOW_STRONG = color("-sb-shadow-strong");
+
+    // The graph
+    public static final Color EDGE = color("-sb-edge");
+    public static final Color EDGE_HIGHLIGHT = color("-sb-edge-highlight");
+    public static final Color LINK = color("-sb-link");
+    public static final Color PROPOSAL = color("-sb-proposal");
+    public static final Color PROPOSAL_TINT = color("-sb-proposal-tint");
+    public static final Color ERROR_TINT = color("-sb-error-tint");
+    public static final Color TRACK = color("-sb-track");
+    public static final Color WELL = color("-sb-well");
+    public static final Color PILE = color("-sb-pile");
+    public static final Color TIP = color("-sb-tip");
+    public static final Color GRAPH_GRID = color("-sb-graph-grid");
+    public static final Color LATE = color("-sb-late");
+    public static final Color TODAY = color("-sb-today");
+    public static final Color STUB_SHADOW = color("-sb-stub-shadow");
+    public static final Color CRUMPLED = color("-sb-crumpled");
+    public static final Color CRUMPLED_LIGHT = color("-sb-crumpled-light");
+    public static final Color CRUMPLED_DARK = color("-sb-crumpled-dark");
+    public static final Color TAPE = color("-sb-tape");
+    public static final Color TAPE_EDGE = color("-sb-tape-edge");
+    public static final Color TOPIC_TEXT = color("-sb-topic-text");
+    public static final Color TERMINAL = color("-sb-terminal");
+    public static final Color TERMINAL_PROMPT = color("-sb-terminal-prompt");
+    public static final Color MEDIA_WELL = color("-sb-media-well");
+    public static final Color MEDIA_SHADE = color("-sb-media-shade");
+    public static final Color MEDIA_OVERLAY = color("-sb-media-overlay");
+
     private Palette() {
     }
 

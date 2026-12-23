@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.graph.view.shape;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
@@ -33,7 +34,6 @@ public final class ExpandedModule {
     private static final double BOX_W = 92;
     private static final double BOX_H = 26;
 
-    private static final Color PLATE = Color.web("#18191b");
     private static final String COURSE = "M22 10L12 5L2 10L12 15L22 10Z M6 12V17C9 20 15 20 18 17V12";
     private static final String CALENDAR = "M19 4H5C3.9 4 3 4.9 3 6V20C3 21.1 3.9 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4Z M16 2V6M8 2V6M3 10H21";
     private static final String DOCUMENT = "M14.5 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V7.5L14.5 2Z M14 2V8H20M16 13H8M16 17H8";
@@ -115,43 +115,43 @@ public final class ExpandedModule {
         double tabH = 12 * e;
         g.setFill(card.stateColor());
         g.fillRoundRect(x, y - tabH, 108 * e, tabH + corner, corner * 0.6, corner * 0.6);
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         g.setFill(card.stateColor());
         pen.topBand(x, y, w, Math.max(2, 4 * e), corner / 2);
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         g.strokeRoundRect(x, y, w, h, corner, corner);
 
         double margin = 16 * e;
         double headerY = y + HEADER * e / 2 + 2 * e;
-        icon(g, COURSE, x + margin, headerY - 7 * e, 15 * e, Pen.TEXT_DIM);
+        icon(g, COURSE, x + margin, headerY - 7 * e, 15 * e, Palette.TEXT_2);
         double titleX = x + margin + 23 * e;
         double titleSize = 15 * e;
         double titleW = Math.min(260 * e, pen.textWidth(card.title(), titleSize, true, 260 * e));
-        pen.text(card.title(), titleX, headerY, 260 * e, titleSize, true, Pen.TEXT);
+        pen.text(card.title(), titleX, headerY, 260 * e, titleSize, true, Palette.TEXT);
         // Where the title is: a second slow click there renames the Módulo.
         f.control(Control.Kind.TITLE, -1, titleX - 4 * e, headerY - 12 * e, Math.max(titleW, 140 * e) + 8 * e, 24 * e);
         double after = titleX + titleW + 12 * e;
         if (look.date() != null) {
             double chipH = 17 * e;
             double textW = pen.textWidth(look.date(), 10.5 * e, false, 160 * e);
-            g.setFill(Pen.ELEVATED);
+            g.setFill(Palette.RAISED);
             g.fillRoundRect(after, headerY - chipH / 2, textW + 26 * e, chipH, 6 * e, 6 * e);
-            icon(g, CALENDAR, after + 5 * e, headerY - 5 * e, 10 * e, Pen.TEXT_DIM);
-            pen.text(look.date(), after + 19 * e, headerY, 170 * e, 10.5 * e, false, Pen.TEXT_DIM);
+            icon(g, CALENDAR, after + 5 * e, headerY - 5 * e, 10 * e, Palette.TEXT_2);
+            pen.text(look.date(), after + 19 * e, headerY, 170 * e, 10.5 * e, false, Palette.TEXT_2);
             after += textW + 36 * e;
         }
         if (look.total() > 0) {
-            pen.bar(after, headerY - 2 * e, 130 * e, Math.max(2, 4 * e), (double) look.done() / look.total(), Pen.DONE);
-            pen.mono(look.done() + "/" + look.total(), after + 140 * e, headerY, 50 * e, 11 * e, Pen.TEXT_DIM,
+            pen.bar(after, headerY - 2 * e, 130 * e, Math.max(2, 4 * e), (double) look.done() / look.total(), Palette.DONE);
+            pen.mono(look.done() + "/" + look.total(), after + 140 * e, headerY, 50 * e, 11 * e, Palette.TEXT_2,
                     TextAlignment.LEFT);
         }
         // Collapse (the arrow up), at the right of the header; the inner graph opens from the card menu.
         drawCollapse(pen, f, x + w - margin - 8 * e, headerY);
 
         double top = y + HEADER * e;
-        g.setStroke(Pen.BORDER);
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.strokeLine(x, top, x + w, top);
         double columnRight = x + COLUMN * e;
@@ -180,7 +180,7 @@ public final class ExpandedModule {
             double thumbY = trackTop + (track - thumb) * offset / limit;
             PER_PIXEL.put(card.id(), limit / Math.max(1, track - thumb));
             double bar = Math.max(3, 4 * e);
-            g.setFill(Pen.alpha(Pen.TEXT_DIM, 0.55));
+            g.setFill(Palette.alpha(Palette.TEXT_2, 0.55));
             g.fillRoundRect(columnRight - bar - 2 * e, thumbY, bar, thumb, bar, bar);
             f.control(Control.Kind.SCROLL_BAR, -1, columnRight - 12 * e, trackTop, 14 * e, track);
         }
@@ -189,7 +189,7 @@ public final class ExpandedModule {
         double plateY = top + 12 * e;
         double plateW = x + w - 12 * e - plateX;
         double plateH = y + h - 12 * e - plateY;
-        g.setFill(PLATE);
+        g.setFill(Palette.DEEP);
         g.fillRoundRect(plateX, plateY, plateW, plateH, 10 * e, 10 * e);
         // A double click on the preview opens the inner graph.
         f.control(Control.Kind.MINIGRAPH, -1, plateX, plateY, plateW, plateH);
@@ -215,7 +215,7 @@ public final class ExpandedModule {
             }
             if (section.title() != null) {
                 if (!first) {
-                    g.setStroke(Pen.BORDER);
+                    g.setStroke(Palette.BORDER);
                     g.setLineWidth(1);
                     g.strokeLine(x - 16 * e, row + 2 * e, x + w + 16 * e, row + 2 * e);
                 }
@@ -223,9 +223,9 @@ public final class ExpandedModule {
                     return;
                 }
                 double cy = row + 17 * e;
-                g.setFill(section.color() == null ? Pen.TEXT_FAINT : section.color());
+                g.setFill(section.color() == null ? Palette.TEXT_3 : section.color());
                 g.fillOval(x, cy - 3 * e, 6 * e, 6 * e);
-                pen.text(section.title(), x + 12 * e, cy, w - 12 * e, 11 * e, false, Pen.TEXT_DIM);
+                pen.text(section.title(), x + 12 * e, cy, w - 12 * e, 11 * e, false, Palette.TEXT_2);
                 row += SECTION_GAP * e;
             }
             first = false;
@@ -246,10 +246,10 @@ public final class ExpandedModule {
                         f.controlFor(item.cardId(), Control.Kind.RELATED, -1, x - 4 * e, row, w + 8 * e, height);
                     }
                     icon(g, "calendar".equals(item.icon()) ? CALENDAR : "video".equals(item.icon()) ? VIDEO
-                            : "book".equals(item.icon()) ? BOOK : "link".equals(item.icon()) ? LINK : DOCUMENT, x, row + 4 * e, 13 * e, Pen.TEXT_DIM);
-                    pen.text(item.text(), x + 22 * e, row + 10 * e, w - 22 * e, 12.5 * e, false, Pen.TEXT);
+                            : "book".equals(item.icon()) ? BOOK : "link".equals(item.icon()) ? LINK : DOCUMENT, x, row + 4 * e, 13 * e, Palette.TEXT_2);
+                    pen.text(item.text(), x + 22 * e, row + 10 * e, w - 22 * e, 12.5 * e, false, Palette.TEXT);
                     if (item.detail() != null) {
-                        pen.text(item.detail(), x + 22 * e, row + 25 * e, w - 22 * e, 10 * e, false, Pen.TEXT_FAINT);
+                        pen.text(item.detail(), x + 22 * e, row + 25 * e, w - 22 * e, 10 * e, false, Palette.TEXT_3);
                     }
                 }
                 row += height;
@@ -266,20 +266,20 @@ public final class ExpandedModule {
         boolean hovered = f.controlFor(item.cardId(), Control.Kind.TASK, item.task(),
                 x + side / 2 - target / 2, cy - target / 2, target, target);
         if (item.done()) {
-            g.setFill(Pen.DONE);
+            g.setFill(Palette.DONE);
             g.fillRoundRect(x, cy - side / 2, side, side, 3 * e, 3 * e);
-            pen.check(x + side / 2, cy, side * 0.6, Pen.TEXT, Math.max(1, 1.5 * e));
+            pen.check(x + side / 2, cy, side * 0.6, Palette.TEXT, Math.max(1, 1.5 * e));
         } else {
-            g.setStroke(hovered ? Pen.TEXT : Pen.TEXT_DIM);
+            g.setStroke(hovered ? Palette.TEXT : Palette.TEXT_2);
             g.setLineWidth(1);
             g.strokeRoundRect(x, cy - side / 2, side, side, 3 * e, 3 * e);
         }
         double size = 12.5 * e;
         double textX = x + side + 9 * e;
         double room = w - side - 9 * e;
-        pen.text(item.text(), textX, cy, room, size, false, item.done() ? Pen.TEXT_FAINT : Pen.TEXT);
+        pen.text(item.text(), textX, cy, room, size, false, item.done() ? Palette.TEXT_3 : Palette.TEXT);
         if (item.done()) {
-            g.setStroke(Pen.TEXT_FAINT);
+            g.setStroke(Palette.TEXT_3);
             g.setLineWidth(Math.max(0.8, e));
             g.strokeLine(textX, cy, textX + Math.min(room, pen.textWidth(item.text(), size, false, room)), cy);
         }
@@ -322,8 +322,8 @@ public final class ExpandedModule {
             outgoing[link.from()]++;
             incoming[link.to()]++;
         }
-        g.setStroke(Pen.alpha(Pen.TEXT_FAINT, 0.9));
-        g.setFill(Pen.alpha(Pen.TEXT_FAINT, 0.9));
+        g.setStroke(Palette.alpha(Palette.TEXT_3, 0.9));
+        g.setFill(Palette.alpha(Palette.TEXT_3, 0.9));
         g.setLineWidth(Math.max(0.8, 1.2 * e));
         for (Look.Link link : look.links()) {
             double x1 = bx[link.from()] + boxW;
@@ -346,15 +346,15 @@ public final class ExpandedModule {
         for (int i = 0; i < dots.size(); i++) {
             Look.Dot dot = dots.get(i);
             double r = 4 * e;
-            g.setFill(Pen.CARD);
+            g.setFill(Palette.PANEL);
             g.fillRoundRect(bx[i], by[i], boxW, boxH, r, r);
-            g.setStroke(Pen.BORDER);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.strokeRoundRect(bx[i], by[i], boxW, boxH, r, r);
             g.setFill(dot.color());
             g.fillRoundRect(bx[i] + 1, by[i] + 1, boxW - 2, Math.max(1.5, 2 * e), r, r);
             pen.text(dot.title(), bx[i] + 8 * e * scale, by[i] + boxH / 2 + 1, boxW - 12 * e * scale,
-                    10.5 * e * scale, false, Pen.TEXT);
+                    10.5 * e * scale, false, Palette.TEXT);
         }
     }
 
@@ -401,11 +401,11 @@ public final class ExpandedModule {
         double target = Math.max(16, size);
         GraphicsContext g = pen.g();
         if (f.control(Control.Kind.EXPAND, -1, cx - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(cx - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         double arm = 4.5 * e;
-        g.setStroke(Pen.TEXT_DIM);
+        g.setStroke(Palette.TEXT_2);
         g.setLineWidth(Math.max(1, 1.5 * e));
         g.strokePolyline(new double[]{cx - arm, cx, cx + arm}, new double[]{cy + arm / 2, cy - arm / 2, cy + arm / 2}, 3);
     }

@@ -3,11 +3,11 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Node;
-import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer;
 import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.mcp.Draft;
 import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -75,7 +75,7 @@ class ProposalsTest {
 
             String ghost = Proposals.node(derivatives.id());
             assertEquals(Proposal.Kind.NEW, marks.get(ghost).kind());
-            assertEquals(GraphRenderer.COLOR_PROPOSAL, overlay.view().cards().get(ghost).stateColor());
+            assertEquals(Palette.PROPOSAL, overlay.view().cards().get(ghost).stateColor());
             assertEquals(1, overlay.view().cards().get(ghost).tasks().size());
             assertTrue(overlay.view().graph().connections().contains(new Edge(limits.id(), ghost)));
             assertTrue(overlay.view().graph().connections().contains(new Edge(ghost, Proposals.node(chain.id()))),

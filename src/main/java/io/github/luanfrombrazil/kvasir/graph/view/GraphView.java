@@ -15,6 +15,7 @@ import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.animation.AnimationTimer;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.KeyCode;
@@ -284,7 +285,7 @@ public final class GraphView extends Region {
         String id = "loose-" + looseCount;
         Point point = new Point(worldX, worldY);
         graph = graph.withNode(new Node(id, null, point));
-        cards.put(id, new CardData(id, "Card solto " + looseCount, GraphRenderer.COLOR_AVAILABLE,
+        cards.put(id, new CardData(id, "Card solto " + looseCount, Palette.AVAILABLE,
                 0, 0.4, List.of(), List.of(), false, true, false, false));
         visuals.put(id, new Visual(point));
         selected = id;

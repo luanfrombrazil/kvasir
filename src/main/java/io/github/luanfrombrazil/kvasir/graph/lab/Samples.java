@@ -1,12 +1,13 @@
 package io.github.luanfrombrazil.kvasir.graph.lab;
 
-import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer;
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.graph.view.data.PointNote;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
@@ -96,40 +97,41 @@ public final class Samples {
         List<Node> nodes = new ArrayList<>();
         Map<String, CardData> cards = new LinkedHashMap<>();
         java.time.LocalDate today = java.time.LocalDate.now();
-        Color deckBlue = Color.web("#3574f0");
+        Color deckBlue = Palette.ACCENT;
         // As in the screens: three done in a row, then the path forks in two, each going on to one more.
-        Color gray = Color.web("#7a7e86");
-        List<Look.Dot> inner = List.of(new Look.Dot(GraphRenderer.COLOR_DONE, 0), new Look.Dot(GraphRenderer.COLOR_DONE, 1),
-                new Look.Dot(GraphRenderer.COLOR_DONE, 2), new Look.Dot(GraphRenderer.COLOR_IN_PROGRESS, 3),
-                new Look.Dot(GraphRenderer.COLOR_AVAILABLE, 3), new Look.Dot(gray, 4), new Look.Dot(gray, 4));
+        Color gray = Palette.TEXT_3;
+        List<Look.Dot> inner = List.of(new Look.Dot(Palette.DONE, 0), new Look.Dot(Palette.DONE, 1),
+                new Look.Dot(Palette.DONE, 2), new Look.Dot(Palette.DOING, 3),
+                new Look.Dot(Palette.AVAILABLE, 3), new Look.Dot(gray, 4), new Look.Dot(gray, 4));
         List<Look.Link> innerLinks = List.of(new Look.Link(0, 1), new Look.Link(1, 2), new Look.Link(2, 3),
                 new Look.Link(2, 4), new Look.Link(3, 5), new Look.Link(4, 6));
-        add(nodes, cards, shaped("container", "Cálculo II", GraphRenderer.COLOR_IN_PROGRESS, List.of(), true,
+        add(nodes, cards, shaped("container", "Cálculo II", Palette.DOING, List.of(), true,
                 new Look.Container(inner, 3, 7, innerLinks, "Prova 1 · 28/11")));
-        add(nodes, cards, shaped("topic", "Limites", GraphRenderer.COLOR_DONE,
+        add(nodes, cards, shaped("topic", "Limites", Palette.DONE,
                 List.of(new CardData.Task("Lista 1", true), new CardData.Task("Lista 2", true)), false, Look.TOPIC));
-        add(nodes, cards, shaped("task", "Entregar a lista 3", GraphRenderer.COLOR_IN_PROGRESS,
+        add(nodes, cards, shaped("task", "Entregar a lista 3", Palette.DOING,
                 List.of(new CardData.Task("Questões 1 a 5", true), new CardData.Task("Passar a limpo", false)), false,
                 new Look.Task(today.plusDays(4), false)));
-        add(nodes, cards, shaped("task-done", "Prova 1", GraphRenderer.COLOR_DONE, List.of(), false,
+        add(nodes, cards, shaped("task-done", "Prova 1", Palette.DONE, List.of(), false,
                 new Look.Task(today.minusDays(6), true, today.minusDays(7))));
         Look.Tape[] tapes = Look.Tape.values();
-        String[] colors = {"#F2D16B", "#F29BB5", "#7FC890", "#8EC5F2", "#C3A6F2", null};
+        String[] colors = {NoteColor.YELLOW.hex(), NoteColor.PINK.hex(), NoteColor.GREEN.hex(), NoteColor.BLUE.hex(),
+                NoteColor.LILAC.hex(), null};
         String[] titles = {"Ideia para o TCC", "Dúvida da aula", "Citação boa", "Lembrar de revisar", "Leitura",
                 "Rascunho"};
         double[] angles = {-2.5, 1.5, 3, -1, 2, -3};
         for (int i = 0; i < colors.length; i++) {
-            add(nodes, cards, shaped("note-" + i, titles[i], GraphRenderer.COLOR_AVAILABLE,
+            add(nodes, cards, shaped("note-" + i, titles[i], Palette.AVAILABLE,
                     i == 0 ? List.of(new CardData.Task("Comparar com o artigo", false)) : List.of(), false,
                     new Look.Note(colors[i] == null ? null : Color.web(colors[i]), tapes[i % tapes.length], angles[i])));
         }
-        add(nodes, cards, shaped("deck", "Cálculo · fórmulas", GraphRenderer.COLOR_IN_PROGRESS, List.of(), false,
+        add(nodes, cards, shaped("deck", "Cálculo · fórmulas", Palette.DOING, List.of(), false,
                 new Look.Deck(5, 3, 8, 42)));
-        add(nodes, cards, shaped("flashcard", "Derivada", GraphRenderer.COLOR_AVAILABLE, List.of(), false,
+        add(nodes, cards, shaped("flashcard", "Derivada", Palette.AVAILABLE, List.of(), false,
                 new Look.Flashcard("Cálculo · fórmulas", deckBlue, "d/dx sen(x) = ?", "cos(x)", 3)));
-        add(nodes, cards, shaped("file-pdf", "Stewart - Cálculo.pdf", Color.web("#8f7fd1"), List.of(), false,
+        add(nodes, cards, shaped("file-pdf", "Stewart - Cálculo.pdf", Palette.LINK, List.of(), false,
                 new Look.File("pdf", null)));
-        add(nodes, cards, shaped("file-epub", "O Andar do Bêbado.epub", Color.web("#8f7fd1"), List.of(), false,
+        add(nodes, cards, shaped("file-epub", "O Andar do Bêbado.epub", Palette.LINK, List.of(), false,
                 new Look.File("epub", null)));
         return new Sample(new Graph(nodes, List.of(), List.of()), cards, List.of());
     }
@@ -165,19 +167,19 @@ public final class Samples {
         Color color;
         switch (random.nextInt(4)) {
             case 0 -> {
-                color = GraphRenderer.COLOR_DONE;
+                color = Palette.DONE;
                 progress = 1;
             }
             case 1 -> {
-                color = GraphRenderer.COLOR_IN_PROGRESS;
+                color = Palette.DOING;
                 progress = 0.2 + random.nextDouble() * 0.7;
             }
             case 2 -> {
-                color = GraphRenderer.COLOR_AVAILABLE;
+                color = Palette.AVAILABLE;
                 progress = 0;
             }
             default -> {
-                color = GraphRenderer.COLOR_BLOCKED;
+                color = Palette.BLOCKED;
                 progress = 0;
             }
         }

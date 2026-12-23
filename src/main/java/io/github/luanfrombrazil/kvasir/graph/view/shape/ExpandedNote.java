@@ -1,9 +1,11 @@
 package io.github.luanfrombrazil.kvasir.graph.view.shape;
 
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.About;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -11,6 +13,7 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -22,8 +25,7 @@ final class ExpandedNote implements ExpandedForm {
 
     static final double WIDTH = 460;
     /** The colors of the dots, in the order of the note colors. */
-    static final List<Color> COLORS = List.of(Color.web("#F2D16B"), Color.web("#F29BB5"), Color.web("#7FC890"),
-            Color.web("#8EC5F2"), Color.web("#C3A6F2"));
+    static final List<Color> COLORS = Arrays.stream(NoteColor.values()).map(c -> Color.web(c.hex())).toList();
     private static final double MIN_HEIGHT = 200;
     private static final double MAX_HEIGHT = 640;
     private static final double MARGIN = 22;
@@ -77,7 +79,7 @@ final class ExpandedNote implements ExpandedForm {
     public void paint(Pen pen, CardData card, Frame f) {
         Look.Note look = (Look.Note) card.look();
         Color color = look.color() == null ? NotePainter.GREY : look.color();
-        Color ink = look.color() == null ? Pen.TEXT : color;
+        Color ink = look.color() == null ? Palette.TEXT : color;
         GraphicsContext g = pen.g();
         double e = f.e();
         double x = f.x();
@@ -87,10 +89,10 @@ final class ExpandedNote implements ExpandedForm {
         double corner = Math.max(1, 3 * e);
 
         // Glass over the card's own grey, so what is behind does not get in the way of the text.
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         g.setFill(new LinearGradient(x, y, x + w, y + h, false, CycleMethod.NO_CYCLE,
-                new Stop(0, Pen.alpha(color, 0.20)), new Stop(1, Pen.alpha(color, 0.12))));
+                new Stop(0, Palette.alpha(color, 0.20)), new Stop(1, Palette.alpha(color, 0.12))));
         g.fillRoundRect(x, y, w, h, corner, corner);
 
         double margin = MARGIN * e;
@@ -100,7 +102,7 @@ final class ExpandedNote implements ExpandedForm {
         pen.text(card.title(), x + margin, titleY, titleRoom, 17 * e, true, ink);
         f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, titleY - 13 * e,
                 Math.min(titleRoom, pen.textWidth(card.title(), 17 * e, true, titleRoom)) + 8 * e, 26 * e);
-        Sheet.buttons(pen, f, right + 8 * e, titleY, Pen.alpha(ink, 0.85));
+        Sheet.buttons(pen, f, right + 8 * e, titleY, Palette.alpha(ink, 0.85));
 
         // The text, until the foot; what does not fit ends in "…", the editor has it all.
         double bottom = y + h - (FOOT + 10) * e;
@@ -122,7 +124,7 @@ final class ExpandedNote implements ExpandedForm {
                 case PARAGRAPH -> {
                     for (int i = 0; i < laid.lines().size(); i++) {
                         pen.text(laid.lines().get(i), x + margin, row + (i + 0.5) * LINE * e, room, TEXT * e, false,
-                                Pen.alpha(Pen.TEXT, 0.92));
+                                Palette.alpha(Palette.TEXT, 0.92));
                     }
                 }
                 case BULLET -> {
@@ -130,25 +132,25 @@ final class ExpandedNote implements ExpandedForm {
                     g.fillOval(x + margin + 3 * e, row + LINE * e / 2 - 2 * e, 4 * e, 4 * e);
                     for (int i = 0; i < laid.lines().size(); i++) {
                         pen.text(laid.lines().get(i), x + margin + 16 * e, row + (i + 0.5) * LINE * e, room - 16 * e,
-                                TEXT * e, false, Pen.alpha(Pen.TEXT, 0.92));
+                                TEXT * e, false, Palette.alpha(Palette.TEXT, 0.92));
                     }
                 }
                 case FORMULA -> {
                     double boxH = (laid.lines().size() * MATH_LINE + 20) * e;
-                    g.setFill(Color.web("#000000", 0.22));
+                    g.setFill(Palette.alpha(Palette.SHADE, 0.22));
                     g.fillRoundRect(x + margin, row, room, boxH, 8 * e, 8 * e);
-                    g.setFill(Pen.alpha(color, 0.7));
+                    g.setFill(Palette.alpha(color, 0.7));
                     g.fillRect(x + margin, row + 4 * e, Math.max(1.5, 2.5 * e), boxH - 8 * e);
                     for (int i = 0; i < laid.lines().size(); i++) {
                         pen.centered(laid.lines().get(i), x + w / 2, row + (10 + (i + 0.5) * MATH_LINE) * e, MATH * e, false,
-                                Pen.TEXT);
+                                Palette.TEXT);
                     }
                 }
             }
             row += laid.height() * e;
         }
         if (cut) {
-            pen.text("…", x + margin, row + 8 * e, room, 13 * e, false, Pen.TEXT_DIM);
+            pen.text("…", x + margin, row + 8 * e, room, 13 * e, false, Palette.TEXT_2);
         } else {
             for (int i = 0; i < card.tasks().size() && row + TASK * e <= bottom; i++) {
                 CardData.Task task = card.tasks().get(i);
@@ -159,7 +161,7 @@ final class ExpandedNote implements ExpandedForm {
 
         // The foot: the links of the note, then the colors.
         double footY = y + h - FOOT * e;
-        g.setStroke(Pen.alpha(color, 0.35));
+        g.setStroke(Palette.alpha(color, 0.35));
         g.setLineWidth(1);
         g.strokeLine(x + margin, footY, right, footY);
         double cy = footY + FOOT * e / 2;
@@ -172,7 +174,7 @@ final class ExpandedNote implements ExpandedForm {
             g.setFill(COLORS.get(i));
             g.fillOval(dx - dot, cy - dot, 2 * dot, 2 * dot);
             if (chosen || hovered) {
-                g.setStroke(chosen ? Pen.TEXT : Pen.TEXT_DIM);
+                g.setStroke(chosen ? Palette.TEXT : Palette.TEXT_2);
                 g.setLineWidth(Math.max(1, 1.5 * e));
                 g.strokeOval(dx - dot - 3 * e, cy - dot - 3 * e, 2 * dot + 6 * e, 2 * dot + 6 * e);
             }
@@ -193,15 +195,15 @@ final class ExpandedNote implements ExpandedForm {
                 break;
             }
             boolean hovered = f.control(Control.Kind.LINK, i, chipX, cy - 10 * e, width, 20 * e);
-            Color fill = hovered ? Color.web("#ffffff", 0.14) : Color.web("#ffffff", 0.07);
+            Color fill = hovered ? Palette.alpha(Palette.VEIL, 0.14) : Palette.alpha(Palette.VEIL, 0.07);
             g.setFill(fill);
             g.fillRoundRect(chipX, cy - 10 * e, width, 20 * e, 10 * e, 10 * e);
             Sheet.icon(g, icon, chipX + 8 * e, cy - 6 * e, 12 * e, ink);
-            pen.text(d.label(), chipX + 25 * e, cy, width - 31 * e, 11 * e, false, Pen.TEXT);
+            pen.text(d.label(), chipX + 25 * e, cy, width - 31 * e, 11 * e, false, Palette.TEXT);
             chipX += width + 8 * e;
         }
 
-        g.setStroke(Pen.SELECTION);
+        g.setStroke(Palette.ACCENT);
         g.setLineWidth(2);
         g.strokeRoundRect(x, y, w, h, corner, corner);
         if (card.inError()) {

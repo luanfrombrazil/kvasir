@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
@@ -14,9 +15,6 @@ import java.util.List;
 /** Disciplina: a binder with a tab in the state's color, a pile behind and the inner graph as dots. */
 final class ContainerPainter implements ShapePainter {
 
-    private static final Color PILE_NEAR = Color.web("#27292c");
-    private static final Color PILE_FAR = Color.web("#232528");
-    private static final Color PILE_BORDER = Color.web("#3a3c41");
     private static final double TAB_WIDTH = 86;
     private static final double TAB_HEIGHT = 12;
     private static final int MAX_COLUMNS = 9;
@@ -36,10 +34,10 @@ final class ContainerPainter implements ShapePainter {
         // The pile: two cards behind, 4 and 8 units down and to the right.
         for (int layer = 2; layer >= 1; layer--) {
             double shift = 4 * layer * e;
-            g.setFill(layer == 2 ? PILE_FAR : PILE_NEAR);
+            g.setFill(layer == 2 ? Palette.WELL : Palette.PILE);
             g.fillRoundRect(x + shift, y + shift, w, h, corner, corner);
             if (f.level() != ZoomLevel.FAR) {
-                g.setStroke(PILE_BORDER);
+                g.setStroke(Palette.TRACK);
                 g.setLineWidth(1);
                 g.strokeRoundRect(x + shift, y + shift, w, h, corner, corner);
             }
@@ -49,7 +47,7 @@ final class ContainerPainter implements ShapePainter {
         g.setFill(card.stateColor());
         g.fillRoundRect(x, y - tabHeight, TAB_WIDTH * e, tabHeight + corner, corner * 0.6, corner * 0.6);
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         g.setFill(card.stateColor());
         pen.topBand(x, y, w, f.px(4, 2), corner / 2);
@@ -67,12 +65,12 @@ final class ContainerPainter implements ShapePainter {
         double countWidth = 34 * e;
         if (look.total() > 0) {
             pen.bar(x + margin, barY, w - 2 * margin - countWidth, f.px(5, 2),
-                    (double) look.done() / look.total(), Pen.DONE);
-            pen.mono(count, x + w - margin, barY + f.px(5, 2) / 2, countWidth, 10.5 * e, Pen.TEXT_DIM,
+                    (double) look.done() / look.total(), Palette.DONE);
+            pen.mono(count, x + w - margin, barY + f.px(5, 2) / 2, countWidth, 10.5 * e, Palette.TEXT_2,
                     TextAlignment.RIGHT);
         }
         if (f.level() == ZoomLevel.MEDIUM) {
-            pen.text(card.title(), x + margin, y + 42 * e, w - 2 * margin, 21 * e, true, Pen.TEXT);
+            pen.text(card.title(), x + margin, y + 42 * e, w - 2 * margin, 21 * e, true, Palette.TEXT);
             f.control(Control.Kind.TITLE, -1, x + margin - 4 * e, y + 28 * e, w - 2 * margin + 8 * e, 28 * e);
             return;
         }
@@ -82,23 +80,23 @@ final class ContainerPainter implements ShapePainter {
         // Expand the card where it is, at the right of the title.
         room -= drawExpand(pen, f, x + w - margin - 9 * e, y + 22 * e);
         double iconSize = 14 * e;
-        icon(pen, COURSE, x + margin, y + 22 * e - iconSize / 2, iconSize, Pen.TEXT_DIM);
-        pen.text(card.title(), x + margin + iconSize + 7 * e, y + 22 * e, room - iconSize - 7 * e, 14 * e, true, Pen.TEXT);
+        icon(pen, COURSE, x + margin, y + 22 * e - iconSize / 2, iconSize, Palette.TEXT_2);
+        pen.text(card.title(), x + margin + iconSize + 7 * e, y + 22 * e, room - iconSize - 7 * e, 14 * e, true, Palette.TEXT);
         f.control(Control.Kind.TITLE, -1, x + margin + iconSize + 3 * e, y + 10 * e, room - iconSize - 3 * e, 24 * e);
         double plateTop = y + 34 * e;
         if (look.date() != null) {
             double chipH = 15 * e;
             double textW = pen.textWidth(look.date(), 9.5 * e, false, room - 20 * e);
             double chipW = textW + 22 * e;
-            g.setFill(Pen.ELEVATED);
+            g.setFill(Palette.RAISED);
             g.fillRoundRect(x + margin, y + 33 * e, chipW, chipH, 5 * e, 5 * e);
-            icon(pen, CALENDAR, x + margin + 4 * e, y + 33 * e + 3 * e, 9 * e, Pen.TEXT_DIM);
-            pen.text(look.date(), x + margin + 16 * e, y + 33 * e + chipH / 2, room - 20 * e, 9.5 * e, false, Pen.TEXT_DIM);
+            icon(pen, CALENDAR, x + margin + 4 * e, y + 33 * e + 3 * e, 9 * e, Palette.TEXT_2);
+            pen.text(look.date(), x + margin + 16 * e, y + 33 * e + chipH / 2, room - 20 * e, 9.5 * e, false, Palette.TEXT_2);
             plateTop = y + 52 * e;
         }
         double plateBottom = barY - 9 * e;
         if (plateBottom - plateTop > 12 * e) {
-            g.setFill(PLATE);
+            g.setFill(Palette.DEEP);
             g.fillRoundRect(x + margin, plateTop, w - 2 * margin, plateBottom - plateTop, 8 * e, 8 * e);
             drawPreview(pen, look, x + margin + 10 * e, plateTop, w - 2 * margin - 20 * e, plateBottom - plateTop, e);
             // A double click on the miniature opens the inner graph; on the rest of the card, its note.
@@ -106,7 +104,6 @@ final class ContainerPainter implements ShapePainter {
         }
     }
 
-    private static final Color PLATE = Color.web("#18191b");
     private static final String COURSE = "M22 10L12 5L2 10L12 15L22 10Z M6 12V17C9 20 15 20 18 17V12";
     private static final String CALENDAR = "M19 4H5C3.9 4 3 4.9 3 6V20C3 21.1 3.9 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4Z M16 2V6M8 2V6M3 10H21";
 
@@ -162,7 +159,7 @@ final class ContainerPainter implements ShapePainter {
             }
         }
         GraphicsContext g = pen.g();
-        g.setStroke(Pen.alpha(Pen.TEXT_FAINT, 0.7));
+        g.setStroke(Palette.alpha(Palette.TEXT_3, 0.7));
         g.setLineWidth(Math.max(0.6, 1.1 * e));
         for (Look.Link link : look.links()) {
             if (link.from() < 0 || link.to() < 0 || !shown[link.from()] || !shown[link.to()]) {
@@ -197,11 +194,11 @@ final class ContainerPainter implements ShapePainter {
         double target = Math.max(14, size);
         GraphicsContext g = pen.g();
         if (f.control(Control.Kind.EXPAND, -1, cx - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(cx - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         double arm = 4.5 * e;
-        g.setStroke(Pen.TEXT_DIM);
+        g.setStroke(Palette.TEXT_2);
         g.setLineWidth(Math.max(1, 1.4 * e));
         g.strokePolyline(new double[]{cx - arm, cx, cx + arm}, new double[]{cy - arm / 2, cy + arm / 2, cy - arm / 2}, 3);
         return size + 4 * e;

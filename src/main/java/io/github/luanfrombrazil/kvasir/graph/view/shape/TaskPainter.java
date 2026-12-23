@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
@@ -42,16 +43,16 @@ final class TaskPainter implements ShapePainter {
 
         if (torn) {
             Pen.Outline body = ExpandedActivity.body(bodyX, y, x + w, h, r, n);
-            g.setFill(Pen.CARD);
+            g.setFill(Palette.PANEL);
             body.fill(g);
             if (pen.prepareOutline(f)) {
                 body.stroke(g);
             }
             tornStub(pen, look, card.id(), late, x, y, h, r, n, e, f.level() != ZoomLevel.FAR);
         } else {
-            g.setFill(Pen.CARD);
+            g.setFill(Palette.PANEL);
             ticket(x, y, w, h, r, stubX, n).fill(g);
-            g.setFill(Pen.alpha(card.stateColor(), 0.16));
+            g.setFill(Palette.alpha(card.stateColor(), 0.16));
             stub(x, y, h, r, stubX, n).fill(g);
             if (pen.prepareOutline(f)) {
                 ticket(x, y, w, h, r, stubX, n).stroke(g);
@@ -67,7 +68,7 @@ final class TaskPainter implements ShapePainter {
         double stubCenter = x + STUB * e / 2;
         if (!torn) {
             // The perforation.
-            g.setStroke(Pen.BORDER);
+            g.setStroke(Palette.BORDER);
             g.setLineWidth(1);
             g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
             g.strokeLine(stubX, y + n + 3 * e, stubX, y + h - n - 3 * e);
@@ -76,10 +77,10 @@ final class TaskPainter implements ShapePainter {
         if (torn) {
             // Drawn with the torn stub.
         } else if (look.due() == null) {
-            pen.centered("—", stubCenter, y + h / 2, 20 * e, true, Pen.TEXT_DIM);
+            pen.centered("—", stubCenter, y + h / 2, 20 * e, true, Palette.TEXT_2);
         } else {
             pen.centered(String.format("%02d", look.due().getDayOfMonth()), stubCenter, y + h / 2 - 6 * e, 21 * e, true,
-                    Pen.TEXT);
+                    Palette.TEXT);
             pen.mono(month(look.due()), stubCenter, y + h / 2 + 13 * e, STUB * e, 10 * e, card.stateColor(),
                     TextAlignment.CENTER);
         }
@@ -104,11 +105,11 @@ final class TaskPainter implements ShapePainter {
         double target = Math.max(16, 2 * radius + 6 * e);
         boolean hovered = f.control(Control.Kind.DONE, -1, circleX - target / 2, circleY - target / 2, target, target);
         if (look.done()) {
-            g.setFill(Pen.DONE);
+            g.setFill(Palette.DONE);
             g.fillOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
-            pen.check(circleX, circleY, 7 * e, Pen.TEXT, Math.max(1, 1.4 * e));
+            pen.check(circleX, circleY, 7 * e, Palette.TEXT, Math.max(1, 1.4 * e));
         } else {
-            g.setStroke(hovered ? Pen.DONE : late ? ExpandedActivity.OVERDUE : Pen.TEXT_DIM);
+            g.setStroke(hovered ? Palette.DONE : late ? ExpandedActivity.OVERDUE : Palette.TEXT_2);
             g.setLineWidth(Math.max(1, 1.2 * e));
             g.strokeOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
         }
@@ -125,7 +126,7 @@ final class TaskPainter implements ShapePainter {
         if (!look.done() && look.due() != null) {
             long days = ChronoUnit.DAYS.between(LocalDate.now(), look.due());
             chip(pen, countdown(look.due(), LocalDate.now()), left, y + h - 16 * e, e,
-                    days < 0 ? Color.web("#f08a8d") : days == 0 ? Color.web("#e0b450") : card.stateColor());
+                    days < 0 ? Palette.LATE : days == 0 ? Palette.TODAY : card.stateColor());
         }
     }
 
@@ -138,7 +139,7 @@ final class TaskPainter implements ShapePainter {
      */
     private static void tornStub(Pen pen, Look.Task look, String id, boolean late, double x, double y, double h,
                                  double r, double n, double e, boolean details) {
-        Color tint = late ? ExpandedActivity.OVERDUE : Pen.DONE;
+        Color tint = late ? ExpandedActivity.OVERDUE : Palette.DONE;
         GraphicsContext g = pen.g();
         double stubW = STUB * e;
         double stubH = h - 6 * e;
@@ -149,15 +150,15 @@ final class TaskPainter implements ShapePainter {
         if (late) {
             ExpandedActivity.crumpled(g, stubW, stubH, r, n, e, id);
         } else {
-            g.setFill(Color.web("#000000", 0.25));
+            g.setFill(Palette.STUB_SHADOW);
             stub(1.5 * e, 3 * e, stubH, r, stubW + 1.5 * e, n).fill(g);
-            g.setFill(Pen.CARD);
+            g.setFill(Palette.PANEL);
             stub(0, 0, stubH, r, stubW, n).fill(g);
-            g.setFill(Pen.alpha(Pen.DONE, 0.2));
+            g.setFill(Palette.alpha(Palette.DONE, 0.2));
             stub(0, 0, stubH, r, stubW, n).fill(g);
         }
         if (details && !late) {
-            g.setStroke(Pen.alpha(Pen.DONE, 0.6));
+            g.setStroke(Palette.alpha(Palette.DONE, 0.6));
             g.setLineWidth(1);
             g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
             g.strokeLine(stubW, n + 3 * e, stubW, stubH - n - 3 * e);
@@ -167,7 +168,7 @@ final class TaskPainter implements ShapePainter {
             double cx = stubW / 2;
             double middle = stubH / 2;
             if (look.due() != null) {
-                pen.centered(String.format("%02d", look.due().getDayOfMonth()), cx, middle - 14 * e, 20 * e, true, Pen.TEXT);
+                pen.centered(String.format("%02d", look.due().getDayOfMonth()), cx, middle - 14 * e, 20 * e, true, Palette.TEXT);
                 pen.mono(month(look.due()), cx, middle + 3 * e, stubW, 9 * e, tint, TextAlignment.CENTER);
             } else {
                 pen.check(cx, middle - 8 * e, 18 * e, tint, Math.max(1.5, 2.5 * e));
@@ -188,10 +189,10 @@ final class TaskPainter implements ShapePainter {
 
     private static void title(Pen pen, CardData card, Look.Task look, double x, double y, double width, double size,
                               double e) {
-        pen.text(card.title(), x, y, width, size, true, look.done() ? Pen.TEXT_DIM : Pen.TEXT);
+        pen.text(card.title(), x, y, width, size, true, look.done() ? Palette.TEXT_2 : Palette.TEXT);
         if (look.done()) {
             double length = Math.min(width, pen.textWidth(card.title(), size, true, width));
-            pen.g().setStroke(Pen.TEXT_DIM);
+            pen.g().setStroke(Palette.TEXT_2);
             pen.g().setLineWidth(Math.max(0.8, e));
             pen.g().strokeLine(x, y, x + length, y);
         }
@@ -203,19 +204,19 @@ final class TaskPainter implements ShapePainter {
         double target = Math.max(14, side + 8 * e);
         boolean hovered = f.control(Control.Kind.TASK, index, x + side / 2 - target / 2, y - target / 2, target, target);
         GraphicsContext g = pen.g();
-        g.setStroke(hovered ? Pen.TEXT : Pen.TEXT_DIM);
+        g.setStroke(hovered ? Palette.TEXT : Palette.TEXT_2);
         g.setLineWidth(1);
         g.strokeRect(x, y - side / 2, side, side);
         if (task.done()) {
-            g.setFill(Pen.DONE);
+            g.setFill(Palette.DONE);
             g.fillRect(x + 2 * e, y - side / 2 + 2 * e, side - 4 * e, side - 4 * e);
         }
         double size = 11 * e;
         double textX = x + 14 * e;
         double room = width - 14 * e;
-        pen.text(task.text(), textX, y, room, size, false, Pen.TEXT_DIM);
+        pen.text(task.text(), textX, y, room, size, false, Palette.TEXT_2);
         if (task.done()) {
-            g.setStroke(Pen.TEXT_DIM);
+            g.setStroke(Palette.TEXT_2);
             g.setLineWidth(Math.max(0.8, e));
             g.strokeLine(textX, y, textX + Math.min(room, pen.textWidth(task.text(), size, false, room)), y);
         }
@@ -230,7 +231,7 @@ final class TaskPainter implements ShapePainter {
         double width = pen.textWidth(phrase, size, false, 200 * e) + icon + 16 * e;
         double height = 17 * e;
         GraphicsContext g = pen.g();
-        g.setFill(Pen.ELEVATED);
+        g.setFill(Palette.RAISED);
         g.fillRoundRect(x, centerY - height / 2, width, height, 8 * e, 8 * e);
         g.save();
         g.translate(x + 6 * e, centerY - icon / 2);

@@ -10,6 +10,7 @@ import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -198,7 +199,7 @@ class ScreenshotTest {
         view.layout();
         java.util.Map<String, CardData> cards = new java.util.LinkedHashMap<>();
         for (String id : java.util.List.of("a", "b", "c", "x", "f")) {
-            cards.put(id, new CardData(id, "Card " + id, GraphRenderer.COLOR_AVAILABLE, 0, 0.5,
+            cards.put(id, new CardData(id, "Card " + id, Palette.AVAILABLE, 0, 0.5,
                     java.util.List.of(), java.util.List.of(), false, false, false, false));
         }
         Graph graph = new Graph(java.util.List.of(new Node("a", null, null), new Node("b", null, null),

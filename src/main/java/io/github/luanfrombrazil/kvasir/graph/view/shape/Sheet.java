@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.graph.view.shape;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.data.About;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
@@ -147,45 +148,45 @@ final class Sheet {
             double h = row.height() * e;
             double cy = y + (row.kind() == Kind.TALL ? 11 * e : h / 2);
             if (!row.label().isEmpty()) {
-                pen.text(row.label(), left + LABEL_X * e, cy, (VALUE_X - LABEL_X - 8) * e, 11 * e, false, Pen.TEXT_FAINT);
+                pen.text(row.label(), left + LABEL_X * e, cy, (VALUE_X - LABEL_X - 8) * e, 11 * e, false, Palette.TEXT_3);
             }
-            Color ink = row.faded() ? Pen.TEXT_FAINT : Pen.TEXT;
+            Color ink = row.faded() ? Palette.TEXT_3 : Palette.TEXT;
             switch (row.kind()) {
                 case CHIP -> {
                     double size = 11 * e;
                     double width = pen.textWidth(row.text(), size, false, room) + 16 * e;
-                    g.setFill(Pen.ELEVATED);
+                    g.setFill(Palette.RAISED);
                     g.fillRoundRect(valueX, cy - 9 * e, Math.min(room, width), 18 * e, 8 * e, 8 * e);
-                    pen.text(row.text(), valueX + 8 * e, cy, room - 16 * e, size, false, Pen.TEXT);
+                    pen.text(row.text(), valueX + 8 * e, cy, room - 16 * e, size, false, Palette.TEXT);
                 }
                 case STATE -> {
                     g.setFill(card.stateColor());
                     g.fillOval(valueX, cy - 4 * e, 8 * e, 8 * e);
-                    pen.text(row.text(), valueX + 15 * e, cy, room - 15 * e, 12 * e, false, Pen.TEXT);
+                    pen.text(row.text(), valueX + 15 * e, cy, room - 15 * e, 12 * e, false, Palette.TEXT);
                 }
                 case LINE, TALL -> {
                     double textX = valueX;
                     if (row.link() >= 0) {
                         boolean hovered = f.control(Control.Kind.LINK, row.link(), valueX - 4 * e, y, room + 8 * e, h);
                         if (hovered) {
-                            g.setFill(Color.web("#ffffff", 0.05));
+                            g.setFill(Palette.ROW_HOVER);
                             g.fillRoundRect(valueX - 4 * e, y + 1 * e, room + 8 * e, h - 2 * e, 6 * e, 6 * e);
                         }
                     }
                     if (row.icon() != null) {
-                        icon(g, row.icon(), valueX, cy - 6.5 * e, 13 * e, Pen.TEXT_DIM);
+                        icon(g, row.icon(), valueX, cy - 6.5 * e, 13 * e, Palette.TEXT_2);
                         textX += 20 * e;
                     }
                     pen.text(row.text(), textX, cy, right - textX, 12 * e, false, ink);
                     if (row.kind() == Kind.TALL && row.detail() != null) {
-                        pen.text(row.detail(), textX, cy + 15 * e, right - textX, 10.5 * e, false, Pen.TEXT_FAINT);
+                        pen.text(row.detail(), textX, cy + 15 * e, right - textX, 10.5 * e, false, Palette.TEXT_3);
                     }
                 }
                 case BAR -> {
                     double barW = Math.min(200 * e, room - 40 * e);
                     pen.bar(valueX, cy - 2 * e, barW, Math.max(2, 4 * e), (double) card.tasksDone() / card.tasks().size(),
-                            Pen.DONE);
-                    pen.mono(row.detail(), valueX + barW + 10 * e, cy, 40 * e, 11 * e, Pen.TEXT_DIM, TextAlignment.LEFT);
+                            Palette.DONE);
+                    pen.mono(row.detail(), valueX + barW + 10 * e, cy, 40 * e, 11 * e, Palette.TEXT_2, TextAlignment.LEFT);
                 }
                 case TASK -> task(pen, f, card.id(), row.task(), row.text(), row.done(), valueX, cy, room, 12);
             }
@@ -204,20 +205,20 @@ final class Sheet {
         boolean hovered = index >= 0 && f.controlFor(cardId, Control.Kind.TASK, index, x + side / 2 - target / 2,
                 cy - target / 2, target, target);
         if (done) {
-            g.setFill(Pen.DONE);
+            g.setFill(Palette.DONE);
             g.fillRoundRect(x, cy - side / 2, side, side, 3 * e, 3 * e);
-            pen.check(x + side / 2, cy, side * 0.6, Pen.TEXT, Math.max(1, 1.5 * e));
+            pen.check(x + side / 2, cy, side * 0.6, Palette.TEXT, Math.max(1, 1.5 * e));
         } else {
-            g.setStroke(hovered ? Pen.TEXT : Pen.TEXT_DIM);
+            g.setStroke(hovered ? Palette.TEXT : Palette.TEXT_2);
             g.setLineWidth(1);
             g.strokeRoundRect(x, cy - side / 2, side, side, 3 * e, 3 * e);
         }
         double size = fontSize * e;
         double textX = x + side + 9 * e;
         double width = room - side - 9 * e;
-        pen.text(text, textX, cy, width, size, false, done ? Pen.TEXT_FAINT : Pen.TEXT);
+        pen.text(text, textX, cy, width, size, false, done ? Palette.TEXT_3 : Palette.TEXT);
         if (done) {
-            g.setStroke(Pen.TEXT_FAINT);
+            g.setStroke(Palette.TEXT_3);
             g.setLineWidth(Math.max(0.8, e));
             g.strokeLine(textX, cy, textX + Math.min(width, pen.textWidth(text, size, false, width)), cy);
         }
@@ -232,11 +233,11 @@ final class Sheet {
         double openX = right - 9 * e;
         double collapseX = openX - 22 * e;
         if (f.control(Control.Kind.EXPAND, -1, collapseX - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(collapseX - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         if (f.control(Control.Kind.OPEN, -1, openX - target / 2, cy - target / 2, target, target)) {
-            g.setFill(Color.web("#ffffff", 0.08));
+            g.setFill(Palette.HOVER_VEIL);
             g.fillRoundRect(openX - size / 2, cy - size / 2, size, size, size / 3, size / 3);
         }
         double arm = 4.5 * e;

@@ -5,12 +5,12 @@ import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
-import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer;
 import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
 import io.github.luanfrombrazil.kvasir.mcp.Draft;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ final class Proposals {
                         nodes.add(new Node(id, null, null));
                         int size = change.list("flashcards").size();
                         cards.put(id, new CardData(id, Objects.requireNonNullElse(change.text("name"), "Baralho"),
-                                GraphRenderer.COLOR_PROPOSAL, 0, 0.5, List.of(), List.of(), false, false, false, true,
+                                Palette.PROPOSAL, 0, 0.5, List.of(), List.of(), false, false, false, true,
                                 new Look.Deck(size, 0, 0, size)));
                         marks.put(id, new Proposal(change.id(), Proposal.Kind.NEW));
                         ids.add(id);
@@ -207,7 +207,7 @@ final class Proposals {
         List<CardData.Task> tasks = change.list("tasks").stream()
                 .map(task -> new CardData.Task(String.valueOf(task), false)).toList();
         return new CardData(id, Objects.requireNonNullElse(change.text("title"), "(sem título)"),
-                GraphRenderer.COLOR_PROPOSAL, 0, 0.3, tasks, List.of(), false, false, false, false, null);
+                Palette.PROPOSAL, 0, 0.3, tasks, List.of(), false, false, false, false, null);
     }
 
     /** The new version of a card that exists: the card as it is, with what the change sets. */
@@ -215,7 +215,7 @@ final class Proposals {
         List<CardData.Task> tasks = new ArrayList<>(original.tasks());
         change.list("addTasks").forEach(task -> tasks.add(new CardData.Task(String.valueOf(task), false)));
         String title = change.text("title") != null ? change.text("title") : original.title();
-        return new CardData(id, title, GraphRenderer.COLOR_PROPOSAL, original.progress(), original.weight(), tasks,
+        return new CardData(id, title, Palette.PROPOSAL, original.progress(), original.weight(), tasks,
                 original.details(), false, original.showsProgress(), false, original.isFile(), original.look(),
                 tasks.isEmpty() ? original.headline() : null, original.about());
     }

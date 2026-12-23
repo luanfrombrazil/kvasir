@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.paint.Color;
@@ -28,12 +29,12 @@ final class FlashcardPainter implements ShapePainter {
         double h = f.h();
         double corner = f.px(8, 3);
 
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         // The spine: a rounded strip cut back to its width by the body's color.
         g.setFill(look.deckColor());
         g.fillRoundRect(x, y, SPINE * e + corner, h, corner, corner);
-        g.setFill(Pen.CARD);
+        g.setFill(Palette.PANEL);
         g.fillRect(x + SPINE * e, y, corner, h);
         pen.outline(f, x, y, w, h, corner);
         if (card.inError()) {
@@ -47,16 +48,16 @@ final class FlashcardPainter implements ShapePainter {
         double right = x + w - 12 * e;
         if (f.level() == ZoomLevel.MEDIUM) {
             pen.monoLines(pen.lines(look.question(), right - left, 15 * e, true, 2), left, y + h / 2 - 9 * e,
-                    19 * e, 15 * e, Pen.TEXT);
+                    19 * e, 15 * e, Palette.TEXT);
             return;
         }
-        pen.text(look.deck(), left, y + 15 * e, right - left - 44 * e, 10.5 * e, false, Pen.TEXT_DIM);
+        pen.text(look.deck(), left, y + 15 * e, right - left - 44 * e, 10.5 * e, false, Palette.TEXT_2);
         String due = look.dueInDays() <= 0 ? "hoje" : "em " + look.dueInDays() + "d";
-        pen.mono(due, right, y + 15 * e, 44 * e, 10 * e, Pen.TEXT_DIM, TextAlignment.RIGHT);
+        pen.mono(due, right, y + 15 * e, 44 * e, 10 * e, Palette.TEXT_2, TextAlignment.RIGHT);
         pen.monoLines(pen.lines(look.question(), right - left, 12.5 * e, true, 2), left, y + 37 * e, 15 * e,
-                12.5 * e, Pen.TEXT);
+                12.5 * e, Palette.TEXT);
 
-        g.setStroke(Pen.BORDER);
+        g.setStroke(Palette.BORDER);
         g.setLineWidth(1);
         g.setLineDashes(Math.max(2, 4 * e), Math.max(2, 3 * e));
         g.strokeLine(left, y + 66 * e, right, y + 66 * e);
@@ -67,7 +68,7 @@ final class FlashcardPainter implements ShapePainter {
         if (!f.revealed()) {
             g.setEffect(new GaussianBlur(Math.max(2, 5 * e)));
         }
-        pen.mono(look.answer(), left, answerY, eyeX - left - 14 * e, 12 * e, Pen.TEXT, TextAlignment.LEFT);
+        pen.mono(look.answer(), left, answerY, eyeX - left - 14 * e, 12 * e, Palette.TEXT, TextAlignment.LEFT);
         g.setEffect(null);
         eye(pen, f, eyeX, answerY, f.revealed());
     }
@@ -78,7 +79,7 @@ final class FlashcardPainter implements ShapePainter {
         double target = Math.max(16, 20 * e);
         boolean hovered = f.control(Control.Kind.REVEAL, -1, cx - target / 2, cy - target / 2, target, target);
         GraphicsContext g = pen.g();
-        Color color = hovered ? Pen.TEXT : Pen.TEXT_DIM;
+        Color color = hovered ? Palette.TEXT : Palette.TEXT_2;
         g.setStroke(color);
         g.setLineWidth(Math.max(1, 1.3 * e));
         g.strokeOval(cx - 7 * e, cy - 4 * e, 14 * e, 8 * e);

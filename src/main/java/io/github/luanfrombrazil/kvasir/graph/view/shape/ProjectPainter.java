@@ -4,8 +4,8 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 
 import java.util.List;
@@ -18,8 +18,6 @@ import java.util.List;
 final class ProjectPainter implements ShapePainter {
 
     static final double HEIGHT = 132;
-    static final Color TERMINAL = Color.web("#1b1c1f");
-    static final Color PROMPT = Color.web("#5fb878");
     static final double LANGUAGES = 4;
 
     static final String BRANCH = "M6 3V15 M18 9A3 3 0 1 0 18 3A3 3 0 0 0 18 9Z M6 21A3 3 0 1 0 6 15A3 3 0 0 0 6 21Z M18 9A9 9 0 0 1 9 18";
@@ -47,31 +45,31 @@ final class ProjectPainter implements ShapePainter {
         double margin = 12 * e;
         double room = w - 2 * margin;
 
-        g.setFill(TERMINAL);
+        g.setFill(Palette.TERMINAL);
         g.fillRoundRect(x, y, w, h, corner, corner);
         languages(g, look.languages(), x, y + h - LANGUAGES * e, w, LANGUAGES * e, rounded(x, y, w, h, r));
 
         String name = look.name() == null ? card.title() : look.name();
         if (f.level() == ZoomLevel.FAR) {
-            Sheet.icon(g, BRANCH, x + margin, y + h / 2 - 10 * e, 20 * e, Pen.TEXT_DIM);
-            pen.text(name, x + margin + 28 * e, y + h / 2, room - 28 * e, 18 * e, true, Pen.TEXT);
+            Sheet.icon(g, BRANCH, x + margin, y + h / 2 - 10 * e, 20 * e, Palette.TEXT_2);
+            pen.text(name, x + margin + 28 * e, y + h / 2, room - 28 * e, 18 * e, true, Palette.TEXT);
         } else {
-            Sheet.icon(g, BRANCH, x + margin, y + 15 * e, 13 * e, Pen.TEXT_DIM);
+            Sheet.icon(g, BRANCH, x + margin, y + 15 * e, 13 * e, Palette.TEXT_2);
             double nameX = x + margin + 20 * e;
             // Expand the card where it is, at the top right, as the other cards do.
             double expand = ContainerPainter.drawExpand(pen, f, x + w - margin - 9 * e, y + 21 * e);
             if (look.owner() != null) {
-                pen.text(look.owner() + " /", nameX, y + 21 * e, w - margin - nameX + x - expand, 10.5 * e, false, Pen.TEXT_DIM);
+                pen.text(look.owner() + " /", nameX, y + 21 * e, w - margin - nameX + x - expand, 10.5 * e, false, Palette.TEXT_2);
             }
-            pen.text(name, nameX, y + 38 * e, w - margin - nameX + x - expand, 13.5 * e, true, Pen.TEXT);
+            pen.text(name, nameX, y + 38 * e, w - margin - nameX + x - expand, 13.5 * e, true, Palette.TEXT);
             f.control(Control.Kind.TITLE, -1, nameX - 4 * e, y + 28 * e,
                     Math.min(w - margin - nameX + x, pen.textWidth(name, 13.5 * e, true, room)) + 8 * e, 20 * e);
             if (look.message() != null) {
-                pen.mono("›", x + margin, y + 63 * e, 10 * e, 12 * e, PROMPT, TextAlignment.LEFT);
-                pen.text(look.message(), x + margin + 14 * e, y + 63 * e, room - 14 * e, 12 * e, false, Pen.TEXT);
+                pen.mono("›", x + margin, y + 63 * e, 10 * e, 12 * e, Palette.TERMINAL_PROMPT, TextAlignment.LEFT);
+                pen.text(look.message(), x + margin + 14 * e, y + 63 * e, room - 14 * e, 12 * e, false, Palette.TEXT);
                 String about = commitLine(look);
                 if (!about.isEmpty()) {
-                    pen.mono(about, x + margin + 14 * e, y + 80 * e, room - 14 * e, 9.5 * e, Pen.TEXT_FAINT,
+                    pen.mono(about, x + margin + 14 * e, y + 80 * e, room - 14 * e, 9.5 * e, Palette.TEXT_3,
                             TextAlignment.LEFT);
                 }
             }
@@ -114,9 +112,9 @@ final class ProjectPainter implements ShapePainter {
             if (at + icon > x + room) {
                 break;
             }
-            Sheet.icon(g, item[0], at, cy - icon / 2, icon, Pen.TEXT_DIM);
+            Sheet.icon(g, item[0], at, cy - icon / 2, icon, Palette.TEXT_2);
             at += icon + 6 * e;
-            pen.text(item[1], at, cy, x + room - at, size, false, Pen.TEXT_DIM);
+            pen.text(item[1], at, cy, x + room - at, size, false, Palette.TEXT_2);
             at += pen.textWidth(item[1], size, false, room) + 14 * e;
         }
     }
