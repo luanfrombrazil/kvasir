@@ -1984,8 +1984,39 @@
 .settings-categories {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
-    -fx-padding: 4 10 8 10;
+    -fx-padding: 0 10 0 10;
     -fx-border-color: transparent;
+}
+
+.settings-side-scroll,
+.settings-side-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.settings-groups {
+    -fx-padding: 0 0 12 0;
+}
+
+/* The title of a group of categories: small and muted, like Obsidian. */
+.settings-group-title {
+    -fx-font-size: 11px;
+    -fx-text-fill: -sb-text-3;
+    -fx-padding: 14 20 4 20;
+}
+
+.settings-group-title:first {
+    -fx-padding: 4 20 4 20;
+}
+
+/* The trilha the group Trilha is about, under its title. */
+.settings-track-choice {
+    -fx-padding: 2 10 6 20;
+}
+
+.settings-track-choice > .combo-box-base {
+    -fx-max-width: 180;
 }
 
 .settings-categories .list-cell {
@@ -2004,6 +2035,34 @@
 .settings-categories .list-cell:filled:selected {
     -fx-background-color: -sb-selected;
     -fx-text-fill: -sb-text;
+}
+
+/* Grafo › Avançado: the physics of the layouts, closed until it is opened. */
+.settings-advanced > .title {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 8 0 8 0;
+    -fx-border-color: -sb-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.settings-advanced > .title > .text {
+    -fx-font-family: "Roboto Medium";
+    -fx-fill: -sb-text;
+}
+
+.settings-advanced > .title > .arrow-button > .arrow {
+    -fx-background-color: -sb-text-2;
+}
+
+.settings-advanced > .title:hover > .arrow-button > .arrow {
+    -fx-background-color: -sb-text;
+}
+
+.settings-advanced > *.content {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 0 0 0;
 }
 
 .settings-content,

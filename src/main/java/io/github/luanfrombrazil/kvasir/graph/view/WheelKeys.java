@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * The keys that, held with the wheel, move the graph sideways, up and down, or zoom, chosen in
- * Configurações › Atalhos: Shift, Ctrl and the wheel alone by default. Each key does one thing.
+ * Configurações › Grafo: Shift, Ctrl and the wheel alone by default. Each key does one thing.
  */
 public final class WheelKeys {
 

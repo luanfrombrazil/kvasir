@@ -2382,12 +2382,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             pages.put(SettingsWindow.STATES, () -> trackPage(this::statesPage));
             // Editor and LaTeX are one page: what the editor does, then how the notes compile.
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
-                    SettingsPages.latexPage(this::saveSettings), SettingsPages.heading("Trilha"),
-                    trackPage(this::latexPage)));
+                    SettingsPages.latexPage(this::saveSettings)));
+            pages.put(SettingsWindow.NOTE, () -> trackPage(this::latexPage));
             pages.put(SettingsWindow.ACTIONS, this::actionsPage);
             pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
-            pages.put(SettingsWindow.GRAPH, () -> GraphSettingsWindow.pane(layouts, parameters,
-                    this::onLayoutSetting, this::onViewSetting));
+            pages.put(SettingsWindow.GRAPH, this::graphPage);
             pages.put(SettingsWindow.CALENDAR, this::calendarPage);
             pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
             pages.put(SettingsWindow.MODULES, this::modulesPage);
@@ -2395,9 +2394,20 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             pages.put(SettingsWindow.AI, () -> ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
             pages.put(SettingsWindow.SHORTCUTS, this::shortcutsPage);
-            settingsWindow = new SettingsWindow(getScene().getWindow(), getScene().getStylesheets(), pages);
+            settingsWindow = new SettingsWindow(getScene().getWindow(), getScene().getStylesheets(), pages,
+                    this::settingsShown, this::trackChoice);
         }
         settingsWindow.show(category);
+    }
+
+    /** The page of a module is in Configurações only while the module is on the bar. */
+    private boolean settingsShown(String category) {
+        return switch (category) {
+            case SettingsWindow.GRAPH -> moduleBar.isShown("graph");
+            case SettingsWindow.CALENDAR -> moduleBar.isShown(CALENDAR);
+            case SettingsWindow.FLASHCARDS -> moduleBar.isShown(DECK);
+            default -> true;
+        };
     }
 
     /** For tests: the settings window, once it was opened. */
@@ -2413,17 +2423,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return settingsTrack;
     }
 
-    /** A page about one track: the track to choose on top, and the page of the chosen one. */
-    private javafx.scene.Node trackPage(java.util.function.Function<Track, javafx.scene.Node> page) {
+    /** The trilha the group Trilha of Configurações is about, under its title; none without trilhas. */
+    private javafx.scene.Node trackChoice() {
         Track track = settingsTrack();
         if (track == null) {
-            Button add = new Button("Nova trilha", io.github.luanfrombrazil.kvasir.ui.Icons.icon("plus", 16));
-            add.getStyleClass().addAll("empty-state-button", "settings-empty");
-            add.setOnAction(e -> {
-                settingsWindow.hide();
-                createTrack();
-            });
-            return new VBox(add);
+            return null;
         }
         ComboBox<Track> choice = new ComboBox<>();
         choice.getItems().setAll(vault.tracks());
@@ -2436,7 +2440,22 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 settingsWindow.refresh();
             }
         });
-        return new VBox(14, choice, page.apply(track));
+        return choice;
+    }
+
+    /** A page about one track: the page of the trilha chosen, or a way to make the first. */
+    private javafx.scene.Node trackPage(java.util.function.Function<Track, javafx.scene.Node> page) {
+        Track track = settingsTrack();
+        if (track == null) {
+            Button add = new Button("Nova trilha", io.github.luanfrombrazil.kvasir.ui.Icons.icon("plus", 16));
+            add.getStyleClass().addAll("empty-state-button", "settings-empty");
+            add.setOnAction(e -> {
+                settingsWindow.hide();
+                createTrack();
+            });
+            return new VBox(add);
+        }
+        return page.apply(track);
     }
 
     /** Editor: the Vim mode of the note editor. */
@@ -2659,7 +2678,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
             CheckBox box = new CheckBox(module.name());
             box.setSelected(moduleBar.isShown(module.id()));
-            box.setOnAction(e -> moduleBar.setHidden(module.id(), !box.isSelected()));
+            box.setOnAction(e -> {
+                moduleBar.setHidden(module.id(), !box.isSelected());
+                settingsWindow.categoriesChanged();
+            });
             page.getChildren().add(box);
         }
         return page;
@@ -2691,6 +2713,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             io.github.luanfrombrazil.kvasir.ui.Menus.setShortcutsShown(shown.isSelected());
             saveSettings();
         });
+        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown),
+                SettingsPages.shortcutsPage(this::saveSettings));
+    }
+
+    /** Grafo: the arrows and the mouse wheel, then the numbers of the layouts under Avançado. */
+    private javafx.scene.Node graphPage() {
         VBox wheel = new VBox(14);
         Runnable[] drawWheel = new Runnable[1];
         drawWheel[0] = () -> {
@@ -2718,8 +2746,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                             })));
         };
         drawWheel[0].run();
-        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown), wheel,
-                SettingsPages.shortcutsPage(this::saveSettings));
+        return GraphSettingsWindow.pane(layouts, parameters, this::onLayoutSetting, this::onViewSetting, wheel);
     }
 
     private static javafx.scene.Node labeled(String text, javafx.scene.Node control) {
@@ -4455,9 +4482,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
     }
 
-    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Editor. */
+    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Trilha › Nota. */
     void editPreamble(Track track) {
-        openSettings(SettingsWindow.EDITOR, track);
+        openSettings(SettingsWindow.NOTE, track);
     }
     private javafx.scene.Node explorerPanel() {
         explorer.setShowRoot(false);

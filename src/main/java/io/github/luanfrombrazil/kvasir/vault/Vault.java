@@ -195,7 +195,7 @@ public final class Vault implements AutoCloseable {
         return createCard(track, parent, title, fileName, noteFormat(track));
     }
 
-    /** The format of a new card's note: the track's own (Configurações › Editor), else the app's default. */
+    /** The format of a new card's note: the track's own (Configurações › Trilha › Nota), else the app's default. */
     public static NoteFormat noteFormat(Track track) {
         return track.noteFormat() != null ? NoteFormat.byId(track.noteFormat()) : NoteFormat.preferred();
     }

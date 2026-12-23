@@ -44,31 +44,53 @@ final class GraphSettingsWindow {
         return values;
     }
 
-    /**
-     * Configurações › Grafo. Every value shows from 0 to 100, in steps of 5, whatever the range of
-     * the physics behind it, so the user reads a level and not a raw number.
-     *
-     * @param onLayoutChange receives the layout whose setting changed; onViewChange takes the others
-     */
+    /** Configurações › Grafo with nothing between the arrows and Avançado. */
     static VBox pane(List<Layout> layouts, ViewParameters view,
                      java.util.function.Consumer<Layout> onLayoutChange, Runnable onViewChange) {
+        return pane(layouts, view, onLayoutChange, onViewChange, null);
+    }
+
+    /**
+     * Configurações › Grafo: the arrows, the mouse wheel, and under Avançado, closed, the physics of
+     * each layout. Every value shows from 0 to 100, in steps of 5, whatever the range of the physics
+     * behind it, so the user reads a level and not a raw number.
+     *
+     * @param onLayoutChange receives the layout whose setting changed; onViewChange takes the others
+     * @param wheel          what the mouse wheel does on the graph, after the arrows; null for none
+     */
+    static VBox pane(List<Layout> layouts, ViewParameters view,
+                     java.util.function.Consumer<Layout> onLayoutChange, Runnable onViewChange,
+                     javafx.scene.Node wheel) {
         VBox box = new VBox(4);
+        title(box, "Setas");
+        slider(box, "Espessura", 0.5, 8, () -> view.arrowWidth, value -> {
+            view.arrowWidth = value;
+            onViewChange.run();
+        });
+        if (wheel != null) {
+            title(box, "Roda do mouse");
+            box.getChildren().add(wheel);
+        }
+        VBox advanced = new VBox(4);
         for (Layout layout : layouts) {
             if (!layout.tunables().isEmpty()) {
-                title(box, layout.name());
+                title(advanced, layout.name());
                 for (Tunable tunable : layout.tunables()) {
-                    slider(box, tunable.label(), tunable.min(), tunable.max(), tunable.getter(), value -> {
+                    slider(advanced, tunable.label(), tunable.min(), tunable.max(), tunable.getter(), value -> {
                         tunable.setter().accept(value);
                         onLayoutChange.accept(layout);
                     });
                 }
             }
         }
-        title(box, "Setas");
-        slider(box, "Espessura", 0.5, 8, () -> view.arrowWidth, value -> {
-            view.arrowWidth = value;
-            onViewChange.run();
-        });
+        if (!advanced.getChildren().isEmpty()) {
+            javafx.scene.control.TitledPane more = new javafx.scene.control.TitledPane("Avançado", advanced);
+            more.setExpanded(false);
+            more.setAnimated(false);
+            more.getStyleClass().add("settings-advanced");
+            VBox.setMargin(more, new javafx.geometry.Insets(14, 0, 0, 0));
+            box.getChildren().add(more);
+        }
         return box;
     }
 
