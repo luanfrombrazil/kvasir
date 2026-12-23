@@ -1012,6 +1012,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                         }
 
                         @Override
+                        public String openTrackId() {
+                            return editor == null || editor.track() == vault.inbox() ? null : editor.track().id();
+                        }
+
+                        @Override
+                        public void exportTrack(String trackId) {
+                            vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst()
+                                    .ifPresent(MainView.this::exportTrack);
+                        }
+
+                        @Override
                         public java.util.Optional<String> publishLink(String name) {
                             return askPublishLink(name);
                         }
@@ -4545,8 +4556,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         add.setOnAction(e -> {
             javafx.geometry.Bounds at = add.localToScreen(add.getBoundsInLocal());
             io.github.luanfrombrazil.kvasir.ui.Menus.menu(List.of(
-                    io.github.luanfrombrazil.kvasir.ui.Menus.item("Nova trilha", Shortcuts.NEW_TRACK, this::createTrack),
-                    io.github.luanfrombrazil.kvasir.ui.Menus.item("Importar trilha…", this::importTrack)))
+                    io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
+                            "Nova trilha", Shortcuts.NEW_TRACK, this::createTrack), "layers"),
+                    io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
+                            "Importar trilha…", this::importTrack), "git-branch")))
                     .show(add, at.getMinX(), at.getMaxY());
         });
         Button collapse = iconButton("panel", "Recolher o painel lateral");
@@ -4983,27 +4996,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** Importar trilha: from a .zip made by Exportar trilha, or from a git repository. */
     void importTrack() {
-        var dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(window(), "Importar trilha");
-        TextField link = new TextField();
-        link.setPromptText("Link do repositório git");
-        dialog.content(link);
-        dialog.cancel();
-        dialog.button("zip", "Arquivo .zip…", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
-        Button clone = dialog.button("git", "Clonar", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
-        clone.disableProperty().bind(link.textProperty().isEmpty());
-        String answer = dialog.showAndWait().orElse("");
-        if (answer.equals("zip")) {
-            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Trilha", "*.zip"));
-            java.io.File file = chooser.showOpenDialog(window());
-            if (file != null) {
-                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.unzip(file.toPath(), temporaryFolder()));
+        new ImportTrackDialog(window()).showAndWait().ifPresent(choice -> {
+            if (choice.zip() != null) {
+                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.unzip(choice.zip(), temporaryFolder()));
+            } else {
+                status.setText("Clonando…");
+                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(choice.url(), temporaryFolder()));
             }
-        } else if (answer.equals("git")) {
-            String url = link.getText();
-            status.setText("Clonando…");
-            importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(url, temporaryFolder()));
-        }
+        });
     }
 
     interface TrackSource {

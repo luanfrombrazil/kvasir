@@ -411,8 +411,9 @@ final class ContextMenus {
         items.add(Menus.item("Recolher tudo", main::collapseExplorer));
         items.add(Menus.item(MainView.SHOW_IN_FOLDER, () -> main.showInFolder(folder)));
         items.add(Menus.item("Copiar caminho", () -> MainView.copyText(folder.toString())));
-        items.add(Menus.item("Exportar trilha…", () -> main.exportTrack(track)));
         items.add(Menus.choice("Compartilhar com IA", track.aiVisible(), () -> main.setAiVisible(track, !track.aiVisible())));
+        items.add(Menus.line());
+        items.add(Menus.item("Exportar trilha…", () -> main.exportTrack(track)));
         items.add(Menus.line());
         items.add(Menus.item("Excluir trilha…", () -> main.deleteTrack(track)));
         show(items, owner, screenX, screenY);

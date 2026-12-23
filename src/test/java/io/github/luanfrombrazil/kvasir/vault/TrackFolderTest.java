@@ -157,6 +157,30 @@ class TrackFolderTest {
     }
 
     @Test
+    void theZipCarriesThePropertiesFolderAndLeavesGitOut() throws Exception {
+        Path zip = away.resolve("fisica.zip");
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Física");
+            vault.createCard(track, null, "Cinemática");
+            Path folder = root.resolve(track.folder());
+            Files.createDirectories(folder.resolve(".git"));
+            Files.writeString(folder.resolve(".git/HEAD"), "ref");
+            TrackPackage.export(folder, zip);
+        }
+        List<String> names = new java.util.ArrayList<>();
+        try (var entries = new java.util.zip.ZipInputStream(Files.newInputStream(zip))) {
+            for (var entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
+                names.add(entry.getName());
+            }
+        }
+        assertTrue(names.contains("fisica/.properties/track.yaml"), names.toString());
+        assertTrue(names.stream().anyMatch(n -> n.startsWith("fisica/.properties/cards/") && n.endsWith(".yaml")), names.toString());
+        assertTrue(names.stream().anyMatch(n -> n.endsWith(".tex") || n.endsWith(".md")), names.toString());
+        assertFalse(names.stream().anyMatch(n -> n.contains("/.git/") || n.endsWith("/.git")), names.toString());
+        assertFalse(names.stream().anyMatch(n -> n.contains(".kvasir")), "the library stays out");
+    }
+
+    @Test
     void aFolderWithNoTrackIsRefused() throws Exception {
         Path zip = away.resolve("nada.zip");
         Path folder = Files.createDirectories(away.resolve("solta"));

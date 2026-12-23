@@ -46,6 +46,15 @@ public final class VersionsView extends VBox {
         /** The files of a track changed on disk by Baixar: the app reads it again (null for the vault). */
         void changed(String trackId);
 
+        /** The id of the track open now, whose row shows Exportar; null when none is. */
+        default String openTrackId() {
+            return null;
+        }
+
+        /** Exportar trilha: the .zip of the track's folder. */
+        default void exportTrack(String trackId) {
+        }
+
         /** The title of a card of the track, to name its files; null when the app does not know it. */
         default String cardTitle(String trackId, String cardId) {
             return null;
@@ -159,6 +168,12 @@ public final class VersionsView extends VBox {
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
         HBox box = new HBox(16, name, space, state);
+        if (row.id() != null && row.id().equals(host.openTrackId())) {
+            Button export = new Button("Exportar");
+            export.getStyleClass().addAll("deck-new", "versions-action");
+            export.setOnAction(e -> host.exportTrack(row.id()));
+            box.getChildren().add(export);
+        }
         VaultVersions.Action action = row.status().action();
         if (action != VaultVersions.Action.NONE) {
             Button button = new Button(action.label());

@@ -3211,6 +3211,43 @@
     -fx-font-size: 13px;
 }
 
+/* Importar trilha (Figma, Versões): cada opção é um bloco que abre o seu campo. */
+.import-track-head {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.import-track-head:focused .radio {
+    -fx-border-color: white;
+}
+.import-track-field {
+    -fx-background-color: -sb-deep;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -sb-text;
+    -fx-cursor: hand;
+}
+.import-track-field:focused,
+.import-track-field:focus-within {
+    -fx-border-color: -sb-accent;
+}
+.app-dialog .import-track-field .text-field,
+.app-dialog .import-track-field .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.app-dialog-option .import-track-file-name {
+    -fx-text-fill: -sb-text;
+    -fx-font-size: 13px;
+}
+.app-dialog-option .import-track-file-where {
+    -fx-text-fill: -sb-text-3;
+    -fx-font-size: 11px;
+}
+
 /* Sem o visual padrão do Modena: setas, slider, choice box, calendário e paleta de cores. */
 .combo-box .arrow-button,
 .date-picker .arrow-button,
