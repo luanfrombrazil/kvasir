@@ -1,0 +1,142 @@
+package io.github.luanfrombrazil.kvasir.ui;
+
+import javafx.application.Platform;
+import javafx.css.CssParser;
+import javafx.scene.Scene;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The palette is read from kvasir.css: Java and the style sheet must see the same colors. Without a window. */
+class PaletteTest {
+
+    @Test
+    void eachVariableIsTheColorJavaFxGivesIt() throws Exception {
+        try {
+            Platform.startup(() -> {
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            // started by another test
+        }
+        Platform.setImplicitExit(false);
+        CompletableFuture<Map<String, Object>> seen = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                Pane pane = new Pane();
+                Map<String, Region> regions = new LinkedHashMap<>();
+                for (String variable : Palette.colors().keySet()) {
+                    Region region = new Region();
+                    region.setStyle("-fx-background-color: " + variable + ";");
+                    regions.put(variable, region);
+                    pane.getChildren().add(region);
+                }
+                Scene scene = new Scene(pane, 100, 100);
+                scene.getStylesheets().add(Palette.class.getResource(Palette.STYLESHEET).toExternalForm());
+                pane.applyCss();
+                Map<String, Object> fills = new LinkedHashMap<>();
+                regions.forEach((variable, region) -> fills.put(variable, region.getBackground() == null
+                        ? "none" : region.getBackground().getFills().getFirst().getFill()));
+                seen.complete(fills);
+            } catch (Throwable e) {
+                seen.completeExceptionally(e);
+            }
+        });
+        Map<String, Object> fills = seen.get(20, TimeUnit.SECONDS);
+        assertFalse(fills.isEmpty());
+        fills.forEach((variable, fill) -> assertEquals(Palette.color(variable), fill, variable));
+    }
+
+    @Test
+    void eachConstantIsTheVariableOfItsName() throws Exception {
+        int constants = 0;
+        for (Field field : Palette.class.getFields()) {
+            if (Modifier.isStatic(field.getModifiers()) && field.getType() == Color.class) {
+                String variable = "-sb-" + field.getName().toLowerCase(Locale.ROOT).replace('_', '-');
+                assertTrue(Palette.colors().containsKey(variable), field.getName() + " has no " + variable);
+                assertEquals(Palette.color(variable), field.get(null), field.getName());
+                constants++;
+            }
+        }
+        assertTrue(constants > 0);
+    }
+
+    @Test
+    void theStyleSheetUsesOnlyTheVariablesItDefines() throws Exception {
+        Matcher used = Pattern.compile("-sb-[a-z0-9-]+").matcher(withoutComments(stylesheet()));
+        TreeSet<String> missing = new TreeSet<>();
+        while (used.find()) {
+            if (!Palette.colors().containsKey(used.group())) {
+                missing.add(used.group());
+            }
+        }
+        assertEquals(new TreeSet<>(), missing, "used in kvasir.css but not defined in .root");
+    }
+
+    @Test
+    void theStyleSheetParsesWithoutErrors() throws Exception {
+        CssParser.errorsProperty().clear();
+        new CssParser().parse(Palette.class.getResource(Palette.STYLESHEET));
+        List<String> errors = new ArrayList<>();
+        CssParser.errorsProperty().forEach(error -> errors.add(error.getMessage()));
+        assertEquals(List.of(), errors);
+    }
+
+    @Test
+    void aVariableMayNameAnotherAndALaterRootWins() {
+        Map<String, Color> colors = Palette.parse("""
+                /* -sb-commented: #ffffff; */
+                .root {
+                    -sb-a: #3574f0;
+                    -sb-b: -sb-a;
+                    -sb-c: rgba(0, 0, 0, 0.45);
+                    -fx-base: -sb-a;
+                }
+                .button { -sb-d: #000000; }
+                .root { -sb-a: white; }
+                """);
+        assertEquals(List.of("-sb-a", "-sb-b", "-sb-c"), List.copyOf(colors.keySet()));
+        assertEquals(Color.WHITE, colors.get("-sb-a"));
+        assertEquals(Color.WHITE, colors.get("-sb-b"));
+        assertEquals(Color.web("#000000", 0.45), colors.get("-sb-c"));
+        assertThrows(IllegalStateException.class, () -> Palette.parse(".root { -sb-a: -sb-b; -sb-b: -sb-a; }"));
+        assertThrows(IllegalArgumentException.class, () -> Palette.color("-sb-nothing"));
+    }
+
+    @Test
+    void hexAndAlphaKeepTheColorExactly() {
+        assertEquals("#9da0a8", Palette.hex(Palette.TEXT_2));
+        assertEquals("#3574f0", Palette.hex(Palette.ACCENT));
+        assertEquals(Color.web("#3574f0", 0.32), Palette.alpha(Palette.ACCENT, 0.32));
+    }
+
+    private static String stylesheet() throws Exception {
+        try (InputStream in = Palette.class.getResourceAsStream(Palette.STYLESHEET)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String withoutComments(String css) {
+        return Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL).matcher(css).replaceAll(" ");
+    }
+}

@@ -1,6 +1,7 @@
 /*
  * The look of the Telas v2 screens in Figma. The colors are the file's variables, defined once
- * here and used by name everywhere below.
+ * here and used by name everywhere below. Java reads this same .root block (ui/Palette, where
+ * TEXT_2 is -sb-text-2), so a color changed here also changes what the canvases draw.
  */
 .root {
     -sb-app: #1e1f22;              /* fundo/app */
