@@ -2415,24 +2415,6 @@
     -fx-padding: 2 0 2 0;
 }
 
-.icon-choice {
-    -fx-background-color: transparent;
-    -fx-background-radius: 4;
-    -fx-min-width: 32;
-    -fx-min-height: 32;
-    -fx-max-width: 32;
-    -fx-max-height: 32;
-    -fx-padding: 0;
-}
-
-.icon-choice:hover {
-    -fx-background-color: -sb-hover;
-}
-
-.icon-choice:current {
-    -fx-background-color: -sb-selected;
-}
-
 .type-icon-button {
     -fx-background-color: transparent;
     -fx-background-radius: 4;

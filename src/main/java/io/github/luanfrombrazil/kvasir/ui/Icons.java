@@ -151,45 +151,6 @@ public final class Icons {
                     "M18 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V4C20 2.9 19.1 2 18 2Z",
                     "M8 6H16", "M8 11H8.01M12 11H12.01M16 11H16.01M8 15H8.01M12 15H12.01M16 15H16.01M8 19H8.01M12 19H12.01M16 19H16.01")));
 
-    /**
-     * The icons a type of card may take, with the words the picker finds them by, in the order
-     * the picker shows them.
-     */
-    public static final Map<String, String> CHOOSABLE = choosable();
-
-    private static Map<String, String> choosable() {
-        Map<String, String> words = new java.util.LinkedHashMap<>();
-        words.put("card", "card assunto");
-        words.put("group", "módulo grupo");
-        words.put("check-square", "atividade tarefa");
-        words.put("note", "nota anotação");
-        words.put("book", "livro leitura");
-        words.put("exam", "prova exame teste");
-        words.put("lecture", "aula apresentação slide");
-        words.put("course", "curso disciplina formatura");
-        words.put("flask", "laboratório experimento química");
-        words.put("code", "código programação");
-        words.put("git-branch", "projeto repositório github git");
-        words.put("globe", "idioma língua mundo");
-        words.put("calendar", "calendário data agenda");
-        words.put("clock", "relógio hora prazo");
-        words.put("target", "alvo meta objetivo");
-        words.put("bulb", "lâmpada ideia");
-        words.put("pencil", "lápis escrever redação");
-        words.put("document", "documento texto");
-        words.put("star", "estrela importante");
-        words.put("flag", "bandeira marco");
-        words.put("people", "pessoas grupo equipe");
-        words.put("calculator", "calculadora matemática conta");
-        words.put("latex", "latex terminal");
-        words.put("link", "link ligação");
-        words.put("folder", "pasta");
-        words.put("graph", "grafo rede");
-        words.put("layers", "camadas trilha");
-        words.put("alert", "alerta atenção");
-        return java.util.Collections.unmodifiableMap(words);
-    }
-
     /** Icons of the module bar that Figma draws on an 18 by 18 grid, kept in its numbers. */
     private static final Map<String, List<String>> PATHS_18 = Map.ofEntries(
             Map.entry("tomato", List.of(

@@ -1,19 +1,17 @@
 package io.github.luanfrombrazil.kvasir.app;
 
-import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.track.Track;
-import io.github.luanfrombrazil.kvasir.ui.IconPicker;
 import io.github.luanfrombrazil.kvasir.ui.NewMenu;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.application.Platform;
 import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.image.WritableImage;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.imageio.ImageIO;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -71,18 +69,6 @@ class NewMenuScreenshotTest {
                         throw new AssertionError("Arrows: " + menu.markedName());
                     }
                     menu.take();
-                    IconPicker picker = new IconPicker("flask", icon -> {
-                    });
-                    picker.type("prova");
-                    if (picker.shownCount() != 1) {
-                        throw new AssertionError("Icon search: " + picker.shownCount());
-                    }
-                    picker.type("");
-                    Scene pickerScene = new Scene(new Group(picker.node()));
-                    pickerScene.getStylesheets().add(MainView.class.getResource("kvasir.css").toExternalForm());
-                    picker.node().applyCss();
-                    ((javafx.scene.Parent) picker.node()).layout();
-                    write(pickerScene.snapshot(null), folder.resolve("icon-picker.png"));
                     done.complete(null);
                 } catch (Throwable e) {
                     done.completeExceptionally(e);
