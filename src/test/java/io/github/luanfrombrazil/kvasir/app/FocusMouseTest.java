@@ -101,7 +101,7 @@ class FocusMouseTest {
         hands.click(() -> hands.find("Abrir"));
         hands.pause(40);
         hands.capture("fase11-card-da-caixa.png");
-        hands.then(() -> view.moveCardToTrack(vault.inbox().cards().getFirst().id(), track));
+        hands.then(() -> view.explorerPane.moveCardToTrack(vault.inbox().cards().getFirst().id(), track));
         hands.check(() -> track.cards().size() == 2 && vault.inbox().cards().isEmpty(), () -> "the card stayed in the inbox");
         // A loose reminder in the calendar, and the note of the day.
         hands.then(() -> view.calendar.createReminder("Ligar pro banco", LocalDate.now(), LocalTime.of(15, 0)));

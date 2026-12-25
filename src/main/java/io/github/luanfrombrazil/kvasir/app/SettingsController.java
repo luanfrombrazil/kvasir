@@ -196,7 +196,7 @@ final class SettingsController {
         inner.setSelected(main.showInnerCards);
         inner.setOnAction(e -> {
             main.showInnerCards = inner.isSelected();
-            main.rebuildExplorer();
+            main.explorerPane.rebuildExplorer();
             main.saveSettings();
         });
         List<SettingsPages.Orphan> orphans = SettingsPages.orphans(vault.tracks(), vault::notePath);
@@ -252,7 +252,7 @@ final class SettingsController {
         if (main.editor != null) {
             main.afterEdit();
         } else {
-            main.rebuildExplorer();
+            main.explorerPane.rebuildExplorer();
         }
     }
 

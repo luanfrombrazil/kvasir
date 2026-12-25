@@ -143,13 +143,13 @@ class ShelfScreenshotTest {
                         }
                         write(scene.snapshot(null), folder.resolve("reader-double.png"));
                         // Without the explorer, and outside theater mode: the pages still fit.
-                        view.setExplorerCollapsed(true);
+                        view.explorerPane.setExplorerCollapsed(true);
                         view.applyCss();
                         view.layout();
                         view.layout();
                         assertPagesInside(reader);
                         write(scene.snapshot(null), folder.resolve("reader-double-noexplorer.png"));
-                        view.setExplorerCollapsed(false);
+                        view.explorerPane.setExplorerCollapsed(false);
                         pressTheater(reader);
                         view.applyCss();
                         view.layout();

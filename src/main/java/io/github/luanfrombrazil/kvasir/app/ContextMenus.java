@@ -354,7 +354,7 @@ final class ContextMenus {
         show(List.of(
                 Menus.item("Nova trilha", Shortcuts.NEW_TRACK, main::createTrack),
                 Menus.item("Importar trilha…", main::importTrack),
-                Menus.item("Recolher tudo", main::collapseExplorer),
+                Menus.item("Recolher tudo", main.explorerPane::collapseExplorer),
                 Menus.line(),
                 Menus.item("Abrir a pasta do acervo", () -> main.openOutside(main.vault().root()))), owner, screenX, screenY);
     }
@@ -408,7 +408,7 @@ final class ContextMenus {
                     () -> main.changeExplorerOrder(track, t -> ExplorerOrder.setHidden(t, category, !hidden.contains(category)))));
         }
         items.add(Menus.sub("Exibir", shown));
-        items.add(Menus.item("Recolher tudo", main::collapseExplorer));
+        items.add(Menus.item("Recolher tudo", main.explorerPane::collapseExplorer));
         items.add(Menus.item(MainView.SHOW_IN_FOLDER, () -> main.showInFolder(folder)));
         items.add(Menus.item("Copiar caminho", () -> MainView.copyText(folder.toString())));
         items.add(Menus.choice("Compartilhar com IA", track.aiVisible(), () -> main.setAiVisible(track, !track.aiVisible())));

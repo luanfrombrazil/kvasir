@@ -47,12 +47,12 @@ class ExplorerViewCaptureTest {
             Files.write(picture, new byte[2048]);
             Files.writeString(vault.root().resolve(track.folder()).resolve("nota.aux"), "x");
             run(vault, (view, scene) -> {
-                boolean open = !view.sideCollapsed();
+                boolean open = !view.explorerPane.sideCollapsed();
                 // The module of the bar shows the view; the side panel stays as it was.
                 view.moduleBar().modules().stream().filter(m -> m.id().equals("explorer")).findFirst()
                         .ifPresent(m -> view.moduleBar().withButton("explorer", b -> ((javafx.scene.control.Button) b).fire()));
                 check("explorer".equals(view.centerShows()), "the Explorador is not in the center: " + view.centerShows());
-                check(view.sideCollapsed() == !open, "the Explorador changed the side panel");
+                check(view.explorerPane.sideCollapsed() == !open, "the Explorador changed the side panel");
                 List<String> names = view.explorerView().rowNames();
                 check(names.containsAll(List.of("Cálculo", "Derivadas", "Regra da cadeia", "Integrais", "Biblioteca", "grafico.png")),
                         "rows " + names + " files " + listing(vault.root()));
@@ -64,23 +64,23 @@ class ExplorerViewCaptureTest {
                 view.explorerView().toggle(module.id());
                 check(!view.explorerView().rowNames().contains("Regra da cadeia"), "the card did not close");
                 // The panel: its own button only, on the bar while closed.
-                view.setExplorerCollapsed(false);
+                view.explorerPane.setExplorerCollapsed(false);
                 check(!view.moduleBar().panelButtonShown(), "the bar shows the panel's button with the panel open");
-                view.setExplorerCollapsed(true);
+                view.explorerPane.setExplorerCollapsed(true);
                 check(view.moduleBar().panelButtonShown(), "no panel button on the bar with the panel closed");
                 view.showView("graph");
-                check(view.sideCollapsed(), "another module opened the panel");
+                check(view.explorerPane.sideCollapsed(), "another module opened the panel");
                 view.applyCss();
                 view.layout();
                 write(scene.snapshot(null), folder.resolve("painel-recolhido.png"));
             });
             // Kept between sessions.
             run(vault, (view, scene) -> {
-                check(view.sideCollapsed() && view.moduleBar().panelButtonShown(), "the closed panel was not kept");
+                check(view.explorerPane.sideCollapsed() && view.moduleBar().panelButtonShown(), "the closed panel was not kept");
                 view.moduleBar().clickPanelButton();
-                check(!view.sideCollapsed() && !view.moduleBar().panelButtonShown(), "the bar's button did not open the panel");
+                check(!view.explorerPane.sideCollapsed() && !view.moduleBar().panelButtonShown(), "the bar's button did not open the panel");
             });
-            run(vault, (view, scene) -> check(!view.sideCollapsed(), "the open panel was not kept"));
+            run(vault, (view, scene) -> check(!view.explorerPane.sideCollapsed(), "the open panel was not kept"));
         }
     }
 

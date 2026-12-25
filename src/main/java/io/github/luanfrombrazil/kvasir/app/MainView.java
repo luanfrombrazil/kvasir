@@ -32,7 +32,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.input.KeyCode;
@@ -60,7 +59,7 @@ import java.util.function.Function;
 final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** A row of the explorer. */
-    private record Entry(Track track, Card card, Card parent) {
+    record Entry(Track track, Card card, Card parent) {
         String label() {
             return card == null ? (track == null ? "" : track.name()) : card.title();
         }
@@ -74,9 +73,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     final List<Layout> layouts = Layouts.createAll();
     final ViewParameters parameters = new ViewParameters();
     final GraphView graphView = new GraphView(parameters, layouts.getFirst());
-    private final ContextMenus contextMenus = new ContextMenus(this);
+    final ContextMenus contextMenus = new ContextMenus(this);
     private final Map<Track, LevelEditor> editors = new HashMap<>();
-    private final TreeView<Entry> explorer = new TreeView<>();
+    final TreeView<Entry> explorer = new TreeView<>();
     private final HBox path = new HBox(4);
     private final Pane overlay = new Pane();
     private final StackPane graphArea = new StackPane(graphView, overlay);
@@ -107,17 +106,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     FileDrop fileDrop = FileDrop.ASK;
 
-    private final java.util.Set<Card> openPath = new java.util.HashSet<>();
+    final java.util.Set<Card> openPath = new java.util.HashSet<>();
     boolean showInnerCards;
     io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings flashcardSettings =
             io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.DEFAULT;
-    private Card explorerLevel;
+    Card explorerLevel;
     LevelEditor editor;
     private final VaultWatcher watcher;
     private final java.util.Set<java.nio.file.Path> externalChanges = new java.util.HashSet<>();
     private final javafx.animation.PauseTransition externalPause =
             new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
-    private CardEditorPane cardEditor;
+    CardEditorPane cardEditor;
     NoteEditorPane noteEditor;
 
     // The board: another view of the same level, with its grouping and order saved per track.
@@ -128,14 +127,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private final ComboBox<KanbanBridge.Sort> sorting = new ComboBox<>();
     private final ToggleButton descending = new ToggleButton("↓");
     /** The module shown in the center (graph, kanban, calendar...), or null for the start page. */
-    private String openView;
+    String openView;
     /** Open documents, in the order of their tabs; the start page of a new tab is one too. */
     final List<Doc> docs = new ArrayList<>();
     /** The document showing in the center, or null while a module shows. */
     Doc activeDoc;
     final BorderPane workspace = new BorderPane();
-    private final StackPane sidePanel = new StackPane();
-    private boolean sideCollapsed;
+    final StackPane sidePanel = new StackPane();
+    boolean sideCollapsed;
     boolean barOnRight;
     boolean panelOnRight;
     private final io.github.luanfrombrazil.kvasir.shell.DocumentTabs documentTabs =
@@ -340,7 +339,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // The name field of a new card closes, and nothing is created, at any click outside it:
         // the canvas never takes the focus, so losing it is not enough.
         addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
-            if (!overlay.getChildren().isEmpty() && !(e.getTarget() instanceof javafx.scene.Node node && isInside(node, overlay))) {
+            if (!overlay.getChildren().isEmpty() && !(e.getTarget() instanceof javafx.scene.Node node && explorerPane.isInside(node, overlay))) {
                 overlay.getChildren().clear();
             }
         });
@@ -354,7 +353,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                     @Override
                     public void expandPanel() {
-                        setExplorerCollapsed(false);
+                        explorerPane.setExplorerCollapsed(false);
                     }
 
                     @Override
@@ -391,8 +390,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         runner.setAutoHide(true);
         library.topBarNode = topBar();
         workspace.setTop(library.topBarNode);
-        expandedExplorer = explorerPanel();
-        sidePanel.getChildren().setAll(expandedExplorer);
+        explorerPane.expandedExplorer = explorerPane.explorerPanel();
+        sidePanel.getChildren().setAll(explorerPane.expandedExplorer);
         arrangeSides();
         moduleBar.showPanelButton(sideCollapsed);
         // The center shrinks before the side panel and the module bar, which keep their width.
@@ -413,7 +412,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             externalChanges.add(path);
             externalPause.playFromStart();
         }));
-        rebuildExplorer();
+        explorerPane.rebuildExplorer();
         if (!vault.tracks().isEmpty()) {
             openTrack(vault.tracks().getFirst());
         } else {
@@ -476,12 +475,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
             @Override
             public void moveCard(String id, Track to) {
-                moveCardToTrack(id, to);
+                explorerPane.moveCardToTrack(id, to);
             }
 
             @Override
             public void changed() {
-                rebuildExplorer();
+                explorerPane.rebuildExplorer();
                 if (editor != null && editor.track() == vault.inbox()) {
                     showLevel(false);
                 }
@@ -532,7 +531,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     void openTodayNote() {
         attempt(() -> {
             Card note = vault.diaryNote(java.time.LocalDate.now());
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
             openCardNote(note.id());
         });
     }
@@ -636,12 +635,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** Mostrar no explorador: the explorer opens with the card's row selected. */
     void revealInExplorer(String id) {
-        setExplorerCollapsed(false);
+        explorerPane.setExplorerCollapsed(false);
         TreeItem<Entry> row = findRow(explorer.getRoot(), id);
         if (row == null && editor != null) {
             boolean before = showInnerCards;
             showInnerCards = true;
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
             showInnerCards = before;
             row = findRow(explorer.getRoot(), id);
         }
@@ -680,7 +679,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             if (track != vault.inbox()) {
                 vault.saveTrack(track);
             }
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
         });
     }
 
@@ -705,21 +704,21 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     boolean showsConnections() {
-        return showsConnections;
+        return explorerPane.showsConnections;
     }
 
     boolean showsLinks() {
-        return showsLinks;
+        return explorerPane.showsLinks;
     }
 
     void setShowsConnections(boolean shown) {
-        showsConnections = shown;
+        explorerPane.showsConnections = shown;
         graphView.setShowConnections(shown);
         keepDisplay(d -> d.withConnections(shown));
     }
 
     void setShowsLinks(boolean shown) {
-        showsLinks = shown;
+        explorerPane.showsLinks = shown;
         graphView.setShowLinks(shown);
         keepDisplay(d -> d.withLinks(shown));
     }
@@ -750,7 +749,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     // The modules of the bar (D-84). Each one is its own package; the app only wires them.
-    private static final String EXPLORER = "explorer";
+    static final String EXPLORER = "explorer";
     static final String SETTINGS = "settings";
     private static final String VAULT = "vault";
     private static final String FOCUS = "focus";
@@ -822,14 +821,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** Explorer and search swap the side panel; clicking the one already open collapses it (5.1). */
     private void togglePanel(String id) {
-        javafx.scene.Node wanted = expandedExplorer;
+        javafx.scene.Node wanted = explorerPane.expandedExplorer;
         boolean showing = !sideCollapsed && sidePanel.getChildren().contains(wanted);
         if (showing) {
-            setExplorerCollapsed(true);
+            explorerPane.setExplorerCollapsed(true);
             return;
         }
         sidePanel.getChildren().setAll(wanted);
-        setExplorerCollapsed(false);
+        explorerPane.setExplorerCollapsed(false);
     }
 
     /** Shows a module in the center, in place of what was there. Modules do not open tabs. */
@@ -891,14 +890,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             });
     private Map<String, Object> explorerRefs = Map.of();
 
-    private void refreshExplorerView() {
+    void refreshExplorerView() {
         java.nio.file.Path library;
         try {
             library = vault.libraryFolder();
         } catch (IOException e) {
             library = null;
         }
-        ExplorerBridge.Rows rows = ExplorerBridge.build(vault.root(), tracksAndInbox().stream()
+        ExplorerBridge.Rows rows = ExplorerBridge.build(vault.root(), explorerPane.tracksAndInbox().stream()
                 .filter(t -> t != vault.inbox() || !t.cards().isEmpty()).toList(), library);
         explorerRefs = rows.refs();
         explorerView.show(rows.items());
@@ -1110,7 +1109,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 if (editor != null && trackIds.contains(editor.track().id())) {
                     afterEdit();
                 } else if (!trackIds.isEmpty() || changedDecks) {
-                    rebuildExplorer();
+                    explorerPane.rebuildExplorer();
                 }
                 if (DECK.equals(openView)) {
                     deckController.show();
@@ -1278,7 +1277,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 }
             }
             deckController.reload();
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
         });
     }
 
@@ -1371,7 +1370,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The blue mark: the module in the center; none on the start page and documents (D-113). */
-    private void refreshBarMark() {
+    void refreshBarMark() {
         moduleBar.setActive(activeDoc == null ? openView : null);
     }
 
@@ -1751,7 +1750,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (activeDoc != null) {
             ContextMenus.flatten(tabItems(activeDoc.key()), "Aba › ", actions);
         }
-        ContextMenus.flatten(List.of(Menus.item("Recolher tudo no explorador", this::collapseExplorer)), "", actions);
+        ContextMenus.flatten(List.of(Menus.item("Recolher tudo no explorador", explorerPane::collapseExplorer)), "", actions);
         ContextMenus.flatten(viewItems(), "", actions);
         return actions;
     }
@@ -1986,11 +1985,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         currentBackdrop = Backdrops.ALL.stream().filter(b -> b.name().equals(backdropName)).findFirst()
                 .orElse(Backdrops.DEFAULT);
         graphView.setBackdrop(currentBackdrop);
-        showsConnections = own.connections() != null ? own.connections()
+        explorerPane.showsConnections = own.connections() != null ? own.connections()
                 : defaultDisplay.connections() == null || defaultDisplay.connections();
-        showsLinks = own.links() != null ? own.links() : defaultDisplay.links() == null || defaultDisplay.links();
-        graphView.setShowConnections(showsConnections);
-        graphView.setShowLinks(showsLinks);
+        explorerPane.showsLinks = own.links() != null ? own.links() : defaultDisplay.links() == null || defaultDisplay.links();
+        graphView.setShowConnections(explorerPane.showsConnections);
+        graphView.setShowLinks(explorerPane.showsLinks);
     }
 
     /** A square button with one of the screens' icons and a tooltip. */
@@ -2450,18 +2449,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private List<javafx.scene.control.MenuItem> eyeMenu() {
         List<javafx.scene.control.MenuItem> items = new ArrayList<>(List.of(heading("Exibição")));
         javafx.scene.control.CheckMenuItem connections = new javafx.scene.control.CheckMenuItem("Conexões");
-        connections.setSelected(showsConnections);
+        connections.setSelected(explorerPane.showsConnections);
         connections.setOnAction(a -> {
-            showsConnections = connections.isSelected();
-            graphView.setShowConnections(showsConnections);
-            keepDisplay(d -> d.withConnections(showsConnections));
+            explorerPane.showsConnections = connections.isSelected();
+            graphView.setShowConnections(explorerPane.showsConnections);
+            keepDisplay(d -> d.withConnections(explorerPane.showsConnections));
         });
         javafx.scene.control.CheckMenuItem links = new javafx.scene.control.CheckMenuItem("Links");
-        links.setSelected(showsLinks);
+        links.setSelected(explorerPane.showsLinks);
         links.setOnAction(a -> {
-            showsLinks = links.isSelected();
-            graphView.setShowLinks(showsLinks);
-            keepDisplay(d -> d.withLinks(showsLinks));
+            explorerPane.showsLinks = links.isSelected();
+            graphView.setShowLinks(explorerPane.showsLinks);
+            keepDisplay(d -> d.withLinks(explorerPane.showsLinks));
         });
         items.add(connections);
         items.add(links);
@@ -2659,7 +2658,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                             Map.of(), List.of());
                 }
             }
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
             // The open view stays, now with the empty state when no track is left.
             if (activeDoc == null && openView != null) {
                 if (EXPLORER.equals(openView)) {
@@ -2690,229 +2689,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     void editPreamble(Track track) {
         openSettings(SettingsWindow.NOTE, track);
     }
-    private javafx.scene.Node explorerPanel() {
-        explorer.setShowRoot(false);
-        explorer.setCellFactory(tree -> {
-            TreeCell<Entry> cell = new TreeCell<>() {
-                @Override
-                protected void updateItem(Entry entry, boolean empty) {
-                    super.updateItem(entry, empty);
-                    setText(null);
-                    if (empty || entry == null) {
-                        setGraphic(null);
-                        return;
-                    }
-                    if (entry.track() == null) {
-                        // The row of a track being named, where it will be.
-                        setGraphic(trackNameField);
-                        if (trackNameField != null) {
-                            javafx.application.Platform.runLater(trackNameField::requestFocus);
-                        }
-                        return;
-                    }
-                    // The row fits the panel, so a long name shortens instead of pushing the + away.
-                    HBox row = (HBox) explorerRow(entry);
-                    int depth = explorer.getTreeItemLevel(getTreeItem());
-                    row.setMinWidth(0);
-                    row.prefWidthProperty().bind(explorer.widthProperty().subtract(28 + 18 * depth));
-                    row.maxWidthProperty().bind(row.prefWidthProperty());
-                    setGraphic(row);
-                }
-            };
-            dragBetweenTracks(cell);
-            // Right click on a card or a track: its menu (menus de contexto, 2.1 and 2.2).
-            cell.setOnContextMenuRequested(e -> {
-                Entry entry = cell.getItem();
-                if (entry == null || entry.track() == null) {
-                    return;
-                }
-                if (entry.card() == null && entry.track() == vault.inbox()) {
-                    e.consume();
-                    return;
-                }
-                if (entry.card() != null) {
-                    contextMenus.explorerCard(entry.card().id(), cell, e.getScreenX(), e.getScreenY());
-                } else {
-                    contextMenus.explorerTrack(entry.track(), cell, e.getScreenX(), e.getScreenY());
-                }
-                e.consume();
-            });
-            return cell;
-        });
-        // Right click below the rows: the menu of the explorer itself (2.4).
-        explorer.setOnContextMenuRequested(e -> {
-            contextMenus.explorerSpace(explorer, e.getScreenX(), e.getScreenY());
-            e.consume();
-        });
-        // Writing is the center of the app: a double click on a card opens the card and its note together.
-        // Read from the selection, not from the cell, because the tree may be rebuilt between the clicks.
-        explorer.setOnMouseClicked(e -> {
-            TreeItem<Entry> item = explorer.getSelectionModel().getSelectedItem();
-            if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY && e.getClickCount() == 2 && item != null
-                    && item.getValue() != null && item.getValue().card() != null) {
-                Entry entry = item.getValue();
-                reveal(entry);
-                closeNoteEditor();
-                openCard(entry.card().id());
-                openNoteEditor(entry.card());
-            }
-        });
-        explorer.getSelectionModel().selectedItemProperty().addListener((o, a, item) -> {
-            if (item != null && item.getValue() != null && !syncingSelection) {
-                reveal(item.getValue());
-            }
-        });
-        // Ctrl and a click pick several rows; the graph shows the same cards selected.
-        explorer.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
-        explorer.getSelectionModel().getSelectedItems().addListener(
-                (javafx.collections.ListChangeListener<TreeItem<Entry>>) change -> {
-                    if (syncingSelection || editor == null) {
-                        return;
-                    }
-                    List<String> ids = new ArrayList<>();
-                    for (TreeItem<Entry> item : List.copyOf(explorer.getSelectionModel().getSelectedItems())) {
-                        if (item != null && item.getValue() != null && item.getValue().card() != null
-                                && cardIn(item.getValue().card().id()) != null) {
-                            ids.add(item.getValue().card().id());
-                        }
-                    }
-                    if (ids.size() > 1) {
-                        // After the row's own reveal, which focuses only the last card.
-                        javafx.application.Platform.runLater(() -> graphView.setSelection(ids));
-                    }
-                });
-        VBox.setVgrow(explorer, Priority.ALWAYS);
-
-        Button add = iconButton("plus", "Nova trilha");
-        add.setOnAction(e -> {
-            javafx.geometry.Bounds at = add.localToScreen(add.getBoundsInLocal());
-            io.github.luanfrombrazil.kvasir.ui.Menus.menu(List.of(
-                    io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
-                            "Nova trilha", Shortcuts.NEW_TRACK, this::createTrack), "layers"),
-                    io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
-                            "Importar trilha…", this::importTrack), "git-branch")))
-                    .show(add, at.getMinX(), at.getMaxY());
-        });
-        Button collapse = iconButton("panel", "Recolher o painel lateral");
-        collapse.setOnAction(e -> setExplorerCollapsed(true));
-        Pane space = new Pane();
-        HBox.setHgrow(space, Priority.ALWAYS);
-        HBox header = new HBox(4, space, add, collapse);
-        header.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-        // The header lines up with the bar on top, so it moves the window too.
-        io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(header);
-
-        searchField.setPromptText("Buscar");
-        searchField.getStyleClass().add("search-field");
-        searchField.textProperty().addListener((o, before, now) -> rebuildExplorer());
-        Label shortcut = new Label("Ctrl F");
-        shortcut.getStyleClass().add("shortcut-hint");
-        javafx.scene.Node searchIcon = io.github.luanfrombrazil.kvasir.ui.Icons.icon("search", 14);
-        StackPane search = new StackPane(searchField, searchIcon, shortcut);
-        StackPane.setAlignment(searchIcon, javafx.geometry.Pos.CENTER_LEFT);
-        StackPane.setMargin(searchIcon, new Insets(0, 0, 0, 10));
-        StackPane.setAlignment(shortcut, javafx.geometry.Pos.CENTER_RIGHT);
-        StackPane.setMargin(shortcut, new Insets(0, 10, 0, 0));
-        shortcut.setMouseTransparent(true);
-
-        // The + of the header already creates tracks, so there is no big button at the bottom.
-        VBox panel = new VBox(8, header, search, explorer);
-        panel.setPadding(new Insets(8, 12, 12, 12));
-        panel.setPrefWidth(280);
-        panel.setMinWidth(280);
-        panel.getStyleClass().add("explorer");
-
-        expandedExplorer = panel;
-        return panel;
-    }
-
-    private final TextField searchField = new TextField();
-    private javafx.scene.Node expandedExplorer;
-    private boolean showsConnections = true;
-    private boolean showsLinks = true;
-
-    private static final String MOVE_DRAG = "kvasir-move:";
-
-    /** A card dragged in the explorer onto a row of another track moves to the root of that track. */
-    private void dragBetweenTracks(TreeCell<Entry> cell) {
-        cell.setOnDragDetected(e -> {
-            Entry entry = cell.getItem();
-            if (entry == null || entry.card() == null) {
-                return;
-            }
-            javafx.scene.input.Dragboard board = cell.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
-            javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
-            content.putString(MOVE_DRAG + entry.card().id());
-            board.setContent(content);
-            e.consume();
-        });
-        cell.setOnDragOver(e -> {
-            Track target = cell.getItem() == null ? null : cell.getItem().track();
-            String id = draggedCard(e.getDragboard());
-            if (target != null && id != null && locate(id).map(found -> found.track() != target).orElse(false)) {
-                e.acceptTransferModes(javafx.scene.input.TransferMode.MOVE);
-            }
-            e.consume();
-        });
-        cell.setOnDragEntered(e -> {
-            if (cell.getItem() != null && draggedCard(e.getDragboard()) != null) {
-                cell.getStyleClass().add("drop-target");
-            }
-        });
-        cell.setOnDragExited(e -> cell.getStyleClass().remove("drop-target"));
-        cell.setOnDragDropped(e -> {
-            String id = draggedCard(e.getDragboard());
-            boolean moved = id != null && cell.getItem() != null && moveCardToTrack(id, cell.getItem().track());
-            e.setDropCompleted(moved);
-            e.consume();
-        });
-    }
-
-    private static String draggedCard(javafx.scene.input.Dragboard board) {
-        return board.hasString() && board.getString().startsWith(MOVE_DRAG)
-                ? board.getString().substring(MOVE_DRAG.length()) : null;
-    }
-
-    /** Moves the card to the root of the track; Ctrl Z in the card's old track puts it back. */
-    boolean moveCardToTrack(String cardId, Track target) {
-        java.util.Optional<Located> found = locate(cardId);
-        if (found.isEmpty() || found.get().track() == target) {
-            return false;
-        }
-        boolean[] moved = {false};
-        attempt(() -> {
-            Located from = found.get();
-            if (cardEditor != null && cardEditor.card() == from.card()) {
-                closeNoteEditor();
-                closeCardEditor();
-            }
-            moved[0] = editorFor(from.track()).moveToTrack(from.parent(), from.card(), target);
-            if (moved[0]) {
-                afterEdit();
-                status.setText("“" + from.card().title() + "” foi para " + target.name()
-                        + ". Ctrl Z em " + from.track().name() + " desfaz.");
-            } else {
-                status.setText("Ainda não dá para mover um card com grafo interno.");
-            }
-        });
-        return moved[0];
-    }
-
-    /** The expand button of a row: the graph shows that card expanded, up close. */
-    void expandInGraph(Entry entry) {
-        showKanban(false);
-        reveal(entry);
-        graphView.showExpanded(entry.card().id());
-    }
-
-    private static boolean isInside(javafx.scene.Node node, javafx.scene.Node container) {
-        for (javafx.scene.Node n = node; n != null; n = n.getParent()) {
-            if (n == container) {
-                return true;
-            }
-        }
-        return false;
-    }
+    /** O explorador (D-113): a árvore das trilhas e dos cards, a busca, arrastar entre trilhas e recolher. */
+    final ExplorerController explorerPane = new ExplorerController(this);
 
     /** A card just created: selected in the graph, with its title ready to be typed. */
     /** Where a new card was asked for: its title is edited right there. */
@@ -2948,12 +2726,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                             if (link) {
                                 videoLinkTyped(card, given[0]);
                             }
-                            rebuildExplorer();
+                            explorerPane.rebuildExplorer();
                         });
                 if (link) {
                     explorerRename.setPromptText(linkPrompt);
                 }
-                rebuildExplorer();
+                explorerPane.rebuildExplorer();
             }
             case KANBAN -> {
                 if (link) {
@@ -3012,8 +2790,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The card whose name is being typed in its row of the explorer, and the field; null when none. */
-    private String renamingInExplorer;
-    private TextField explorerRename;
+    String renamingInExplorer;
+    TextField explorerRename;
 
     /**
      * A card picked in the explorer is shown where it lives: if the center holds a document or
@@ -3073,114 +2851,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         });
     }
 
-    /** Recolher tudo: every track and card of the explorer folds down to its own row. */
-    void collapseExplorer() {
-        collapse(explorer.getRoot());
-    }
-
-    private static void collapse(TreeItem<Entry> item) {
-        if (item == null) {
-            return;
-        }
-        for (TreeItem<Entry> child : item.getChildren()) {
-            collapse(child);
-            child.setExpanded(false);
-        }
-    }
-
-    /** Collapsed, only the module bar is left on the side; only the room on screen changes. */
-    /**
-     * The side panel opens and closes only by its own button (D-113): on top of the bar while it
-     * is closed, in the corner of the panel's header while it is open. Kept between sessions.
-     */
-    void setExplorerCollapsed(boolean collapsed) {
-        boolean changed = sideCollapsed != collapsed;
-        sideCollapsed = collapsed;
-        arrangeSides();
-        refreshBarMark();
-        moduleBar.showPanelButton(collapsed);
-        if (changed) {
-            saveSettings();
-        }
-    }
-
-    boolean sideCollapsed() {
-        return sideCollapsed;
-    }
-
-    /** Ctrl F outside a note: the explorer opens, with its search field ready. */
-    private void focusExplorerSearch() {
-        sidePanel.getChildren().setAll(expandedExplorer);
-        setExplorerCollapsed(false);
-        searchField.requestFocus();
-        searchField.selectAll();
-    }
-
-    /** One row of the explorer: the icon of what it is, the name and, for a track, how many cards it has. */
-    private javafx.scene.Node explorerRow(Entry entry) {
-        Label name = new Label(entry.label());
-        name.setMinWidth(0);
-        name.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(name, Priority.ALWAYS);
-        if (entry.card() != null && entry.card().id().equals(renamingInExplorer) && explorerRename != null) {
-            // The new card's name, typed in its own row.
-            HBox.setHgrow(explorerRename, Priority.ALWAYS);
-            HBox row = new HBox(8, io.github.luanfrombrazil.kvasir.ui.Icons.icon("square", 14,
-                    TrackGraphBridge.color(entry.track(), entry.card())), explorerRename);
-            row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            TextField field = explorerRename;
-            javafx.application.Platform.runLater(() -> {
-                if (!field.isFocused()) {
-                    field.requestFocus();
-                }
-            });
-            return row;
-        }
-        HBox row = new HBox(8);
-        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        if (entry.card() == null) {
-            name.getStyleClass().add("explorer-track");
-            Label count = new Label(String.valueOf(CardTree.count(entry.track().cards())));
-            count.getStyleClass().add("explorer-count");
-            // The name gives way first: the count and the + always show whole.
-            count.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-            Button add = iconButton("plus", "Novo card em " + entry.track().name());
-            add.getStyleClass().add("explorer-add");
-            add.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-            add.setOnAction(e -> createCardInTrack(entry.track(), add));
-            row.getChildren().addAll(io.github.luanfrombrazil.kvasir.ui.Icons.icon(
-                    entry.track() == vault.inbox() ? "vault" : "layers", 14), name, count, add);
-        } else {
-            // Shown under the mouse: opens this card expanded in the graph, up close.
-            Button expand = iconButton("chevron-down", "Expandir no grafo");
-            expand.getStyleClass().add("row-expand");
-            expand.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-            expand.setOnAction(e -> expandInGraph(entry));
-            Button inner = iconButton("maximize", "Abrir o grafo interno");
-            inner.getStyleClass().add("row-expand");
-            inner.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-            inner.setOnAction(e -> {
-                showKanban(false);
-                reveal(entry);
-                openInnerGraph(entry.card().id());
-            });
-            row.getChildren().addAll(io.github.luanfrombrazil.kvasir.ui.Icons.icon("square", 14,
-                    TrackGraphBridge.color(entry.track(), entry.card())), name, expand);
-            // Only a card with an inner graph has one to open.
-            if (!entry.card().innerCards().isEmpty()) {
-                row.getChildren().add(inner);
-            }
-        }
-        return row;
-    }
-
     /** The name of a new track, typed in the explorer where the track will be; null when none is. */
-    private javafx.scene.control.TextField trackNameField;
+    javafx.scene.control.TextField trackNameField;
 
     /** Nova trilha: a field at the end of the explorer, as "New folder" in VS Code. */
     void createTrack() {
-        sidePanel.getChildren().setAll(expandedExplorer);
-        setExplorerCollapsed(false);
+        sidePanel.getChildren().setAll(explorerPane.expandedExplorer);
+        explorerPane.setExplorerCollapsed(false);
         if (trackNameField != null) {
             trackNameField.requestFocus();
             return;
@@ -3192,16 +2869,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     // A new track starts with the display chosen in the settings.
                     track.setDisplay(defaultDisplay);
                     vault.saveTrack(track);
-                    rebuildExplorer();
+                    explorerPane.rebuildExplorer();
                     openTrack(track);
                 }),
                 () -> {
                     if (trackNameField != null) {
                         trackNameField = null;
-                        rebuildExplorer();
+                        explorerPane.rebuildExplorer();
                     }
                 });
-        rebuildExplorer();
+        explorerPane.rebuildExplorer();
         explorer.scrollTo(explorer.getExpandedItemCount() - 1);
     }
 
@@ -3253,7 +2930,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     Track track = vault.importTrack(folder);
                     deckController.reload();
                     status.setText("");
-                    rebuildExplorer();
+                    explorerPane.rebuildExplorer();
                     openTrack(track);
                 });
                 io.github.luanfrombrazil.kvasir.vault.TrackPackage.deleteQuietly(temporary);
@@ -3279,7 +2956,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
     }
 
-    private void reveal(Entry entry) {
+    void reveal(Entry entry) {
         if (entry.track() == null) {
             return;
         }
@@ -3337,7 +3014,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private void rebuildExplorerIfLevelChanged() {
         Card shown = editor == null ? null : editor.parent();
         if (shown != explorerLevel) {
-            rebuildExplorer();
+            explorerPane.rebuildExplorer();
         }
     }
 
@@ -3362,68 +3039,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
      * A card's inner notes are listed only when the user asks for it in the settings, or while
      * that card's inner graph is open, so a card does not look like a mere folder.
      */
-    /** The inbox comes first, while it has cards. */
-    private List<Track> tracksAndInbox() {
-        List<Track> all = new ArrayList<>(vault.tracks());
-        if (!vault.inbox().cards().isEmpty()) {
-            all.addFirst(vault.inbox());
-        }
-        return all;
-    }
-
-    void rebuildExplorer() {
-        explorerLevel = editor == null ? null : editor.parent();
-        openPath.clear();
-        if (editor != null && editor.parent() != null) {
-            collectPath(editor.track().cards(), editor.parent());
-        }
-        TreeItem<Entry> root = new TreeItem<>();
-        String search = searchField.getText() == null ? "" : searchField.getText().strip().toLowerCase(java.util.Locale.ROOT);
-        for (Track track : tracksAndInbox()) {
-            TreeItem<Entry> item = new TreeItem<>(new Entry(track, null, null));
-            item.setExpanded(true);
-            addCards(item, track, null, track.cards(), search);
-            if (search.isEmpty() || !item.getChildren().isEmpty()) {
-                root.getChildren().add(item);
-            }
-        }
-        if (trackNameField != null) {
-            root.getChildren().add(new TreeItem<>(new Entry(null, null, null)));
-        }
-        explorer.setRoot(root);
-        if (activeDoc == null && EXPLORER.equals(openView)) {
-            refreshExplorerView();
-        }
-    }
-
-    /** While searching, every card whose title matches shows, with the cards above it, at any depth. */
-    private void addCards(TreeItem<Entry> into, Track track, Card parent, List<Card> cards, String search) {
-        List<Card> shown = ExplorerOrder.ordered(track, cards, vault::modified);
-        for (Card card : shown) {
-            if (search.isEmpty() && !ExplorerOrder.shown(track, card)) {
-                continue;
-            }
-            TreeItem<Entry> item = new TreeItem<>(new Entry(track, card, parent));
-            item.setExpanded(true);
-            if (!search.isEmpty() || showInnerCards || openPath.contains(card)) {
-                addCards(item, track, card, card.innerCards(), search);
-            }
-            if (search.isEmpty() || !item.getChildren().isEmpty()
-                    || card.title().toLowerCase(java.util.Locale.ROOT).contains(search)) {
-                into.getChildren().add(item);
-            }
-        }
-    }
-
-    private boolean collectPath(List<Card> level, Card target) {
-        for (Card card : level) {
-            if (card == target || collectPath(card.innerCards(), target)) {
-                openPath.add(card);
-                return true;
-            }
-        }
-        return false;
-    }
 
     /** Two slow clicks on a card: the title is edited where it is; Enter or a click away keeps it, Esc does not. */
     @Override
@@ -3846,7 +3461,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     java.util.Optional<Located> locate(String cardId) {
-        for (Track track : tracksAndInbox()) {
+        for (Track track : explorerPane.tracksAndInbox()) {
             java.util.Optional<CardTree.Found> found = CardTree.find(track.cards(), cardId);
             if (found.isPresent()) {
                 return java.util.Optional.of(new Located(track, found.get().card(), found.get().parent()));
@@ -3982,7 +3597,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public void moveTo(Track track) {
-                    moveCardToTrack(card.id(), track);
+                    explorerPane.moveCardToTrack(card.id(), track);
                 }
 
                 @Override
@@ -4073,7 +3688,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** A note opens as a document, in a tab of its own (D-84). */
-    private void openNoteEditor(Card card) {
+    void openNoteEditor(Card card) {
         String key = "note:" + card.id();
         if (docs.stream().noneMatch(d -> d.key().equals(key))) {
             // Next to the tab that is open, as in VS Code.
@@ -4236,7 +3851,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** A card or a note changed: the Relacionados are counted again, and the graph follows if they moved. */
     private void scheduleRelated() {
-        related.schedule(tracksAndInbox(), vault::notePath, () -> {
+        related.schedule(explorerPane.tracksAndInbox(), vault::notePath, () -> {
             if (editor != null) {
                 showLevel(false);
             }
@@ -4698,7 +4313,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     void afterEdit() {
         status.setText("");
         showLevel(false);
-        rebuildExplorer();
+        explorerPane.rebuildExplorer();
         if (cardEditor != null) {
             if (editor.level().contains(cardEditor.card())) {
                 cardEditor.refresh();
@@ -4714,7 +4329,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             if (noteEditor != null && workspace.getCenter() == noteArea) {
                 noteEditor.showFind();
             } else {
-                focusExplorerSearch();
+                explorerPane.focusExplorerSearch();
             }
             event.consume();
             return;
@@ -4901,7 +4516,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         item.getChildren().forEach(child -> selectRows(child, ids));
     }
 
-    private boolean syncingSelection;
+    boolean syncingSelection;
 
     /** The card selected in the view that is showing. */
     private String selectedCard() {
