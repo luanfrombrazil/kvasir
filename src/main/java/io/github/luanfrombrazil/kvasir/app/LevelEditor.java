@@ -247,7 +247,7 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                 },
                 () -> {
                     Map<Card, String> paths = notePaths(List.of(card));
-                    vault.moveCardWithin(track, to, card, from);
+                    vault.moveCardWithin(track, to, card, from, relinked.names.get(card));
                     before.forEach((c, deps) -> {
                         c.dependencies().clear();
                         c.dependencies().addAll(deps);
@@ -261,8 +261,9 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         return true;
     }
 
-    /** The notes whose links a move rewrote, to be put back by the undo. */
+    /** The file names the cards had and the notes whose links a move rewrote, to be put back by the undo. */
     private static final class Relinked {
+        private final Map<Card, String> names = new HashMap<>();
         private final List<java.nio.file.Path> byPath = new ArrayList<>();
         private final List<java.nio.file.Path> byName = new ArrayList<>();
     }
@@ -285,7 +286,9 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     private void relink(Map<Card, String> oldPaths, List<Card> left, Relinked relinked) throws IOException {
         Map<String, String> byPath = new java.util.LinkedHashMap<>();
         Map<String, String> byName = new java.util.LinkedHashMap<>();
+        relinked.names.clear();
         oldPaths.forEach((card, old) -> {
+            relinked.names.put(card, fileName(old));
             String now = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
             if (!now.equals(old)) {
                 byPath.put(old, now);
@@ -381,7 +384,7 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                 () -> {
                     Map<Card, String> paths = notePaths(moving);
                     for (Card c : moving) {
-                        vault.moveCardWithin(track, module[0], c, owner);
+                        vault.moveCardWithin(track, module[0], c, owner, relinked.names.get(c));
                     }
                     relinkBack(paths, relinked);
                     vault.deleteCard(track, owner, module[0]);

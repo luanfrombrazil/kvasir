@@ -606,6 +606,11 @@ public final class Vault implements AutoCloseable {
      * @param to   the card whose inner graph receives it, or null for the root
      */
     public void moveCardWithin(Track track, Card from, Card card, Card to) throws IOException {
+        moveCardWithin(track, from, card, to, null);
+    }
+
+    /** @param name the file name the note should have there, or null for the one it has */
+    public void moveCardWithin(Track track, Card from, Card card, Card to, String name) throws IOException {
         if (!card.innerCards().isEmpty() || card == to) {
             throw new IOException("Card cannot move there: " + card.id());
         }
@@ -613,7 +618,7 @@ public final class Vault implements AutoCloseable {
         Files.createDirectories(folder);
         Path note = root.resolve(card.notePath());
         if (!note.getParent().toAbsolutePath().normalize().equals(folder.toAbsolutePath().normalize())) {
-            String slug = Slug.unique(baseName(card), s -> noteTaken(folder, s));
+            String slug = Slug.unique(name == null ? baseName(card) : name, s -> noteTaken(folder, s));
             Path target = folder.resolve(slug + NoteFormat.of(card.notePath()).extension());
             if (Files.exists(note)) {
                 Files.move(note, target);

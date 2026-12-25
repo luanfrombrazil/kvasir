@@ -420,9 +420,9 @@ class LevelEditorTest {
         assertEquals("Sobre \\nota{limites}{os de dentro}.", Files.readString(vault.notePath(inner)));
 
         editor.undo();
-        String name = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(limits.notePath());
-        assertEquals("Ver \\nota{" + name.substring(name.lastIndexOf('/') + 1) + "}{isso}.",
-                Files.readString(vault.notePath(other)));
+        assertEquals("trilha/limites.tex", limits.notePath());
+        assertTrue(Files.exists(vault.notePath(limits)));
+        assertEquals("Ver \\nota{limites}{isso}.", Files.readString(vault.notePath(other)));
         assertEquals("Sobre \\nota{limites}{os de dentro}.", Files.readString(vault.notePath(inner)));
     }
 
