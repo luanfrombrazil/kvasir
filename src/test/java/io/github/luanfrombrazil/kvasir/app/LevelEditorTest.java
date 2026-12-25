@@ -388,6 +388,60 @@ class LevelEditorTest {
     }
 
     @Test
+    void aCardThatChangesLevelTakesTheLinksWrittenWithItsPath() throws IOException {
+        Card calculus = editor.createCard("Cálculo", null);
+        Card limits = editor.createCard("Limites", null);
+        Card other = editor.createCard("Outra", null);
+        editor.createInnerCard(calculus, "Derivadas");
+        Files.writeString(vault.notePath(other), "Ver \\nota{trilha/limites}{isso} e \\nota{limites}{aquilo}.");
+
+        assertTrue(editor.moveToLevel(limits, calculus));
+        assertEquals("trilha/calculo/limites.tex", limits.notePath());
+        assertEquals("Ver \\nota{trilha/calculo/limites}{isso} e \\nota{limites}{aquilo}.",
+                Files.readString(vault.notePath(other)));
+
+        editor.undo();
+        assertEquals("trilha/limites.tex", limits.notePath());
+        assertEquals("Ver \\nota{trilha/limites}{isso} e \\nota{limites}{aquilo}.", Files.readString(vault.notePath(other)));
+    }
+
+    @Test
+    void aCardWhoseNameIsTakenWhereItGoesTakesTheLinksByNameOfItsOldLevel() throws IOException {
+        Card calculus = editor.createCard("Cálculo", null);
+        Card limits = editor.createCard("Limites", null);
+        Card other = editor.createCard("Outra", null);
+        Card inner = editor.createInnerCard(calculus, "Limites");
+        Files.writeString(vault.notePath(other), "Ver \\nota{limites}{isso}.");
+        Files.writeString(vault.notePath(inner), "Sobre \\nota{limites}{os de dentro}.");
+
+        assertTrue(editor.moveToLevel(limits, calculus));
+        assertEquals("trilha/calculo/limites-2.tex", limits.notePath());
+        assertEquals("Ver \\nota{limites-2}{isso}.", Files.readString(vault.notePath(other)));
+        assertEquals("Sobre \\nota{limites}{os de dentro}.", Files.readString(vault.notePath(inner)));
+
+        editor.undo();
+        String name = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(limits.notePath());
+        assertEquals("Ver \\nota{" + name.substring(name.lastIndexOf('/') + 1) + "}{isso}.",
+                Files.readString(vault.notePath(other)));
+        assertEquals("Sobre \\nota{limites}{os de dentro}.", Files.readString(vault.notePath(inner)));
+    }
+
+    @Test
+    void cardsGroupedInANewModuleTakeTheLinksWrittenWithTheirPaths() throws IOException {
+        Card limits = editor.createCard("Limites", null);
+        Card other = editor.createCard("Outra", null);
+        Files.writeString(vault.notePath(other), "Ver \\nota{trilha/limites}{isso}.");
+
+        Card module = editor.groupIntoModule(java.util.List.of(limits));
+        String moved = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(limits.notePath());
+        assertEquals(io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(module.notePath()) + "/limites", moved);
+        assertEquals("Ver \\nota{" + moved + "}{isso}.", Files.readString(vault.notePath(other)));
+
+        editor.undo();
+        assertEquals("Ver \\nota{trilha/limites}{isso}.", Files.readString(vault.notePath(other)));
+    }
+
+    @Test
     void aNewEditClearsWhatCouldBeRedone() throws IOException {
         editor.createCard("A", null);
         editor.undo();

@@ -234,15 +234,19 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         source.forEach(c -> before.put(c, new java.util.LinkedHashSet<>(c.dependencies())));
         double[] fixed = card.fixedPoint();
         Integer column = card.column();
+        Relinked relinked = new Relinked();
         perform(new Edit(
                 () -> {
                     Connections.removeKeepingChain(source, card);
                     card.setFixedPoint(null);
                     card.setColumn(null);
+                    Map<Card, String> paths = notePaths(List.of(card));
                     vault.moveCardWithin(track, from, card, to);
                     vault.saveCards(track, source);
+                    relink(paths, source, relinked);
                 },
                 () -> {
+                    Map<Card, String> paths = notePaths(List.of(card));
                     vault.moveCardWithin(track, to, card, from);
                     before.forEach((c, deps) -> {
                         c.dependencies().clear();
@@ -251,9 +255,67 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                     card.setFixedPoint(fixed);
                     card.setColumn(column);
                     vault.saveCards(track, source);
+                    relinkBack(paths, relinked);
                 },
                 snapshot(), null));
         return true;
+    }
+
+    /** The notes whose links a move rewrote, to be put back by the undo. */
+    private static final class Relinked {
+        private final List<java.nio.file.Path> byPath = new ArrayList<>();
+        private final List<java.nio.file.Path> byName = new ArrayList<>();
+    }
+
+    private static Map<Card, String> notePaths(List<Card> cards) {
+        Map<Card, String> paths = new java.util.LinkedHashMap<>();
+        cards.forEach(c -> paths.put(c, io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(c.notePath())));
+        return paths;
+    }
+
+    private static String fileName(String path) {
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    /**
+     * After cards went to another folder: a link written with a card's old path takes the new one
+     * in every note of the track, and when the file name had to change too, a link by the name
+     * takes the new name in the notes of the level the card left.
+     */
+    private void relink(Map<Card, String> oldPaths, List<Card> left, Relinked relinked) throws IOException {
+        Map<String, String> byPath = new java.util.LinkedHashMap<>();
+        Map<String, String> byName = new java.util.LinkedHashMap<>();
+        oldPaths.forEach((card, old) -> {
+            String now = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+            if (!now.equals(old)) {
+                byPath.put(old, now);
+            }
+            if (!fileName(now).equals(fileName(old))) {
+                byName.put(fileName(old), fileName(now));
+            }
+        });
+        relinked.byPath.clear();
+        relinked.byName.clear();
+        if (!byPath.isEmpty()) {
+            relinked.byPath.addAll(vault.replaceLinks(track, byPath, null));
+        }
+        if (!byName.isEmpty()) {
+            relinked.byName.addAll(vault.replaceLinks(track, byName, left.stream()
+                    .filter(c -> !oldPaths.containsKey(c)).map(vault::notePath).toList()));
+        }
+    }
+
+    /** Puts back what relink rewrote, once the cards are back where they were. */
+    private void relinkBack(Map<Card, String> movedPaths, Relinked relinked) throws IOException {
+        Map<String, String> byPath = new java.util.LinkedHashMap<>();
+        Map<String, String> byName = new java.util.LinkedHashMap<>();
+        movedPaths.forEach((card, moved) -> {
+            String now = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+            byPath.put(moved, now);
+            byName.put(fileName(moved), fileName(now));
+        });
+        vault.replaceLinks(track, byPath, relinked.byPath);
+        vault.replaceLinks(track, byName, relinked.byName);
     }
 
     /**
@@ -283,8 +345,10 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         });
         double[] point = moving.stream().map(Card::fixedPoint).filter(Objects::nonNull).findFirst().orElse(null);
         Card[] module = new Card[1];
+        Relinked relinked = new Relinked();
         perform(new Edit(
                 () -> {
+                    Map<Card, String> paths = notePaths(moving);
                     module[0] = vault.createCard(track, owner, "Módulo");
                     module[0].setShape(CardShape.CONTAINER);
                     Set<String> prerequisites = new java.util.LinkedHashSet<>();
@@ -312,11 +376,14 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                     }
                     vault.saveCards(track, level);
                     vault.saveCards(track, moving);
+                    relink(paths, level, relinked);
                 },
                 () -> {
+                    Map<Card, String> paths = notePaths(moving);
                     for (Card c : moving) {
                         vault.moveCardWithin(track, module[0], c, owner);
                     }
+                    relinkBack(paths, relinked);
                     vault.deleteCard(track, owner, module[0]);
                     before.forEach((c, deps) -> {
                         c.dependencies().clear();
