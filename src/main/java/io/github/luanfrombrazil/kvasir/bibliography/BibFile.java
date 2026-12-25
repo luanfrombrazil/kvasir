@@ -100,7 +100,9 @@ public final class BibFile {
     }
 
     private static String surname(String authors) {
-        String first = authors.split("(?i)\\s+and\\s+|;|&")[0].replaceAll("(?i)\\bet\\s+al\\.?", "").strip();
+        // A name that is only a separator, such as ";" in a PDF's metadata, splits into nothing.
+        String[] names = authors.split("(?i)\\s+and\\s+|;|&");
+        String first = (names.length == 0 ? "" : names[0]).replaceAll("(?i)\\bet\\s+al\\.?", "").strip();
         if (first.contains(",")) {
             return first.substring(0, first.indexOf(',')).strip();
         }

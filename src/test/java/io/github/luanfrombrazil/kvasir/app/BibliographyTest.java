@@ -64,6 +64,8 @@ class BibliographyTest {
         assertEquals("marquez1967", key("G. García Márquez", "1967"));
         assertEquals("cormen", key("Thomas Cormen and Charles Leiserson", null));
         assertEquals("anon", key(null, null));
+        assertEquals("2020", key(";", "2020"));
+        assertEquals("item", key(" and ", null));
     }
 
     private static String key(String author, String year) {
