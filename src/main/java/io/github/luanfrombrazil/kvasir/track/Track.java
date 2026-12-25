@@ -50,6 +50,32 @@ public final class Track {
         public Display withLinks(Boolean links) {
             return new Display(layout, backdrop, connections, links);
         }
+
+        /** What is chosen, as it is written in the track's file and in the settings; nothing for what is not. */
+        public java.util.Map<String, Object> toData() {
+            java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+            if (layout != null) {
+                data.put("layout", layout);
+            }
+            if (backdrop != null) {
+                data.put("backdrop", backdrop);
+            }
+            if (connections != null) {
+                data.put("connections", connections);
+            }
+            if (links != null) {
+                data.put("links", links);
+            }
+            return data;
+        }
+
+        /** The other way; a value of the wrong kind counts as not chosen. */
+        public static Display fromData(java.util.Map<?, ?> data) {
+            return new Display(data.get("layout") instanceof String layout ? layout : null,
+                    data.get("backdrop") instanceof String backdrop ? backdrop : null,
+                    data.get("connections") instanceof Boolean connections ? connections : null,
+                    data.get("links") instanceof Boolean links ? links : null);
+        }
     }
 
     public Track(String id, String name, String color, String folder) {

@@ -241,20 +241,7 @@ public final class Vault implements AutoCloseable {
         data.put("selections", track.selections().stream().map(Vault::selectionData).toList());
         Track.Display display = track.display();
         if (!display.equals(Track.Display.NONE)) {
-            Map<String, Object> shown = new LinkedHashMap<>();
-            if (display.layout() != null) {
-                shown.put("layout", display.layout());
-            }
-            if (display.backdrop() != null) {
-                shown.put("backdrop", display.backdrop());
-            }
-            if (display.connections() != null) {
-                shown.put("connections", display.connections());
-            }
-            if (display.links() != null) {
-                shown.put("links", display.links());
-            }
-            data.put("display", shown);
+            data.put("display", display.toData());
         }
         if (!track.views().isEmpty()) {
             data.put("views", track.views());
@@ -1191,10 +1178,7 @@ public final class Vault implements AutoCloseable {
             views.forEach((key, value) -> track.views().put(String.valueOf(key), value));
         }
         if (data.get("display") instanceof Map<?, ?> shown) {
-            track.setDisplay(new Track.Display(shown.get("layout") instanceof String layout ? layout : null,
-                    shown.get("backdrop") instanceof String backdrop ? backdrop : null,
-                    shown.get("connections") instanceof Boolean connections ? connections : null,
-                    shown.get("links") instanceof Boolean links ? links : null));
+            track.setDisplay(Track.Display.fromData(shown));
         }
         for (Map<String, Object> state : (List<Map<String, Object>>) data.getOrDefault("states", List.of())) {
             track.states().add(new StateOption((String) state.get("id"), (String) state.get("name"),

@@ -302,10 +302,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         panelOnRight = Boolean.TRUE.equals(saved.get(PANEL_ON_RIGHT));
         sideCollapsed = Boolean.TRUE.equals(saved.get(SIDE_COLLAPSED));
         if (saved.get(DEFAULT_DISPLAY) instanceof Map<?, ?> shown) {
-            defaultDisplay = new Track.Display(shown.get("layout") instanceof String l ? l : null,
-                    shown.get("backdrop") instanceof String b ? b : null,
-                    shown.get("connections") instanceof Boolean c ? c : null,
-                    shown.get("links") instanceof Boolean k ? k : null);
+            defaultDisplay = Track.Display.fromData(shown);
         }
         if (saved.get(CALENDAR_HIDDEN) instanceof List<?> hidden) {
             hidden.forEach(id -> hiddenCalendars.add(String.valueOf(id)));
@@ -2874,24 +2871,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** The graph's view holds what the graph shows now, so another view of it can be different. */
     private void keepGraphChoices(SavedViews saved) {
-        Track.Display display = editor.track().display();
-        Map<String, Object> data = new HashMap<>();
-        data.put("layout", display.layout());
-        data.put("backdrop", display.backdrop());
-        data.put("connections", display.connections());
-        data.put("links", display.links());
-        data.values().removeIf(java.util.Objects::isNull);
-        saved.update(saved.current().withOption("display", data));
+        saved.update(saved.current().withOption("display", editor.track().display().toData()));
     }
 
     /** Another view of the module was chosen: its choices come with it, besides its filter. */
     private void viewChosen(String module) {
         Track track = editor.track();
         if ("graph".equals(module) && views(module).current().options().get("display") instanceof Map<?, ?> data) {
-            track.setDisplay(new Track.Display(data.get("layout") instanceof String l ? l : null,
-                    data.get("backdrop") instanceof String b ? b : null,
-                    data.get("connections") instanceof Boolean c ? c : null,
-                    data.get("links") instanceof Boolean l ? l : null));
+            track.setDisplay(Track.Display.fromData(data));
             Layout before = graphView.currentLayout();
             applyDisplay(track);
             if (graphView.currentLayout() != before) {
@@ -6891,20 +6878,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(BAR_ON_RIGHT, barOnRight);
             settings.put(PANEL_ON_RIGHT, panelOnRight);
             settings.put(SIDE_COLLAPSED, sideCollapsed);
-            Map<String, Object> shown = new HashMap<>();
-            if (defaultDisplay.layout() != null) {
-                shown.put("layout", defaultDisplay.layout());
-            }
-            if (defaultDisplay.backdrop() != null) {
-                shown.put("backdrop", defaultDisplay.backdrop());
-            }
-            if (defaultDisplay.connections() != null) {
-                shown.put("connections", defaultDisplay.connections());
-            }
-            if (defaultDisplay.links() != null) {
-                shown.put("links", defaultDisplay.links());
-            }
-            settings.put(DEFAULT_DISPLAY, shown);
+            settings.put(DEFAULT_DISPLAY, defaultDisplay.toData());
             settings.put(READER_SETTINGS, readerSettings.toData());
             settings.put(ARTICLE_STYLE, articleStyle.name());
             settings.put(SHORTCUTS, Shortcuts.toData());
