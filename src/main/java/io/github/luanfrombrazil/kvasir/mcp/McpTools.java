@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
+import io.github.luanfrombrazil.kvasir.json.Json;
+
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;

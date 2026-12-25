@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
+import io.github.luanfrombrazil.kvasir.json.Json;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

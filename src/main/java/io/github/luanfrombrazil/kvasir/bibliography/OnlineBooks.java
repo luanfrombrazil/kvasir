@@ -1,16 +1,12 @@
 package io.github.luanfrombrazil.kvasir.bibliography;
 
-import org.snakeyaml.engine.v2.api.Load;
-import org.snakeyaml.engine.v2.api.LoadSettings;
+import io.github.luanfrombrazil.kvasir.json.Json;
+import io.github.luanfrombrazil.kvasir.net.Http;
 
 import java.io.IOException;
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,11 +19,6 @@ public final class OnlineBooks implements BookSource {
 
     private static final Pattern DOI = Pattern.compile("10\\.\\d{4,9}/\\S+");
     private static final int LIMIT = 8;
-
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(8))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
 
     @Override
     public List<Reference> find(String query) throws IOException {
@@ -117,10 +108,8 @@ public final class OnlineBooks implements BookSource {
         }
     }
 
-    /** JSON is YAML too. */
     private static Map<?, ?> parse(String json) {
-        return new Load(LoadSettings.builder().setCodePointLimit(20_000_000).build()).loadFromString(json)
-                instanceof Map<?, ?> map ? map : Map.of();
+        return Json.parse(json) instanceof Map<?, ?> map ? map : Map.of();
     }
 
     private static List<Map<?, ?>> maps(Object value) {
@@ -150,19 +139,14 @@ public final class OnlineBooks implements BookSource {
 
     /** The answer, or null when the work is not known there. */
     private String get(String url) throws IOException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).GET().build();
-        try {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (response.statusCode() == 404) {
-                return null;
-            }
-            if (response.statusCode() / 100 != 2) {
-                throw new IOException("HTTP " + response.statusCode());
-            }
-            return response.body();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted", e);
+        HttpResponse<String> response = Http.send(Http.request(url).GET().build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() == 404) {
+            return null;
         }
+        if (response.statusCode() / 100 != 2) {
+            throw new IOException("HTTP " + response.statusCode());
+        }
+        return response.body();
     }
 }

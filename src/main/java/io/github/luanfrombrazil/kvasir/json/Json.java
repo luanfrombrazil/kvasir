@@ -1,4 +1,4 @@
-package io.github.luanfrombrazil.kvasir.mcp;
+package io.github.luanfrombrazil.kvasir.json;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Just enough JSON for the MCP server and for the config files of the clients it connects:
+ * Just enough JSON for the MCP server, the config files of the clients it connects and the answers
+ * of the web services (GitHub, YouTube, Open Library, Crossref):
  * objects (in their order), arrays, strings, numbers, true, false and null.
  */
 public final class Json {

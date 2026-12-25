@@ -1,36 +1,19 @@
 package io.github.luanfrombrazil.kvasir.versions;
 
+import io.github.luanfrombrazil.kvasir.github.GitHubApi;
+import io.github.luanfrombrazil.kvasir.json.Json;
 import io.github.luanfrombrazil.kvasir.text.Fold;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Map;
 
 /**
  * Makes the empty repository a track or the vault is published to, on the GitHub account of the
  * token of Configurações. Private, since notes are personal until the user says otherwise.
  */
 public final class GitHubRepositories {
-
-    private static final Pattern CLONE_URL = Pattern.compile("\"clone_url\"\\s*:\\s*\"([^\"]+)\"");
-    private static final Pattern MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]+)\"");
-
-    private final HttpClient client;
-    private final String api;
-
-    public GitHubRepositories() {
-        this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build(), "https://api.github.com");
-    }
-
-    GitHubRepositories(HttpClient client, String api) {
-        this.client = client;
-        this.api = api;
-    }
 
     /** A name GitHub accepts, from a track's: letters, digits, ., - and _. */
     public static String repositoryName(String name) {
@@ -47,28 +30,22 @@ public final class GitHubRepositories {
         }
         String body = "{\"name\":\"" + repositoryName(name) + "\",\"private\":" + privateRepository
                 + ",\"auto_init\":false,\"description\":\"Kvasir\"}";
-        HttpRequest request = HttpRequest.newBuilder(URI.create(api + "/user/repos"))
-                .timeout(Duration.ofSeconds(30))
-                .header("Authorization", "Bearer " + token.strip())
-                .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", "Kvasir")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        HttpResponse<String> response;
-        try {
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrompido");
+        HttpResponse<String> response = new GitHubApi(() -> token).post("/user/repos", body, Duration.ofSeconds(30));
+        Map<?, ?> answer = object(response.body());
+        if (response.statusCode() / 100 == 2 && answer.get("clone_url") instanceof String url) {
+            return url;
         }
-        Matcher url = CLONE_URL.matcher(response.body());
-        if (response.statusCode() / 100 == 2 && url.find()) {
-            return url.group(1);
-        }
-        Matcher message = MESSAGE.matcher(response.body());
         String reason = response.statusCode() == 422 ? "Já existe um repositório com esse nome no GitHub"
-                : message.find() ? message.group(1) : "HTTP " + response.statusCode();
+                : answer.get("message") instanceof String message ? message : "HTTP " + response.statusCode();
         throw new IOException("O GitHub não criou o repositório: " + reason);
+    }
+
+    /** The JSON object of the answer, or empty when it is not one. */
+    private static Map<?, ?> object(String body) {
+        try {
+            return Json.parse(body) instanceof Map<?, ?> map ? map : Map.of();
+        } catch (IllegalArgumentException notJson) {
+            return Map.of();
+        }
     }
 }

@@ -1,8 +1,7 @@
 package io.github.luanfrombrazil.kvasir.project;
 
+import io.github.luanfrombrazil.kvasir.json.Json;
 import io.github.luanfrombrazil.kvasir.property.RepositoryProperty;
-import org.snakeyaml.engine.v2.api.Load;
-import org.snakeyaml.engine.v2.api.LoadSettings;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -66,10 +65,6 @@ public final class GitHub {
         return repository(url).map(r -> "https://github.com/" + r[0] + "/" + r[1]).orElse(url);
     }
 
-    static Object json(String text) {
-        return new Load(LoadSettings.builder().setCodePointLimit(20_000_000).build()).loadFromString(text);
-    }
-
     /**
      * The repository from the answers of the API.
      *
@@ -81,7 +76,7 @@ public final class GitHub {
      */
     static RepositoryProperty.Repository fromApi(String url, String repo, String languages, String commits, int pulls,
                                                  String readme, LocalDate today) {
-        if (!(json(repo) instanceof Map<?, ?> data) || data.get("name") == null) {
+        if (!(Json.parse(repo) instanceof Map<?, ?> data) || data.get("name") == null) {
             throw new IllegalArgumentException("Not a repository");
         }
         String owner = data.get("owner") instanceof Map<?, ?> o && o.get("login") != null ? o.get("login").toString()
@@ -91,7 +86,7 @@ public final class GitHub {
             list.forEach(t -> topics.add(String.valueOf(t)));
         }
         Map<String, Long> bytes = new LinkedHashMap<>();
-        if (languages != null && json(languages) instanceof Map<?, ?> found) {
+        if (languages != null && Json.parse(languages) instanceof Map<?, ?> found) {
             found.entrySet().stream()
                     .filter(e -> e.getValue() instanceof Number)
                     .sorted((a, b) -> Long.compare(((Number) b.getValue()).longValue(), ((Number) a.getValue()).longValue()))
@@ -100,7 +95,7 @@ public final class GitHub {
         String sha = null;
         String message = null;
         String date = null;
-        if (commits != null && json(commits) instanceof List<?> list && !list.isEmpty()
+        if (commits != null && Json.parse(commits) instanceof List<?> list && !list.isEmpty()
                 && list.getFirst() instanceof Map<?, ?> first) {
             sha = text(first.get("sha"));
             if (sha != null && sha.length() > 7) {
@@ -127,7 +122,7 @@ public final class GitHub {
 
     /** How many items a search found: total_count of /search/issues. */
     static int totalCount(String search) {
-        return json(search) instanceof Map<?, ?> data && data.get("total_count") instanceof Number n ? n.intValue() : 0;
+        return Json.parse(search) instanceof Map<?, ?> data && data.get("total_count") instanceof Number n ? n.intValue() : 0;
     }
 
     private static String text(Object value) {

@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.kvasir.video;
 
-import org.snakeyaml.engine.v2.api.Load;
-import org.snakeyaml.engine.v2.api.LoadSettings;
+import io.github.luanfrombrazil.kvasir.json.Json;
 
 import java.net.URI;
 import java.time.LocalDate;
@@ -73,7 +72,7 @@ public final class YouTube {
 
     /** Title, channel and thumbnail from the oEmbed answer. */
     public static VideoSource.Info fromOEmbed(String json, LocalDate published) {
-        Object loaded = new Load(LoadSettings.builder().build()).loadFromString(json);
+        Object loaded = Json.parse(json);
         if (!(loaded instanceof Map<?, ?> data) || data.get("title") == null) {
             throw new IllegalArgumentException("Not an oEmbed answer");
         }

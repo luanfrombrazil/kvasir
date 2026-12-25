@@ -1,21 +1,13 @@
 package io.github.luanfrombrazil.kvasir.video;
 
+import io.github.luanfrombrazil.kvasir.net.Http;
+
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.LocalDate;
 
 /** The data of a YouTube video from the network: oEmbed for title, channel and thumbnail; the page for the date. */
 public final class YouTubeSource implements VideoSource {
-
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(8))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
 
     @Override
     public Info fetch(String url) throws IOException {
@@ -43,19 +35,7 @@ public final class YouTubeSource implements VideoSource {
     }
 
     private byte[] get(String url) throws IOException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(15))
-                .header("Accept-Language", "pt-BR,pt;q=0.9")
-                .GET().build();
-        try {
-            HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() / 100 != 2) {
-                throw new IOException("HTTP " + response.statusCode() + " for " + url);
-            }
-            return response.body();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted", e);
-        }
+        return Http.ok(Http.request(url).header("Accept-Language", "pt-BR,pt;q=0.9").GET().build(),
+                HttpResponse.BodyHandlers.ofByteArray());
     }
 }

@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.mcp;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
+import io.github.luanfrombrazil.kvasir.json.Json;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;

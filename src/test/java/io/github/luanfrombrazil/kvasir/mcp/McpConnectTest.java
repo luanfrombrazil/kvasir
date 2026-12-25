@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
+import io.github.luanfrombrazil.kvasir.json.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
