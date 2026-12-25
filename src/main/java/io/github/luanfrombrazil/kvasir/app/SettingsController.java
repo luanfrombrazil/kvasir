@@ -332,7 +332,7 @@ final class SettingsController {
         for (Track track : vault.tracks()) {
             CheckBox box = new CheckBox(track.name());
             box.setSelected(!main.hiddenCalendars.contains(track.id()));
-            box.setOnAction(e -> main.trackShown(track.id(), box.isSelected()));
+            box.setOnAction(e -> main.calendar.trackShown(track.id(), box.isSelected()));
             shown.getChildren().add(box);
         }
         return new VBox(10, labeled("Visualização", mode), labeled("Trilhas no calendário", shown));

@@ -56,7 +56,7 @@ class EmptyVaultTest {
                 write(scene.snapshot(null), Files.createDirectories(Path.of("target", "captures")).resolve("acervo-vazio.png"));
                 view.showView("calendar");
                 assertFalse(emptyState(scene), "the calendar keeps its days");
-                assertFalse(view.canCreateCard(), "no card can be made on a day");
+                assertFalse(view.calendar.canCreateCard(), "no card can be made on a day");
                 view.paletteActions();
                 view.viewItems();
                 view.openSettings(SettingsWindow.STATES, null);

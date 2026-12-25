@@ -1,7 +1,5 @@
 package io.github.luanfrombrazil.kvasir.app;
 
-import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
-import io.github.luanfrombrazil.kvasir.calendar.CalendarSource;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarView;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
@@ -59,7 +57,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** The main screen: explorer on the left, the graph of the open level in the middle. */
-final class MainView extends BorderPane implements GraphEditor, KanbanEditor, CalendarSource {
+final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** A row of the explorer. */
     private record Entry(Track track, Card card, Card parent) {
@@ -333,7 +331,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 contextMenus.listCard(cardId, listView, screenX, screenY);
             }
         });
-        calendarView.setSource(this);
+        calendarView.setSource(calendar);
         calendarView.setOnModeChange(() -> {
             saveSettings();
             changeView(CALENDAR, view -> view.withOption("mode", calendarView.mode().name()));
@@ -427,7 +425,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** The Foco, the reminders and the inbox. */
-    private final DayBridge day;
+    final DayBridge day;
 
     DayBridge day() {
         return day;
@@ -531,7 +529,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** The note of today in the Diário, made the first time it is asked for. */
-    private void openTodayNote() {
+    void openTodayNote() {
         attempt(() -> {
             Card note = vault.diaryNote(java.time.LocalDate.now());
             rebuildExplorer();
@@ -2067,7 +2065,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** The saved views of a module of the open track; each module starts with one, named after it. */
-    private SavedViews views(String module) {
+    SavedViews views(String module) {
         String first = switch (module) {
             case KANBAN -> "Kanban";
             case LIST -> "Lista";
@@ -2122,7 +2120,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** The cards of the open level that pass the filter of the module's view. */
-    private List<Card> filtered(String module) {
+    List<Card> filtered(String module) {
         Filter.Group filter = views(module).current().filter();
         Track track = editor.track();
         return editor.level().stream().filter(card -> FilterBridge.accepts(filter, track, card)).toList();
@@ -3553,7 +3551,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         });
     }
 
-    private Card cardIn(String id) {
+    Card cardIn(String id) {
         return editor.level().stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
     }
 
@@ -3866,188 +3864,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return found;
     }
 
-    private java.util.Optional<io.github.luanfrombrazil.kvasir.property.DateProperty> dateOf(Card card, String uid) {
-        return card.properties().stream()
-                .filter(p -> p instanceof io.github.luanfrombrazil.kvasir.property.DateProperty d && d.uid().equals(uid))
-                .map(p -> (io.github.luanfrombrazil.kvasir.property.DateProperty) p).findFirst();
-    }
-
-    @Override
-    public List<CalendarEntry> entries(java.time.LocalDate from, java.time.LocalDate to) {
-        List<CalendarEntry> entries = new ArrayList<>(
-                CalendarBridge.entries(vault.tracks(), hiddenCalendars, calendarFilter(), from, to));
-        entries.addAll(day.entries(from, to));
-        return entries;
-    }
-
-    @Override
-    public void createReminder(String text, java.time.LocalDate day, java.time.LocalTime time) {
-        this.day.createReminder(text, day, time);
-    }
-
-    @Override
-    public void openToday() {
-        openTodayNote();
-    }
-
-    @Override
-    public boolean canCreateCard() {
-        return editor != null;
-    }
-
-    /** The filter of the calendar's view is of the open track, and holds for the cards of all of them. */
-    private java.util.function.BiPredicate<Track, Card> calendarFilter() {
-        if (editor == null) {
-            return (track, card) -> true;
-        }
-        Filter.Group filter = views(CALENDAR).current().filter();
-        Track home = editor.track();
-        return (track, card) -> FilterBridge.accepts(filter, home, track, card);
-    }
-
-    @Override
-    public List<CalendarSource.TrackCalendar> tracks() {
-        return CalendarBridge.tracks(vault.tracks(), hiddenCalendars);
-    }
-
-    @Override
-    public List<CalendarSource.Undated> undated() {
-        return editor == null ? List.of() : CalendarBridge.undated(editor.track(), filtered(CALENDAR));
-    }
-
-    @Override
-    public void trackShown(String trackId, boolean shown) {
-        if (shown) {
-            hiddenCalendars.remove(trackId);
-        } else {
-            hiddenCalendars.add(trackId);
-        }
-        saveSettings();
-        calendarView.refresh();
-    }
-
-    /** Moves the whole date, or the whole series of a repeating one, by the days dragged. */
-    @Override
-    public void moveDate(String cardId, String dateUid, java.time.LocalDate from, java.time.LocalDate to) {
-        if (cardId.startsWith(DayBridge.REMINDER)) {
-            day.moveReminder(dateUid, to, null);
-            return;
-        }
-        locate(cardId).ifPresent(found -> dateOf(found.card(), dateUid).ifPresent(date -> attempt(() -> {
-            long days = java.time.temporal.ChronoUnit.DAYS.between(from, to);
-            editorFor(found.track()).updateDate(found.card(), date.movedTo(date.day().plusDays(days)));
-            afterEdit();
-        })));
-    }
-
-    @Override
-    public void setDateTime(String cardId, String dateUid, java.time.LocalTime time) {
-        if (cardId.startsWith(DayBridge.REMINDER)) {
-            day.moveReminder(dateUid, null, time);
-            return;
-        }
-        locate(cardId).ifPresent(found -> dateOf(found.card(), dateUid)
-                .filter(date -> !java.util.Objects.equals(date.time(), time))
-                .ifPresent(date -> attempt(() -> {
-                    editorFor(found.track()).updateDate(found.card(), date.withTime(time));
-                    afterEdit();
-                })));
-    }
-
-    @Override
-    public boolean isCard(String cardId) {
-        return !cardId.startsWith(DayBridge.REMINDER);
-    }
-
-    @Override
-    public void openNote(String cardId) {
-        openCardNote(cardId);
-    }
-
-    @Override
-    public void showInGraph(String cardId) {
-        showView("graph");
-        openCardInGraph(cardId);
-    }
-
-    @Override
-    public void editDate(String cardId, String dateUid) {
-        addToCard(cardId, "dates:" + dateUid);
-    }
-
-    @Override
-    public void removeDate(String cardId, String dateUid) {
-        if (cardId.startsWith(DayBridge.REMINDER)) {
-            day.removeReminder(dateUid);
-            return;
-        }
-        locate(cardId).ifPresent(found -> attempt(() -> {
-            editorFor(found.track()).removeDate(found.card(), dateUid);
-            afterEdit();
-        }));
-    }
-
-    @Override
-    public void addDate(String cardId, java.time.LocalDate day, java.time.LocalTime time) {
-        Card card = cardIn(cardId);
-        if (card == null) {
-            return;
-        }
-        attempt(() -> {
-            editor.addDate(card, time == null
-                    ? io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Data", day)
-                    : io.github.luanfrombrazil.kvasir.property.DateProperty.at("Data", day, time));
-            afterEdit();
-        });
-    }
-
-    /** A click and a drag on the week: the card goes to the open level, with a date from one time to the other. */
-    @Override
-    public void createCard(String title, java.time.LocalDate day, java.time.LocalTime start, java.time.LocalTime end) {
-        if (end == null || start == null) {
-            createCard(title, day, start);
-            return;
-        }
-        if (editor == null) {
-            status.setText("Crie uma trilha antes de criar cards.");
-            return;
-        }
-        attempt(() -> {
-            Card card = editor.createCard(title, null);
-            editor.addDate(card, io.github.luanfrombrazil.kvasir.property.DateProperty.between("", day, start, end));
-            afterEdit();
-        });
-    }
-
-    @Override
-    public void setDateEnd(String cardId, String dateUid, java.time.LocalTime end) {
-        if (cardId.startsWith(DayBridge.REMINDER)) {
-            calendarView.refresh();
-            return;
-        }
-        locate(cardId).ifPresent(found -> dateOf(found.card(), dateUid)
-                .filter(date -> !java.util.Objects.equals(date.endTime(), end))
-                .ifPresent(date -> attempt(() -> {
-                    editorFor(found.track()).updateDate(found.card(), date.withEnd(end));
-                    afterEdit();
-                })));
-    }
-
-    /** A double click on the calendar: the card goes to the open level, with a date on that day. */
-    @Override
-    public void createCard(String title, java.time.LocalDate day, java.time.LocalTime time) {
-        if (editor == null) {
-            status.setText("Crie uma trilha antes de criar cards.");
-            return;
-        }
-        attempt(() -> {
-            Card card = editor.createCard(title, null);
-            editor.addDate(card, time == null
-                    ? io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("", day)
-                    : io.github.luanfrombrazil.kvasir.property.DateProperty.at("", day, time));
-            afterEdit();
-        });
-    }
+    /** O Calendário (5.10): as datas dos cards e os lembretes no mês e na semana, e o que se faz arrastando e clicando neles. */
+    final CalendarController calendar = new CalendarController(this);
 
     @Override
     public void deleteCard(String id) {

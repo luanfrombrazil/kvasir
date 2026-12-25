@@ -104,7 +104,7 @@ class FocusMouseTest {
         hands.then(() -> view.moveCardToTrack(vault.inbox().cards().getFirst().id(), track));
         hands.check(() -> track.cards().size() == 2 && vault.inbox().cards().isEmpty(), () -> "the card stayed in the inbox");
         // A loose reminder in the calendar, and the note of the day.
-        hands.then(() -> view.createReminder("Ligar pro banco", LocalDate.now(), LocalTime.of(15, 0)));
+        hands.then(() -> view.calendar.createReminder("Ligar pro banco", LocalDate.now(), LocalTime.of(15, 0)));
         hands.then(() -> view.showCalendar());
         hands.pause(20);
         hands.check(() -> hands.shows("15:00 Ligar pro banco"), () -> "the reminder is not in the calendar");

@@ -166,13 +166,13 @@ class MainViewScreenshotTest {
                     view.applyCss();
                     view.layout();
                     write(scene.snapshot(null), folder.resolve("calendar-month.png"));
-                    view.moveDate(second.id(), exam.uid(), today.plusDays(3), today.plusDays(4));
-                    boolean moved = view.entries(today, today.plusDays(10)).stream()
+                    view.calendar.moveDate(second.id(), exam.uid(), today.plusDays(3), today.plusDays(4));
+                    boolean moved = view.calendar.entries(today, today.plusDays(10)).stream()
                             .anyMatch(e -> e.dateUid().equals(exam.uid()) && e.day().equals(today.plusDays(4)));
                     if (!moved) {
                         throw new AssertionError("The drag did not move the exam to the next day");
                     }
-                    if (view.entries(today, today.plusDays(10)).stream().noneMatch(e -> e.label().equals("Conversação · Francês"))) {
+                    if (view.calendar.entries(today, today.plusDays(10)).stream().noneMatch(e -> e.label().equals("Conversação · Francês"))) {
                         throw new AssertionError("The other track's date is missing");
                     }
                     view.calendarView().setMode(io.github.luanfrombrazil.kvasir.calendar.CalendarView.Mode.WEEK);
@@ -181,8 +181,8 @@ class MainViewScreenshotTest {
                     write(scene.snapshot(null), folder.resolve("calendar-week.png"));
                     view.calendarView().setMode(io.github.luanfrombrazil.kvasir.calendar.CalendarView.Mode.MONTH);
                     int beforeCreate = track.cards().size();
-                    view.createCard("Lista 5", today.plusDays(2), java.time.LocalTime.of(14, 0));
-                    if (track.cards().size() != beforeCreate + 1 || view.entries(today, today.plusDays(5)).stream()
+                    view.calendar.createCard("Lista 5", today.plusDays(2), java.time.LocalTime.of(14, 0));
+                    if (track.cards().size() != beforeCreate + 1 || view.calendar.entries(today, today.plusDays(5)).stream()
                             .noneMatch(e -> e.label().equals("Lista 5") && e.day().equals(today.plusDays(2)))) {
                         throw new AssertionError("The double click on the calendar did not create a dated card");
                     }
