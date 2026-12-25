@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.ui;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -12,11 +13,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -61,7 +60,7 @@ public final class NewMenu {
     public NewMenu(List<Item> firsts, List<Item> others, Consumer<String> chosen) {
         this.firsts = List.copyOf(firsts);
         this.others = others.stream()
-                .sorted(Comparator.comparing((Item item) -> plain(item.name())).thenComparing(Item::name)).toList();
+                .sorted(Comparator.comparing((Item item) -> Fold.plain(item.name())).thenComparing(Item::name)).toList();
         this.chosen = chosen;
         content.getStyleClass().addAll("root", "new-menu");
         search.setPromptText("Buscar tipo");
@@ -142,14 +141,14 @@ public final class NewMenu {
     }
 
     private void filter(String text) {
-        String wanted = plain(text == null ? "" : text.strip());
+        String wanted = Fold.plain(text == null ? "" : text.strip());
         shown.clear();
         shownRows.clear();
         rows.getChildren().clear();
-        List<Item> heads = firsts.stream().filter(item -> plain(item.name()).contains(wanted)).toList();
+        List<Item> heads = firsts.stream().filter(item -> Fold.plain(item.name()).contains(wanted)).toList();
         boolean firstShown = !heads.isEmpty();
         heads.forEach(this::add);
-        List<Item> matching = others.stream().filter(item -> plain(item.name()).contains(wanted)).toList();
+        List<Item> matching = others.stream().filter(item -> Fold.plain(item.name()).contains(wanted)).toList();
         if (firstShown && !matching.isEmpty()) {
             Separator line = new Separator();
             line.getStyleClass().add("new-menu-line");
@@ -187,10 +186,5 @@ public final class NewMenu {
         for (int i = 0; i < shownRows.size(); i++) {
             shownRows.get(i).pseudoClassStateChanged(MARKED, i == marked);
         }
-    }
-
-    /** Without accents and in lower case, so "aula" finds "Aula" and "laboratorio" finds "Laboratório". */
-    public static String plain(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

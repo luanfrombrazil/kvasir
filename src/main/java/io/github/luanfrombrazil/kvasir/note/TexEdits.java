@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.note;
 
-import java.text.Normalizer;
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -216,8 +217,7 @@ public final class TexEdits {
         int dot = original.lastIndexOf('.');
         String stem = dot > 0 ? original.substring(0, dot) : original;
         String extension = dot > 0 ? original.substring(dot + 1).toLowerCase(Locale.ROOT) : "png";
-        String slug = Normalizer.normalize(stem, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        String slug = Fold.plain(stem).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         if (slug.isEmpty()) {
             slug = "figura";
         }

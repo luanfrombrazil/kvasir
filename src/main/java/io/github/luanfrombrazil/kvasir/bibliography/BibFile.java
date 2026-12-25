@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.bibliography;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -93,7 +95,7 @@ public final class BibFile {
      */
     public static String citeKey(String authors, String year) {
         String surname = authors == null ? "anon" : surname(authors);
-        String key = Reference.plain(surname + (year == null ? "" : year)).replaceAll("[^a-z0-9]", "");
+        String key = Fold.plain(surname + (year == null ? "" : year)).replaceAll("[^a-z0-9]", "");
         return key.isEmpty() ? "item" : key;
     }
 

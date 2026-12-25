@@ -1,12 +1,13 @@
 package io.github.luanfrombrazil.kvasir.filter;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -205,8 +206,8 @@ public final class Filter {
                 default -> false;
             };
             case Text text -> {
-                String have = plain(text.text());
-                String want = wanted.isEmpty() ? "" : plain(wanted.getFirst());
+                String have = Fold.plain(text.text());
+                String want = wanted.isEmpty() ? "" : Fold.plain(wanted.getFirst());
                 yield switch (rule.operator()) {
                     case CONTAINS -> have.contains(want);
                     case NOT_CONTAINS -> !have.contains(want);
@@ -265,12 +266,6 @@ public final class Filter {
             case Number number -> false;
             case Dates dates -> dates.days().isEmpty();
         };
-    }
-
-    /** Without accents or capitals: "calculo" finds Cálculo. */
-    private static String plain(String text) {
-        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
     }
 
     private static boolean intersects(Collection<String> have, List<String> wanted) {

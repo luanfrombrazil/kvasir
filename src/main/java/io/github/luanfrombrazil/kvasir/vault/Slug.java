@@ -1,7 +1,7 @@
 package io.github.luanfrombrazil.kvasir.vault;
 
-import java.text.Normalizer;
-import java.util.Locale;
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -18,9 +18,7 @@ public final class Slug {
     }
 
     public static String of(String title) {
-        String slug = Normalizer.normalize(title, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT)
+        String slug = Fold.plain(title)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-+|-+$", "");
         if (slug.isEmpty()) {

@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.ui;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
@@ -80,10 +81,10 @@ public final class IconPicker {
     }
 
     private void fill(String text) {
-        String wanted = NewMenu.plain(text == null ? "" : text.strip());
+        String wanted = Fold.plain(text == null ? "" : text.strip());
         grid.getChildren().clear();
         for (Map.Entry<String, String> icon : Icons.CHOOSABLE.entrySet()) {
-            if (!wanted.isEmpty() && !NewMenu.plain(icon.getValue()).contains(wanted)
+            if (!wanted.isEmpty() && !Fold.plain(icon.getValue()).contains(wanted)
                     && !icon.getKey().contains(wanted)) {
                 continue;
             }

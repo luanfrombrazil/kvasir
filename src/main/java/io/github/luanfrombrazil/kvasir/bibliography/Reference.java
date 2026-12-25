@@ -1,8 +1,8 @@
 package io.github.luanfrombrazil.kvasir.bibliography;
 
-import java.text.Normalizer;
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -22,7 +22,7 @@ public record Reference(String id, String title, String author, String publisher
     /** The id of a work without a file: its ISBN or DOI, or its title. It is never the path of a file. */
     public static String idOf(String isbn, String doi, String title) {
         String name = isbn != null ? "isbn-" + isbn : doi != null ? "doi-" + doi : "ref-" + title;
-        return plain(name).replaceAll("[^a-z0-9]+", "-").replaceAll("-$", "");
+        return Fold.plain(name).replaceAll("[^a-z0-9]+", "-").replaceAll("-$", "");
     }
 
     /** "James Stewart · Cengage · 2016" */
@@ -32,12 +32,12 @@ public record Reference(String id, String title, String author, String publisher
 
     /** Whether every word typed is in the title or among the authors, or it is the ISBN or DOI. */
     public boolean matches(String typed) {
-        String query = plain(typed).strip();
+        String query = Fold.plain(typed).strip();
         String digits = digits(query);
-        if (isbn != null && digits.length() >= 10 && digits(isbn).equals(digits) || doi != null && query.endsWith(plain(doi))) {
+        if (isbn != null && digits.length() >= 10 && digits(isbn).equals(digits) || doi != null && query.endsWith(Fold.plain(doi))) {
             return true;
         }
-        String text = plain(title + " " + (author == null ? "" : author));
+        String text = Fold.plain(title + " " + (author == null ? "" : author));
         return Stream.of(query.split("\\s+")).allMatch(text::contains);
     }
 
@@ -54,10 +54,6 @@ public record Reference(String id, String title, String author, String publisher
 
     static String digits(String text) {
         return text.replaceAll("[^0-9xX]", "");
-    }
-
-    static String plain(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     public Map<String, Object> toData() {

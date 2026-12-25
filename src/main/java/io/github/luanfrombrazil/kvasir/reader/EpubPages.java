@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -15,7 +16,6 @@ import javafx.scene.text.TextFlow;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -549,7 +549,7 @@ final class EpubPages implements Pages {
 
     @Override
     public void find(String text, Consumer<List<Place>> found) {
-        String wanted = plain(text);
+        String wanted = Fold.plain(text);
         List<Place> places = new ArrayList<>();
         if (wanted.isBlank()) {
             found.accept(places);
@@ -559,7 +559,7 @@ final class EpubPages implements Pages {
             List<EpubBook.Block> blocks = chapters.get(i).blocks();
             for (int b = 0; b < blocks.size() && places.size() < 100; b++) {
                 String body = blocks.get(b).text();
-                int at = plain(body).indexOf(wanted);
+                int at = Fold.plain(body).indexOf(wanted);
                 if (at >= 0) {
                     int from = Math.max(0, at - 40);
                     int to = Math.min(body.length(), at + wanted.length() + 60);
@@ -737,11 +737,6 @@ final class EpubPages implements Pages {
             }
         }
         return flows;
-    }
-
-    static String plain(String text) {
-        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
     }
 
     /**

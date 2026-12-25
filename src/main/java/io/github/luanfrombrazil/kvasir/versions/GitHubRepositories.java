@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.versions;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -32,7 +34,7 @@ public final class GitHubRepositories {
 
     /** A name GitHub accepts, from a track's: letters, digits, ., - and _. */
     public static String repositoryName(String name) {
-        String plain = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String plain = Fold.accents(name);
         String cleaned = plain.strip().replaceAll("[^A-Za-z0-9._-]+", "-").replaceAll("-{2,}", "-")
                 .replaceAll("^[-.]+|[-.]+$", "");
         return cleaned.isEmpty() ? "trilha" : cleaned;

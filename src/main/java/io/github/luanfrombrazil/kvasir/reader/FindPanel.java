@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.reader;
 
 import io.github.luanfrombrazil.kvasir.reader.Pages.Mark;
 import io.github.luanfrombrazil.kvasir.reader.Pages.Place;
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -106,8 +107,8 @@ final class FindPanel extends VBox {
 
     /** The passage with the words looked for in bold. */
     private static Node passage(String text, String words) {
-        String wanted = EpubPages.plain(words);
-        int at = EpubPages.plain(text).indexOf(wanted);
+        String wanted = Fold.plain(words);
+        int at = Fold.plain(text).indexOf(wanted);
         int from = at < 0 ? 0 : Math.min(text.length(), at);
         int to = at < 0 ? 0 : Math.min(text.length(), at + wanted.length());
         TextFlow flow = new TextFlow(words(text.substring(0, from), "reader-found-text"),

@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -28,7 +29,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -808,7 +808,7 @@ final class PdfPages implements Pages {
 
     @Override
     public void find(String text, Consumer<List<Place>> found) {
-        String wanted = plain(text);
+        String wanted = Fold.plain(text);
         if (wanted.isBlank()) {
             found.accept(List.of());
             return;
@@ -823,7 +823,7 @@ final class PdfPages implements Pages {
                         stripper.setStartPage(i + 1);
                         stripper.setEndPage(i + 1);
                         String body = stripper.getText(document).replaceAll("\\s+", " ");
-                        int at = plain(body).indexOf(wanted);
+                        int at = Fold.plain(body).indexOf(wanted);
                         if (at >= 0) {
                             int from = Math.max(0, at - 40);
                             int to = Math.min(body.length(), at + wanted.length() + 60);
@@ -875,10 +875,5 @@ final class PdfPages implements Pages {
         image.getPixelWriter().setPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(),
                 pixels, 0, width);
         return image;
-    }
-
-    private static String plain(String text) {
-        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
     }
 }

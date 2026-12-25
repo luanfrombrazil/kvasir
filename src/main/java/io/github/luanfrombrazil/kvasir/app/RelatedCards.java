@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
-import java.text.Normalizer;
+import io.github.luanfrombrazil.kvasir.text.Fold;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -246,8 +247,7 @@ final class RelatedCards {
         if (text == null || text.isBlank()) {
             return;
         }
-        String plain = Normalizer.normalize(COMMAND.matcher(text).replaceAll(" "), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        String plain = Fold.plain(COMMAND.matcher(text).replaceAll(" "));
         Matcher m = WORD.matcher(plain);
         while (m.find()) {
             String word = m.group();

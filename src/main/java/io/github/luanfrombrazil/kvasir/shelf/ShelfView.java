@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.shelf;
 
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
@@ -29,11 +30,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.TextAlignment;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -364,10 +363,10 @@ public final class ShelfView extends BorderPane {
     }
 
     private List<Book> filtered() {
-        String query = plain(search.getText() == null ? "" : search.getText().strip());
-        Predicate<Book> matches = b -> query.isEmpty() || plain(b.title()).contains(query)
-                || (b.author() != null && plain(b.author()).contains(query))
-                || (b.summary() != null && plain(b.summary()).contains(query));
+        String query = Fold.plain(search.getText() == null ? "" : search.getText().strip());
+        Predicate<Book> matches = b -> query.isEmpty() || Fold.plain(b.title()).contains(query)
+                || (b.author() != null && Fold.plain(b.author()).contains(query))
+                || (b.summary() != null && Fold.plain(b.summary()).contains(query));
         return books.stream()
                 .filter(b -> kind == null || b.kind() == kind)
                 .filter(b -> track == null || track.equals(b.trackName()))
@@ -1030,9 +1029,5 @@ public final class ShelfView extends BorderPane {
             Tooltip.install(row, new Tooltip("Mostrar na pasta"));
         }
         return row;
-    }
-
-    private static String plain(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

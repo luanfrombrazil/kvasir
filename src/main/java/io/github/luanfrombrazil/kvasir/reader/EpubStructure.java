@@ -2,10 +2,10 @@ package io.github.luanfrombrazil.kvasir.reader;
 
 import io.github.luanfrombrazil.kvasir.reader.EpubBook.Block;
 import io.github.luanfrombrazil.kvasir.reader.EpubBook.Role;
+import io.github.luanfrombrazil.kvasir.text.Fold;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -264,7 +264,7 @@ final class EpubStructure {
     }
 
     private static String plain(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+        return Fold.plain(text).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     /** The size most of the text has, so a book set large does not turn into titles. */
@@ -314,7 +314,6 @@ final class EpubStructure {
 
     /** "chapterTitle_2" as "chapter title", with no accents. */
     static String words(String name) {
-        return Normalizer.normalize(name.replaceAll("(\\p{Ll})(\\p{Lu})", "$1 $2"), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", " ").strip();
+        return Fold.plain(name.replaceAll("(\\p{Ll})(\\p{Lu})", "$1 $2")).replaceAll("[^a-z]+", " ").strip();
     }
 }
