@@ -283,17 +283,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         readerSettings = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.of(saved.get(READER_SETTINGS));
         articleStyle = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.style(saved.get(ARTICLE_STYLE),
                 io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style.LATEX);
-        Shortcuts.load(saved.get(SHORTCUTS) instanceof Map<?, ?> keys ? keys : Map.of());
-        io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.load(saved.get(WHEEL_KEYS));
-        GhostPause.load(saved.get(GHOSTS_HIDDEN_UNTIL));
-        CardActions.load(saved.get(CARD_ACTIONS));
-        io.github.luanfrombrazil.kvasir.ui.Menus.setShortcutsShown(!Boolean.FALSE.equals(saved.get(MENU_SHORTCUTS)));
-        io.github.luanfrombrazil.kvasir.note.NoteDocument.setAuthor(saved.get(NOTE_AUTHOR) instanceof String author ? author : "");
-        io.github.luanfrombrazil.kvasir.note.NoteFormat.setPreferred(io.github.luanfrombrazil.kvasir.note.NoteFormat
-                .byId(saved.get(NOTE_FORMAT) instanceof String format ? format : "tex"));
-        io.github.luanfrombrazil.kvasir.note.TectonicCompiler.setEngine(
-                io.github.luanfrombrazil.kvasir.note.TectonicCompiler.Engine.of(saved.get(LATEX_ENGINE)));
-        io.github.luanfrombrazil.kvasir.note.NoteEditorPane.setVimOn(Boolean.TRUE.equals(saved.get(VIM)));
+        GlobalSettings.load(saved);
         barOnRight = Boolean.TRUE.equals(saved.get(BAR_ON_RIGHT));
         panelOnRight = Boolean.TRUE.equals(saved.get(PANEL_ON_RIGHT));
         sideCollapsed = Boolean.TRUE.equals(saved.get(SIDE_COLLAPSED));
@@ -1817,15 +1807,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     private final Map<String, io.github.luanfrombrazil.kvasir.reader.ReaderView> readers = new HashMap<>();
     private static final String READER_SETTINGS = "reader";
-    private static final String SHORTCUTS = "shortcuts";
-    private static final String MENU_SHORTCUTS = "menuShortcuts";
-    private static final String WHEEL_KEYS = "wheelKeys";
-    private static final String GHOSTS_HIDDEN_UNTIL = "ghostsHiddenUntil";
-    private static final String CARD_ACTIONS = "cardActions";
-    private static final String NOTE_AUTHOR = "note-author";
-    private static final String NOTE_FORMAT = "note-format";
-    private static final String LATEX_ENGINE = "latex-engine";
-    private static final String VIM = "vim";
     private static final String ARTICLE_STYLE = "reader-article-style";
     /** The articles have a page style of their own; the other choices are the same for every document. */
     private io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style articleStyle =
@@ -5666,15 +5647,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(DEFAULT_DISPLAY, defaultDisplay.toData());
             settings.put(READER_SETTINGS, readerSettings.toData());
             settings.put(ARTICLE_STYLE, articleStyle.name());
-            settings.put(SHORTCUTS, Shortcuts.toData());
-            settings.put(WHEEL_KEYS, io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.toData());
-            settings.put(GHOSTS_HIDDEN_UNTIL, GhostPause.toData());
-            settings.put(CARD_ACTIONS, CardActions.toData());
-            settings.put(MENU_SHORTCUTS, io.github.luanfrombrazil.kvasir.ui.Menus.shortcutsShown());
-            settings.put(NOTE_AUTHOR, io.github.luanfrombrazil.kvasir.note.NoteDocument.author());
-            settings.put(NOTE_FORMAT, io.github.luanfrombrazil.kvasir.note.NoteFormat.preferred().id());
-            settings.put(LATEX_ENGINE, io.github.luanfrombrazil.kvasir.note.TectonicCompiler.engine().name());
-            settings.put(VIM, io.github.luanfrombrazil.kvasir.note.NoteEditorPane.vimOn());
+            GlobalSettings.save(settings);
             if (externalLibrary != null) {
                 settings.put(Vault.EXTERNAL_LIBRARY, externalLibrary.toString());
             }
