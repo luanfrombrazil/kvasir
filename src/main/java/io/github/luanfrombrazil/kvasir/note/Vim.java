@@ -306,7 +306,14 @@ public final class Vim {
                 }
                 host.moveTo(clampNormal(host.caret()));
             }
-            case "." -> repeat();
+            case "." -> {
+                // The keys of the change go through key() again, which must find nothing pending.
+                keys.clear();
+                for (int n = 0; n < count; n++) {
+                    repeat();
+                }
+                changed = false;
+            }
             case "x" -> {
                 int end = Math.min(caret + count, lineEnd(text, caret));
                 if (end > caret) {

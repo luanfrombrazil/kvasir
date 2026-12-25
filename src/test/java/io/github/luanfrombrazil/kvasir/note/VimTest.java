@@ -236,6 +236,18 @@ class VimTest {
     }
 
     @Test
+    void aCountBeforeTheDotRepeatsThatManyTimes() {
+        Buffer b = new Buffer("abcdef");
+        b.keys("x2.");
+        assertEquals("def", b.text);
+        b = new Buffer("um dois tres quatro cinco");
+        b.keys("dw2.");
+        assertEquals("quatro cinco", b.text);
+        b.keys("\"a.");
+        assertEquals("cinco", b.text);
+    }
+
+    @Test
     void openReplaceJoinAndShift() {
         Buffer b = new Buffer("  um\ndois");
         b.keys("onovo<Esc>");
