@@ -56,6 +56,22 @@ class DatePropertyTest {
     }
 
     @Test
+    void anAllDayDateOfSeveralDaysKeepsItsLastDayWhenItGetsATime() {
+        DateProperty week = new DateProperty("u", "Semana de provas", "", DAY.atStartOfDay(),
+                DAY.plusDays(4).atStartOfDay(), true, null, null, DateProperty.CONFIRMED, java.time.Instant.EPOCH, 0);
+
+        DateProperty timed = week.withTime(LocalTime.of(9, 0));
+
+        assertEquals(DAY.atTime(9, 0), timed.start());
+        assertEquals(DAY.plusDays(4).atTime(9, 0), timed.end());
+        assertEquals(DAY.plusDays(4), timed.lastDay());
+        DateProperty back = timed.withTime(null);
+        assertTrue(back.allDay());
+        assertEquals(DAY.plusDays(4), back.lastDay());
+        assertNull(DateProperty.onDay("Entrega", DAY).withTime(LocalTime.of(9, 0)).end());
+    }
+
+    @Test
     void aWeeklyRuleGivesEveryChosenWeekdayUntilItsEnd() {
         DateProperty date = DateProperty.onDay("Aula", LocalDate.of(2026, 11, 3))
                 .withRecurrence("FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261112");

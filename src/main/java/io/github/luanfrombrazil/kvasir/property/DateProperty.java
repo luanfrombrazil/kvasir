@@ -141,7 +141,8 @@ public record DateProperty(String uid, String name, String description, LocalDat
     }
 
     /**
-     * Gives the date a time, or takes it away with null, keeping its length.
+     * Gives the date a time, or takes it away with null, keeping its length: an all-day date of
+     * several days ends at that time on its last day.
      */
     public DateProperty withTime(LocalTime time) {
         if (time == null) {
@@ -150,7 +151,15 @@ public record DateProperty(String uid, String name, String description, LocalDat
                     now(), sequence + 1, alarmsFor(true));
         }
         LocalDateTime newStart = day().atTime(time);
-        LocalDateTime newEnd = end == null || allDay ? null : newStart.plus(Duration.between(start, end));
+        LocalDateTime newEnd;
+        if (end == null) {
+            newEnd = null;
+        } else if (allDay) {
+            long days = ChronoUnit.DAYS.between(day(), lastDay());
+            newEnd = days == 0 ? null : newStart.plusDays(days);
+        } else {
+            newEnd = newStart.plus(Duration.between(start, end));
+        }
         return new DateProperty(uid, name, description, newStart, newEnd, false,
                 timeZone == null ? ZoneId.systemDefault().getId() : timeZone, recurrence, status, now(), sequence + 1,
                 alarmsFor(false));
