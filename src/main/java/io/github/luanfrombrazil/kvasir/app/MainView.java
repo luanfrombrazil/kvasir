@@ -81,7 +81,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     static final String SHOW_IN_FOLDER = "Mostrar na pasta";
     private static final String SHOW_INNER_CARDS = "explorerShowsInnerCards";
     private static final String FLASHCARD_SETTINGS = "flashcards";
-    private static final int MAX_GHOSTS = 4;
+    static final int MAX_GHOSTS = 4;
     private static final String FILE_DROP = "fileDrop";
 
     /** What to do with a file dropped on a card (D-60). */
@@ -2406,7 +2406,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         } else {
             graphView.refresh(data.graph(), data.cards(), fileNotes());
         }
-        graphView.setGhosts(ghosts());
+        graphView.setGhosts(suggestions.ghosts());
         views.fadeFiltered();
         views.fillKanbanTools();
         views.showBoard();
@@ -3118,32 +3118,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** O editor de notas (D-84): a nota em sua aba, as citações, os links entre notas e o que muda no disco por fora. */
     final NoteController notes = new NoteController(this);
 
-    /** Up to four headings per note that are not cards yet and were not refused (D-57). */
-    Map<String, List<String>> ghosts() {
-        Map<String, List<String>> ghosts = new HashMap<>();
-        if (GhostPause.hidden(System.currentTimeMillis())) {
-            return ghosts;
-        }
-        for (Card card : editor.level()) {
-            String text = notes.readNote(card);
-            if (text == null) {
-                continue;
-            }
-            java.util.Set<String> taken = new java.util.HashSet<>(card.refusedSections());
-            card.innerCards().forEach(inner -> taken.add(inner.title()));
-            // A suggestion taken is a card of the level linked to this one.
-            editor.level().stream().filter(other -> card.links().contains(other.id()))
-                    .forEach(other -> taken.add(other.title()));
-            List<String> titles = io.github.luanfrombrazil.kvasir.note.NoteFormat.of(card.notePath()).headings(text).stream()
-                    .filter(title -> !taken.contains(title))
-                    .distinct()
-                    .limit(MAX_GHOSTS)
-                    .toList();
-            if (!titles.isEmpty()) {
-                ghosts.put(card.id(), titles);
-            }
-        }
-        return ghosts;
+    /** Os fantasmas das notas (D-57): os títulos que ainda não são cards, aceitos com um clique ou recusados com o X, e a pausa depois de vários X. */
+    final SuggestionController suggestions = new SuggestionController(this);
+
+    @Override
+    public void ghostClicked(String cardId, String title, double screenX, double screenY) {
+        suggestions.ghostClicked(cardId, title, screenX, screenY);
+    }
+
+    @Override
+    public void ghostDismissed(String cardId, String title) {
+        suggestions.ghostDismissed(cardId, title);
     }
 
     /** The files linked to each card of the level, shown up close; a missing one is marked. */
@@ -3273,91 +3258,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         dialog.cancel();
         dialog.button("add", "Adicionar", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
         return dialog;
-    }
-
-    @Override
-    public void ghostClicked(String cardId, String title, double screenX, double screenY) {
-        Card card = editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
-        if (card == null) {
-            return;
-        }
-        javafx.scene.control.MenuItem create = new javafx.scene.control.MenuItem("Criar card \u201c" + title + "\u201d");
-        create.setOnAction(e -> attempt(() -> {
-            editor.createFromSuggestion(card, title);
-            afterEdit();
-        }));
-        javafx.scene.control.MenuItem refuse = new javafx.scene.control.MenuItem("Recusar sugestão");
-        refuse.setOnAction(e -> attempt(() -> {
-            editor.refuseSection(card, title);
-            afterEdit();
-        }));
-        new javafx.scene.control.ContextMenu(create, refuse).show(graphView, screenX, screenY);
-    }
-
-    @Override
-    public void ghostDismissed(String cardId, String title) {
-        Card card = editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
-        if (card != null) {
-            attempt(() -> {
-                editor.refuseSection(card, title);
-                afterEdit();
-            });
-            if (GhostPause.dismissed(System.currentTimeMillis())) {
-                showGhostOffer();
-            }
-        }
-    }
-
-    private javafx.scene.Node ghostOffer;
-    private final javafx.animation.PauseTransition ghostOfferTime = new javafx.animation.PauseTransition(
-            javafx.util.Duration.seconds(12));
-
-    /** After a few X in a row: hide every suggestion for a while. */
-    private void showGhostOffer() {
-        hideGhostOffer();
-        HBox toast = new HBox(8, new Label("Ocultar sugestões?"));
-        record Choice(String name, java.time.Duration time) {
-        }
-        for (Choice choice : List.of(new Choice("1 dia", java.time.Duration.ofDays(1)),
-                new Choice("1 semana", java.time.Duration.ofDays(7)), new Choice("Até reativar", null))) {
-            Button button = new Button(choice.name());
-            button.getStyleClass().add("deck-new");
-            button.setOnAction(e -> {
-                GhostPause.hide(System.currentTimeMillis(), choice.time());
-                saveSettings();
-                hideGhostOffer();
-                graphView.setGhosts(ghosts());
-            });
-            toast.getChildren().add(button);
-        }
-        Button close = new Button();
-        close.setGraphic(io.github.luanfrombrazil.kvasir.ui.Icons.icon("close", 12));
-        close.getStyleClass().add("icon-button");
-        close.setAccessibleText("Fechar");
-        close.setOnAction(e -> hideGhostOffer());
-        toast.getChildren().add(close);
-        toast.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        toast.getStyleClass().add("deck-toast");
-        toast.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
-        StackPane.setAlignment(toast, javafx.geometry.Pos.BOTTOM_CENTER);
-        StackPane.setMargin(toast, new Insets(0, 0, 24, 0));
-        ghostOffer = toast;
-        graphArea.getChildren().add(toast);
-        ghostOfferTime.setOnFinished(e -> hideGhostOffer());
-        ghostOfferTime.playFromStart();
-    }
-
-    private void hideGhostOffer() {
-        ghostOfferTime.stop();
-        if (ghostOffer != null) {
-            graphArea.getChildren().remove(ghostOffer);
-            ghostOffer = null;
-        }
-    }
-
-    /** For tests. */
-    boolean ghostOfferShown() {
-        return ghostOffer != null;
     }
 
     void closeCardEditor() {

@@ -145,7 +145,7 @@ final class SettingsController {
             } else {
                 GhostPause.hide(System.currentTimeMillis(), null);
             }
-            main.graphView.setGhosts(main.ghosts());
+            main.graphView.setGhosts(main.suggestions.ghosts());
             main.saveSettings();
         });
         return new VBox(0, SettingsPages.row("Modo Vim", vim), SettingsPages.row("Sugestões de cards", suggestions));
