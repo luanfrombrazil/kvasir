@@ -181,6 +181,27 @@ class TrackFolderTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Timeout(20)
+    void aZipSavedInsideTheTrackLeavesItselfOut() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Física");
+            vault.createCard(track, null, "Cinemática");
+            Path folder = root.resolve(track.folder());
+            Path zip = folder.resolve("fisica.zip");
+            TrackPackage.export(folder, zip);
+            TrackPackage.export(folder, zip);
+            List<String> names = new java.util.ArrayList<>();
+            try (var entries = new java.util.zip.ZipInputStream(Files.newInputStream(zip))) {
+                for (var entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
+                    names.add(entry.getName());
+                }
+            }
+            assertTrue(names.contains("fisica/.properties/track.yaml"), names.toString());
+            assertFalse(names.stream().anyMatch(n -> n.endsWith(".zip") || n.endsWith(".tmp")), names.toString());
+        }
+    }
+
+    @Test
     void aFolderWithNoTrackIsRefused() throws Exception {
         Path zip = away.resolve("nada.zip");
         Path folder = Files.createDirectories(away.resolve("solta"));

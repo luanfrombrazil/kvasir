@@ -29,15 +29,24 @@ public final class TrackPackage {
     private TrackPackage() {
     }
 
-    /** The track's folder in a .zip, under a folder of its name; git's own folder stays out. */
+    /**
+     * The track's folder in a .zip, under a folder of its name; git's own folder stays out, and so
+     * does the .zip itself when it is saved inside the track.
+     */
     public static void export(Path trackFolder, Path zip) throws IOException {
         String top = trackFolder.getFileName().toString();
         Path temporary = zip.resolveSibling(zip.getFileName() + ".tmp");
+        Path ownZip = zip.toAbsolutePath().normalize();
+        Path ownTemporary = temporary.toAbsolutePath().normalize();
         try (OutputStream out = Files.newOutputStream(temporary); ZipOutputStream entries = new ZipOutputStream(out);
              Stream<Path> files = Files.walk(trackFolder)) {
             for (Path file : files.sorted().toList()) {
                 String inside = trackFolder.relativize(file).toString().replace('\\', '/');
                 if (inside.equals(".git") || inside.startsWith(".git/")) {
+                    continue;
+                }
+                Path absolute = file.toAbsolutePath().normalize();
+                if (absolute.equals(ownZip) || absolute.equals(ownTemporary)) {
                     continue;
                 }
                 String name = top + (inside.isEmpty() ? "" : "/" + inside);
