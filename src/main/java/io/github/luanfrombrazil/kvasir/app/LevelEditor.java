@@ -792,12 +792,8 @@ public final class LevelEditor {
 
     /** @param optionId the new state, or null for a card with no state */
     public void setState(Card card, String optionId) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(StateProperty.class::isInstance);
-            if (optionId != null) {
-                c.properties().add(new StateProperty(optionId));
-            }
-        }, true);
+        editCard(card, c -> replace(c, StateProperty.class::isInstance,
+                optionId == null ? null : new StateProperty(optionId)), true);
     }
 
     /**
@@ -819,32 +815,20 @@ public final class LevelEditor {
         editCard(card, c -> {
             StateProperty state = new StateProperty(next);
             state.setPreviousOptionId(done && free ? before : null);
-            c.properties().removeIf(StateProperty.class::isInstance);
-            c.properties().add(state);
+            replace(c, StateProperty.class::isInstance, state);
         }, false);
     }
 
     public void setProgressShown(Card card, boolean shown) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(ProgressProperty.class::isInstance);
-            if (shown) {
-                c.properties().add(new ProgressProperty());
-            }
-        }, false);
+        editCard(card, c -> replace(c, ProgressProperty.class::isInstance, shown ? new ProgressProperty() : null),
+                false);
     }
 
     /** The first task gives the card its tasks and its progress bar; nothing is added before that. */
     public void addTask(Card card, String text) throws IOException {
         editCard(card, c -> {
-            TasksProperty tasks = c.property(TasksProperty.class).orElseGet(() -> {
-                TasksProperty created = new TasksProperty();
-                c.properties().add(created);
-                return created;
-            });
-            tasks.tasks().add(new Task(text, false));
-            if (c.property(ProgressProperty.class).isEmpty()) {
-                c.properties().add(new ProgressProperty());
-            }
+            ensure(c, TasksProperty.class, TasksProperty::new).tasks().add(new Task(text, false));
+            ensure(c, ProgressProperty.class, ProgressProperty::new);
             StateRules.tasksChanged(track, c);
         }, false);
     }
@@ -868,24 +852,15 @@ public final class LevelEditor {
 
     /** A pasted link: the card gains Vídeos with its first one; the data comes later. */
     public void addVideo(Card card, String url) throws IOException {
-        editCard(card, c -> {
-            var videos = c.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElseGet(() -> {
-                var created = new io.github.luanfrombrazil.kvasir.property.VideosProperty();
-                c.properties().add(created);
-                return created;
-            });
-            videos.videos().add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(url.strip()));
-        }, false);
+        editCard(card, c -> ensure(c, io.github.luanfrombrazil.kvasir.property.VideosProperty.class, io.github.luanfrombrazil.kvasir.property.VideosProperty::new).videos()
+                .add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(url.strip())), false);
     }
 
     /** The repository of a Projeto (D-109): its link; the data comes later. */
     public void setRepository(Card card, String url) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(p -> p instanceof io.github.luanfrombrazil.kvasir.property.RepositoryProperty);
-            c.properties().add(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(
-                    new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(
-                            io.github.luanfrombrazil.kvasir.project.GitHub.canonical(url.strip()))));
-        }, false);
+        editCard(card, c -> replace(c, io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class::isInstance,
+                new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(
+                        io.github.luanfrombrazil.kvasir.project.GitHub.canonical(url.strip())))), false);
     }
 
     /** Takes the repository away; a Projeto without it goes back to the plain card (D-109, as D-111). */
@@ -966,12 +941,7 @@ public final class LevelEditor {
     public void addWork(Card card, io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work work)
             throws IOException {
         editCard(card, c -> {
-            var bibliography = c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
-                    .orElseGet(() -> {
-                        var created = new io.github.luanfrombrazil.kvasir.property.BibliographyProperty();
-                        c.properties().add(created);
-                        return created;
-                    });
+            var bibliography = ensure(c, io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class, io.github.luanfrombrazil.kvasir.property.BibliographyProperty::new);
             if (!bibliography.has(work.key())) {
                 bibliography.works().add(work);
             }
@@ -1013,10 +983,8 @@ public final class LevelEditor {
     public void addTasks(Card card) throws IOException {
         if (card.property(TasksProperty.class).isEmpty()) {
             editCard(card, c -> {
-                c.properties().add(new TasksProperty());
-                if (c.property(ProgressProperty.class).isEmpty()) {
-                    c.properties().add(new ProgressProperty());
-                }
+                ensure(c, TasksProperty.class, TasksProperty::new);
+                ensure(c, ProgressProperty.class, ProgressProperty::new);
             }, false);
         }
     }
@@ -1055,12 +1023,8 @@ public final class LevelEditor {
 
     /** @param optionId the chosen option, or null to clear this selection on the card */
     public void setSelection(Card card, String selectionId, String optionId) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(p -> p instanceof SelectionProperty s && s.selectionId().equals(selectionId));
-            if (optionId != null) {
-                c.properties().add(new SelectionProperty(selectionId, optionId));
-            }
-        }, false);
+        editCard(card, c -> replace(c, p -> p instanceof SelectionProperty s && s.selectionId().equals(selectionId),
+                optionId == null ? null : new SelectionProperty(selectionId, optionId)), false);
     }
 
     public Selection createSelection(String name, List<String> optionNames) throws IOException {
@@ -1099,14 +1063,26 @@ public final class LevelEditor {
 
     private void editTasks(Card card, Consumer<List<Task>> change) throws IOException {
         editCard(card, c -> {
-            TasksProperty tasks = c.property(TasksProperty.class).orElseGet(() -> {
-                TasksProperty created = new TasksProperty();
-                c.properties().add(created);
-                return created;
-            });
-            change.accept(tasks.tasks());
+            change.accept(ensure(c, TasksProperty.class, TasksProperty::new).tasks());
             StateRules.tasksChanged(track, c);
         }, false);
+    }
+
+    /** The card's property of this kind, added at the end when it has none. */
+    private static <P extends Property> P ensure(Card card, Class<P> kind, java.util.function.Supplier<P> create) {
+        return card.property(kind).orElseGet(() -> {
+            P created = create.get();
+            card.properties().add(created);
+            return created;
+        });
+    }
+
+    /** Takes away the properties that match and puts this one at the end, or none when it is null. */
+    private static void replace(Card card, java.util.function.Predicate<Property> old, Property with) {
+        card.properties().removeIf(old);
+        if (with != null) {
+            card.properties().add(with);
+        }
     }
 
     private void editCard(Card card, Consumer<Card> change, boolean stateChosenByUser) throws IOException {
