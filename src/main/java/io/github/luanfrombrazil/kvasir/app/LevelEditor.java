@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.graph.layout.dependency.Columns;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
@@ -9,12 +10,12 @@ import io.github.luanfrombrazil.kvasir.property.Properties;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.track.StateOption;
-import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty.Task;
+import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.property.TextProperty;
 import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.Selection;
+import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.StateRules;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -332,7 +333,7 @@ public final class LevelEditor {
             return;
         }
         List<Card> linking = new ArrayList<>();
-        forEachCard(track.cards(), card -> {
+        CardTree.all(track.cards()).forEach(card -> {
             if (card.links().contains(elementId)) {
                 linking.add(card);
             }
@@ -1177,7 +1178,7 @@ public final class LevelEditor {
 
     private Map<Card, StateValue> snapshot() {
         Map<Card, StateValue> values = new HashMap<>();
-        forEachCard(track.cards(), card -> card.property(StateProperty.class).ifPresent(
+        CardTree.all(track.cards()).forEach(card -> card.property(StateProperty.class).ifPresent(
                 state -> values.put(card, new StateValue(state.optionId(), state.previousOptionId()))));
         return values;
     }
@@ -1191,7 +1192,7 @@ public final class LevelEditor {
 
     private void saveStatesThatDiffer(Map<Card, StateValue> before) throws IOException {
         List<Card> changed = new ArrayList<>();
-        forEachCard(track.cards(), card -> card.property(StateProperty.class).ifPresent(state -> {
+        CardTree.all(track.cards()).forEach(card -> card.property(StateProperty.class).ifPresent(state -> {
             StateValue old = before.get(card);
             if (old == null || !Objects.equals(old.option(), state.optionId())
                     || !Objects.equals(old.previous(), state.previousOptionId())) {
@@ -1199,13 +1200,6 @@ public final class LevelEditor {
             }
         }));
         vault.saveCards(track, changed);
-    }
-
-    private static void forEachCard(List<Card> level, Consumer<Card> action) {
-        for (Card card : level) {
-            action.accept(card);
-            forEachCard(card.innerCards(), action);
-        }
     }
 
     private static Card find(List<Card> level, String id) {

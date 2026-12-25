@@ -1,7 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
-import io.github.luanfrombrazil.kvasir.note.NoteLinks;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.VideosProperty;
@@ -158,8 +158,7 @@ final class RelatedIndex {
     static List<Snapshot> snapshots(List<Track> tracks, Function<Card, Path> notePath) {
         List<Snapshot> all = new ArrayList<>();
         for (Track track : tracks) {
-            List<Card> cards = new ArrayList<>();
-            collect(track.cards(), cards);
+            List<Card> cards = CardTree.all(track.cards());
             Map<String, String> names = new HashMap<>();
             for (Card card : cards) {
                 String path = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
@@ -202,12 +201,5 @@ final class RelatedIndex {
             }
         }
         return all;
-    }
-
-    private static void collect(List<Card> cards, List<Card> into) {
-        for (Card card : cards) {
-            into.add(card);
-            collect(card.innerCards(), into);
-        }
     }
 }

@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.note.TectonicCompiler;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.track.Selection;
@@ -173,11 +174,10 @@ final class SettingsPages {
 
     private static void collectOrphans(Track track, List<Card> cards, java.util.function.Function<Card, Path> notePath,
                                        List<Orphan> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             if (!Files.exists(notePath.apply(card))) {
                 into.add(new Orphan(track, card));
             }
-            collectOrphans(track, card.innerCards(), notePath, into);
         }
     }
 
@@ -513,5 +513,4 @@ final class SettingsPages {
     interface Change {
         void run() throws java.io.IOException;
     }
-
 }

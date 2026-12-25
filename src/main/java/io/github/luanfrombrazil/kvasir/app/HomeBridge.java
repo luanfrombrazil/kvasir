@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.home.HomeView;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.Recurrence;
@@ -143,9 +144,8 @@ final class HomeBridge {
     }
 
     private static void collect(Track track, List<Card> cards, List<Found> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             into.add(new Found(track, card));
-            collect(track, card.innerCards(), into);
         }
     }
 }

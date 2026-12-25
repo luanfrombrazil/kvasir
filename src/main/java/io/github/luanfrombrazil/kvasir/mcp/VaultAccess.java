@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
@@ -14,12 +15,12 @@ import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
+import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -96,7 +97,7 @@ public final class VaultAccess implements McpAccess {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("id", track.id());
             data.put("name", track.name());
-            data.put("cards", count(track.cards()));
+            data.put("cards", CardTree.count(track.cards()));
             return data;
         }).toList());
     }
@@ -205,7 +206,7 @@ public final class VaultAccess implements McpAccess {
             List<Track> tracks = trackId == null ? visible() : List.of(visibleTrack(trackId));
             List<Map<String, Object>> found = new ArrayList<>();
             for (Track track : tracks) {
-                walk(track, track.cards(), null, (card, parent) -> {
+                CardTree.walk(track.cards(), (parent, card) -> {
                     if (found.size() >= 50) {
                         return;
                     }
@@ -237,7 +238,7 @@ public final class VaultAccess implements McpAccess {
             Map<String, Integer> byState = new LinkedHashMap<>();
             track.states().forEach(s -> byState.put(s.name(), 0));
             List<Map<String, Object>> dates = new ArrayList<>();
-            walk(track, track.cards(), null, (card, parent) -> {
+            CardTree.walk(track.cards(), (parent, card) -> {
                 card.property(StateProperty.class).flatMap(s -> track.option(s.optionId()))
                         .ifPresent(option -> byState.merge(option.name(), 1, Integer::sum));
                 for (Property property : card.properties()) {
@@ -708,44 +709,12 @@ public final class VaultAccess implements McpAccess {
 
     static Found find(List<Track> tracks, String cardId) {
         for (Track track : tracks) {
-            Found found = find(track, null, track.cards(), cardId);
-            if (found != null) {
-                return found;
+            var found = CardTree.find(track.cards(), cardId);
+            if (found.isPresent()) {
+                return new Found(track, found.get().parent(), found.get().card());
             }
         }
         return null;
-    }
-
-    private static Found find(Track track, Card parent, List<Card> level, String cardId) {
-        for (Card card : level) {
-            if (card.id().equals(cardId)) {
-                return new Found(track, parent, card);
-            }
-            Found inner = find(track, card, card.innerCards(), cardId);
-            if (inner != null) {
-                return inner;
-            }
-        }
-        return null;
-    }
-
-    private interface Visit {
-        void visit(Card card, Card parent);
-    }
-
-    private static void walk(Track track, List<Card> level, Card parent, Visit visit) {
-        for (Card card : level) {
-            visit.visit(card, parent);
-            walk(track, card.innerCards(), card, visit);
-        }
-    }
-
-    private static int count(List<Card> level) {
-        int n = 0;
-        for (Card card : level) {
-            n += 1 + count(card.innerCards());
-        }
-        return n;
     }
 
     private static Map<String, Object> state(StateOption option) {

@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.home.HomeView;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
@@ -153,13 +154,12 @@ final class ShelfBridge {
     }
 
     private static void collect(Track track, List<Card> cards, List<String> ids, String key, List<Linked> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             if (card.links().stream().anyMatch(ids::contains) || card.property(
                     io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
                     .map(b -> b.has(key)).orElse(false)) {
                 into.add(new Linked(track, card));
             }
-            collect(track, card.innerCards(), ids, key, into);
         }
     }
 

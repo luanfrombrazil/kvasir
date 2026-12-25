@@ -1,8 +1,10 @@
 package io.github.luanfrombrazil.kvasir.app;
 
-import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
-import io.github.luanfrombrazil.kvasir.ui.Menus;
+import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSource;
+import io.github.luanfrombrazil.kvasir.calendar.CalendarView;
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.filter.Filter;
 import io.github.luanfrombrazil.kvasir.graph.layout.Layout;
 import io.github.luanfrombrazil.kvasir.graph.layout.Layouts;
@@ -11,12 +13,15 @@ import io.github.luanfrombrazil.kvasir.graph.view.GraphView;
 import io.github.luanfrombrazil.kvasir.graph.view.ViewParameters;
 import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrop;
 import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrops;
+import io.github.luanfrombrazil.kvasir.kanban.KanbanEditor;
+import io.github.luanfrombrazil.kvasir.kanban.KanbanView;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
-import io.github.luanfrombrazil.kvasir.note.NoteSections;
 import io.github.luanfrombrazil.kvasir.note.NoteLinks;
 import io.github.luanfrombrazil.kvasir.note.NotePaper;
+import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.ui.Menus;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import io.github.luanfrombrazil.kvasir.vault.VaultWatcher;
@@ -24,23 +29,17 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
-import io.github.luanfrombrazil.kvasir.kanban.KanbanEditor;
-import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
-import io.github.luanfrombrazil.kvasir.calendar.CalendarSource;
-import io.github.luanfrombrazil.kvasir.calendar.CalendarView;
-import io.github.luanfrombrazil.kvasir.kanban.KanbanView;
 import javafx.scene.control.Label;
-import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -4294,7 +4293,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
         floatingEye();
 
-
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
         // The graph's options live in the floating eye on the space itself, not on this bar.
@@ -4938,7 +4936,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         if (entry.card() == null) {
             name.getStyleClass().add("explorer-track");
-            Label count = new Label(String.valueOf(countCards(entry.track().cards())));
+            Label count = new Label(String.valueOf(CardTree.count(entry.track().cards())));
             count.getStyleClass().add("explorer-count");
             // The name gives way first: the count and the + always show whole.
             count.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -4970,14 +4968,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
         }
         return row;
-    }
-
-    private static int countCards(List<Card> cards) {
-        int count = 0;
-        for (Card card : cards) {
-            count += 1 + countCards(card.innerCards());
-        }
-        return count;
     }
 
     /** The name of a new track, typed in the explorer where the track will be; null when none is. */
@@ -5655,25 +5645,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     java.util.Optional<Located> locate(String cardId) {
         for (Track track : tracksAndInbox()) {
-            Located found = locate(track, null, track.cards(), cardId);
-            if (found != null) {
-                return java.util.Optional.of(found);
+            java.util.Optional<CardTree.Found> found = CardTree.find(track.cards(), cardId);
+            if (found.isPresent()) {
+                return java.util.Optional.of(new Located(track, found.get().card(), found.get().parent()));
             }
         }
         return java.util.Optional.empty();
-    }
-
-    private static Located locate(Track track, Card parent, List<Card> cards, String cardId) {
-        for (Card card : cards) {
-            if (card.id().equals(cardId)) {
-                return new Located(track, card, parent);
-            }
-            Located inner = locate(track, card, card.innerCards(), cardId);
-            if (inner != null) {
-                return inner;
-            }
-        }
-        return null;
     }
 
     LevelEditor editorFor(Track track) throws IOException {
@@ -6214,9 +6191,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     private void fetchAllRepositories(List<Card> cards) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             fetchRepository(card);
-            fetchAllRepositories(card.innerCards());
         }
     }
 
@@ -6279,9 +6255,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     private void fetchVideosIn(List<Card> cards) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             fetchVideos(card);
-            fetchVideosIn(card.innerCards());
         }
     }
 

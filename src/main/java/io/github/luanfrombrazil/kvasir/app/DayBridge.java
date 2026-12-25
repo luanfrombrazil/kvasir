@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.desk.CaptureBox;
 import io.github.luanfrombrazil.kvasir.desk.Desk;
 import io.github.luanfrombrazil.kvasir.focus.Focus;
@@ -11,8 +12,8 @@ import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.Recurrence;
 import io.github.luanfrombrazil.kvasir.reminder.NoticeBoard;
-import io.github.luanfrombrazil.kvasir.reminder.NoticeQueue;
 import io.github.luanfrombrazil.kvasir.reminder.NoticeQueue.Due;
+import io.github.luanfrombrazil.kvasir.reminder.NoticeQueue;
 import io.github.luanfrombrazil.kvasir.reminder.Reminder;
 import io.github.luanfrombrazil.kvasir.reminder.ReminderBox;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -156,12 +157,8 @@ final class DayBridge {
     }
 
     private boolean hasAlarms() {
-        return vault.tracks().stream().anyMatch(track -> hasAlarms(track.cards()));
-    }
-
-    private static boolean hasAlarms(List<Card> cards) {
-        return cards.stream().anyMatch(card -> hasAlarms(card.innerCards()) || card.properties().stream()
-                .anyMatch(property -> property instanceof DateProperty date && !date.alarms().isEmpty()));
+        return vault.tracks().stream().anyMatch(track -> CardTree.stream(track.cards()).anyMatch(card -> card.properties().stream()
+                .anyMatch(property -> property instanceof DateProperty date && !date.alarms().isEmpty())));
     }
 
     private void save() {
@@ -192,7 +189,7 @@ final class DayBridge {
     }
 
     private static void collect(Track track, List<Card> cards, LocalDateTime after, LocalDateTime upTo, List<Due> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             for (Property property : card.properties()) {
                 if (!(property instanceof DateProperty date) || date.alarms().isEmpty() || "CANCELLED".equals(date.status())) {
                     continue;
@@ -211,7 +208,6 @@ final class DayBridge {
                     }
                 }
             }
-            collect(track, card.innerCards(), after, upTo, into);
         }
     }
 

@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.bibliography.BibFile;
 import io.github.luanfrombrazil.kvasir.bibliography.Reference;
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
@@ -84,10 +85,9 @@ final class BibliographyBridge {
     }
 
     private static void count(List<Card> cards, Map<String, Integer> uses) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             card.property(BibliographyProperty.class)
                     .ifPresent(b -> b.works().forEach(work -> uses.merge(work.key(), 1, Integer::sum)));
-            count(card.innerCards(), uses);
         }
     }
 

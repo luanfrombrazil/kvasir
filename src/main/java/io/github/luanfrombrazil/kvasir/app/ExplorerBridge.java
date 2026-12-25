@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.explorer.ExplorerView.Item;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import javafx.scene.paint.Color;
@@ -63,11 +64,10 @@ final class ExplorerBridge {
     }
 
     private static void collect(List<Card> cards, Map<String, Card> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             if (card.notePath() != null) {
                 into.put(slashes(card.notePath()), card);
             }
-            collect(card.innerCards(), into);
         }
     }
 

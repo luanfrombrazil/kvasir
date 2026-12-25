@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.track.Selection;
@@ -159,15 +160,6 @@ final class TrackOptions {
     }
 
     private List<Card> all() {
-        List<Card> all = new ArrayList<>();
-        collect(track.cards(), all);
-        return all;
-    }
-
-    private static void collect(List<Card> cards, List<Card> into) {
-        for (Card card : cards) {
-            into.add(card);
-            collect(card.innerCards(), into);
-        }
+        return CardTree.all(track.cards());
     }
 }

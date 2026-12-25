@@ -2,24 +2,23 @@ package io.github.luanfrombrazil.kvasir.vault;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.card.NoteTape;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
-import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
 import io.github.luanfrombrazil.kvasir.property.Properties;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.nio.charset.StandardCharsets;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -359,9 +358,7 @@ public final class Vault implements AutoCloseable {
         if (Files.exists(folder)) {
             Trash.move(folder);
         }
-        List<Card> all = new ArrayList<>();
-        collect(track.cards(), all);
-        for (Card card : all) {
+        for (Card card : CardTree.all(track.cards())) {
             Path file = cardFiles.remove(card.id());
             if (file != null) {
                 Files.deleteIfExists(file);
@@ -374,13 +371,6 @@ public final class Vault implements AutoCloseable {
         }
         Files.deleteIfExists(trackFile(track));
         tracks.remove(track);
-    }
-
-    private static void collect(List<Card> cards, List<Card> into) {
-        for (Card card : cards) {
-            into.add(card);
-            collect(card.innerCards(), into);
-        }
     }
 
     private static String noteTemplate(Track track, String title, NoteFormat format) {
@@ -550,12 +540,11 @@ public final class Vault implements AutoCloseable {
     }
 
     private static void renameInside(List<Card> cards, String oldPrefix, String newPrefix, List<Card> changed) {
-        for (Card inner : cards) {
+        for (Card inner : CardTree.all(cards)) {
             if (inner.notePath().startsWith(oldPrefix)) {
                 inner.setNotePath(newPrefix + inner.notePath().substring(oldPrefix.length()));
                 changed.add(inner);
             }
-            renameInside(inner.innerCards(), oldPrefix, newPrefix, changed);
         }
     }
 
@@ -591,9 +580,8 @@ public final class Vault implements AutoCloseable {
     }
 
     private void collectNotes(List<Card> cards, List<Path> notes) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             notes.add(notePath(card));
-            collectNotes(card.innerCards(), notes);
         }
     }
 
@@ -844,7 +832,7 @@ public final class Vault implements AutoCloseable {
     /** Saves these cards, wherever they are in the track. */
     public void saveCards(Track track, Collection<Card> cards) throws IOException {
         Map<Card, Card> parents = new HashMap<>();
-        collectParents(track.cards(), null, parents);
+        CardTree.walk(track.cards(), (parent, card) -> parents.put(card, parent));
         for (Card card : cards) {
             saveCard(track, card, parents.get(card));
         }
@@ -885,13 +873,6 @@ public final class Vault implements AutoCloseable {
         Map<String, Object> data = new LinkedHashMap<>(settings);
         data.put("version", VERSION);
         YamlFiles.write(root.resolve(APP_FOLDER).resolve(SETTINGS_FILE), data);
-    }
-
-    private static void collectParents(List<Card> level, Card parent, Map<Card, Card> parents) {
-        for (Card card : level) {
-            parents.put(card, parent);
-            collectParents(card.innerCards(), card, parents);
-        }
     }
 
     private static List<Card> level(Track track, Card parent) {
@@ -1127,9 +1108,8 @@ public final class Vault implements AutoCloseable {
     }
 
     private void forgetCards(List<Card> cards) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             cardFiles.remove(card.id());
-            forgetCards(card.innerCards());
         }
     }
 
@@ -1162,11 +1142,9 @@ public final class Vault implements AutoCloseable {
             if (Files.exists(oldBib)) {
                 Files.move(oldBib, bibFile(track), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
-            List<Card> all = new ArrayList<>();
-            collect(track.cards(), all);
             Map<Card, Card> parents = new HashMap<>();
-            collectParents(track.cards(), null, parents);
-            for (Card card : all) {
+            CardTree.walk(track.cards(), (parent, card) -> parents.put(card, parent));
+            for (Card card : CardTree.all(track.cards())) {
                 saveCard(track, card, parents.get(card));
             }
             Files.deleteIfExists(app.resolve("tracks").resolve(track.id() + ".yaml"));

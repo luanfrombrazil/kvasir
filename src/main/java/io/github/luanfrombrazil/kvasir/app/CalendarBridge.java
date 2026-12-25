@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarEntry;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarSource;
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.Recurrence;
@@ -48,7 +49,7 @@ final class CalendarBridge {
 
     private static void collect(Track track, List<Card> cards, BiPredicate<Track, Card> kept, LocalDate from, LocalDate to,
                                 List<CalendarEntry> into) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             boolean done = done(track, card);
             for (var property : kept.test(track, card) ? card.properties() : List.<Property>of()) {
                 if (property instanceof DateProperty date && !CANCELLED.equals(date.status())) {
@@ -63,7 +64,6 @@ final class CalendarBridge {
                     }
                 }
             }
-            collect(track, card.innerCards(), kept, from, to, into);
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.search.SearchPanel;
 import io.github.luanfrombrazil.kvasir.text.Fold;
@@ -53,7 +54,7 @@ final class SearchBridge {
 
     private static void collect(Track track, List<Card> cards, String wanted, Function<Card, String> noteText,
                                 List<SearchPanel.Result> titles, List<SearchPanel.Result> passages) {
-        for (Card card : cards) {
+        for (Card card : CardTree.all(cards)) {
             if (plain(card.title()).contains(wanted)) {
                 titles.add(new SearchPanel.Result(card.id(), card.title(), track.name(), TrackGraphBridge.color(track, card)));
             } else {
@@ -69,7 +70,6 @@ final class SearchBridge {
                     }
                 }
             }
-            collect(track, card.innerCards(), wanted, noteText, titles, passages);
         }
     }
 
