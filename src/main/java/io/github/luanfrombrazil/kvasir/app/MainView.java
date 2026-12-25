@@ -31,7 +31,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -72,9 +71,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private final Vault vault;
     /** The Flashcards module (5.11). */
     private final DeckController deckController;
-    private final List<Layout> layouts = Layouts.createAll();
-    private final ViewParameters parameters = new ViewParameters();
-    private final GraphView graphView = new GraphView(parameters, layouts.getFirst());
+    /** Configurações (D-117). */
+    private final SettingsController settingsPages;
+    final List<Layout> layouts = Layouts.createAll();
+    final ViewParameters parameters = new ViewParameters();
+    final GraphView graphView = new GraphView(parameters, layouts.getFirst());
     private final ContextMenus contextMenus = new ContextMenus(this);
     private final Map<Track, LevelEditor> editors = new HashMap<>();
     private final TreeView<Entry> explorer = new TreeView<>();
@@ -82,7 +83,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private final Pane overlay = new Pane();
     private final StackPane graphArea = new StackPane(graphView, overlay);
     private final BorderPane noteArea = new BorderPane();
-    private final Label status = new Label();
+    final Label status = new Label();
     /** The item that shows a file in the system's file manager, on any system. */
     static final String SHOW_IN_FOLDER = "Mostrar na pasta";
     private static final String SHOW_INNER_CARDS = "explorerShowsInnerCards";
@@ -106,20 +107,20 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
     }
 
-    private FileDrop fileDrop = FileDrop.ASK;
+    FileDrop fileDrop = FileDrop.ASK;
 
     private final java.util.Set<Card> openPath = new java.util.HashSet<>();
-    private boolean showInnerCards;
-    private io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings flashcardSettings =
+    boolean showInnerCards;
+    io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings flashcardSettings =
             io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.DEFAULT;
     private Card explorerLevel;
-    private LevelEditor editor;
+    LevelEditor editor;
     private final VaultWatcher watcher;
     private final java.util.Set<java.nio.file.Path> externalChanges = new java.util.HashSet<>();
     private final javafx.animation.PauseTransition externalPause =
             new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
     private CardEditorPane cardEditor;
-    private NoteEditorPane noteEditor;
+    NoteEditorPane noteEditor;
 
     // The board: another view of the same level, with its grouping and order saved per track.
     private static final String KANBAN = "kanban";
@@ -137,8 +138,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private final BorderPane workspace = new BorderPane();
     private final StackPane sidePanel = new StackPane();
     private boolean sideCollapsed;
-    private boolean barOnRight;
-    private boolean panelOnRight;
+    boolean barOnRight;
+    boolean panelOnRight;
     private final io.github.luanfrombrazil.kvasir.shell.DocumentTabs documentTabs =
             new io.github.luanfrombrazil.kvasir.shell.DocumentTabs(new io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Host() {
                 @Override
@@ -163,7 +164,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             });
     private io.github.luanfrombrazil.kvasir.home.HomeView homeView;
     private io.github.luanfrombrazil.kvasir.search.SearchPanel searchPanel;
-    private io.github.luanfrombrazil.kvasir.shell.ModuleBar moduleBar;
+    io.github.luanfrombrazil.kvasir.shell.ModuleBar moduleBar;
     private final javafx.scene.layout.Region pathDivider = new javafx.scene.layout.Region();
     private final HBox moduleTools = new HBox(8);
 
@@ -194,10 +195,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String SIDE_COLLAPSED = "sidePanelCollapsed";
     /** What a track without its own display uses, and what a new track starts with (item 19). */
     private static final String DEFAULT_DISPLAY = "defaultDisplay";
-    private Track.Display defaultDisplay = Track.Display.NONE;
+    Track.Display defaultDisplay = Track.Display.NONE;
     private static final String CALENDAR_MODE = "calendarMode";
-    private final CalendarView calendarView = new CalendarView();
-    private final java.util.Set<String> hiddenCalendars = new java.util.HashSet<>();
+    final CalendarView calendarView = new CalendarView();
+    final java.util.Set<String> hiddenCalendars = new java.util.HashSet<>();
     private final HBox graphTools = new HBox(8);
     private final HBox kanbanTools = new HBox(8);
     // The Lista module (5.6) and, on the graph, the board and the list, the saved views and their filter (2.3.1).
@@ -219,6 +220,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("maximized"), edgeToEdge));
         this.vault = vault;
         this.deckController = new DeckController(vault, deckHost());
+        this.settingsPages = new SettingsController(this, vault);
         startVideos();
         Map<String, Object> saved = vault.readSettings();
         GraphSettingsWindow.apply(saved, layouts, parameters);
@@ -757,13 +759,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     // The modules of the bar (D-84). Each one is its own package; the app only wires them.
     private static final String EXPLORER = "explorer";
-    private static final String SETTINGS = "settings";
+    static final String SETTINGS = "settings";
     private static final String VAULT = "vault";
     private static final String FOCUS = "focus";
     private static final String SHELF = "shelf";
-    private static final String DECK = "deck";
+    static final String DECK = "deck";
     private static final String VERSIONS = "versions";
-    private static final String CALENDAR = "calendar";
+    static final String CALENDAR = "calendar";
 
     /** The modules of the bar, in their order on it; made once, when the bar is made. */
     private List<AppModule> appModules;
@@ -975,7 +977,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     // The AI (MCP, M-1 to M-12)
 
-    private AiBridge ai;
+    AiBridge ai;
 
     /** Compartilhar com IA, in the menu of a track (M-3). */
     void setAiVisible(Track track, boolean visible) {
@@ -1749,7 +1751,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
      * Configurações › Biblioteca: by default the folder inside .kvasir/; the user may point
      * it at a folder outside the vault, and come back to the default.
      */
-    private javafx.scene.Node libraryOption() {
+    javafx.scene.Node libraryOption() {
         Label title = new Label("Biblioteca");
         title.getStyleClass().add("label-text");
         Label where = new Label();
@@ -2354,392 +2356,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         openSettings(SettingsWindow.GENERAL, null);
     }
 
-    private SettingsWindow settingsWindow;
-    /** The track whose states and preamble the settings show. */
-    private Track settingsTrack;
-
     /** Configurações in its own window, at that category, for that track when it has one. */
     void openSettings(String category, Track track) {
-        if (track != null) {
-            settingsTrack = track;
-        }
-        if (settingsWindow == null) {
-            Map<String, java.util.function.Supplier<javafx.scene.Node>> pages = new java.util.LinkedHashMap<>();
-            pages.put(SettingsWindow.GENERAL, this::generalPage);
-            pages.put(SettingsWindow.STATES, () -> trackPage(this::statesPage));
-            // Editor and LaTeX are one page: what the editor does, then how the notes compile.
-            pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
-                    SettingsPages.latexPage(this::saveSettings)));
-            pages.put(SettingsWindow.NOTE, () -> trackPage(this::latexPage));
-            pages.put(SettingsWindow.ACTIONS, this::actionsPage);
-            pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
-            pages.put(SettingsWindow.GRAPH, this::graphPage);
-            pages.put(SettingsWindow.CALENDAR, this::calendarPage);
-            pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
-            pages.put(SettingsWindow.MODULES, this::modulesPage);
-            pages.put(SettingsWindow.LIBRARY, this::libraryOption);
-            pages.put(SettingsWindow.AI, () -> ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
-            pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
-            pages.put(SettingsWindow.SHORTCUTS, this::shortcutsPage);
-            settingsWindow = new SettingsWindow(getScene().getWindow(), getScene().getStylesheets(), pages,
-                    this::settingsShown, this::trackChoice);
-        }
-        settingsWindow.show(category);
-    }
-
-    /** The page of a module is in Configurações only while the module is on the bar. */
-    private boolean settingsShown(String category) {
-        return switch (category) {
-            case SettingsWindow.GRAPH -> moduleBar.isShown("graph");
-            case SettingsWindow.CALENDAR -> moduleBar.isShown(CALENDAR);
-            case SettingsWindow.FLASHCARDS -> moduleBar.isShown(DECK);
-            default -> true;
-        };
+        settingsPages.open(category, track);
     }
 
     /** For tests: the settings window, once it was opened. */
     SettingsWindow settingsWindow() {
-        return settingsWindow;
-    }
-
-    /** The track the settings show: the one chosen there, or the open one, or the first. */
-    private Track settingsTrack() {
-        if (settingsTrack == null || !vault.tracks().contains(settingsTrack)) {
-            settingsTrack = editor != null ? editor.track() : vault.tracks().isEmpty() ? null : vault.tracks().getFirst();
-        }
-        return settingsTrack;
-    }
-
-    /** The trilha the group Trilha of Configurações is about, under its title; none without trilhas. */
-    private javafx.scene.Node trackChoice() {
-        Track track = settingsTrack();
-        if (track == null) {
-            return null;
-        }
-        ComboBox<Track> choice = new ComboBox<>();
-        choice.getItems().setAll(vault.tracks());
-        choice.setConverter(named(Track::name));
-        choice.setValue(track);
-        choice.getStyleClass().add("chip");
-        choice.setOnAction(e -> {
-            if (choice.getValue() != null && choice.getValue() != settingsTrack) {
-                settingsTrack = choice.getValue();
-                settingsWindow.refresh();
-            }
-        });
-        return choice;
-    }
-
-    /** A page about one track: the page of the trilha chosen, or a way to make the first. */
-    private javafx.scene.Node trackPage(java.util.function.Function<Track, javafx.scene.Node> page) {
-        Track track = settingsTrack();
-        if (track == null) {
-            Button add = new Button("Nova trilha", io.github.luanfrombrazil.kvasir.ui.Icons.icon("plus", 16));
-            add.getStyleClass().addAll("empty-state-button", "settings-empty");
-            add.setOnAction(e -> {
-                settingsWindow.hide();
-                createTrack();
-            });
-            return new VBox(add);
-        }
-        return page.apply(track);
-    }
-
-    /** Editor: the Vim mode of the note editor. */
-    private javafx.scene.Node editorPage() {
-        CheckBox vim = new CheckBox();
-        vim.setSelected(NoteEditorPane.vimOn());
-        vim.setOnAction(e -> {
-            NoteEditorPane.setVimOn(vim.isSelected());
-            if (noteEditor != null) {
-                noteEditor.vimChanged();
-            }
-            saveSettings();
-        });
-        CheckBox suggestions = new CheckBox();
-        suggestions.setSelected(!GhostPause.hidden(System.currentTimeMillis()));
-        suggestions.setOnAction(e -> {
-            if (suggestions.isSelected()) {
-                GhostPause.show();
-            } else {
-                GhostPause.hide(System.currentTimeMillis(), null);
-            }
-            graphView.setGhosts(ghosts());
-            saveSettings();
-        });
-        return new VBox(0, SettingsPages.row("Modo Vim", vim), SettingsPages.row("Sugestões de cards", suggestions));
-    }
-
-    /** Ações (D-118): what the double click and Enter do on each type, on a file and on a deck. */
-    private javafx.scene.Node actionsPage() {
-        VBox page = new VBox(14);
-        for (CardActions.Target target : CardActions.Target.values()) {
-            List<CardActions.Action> options = target.options();
-            page.getChildren().add(SettingsPages.row(target.title(), SettingsPages.segmented(options,
-                    options.stream().map(CardActions.Action::title).toList(), CardActions.of(target), List.of(),
-                    action -> {
-                        CardActions.set(target, action);
-                        saveSettings();
-                    })));
-        }
-        return page;
-    }
-
-    /** Geral: the vault, the author of the notes, what a dropped file does, the orphan notes. */
-    private javafx.scene.Node generalPage() {
-        Label root = new Label(vault.root().toString());
-        root.getStyleClass().add("settings-path");
-        root.setTextOverrun(javafx.scene.control.OverrunStyle.LEADING_ELLIPSIS);
-        root.setMinWidth(0);
-        TextField author = new TextField(io.github.luanfrombrazil.kvasir.note.NoteDocument.author());
-        author.setPrefColumnCount(18);
-        Runnable keepAuthor = () -> {
-            if (!author.getText().strip().equals(io.github.luanfrombrazil.kvasir.note.NoteDocument.author())) {
-                io.github.luanfrombrazil.kvasir.note.NoteDocument.setAuthor(author.getText());
-                saveSettings();
-            }
-        };
-        author.setOnAction(e -> keepAuthor.run());
-        author.focusedProperty().addListener((o, was, now) -> {
-            if (!now) {
-                keepAuthor.run();
-            }
-        });
-        HBox drop = SettingsPages.segmented(List.of(FileDrop.values()),
-                java.util.Arrays.stream(FileDrop.values()).map(FileDrop::toString).toList(), fileDrop, List.of(),
-                chosen -> {
-                    fileDrop = chosen;
-                    saveSettings();
-                });
-        CheckBox inner = new CheckBox();
-        inner.setSelected(showInnerCards);
-        inner.setOnAction(e -> {
-            showInnerCards = inner.isSelected();
-            rebuildExplorer();
-            saveSettings();
-        });
-        List<SettingsPages.Orphan> orphans = SettingsPages.orphans(vault.tracks(), vault::notePath);
-        Label count = new Label(String.valueOf(orphans.size()));
-        count.getStyleClass().add("settings-path");
-        HBox orphansRow = SettingsPages.row("Propriedades órfãs", count);
-        orphansRow.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("alert"), !orphans.isEmpty());
-        return new VBox(0, SettingsPages.row("Pasta do acervo", root),
-                SettingsPages.row("Autor padrão", author),
-                SettingsPages.row("Ao adicionar arquivos", drop),
-                SettingsPages.row("Cards internos no explorador", inner),
-                SettingsPages.githubToken(token -> {
-                    try {
-                        return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(token);
-                    } catch (java.io.IOException e) {
-                        throw new java.io.UncheckedIOException(e);
-                    }
-                }), orphansRow,
-                SettingsPages.orphansList(orphans, this::relink));
-    }
-
-    /** Religar: the user picks the note that is the card's now; the card points at it from then on. */
-    private void relink(SettingsPages.Orphan orphan) {
-        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-        chooser.setTitle("Nota de " + orphan.card().title());
-        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Nota", "*.tex", "*.md"));
-        java.nio.file.Path folder = vault.notePath(orphan.card()).getParent();
-        while (folder != null && !java.nio.file.Files.isDirectory(folder)) {
-            folder = folder.getParent();
-        }
-        if (folder != null && folder.startsWith(vault.root())) {
-            chooser.setInitialDirectory(folder.toFile());
-        }
-        java.io.File chosen = chooser.showOpenDialog(getScene().getWindow());
-        if (chosen == null) {
-            return;
-        }
-        java.nio.file.Path note = chosen.toPath().toAbsolutePath();
-        if (!note.startsWith(vault.root().toAbsolutePath())) {
-            status.setText("A nota precisa estar dentro do acervo.");
-            return;
-        }
-        attempt(() -> {
-            orphan.card().setNotePath(vault.root().toAbsolutePath().relativize(note).toString().replace('\\', '/'));
-            vault.saveCards(orphan.track(), List.of(orphan.card()));
-            optionsChanged();
-            settingsWindow.refresh();
-        });
-    }
-
-    /** After a change made in Configurações: the open level and the explorer show it. */
-    private void optionsChanged() {
-        if (editor != null) {
-            afterEdit();
-        } else {
-            rebuildExplorer();
-        }
-    }
-
-    private javafx.scene.Node statesPage(Track track) {
-        return SettingsPages.statesPage(track, new TrackOptions(vault, track), change -> attempt(() -> {
-            change.run();
-            optionsChanged();
-        }), () -> settingsWindow.refresh());
-    }
-
-    /** LaTeX: the track's preamble, what comes before the document in every note (D-78). */
-    private javafx.scene.Node latexPage(Track track) {
-        HBox format = SettingsPages.segmented(List.of("md", "tex"), List.of(".md", ".tex"),
-                io.github.luanfrombrazil.kvasir.vault.Vault.noteFormat(track).id(), List.of(),
-                chosen -> attempt(() -> {
-                    track.setNoteFormat(chosen);
-                    vault.saveTrack(track);
-                }));
-        TextArea text = new TextArea(track.preamble());
-        text.setPrefRowCount(18);
-        Button save = new Button("Salvar");
-        save.setDisable(true);
-        text.textProperty().addListener((o, was, now) -> save.setDisable(now.equals(track.preamble())));
-        save.setOnAction(e -> attempt(() -> {
-            track.setPreamble(text.getText());
-            vault.saveTrack(track);
-            save.setDisable(true);
-        }));
-        return new VBox(8, SettingsPages.row("Formato da nota", format), SettingsPages.row("Preâmbulo", null), text, save);
-    }
-
-    /** Visualização padrão: what a track without its own display shows, and a new track starts with. */
-    private javafx.scene.Node defaultViewPage() {
-        ComboBox<Layout> layout = new ComboBox<>();
-        layout.getItems().setAll(layouts);
-        layout.setConverter(named(Layout::name));
-        layout.setValue(layouts.stream().filter(l -> l.name().equals(defaultDisplay.layout())).findFirst()
-                .orElse(layouts.getFirst()));
-        layout.setOnAction(e -> {
-            defaultDisplay = defaultDisplay.withLayout(layout.getValue().name());
-            saveSettings();
-        });
-        ComboBox<Backdrop> backdrop = new ComboBox<>();
-        backdrop.getItems().setAll(Backdrops.ALL);
-        backdrop.setConverter(named(Backdrop::name));
-        backdrop.setValue(Backdrops.ALL.stream().filter(b -> b.name().equals(defaultDisplay.backdrop())).findFirst()
-                .orElse(Backdrops.DEFAULT));
-        backdrop.setOnAction(e -> {
-            defaultDisplay = defaultDisplay.withBackdrop(backdrop.getValue().name());
-            saveSettings();
-        });
-        CheckBox connections = new CheckBox("Conexões");
-        connections.setSelected(defaultDisplay.connections() == null || defaultDisplay.connections());
-        connections.setOnAction(e -> {
-            defaultDisplay = defaultDisplay.withConnections(connections.isSelected());
-            saveSettings();
-        });
-        CheckBox links = new CheckBox("Links");
-        links.setSelected(defaultDisplay.links() == null || defaultDisplay.links());
-        links.setOnAction(e -> {
-            defaultDisplay = defaultDisplay.withLinks(links.isSelected());
-            saveSettings();
-        });
-        return new VBox(10, labeled("Disposição", layout), labeled("Fundo", backdrop), connections, links);
-    }
-
-    private javafx.scene.Node calendarPage() {
-        ComboBox<CalendarView.Mode> mode = new ComboBox<>();
-        mode.getItems().setAll(CalendarView.Mode.values());
-        mode.setConverter(named(m -> m == CalendarView.Mode.WEEK ? "Semana" : "Mês"));
-        mode.setValue(calendarView.mode());
-        mode.setOnAction(e -> {
-            calendarView.setMode(mode.getValue());
-            saveSettings();
-        });
-        VBox shown = new VBox(6);
-        for (Track track : vault.tracks()) {
-            CheckBox box = new CheckBox(track.name());
-            box.setSelected(!hiddenCalendars.contains(track.id()));
-            box.setOnAction(e -> trackShown(track.id(), box.isSelected()));
-            shown.getChildren().add(box);
-        }
-        return new VBox(10, labeled("Visualização", mode), labeled("Trilhas no calendário", shown));
-    }
-
-    private javafx.scene.Node modulesPage() {
-        VBox page = new VBox(6);
-        for (var module : moduleBar.modules()) {
-            if (SETTINGS.equals(module.id())) {
-                continue;
-            }
-            CheckBox box = new CheckBox(module.name());
-            box.setSelected(moduleBar.isShown(module.id()));
-            box.setOnAction(e -> {
-                moduleBar.setHidden(module.id(), !box.isSelected());
-                settingsWindow.categoriesChanged();
-            });
-            page.getChildren().add(box);
-        }
-        return page;
-    }
-
-    private javafx.scene.Node appearancePage() {
-        CheckBox bar = new CheckBox();
-        bar.setSelected(barOnRight);
-        bar.setOnAction(e -> {
-            barOnRight = bar.isSelected();
-            arrangeSides();
-            saveSettings();
-        });
-        CheckBox panel = new CheckBox();
-        panel.setSelected(panelOnRight);
-        panel.setOnAction(e -> {
-            panelOnRight = panel.isSelected();
-            arrangeSides();
-            saveSettings();
-        });
-        return SettingsPages.appearancePage(List.of(SettingsPages.row("Barra de módulos à direita", bar),
-                SettingsPages.row("Painel lateral à direita", panel)));
-    }
-
-    private javafx.scene.Node shortcutsPage() {
-        CheckBox shown = new CheckBox();
-        shown.setSelected(io.github.luanfrombrazil.kvasir.ui.Menus.shortcutsShown());
-        shown.setOnAction(e -> {
-            io.github.luanfrombrazil.kvasir.ui.Menus.setShortcutsShown(shown.isSelected());
-            saveSettings();
-        });
-        return new VBox(14, SettingsPages.row("Mostrar nos menus", shown),
-                SettingsPages.shortcutsPage(this::saveSettings));
-    }
-
-    /** Grafo: the arrows and the mouse wheel, then the numbers of the layouts under Avançado. */
-    private javafx.scene.Node graphPage() {
-        VBox wheel = new VBox(14);
-        Runnable[] drawWheel = new Runnable[1];
-        drawWheel[0] = () -> {
-            List<io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.Key> keys =
-                    List.of(io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.Key.values());
-            List<String> names = keys.stream().map(Object::toString).toList();
-            wheel.getChildren().setAll(
-                    SettingsPages.row("Mover na horizontal com a roda", SettingsPages.segmented(keys, names,
-                            io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.horizontal(), List.of(), key -> {
-                                io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.setHorizontal(key);
-                                saveSettings();
-                                drawWheel[0].run();
-                            })),
-                    SettingsPages.row("Mover na vertical com a roda", SettingsPages.segmented(keys, names,
-                            io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.vertical(), List.of(), key -> {
-                                io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.setVertical(key);
-                                saveSettings();
-                                drawWheel[0].run();
-                            })),
-                    SettingsPages.row("Zoom com a roda", SettingsPages.segmented(keys, names,
-                            io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.zoom(), List.of(), key -> {
-                                io.github.luanfrombrazil.kvasir.graph.view.WheelKeys.setZoom(key);
-                                saveSettings();
-                                drawWheel[0].run();
-                            })));
-        };
-        drawWheel[0].run();
-        return GraphSettingsWindow.pane(layouts, parameters, this::onLayoutSetting, this::onViewSetting, wheel);
-    }
-
-    private static javafx.scene.Node labeled(String text, javafx.scene.Node control) {
-        Label label = new Label(text);
-        label.getStyleClass().add("label-text");
-        return new VBox(6, label, control);
+        return settingsPages.window();
     }
 
     /** The vault icon: where the vault is, and a way to open its folder. */
@@ -2763,7 +2387,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** "Posição da barra" and "Mover painel lateral": the bar and the side panel on either edge. */
-    private void arrangeSides() {
+    void arrangeSides() {
         HBox left = new HBox();
         HBox right = new HBox();
         javafx.scene.Node panel = sideCollapsed ? null : sidePanel;
@@ -3095,49 +2719,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         });
         showView("graph");
         graphView.focusCard(TrackGraphBridge.DECK_NODE + deckId);
-    }
-
-    private javafx.scene.Node flashcardsPage() {
-        var settings = flashcardSettings;
-        javafx.scene.control.Spinner<Integer> retention = new javafx.scene.control.Spinner<>(70, 99,
-                (int) Math.round(settings.retention() * 100));
-        retention.setEditable(true);
-        retention.setPrefWidth(90);
-        retention.setDisable(io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.SM2.equals(settings.scheduler()));
-        retention.valueProperty().addListener((o, was, value) -> {
-            flashcardSettings = flashcardSettings.withRetention(value / 100.0);
-            saveSettings();
-        });
-        HBox scheduler = SettingsPages.segmented(
-                List.of(io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.FSRS,
-                        io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.SM2),
-                List.of("FSRS", "SM-2"), settings.scheduler(), List.of(), chosen -> {
-                    flashcardSettings = flashcardSettings.withScheduler(chosen);
-                    retention.setDisable(io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.SM2.equals(chosen));
-                    saveSettings();
-                });
-        scheduler.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        javafx.scene.control.Spinner<Integer> fresh = new javafx.scene.control.Spinner<>(0, 9999, settings.newPerDay(), 5);
-        fresh.setEditable(true);
-        fresh.setPrefWidth(100);
-        fresh.valueProperty().addListener((o, was, value) -> {
-            flashcardSettings = flashcardSettings.withNewPerDay(value);
-            saveSettings();
-            deckController.show();
-        });
-        javafx.scene.control.Spinner<Integer> reviews = new javafx.scene.control.Spinner<>(0, 9999, settings.reviewsPerDay(), 10);
-        reviews.setEditable(true);
-        reviews.setPrefWidth(100);
-        reviews.valueProperty().addListener((o, was, value) -> {
-            flashcardSettings = flashcardSettings.withReviewsPerDay(value);
-            saveSettings();
-            deckController.show();
-        });
-        Label percent = new Label("%");
-        HBox retentionRow = new HBox(6, retention, percent);
-        retentionRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        return new VBox(10, labeled("Agendador", scheduler), labeled("Retenção desejada", retentionRow),
-                labeled("Novos por dia", fresh), labeled("Revisões por dia", reviews));
     }
 
     @SuppressWarnings("unchecked")
@@ -5259,7 +4840,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** Up to four headings per note that are not cards yet and were not refused (D-57). */
-    private Map<String, List<String>> ghosts() {
+    Map<String, List<String>> ghosts() {
         Map<String, List<String>> ghosts = new HashMap<>();
         if (GhostPause.hidden(System.currentTimeMillis())) {
             return ghosts;
@@ -6057,19 +5638,19 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 : LIST.equals(openView) ? listView.selectedCard() : graphView.selectedCard();
     }
 
-    private void onLayoutSetting(Layout layout) {
+    void onLayoutSetting(Layout layout) {
         if (graphView.currentLayout() == layout) {
             graphView.recomputeFollowingCenter();
         }
         saveSettings();
     }
 
-    private void onViewSetting() {
+    void onViewSetting() {
         graphView.markDirty();
         saveSettings();
     }
 
-    private void saveSettings() {
+    void saveSettings() {
         attempt(() -> {
             Map<String, Object> settings = GraphSettingsWindow.collect(layouts, parameters);
             settings.put(SHOW_INNER_CARDS, showInnerCards);
@@ -6106,7 +5687,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** Disk problems are shown in the status bar; the app keeps running. */
-    private void attempt(Action action) {
+    void attempt(Action action) {
         try {
             action.run();
         } catch (IOException e) {
@@ -6120,7 +5701,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         Log.error(text, error);
     }
 
-    private static <T> StringConverter<T> named(Function<T, String> name) {
+    static <T> StringConverter<T> named(Function<T, String> name) {
         return new StringConverter<>() {
             @Override
             public String toString(T item) {
