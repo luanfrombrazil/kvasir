@@ -88,7 +88,7 @@ final class MediaController {
         videoFetcher = new io.github.luanfrombrazil.kvasir.video.VideoFetcher(videoSource, thumbnails);
         TrackGraphBridge.setThumbnails(thumbnails);
         TrackGraphBridge.setPictureReady(() -> main.graphView.markDirty());
-        TrackGraphBridge.setWorkFound(main::workFound);
+        TrackGraphBridge.setWorkFound(main.notes::workFound);
         TrackGraphBridge.setRelated(id -> related.current().getOrDefault(id, List.of()),
                 id -> main.locate(id).map(found -> found.card().title()).orElse(null));
         videoRetry.setCycleCount(javafx.animation.Animation.INDEFINITE);
@@ -164,7 +164,7 @@ final class MediaController {
             return;
         }
         if (url.startsWith(TrackGraphBridge.WORK_LINK)) {
-            main.openWork(url.substring(TrackGraphBridge.WORK_LINK.length()));
+            main.notes.openWork(url.substring(TrackGraphBridge.WORK_LINK.length()));
             return;
         }
         Thread.ofVirtual().start(() -> {

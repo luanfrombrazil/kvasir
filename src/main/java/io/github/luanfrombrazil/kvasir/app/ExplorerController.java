@@ -91,9 +91,9 @@ final class ExplorerController {
                     && item.getValue() != null && item.getValue().card() != null) {
                 MainView.Entry entry = item.getValue();
                 main.reveal(entry);
-                main.closeNoteEditor();
+                main.notes.closeNoteEditor();
                 main.openCard(entry.card().id());
-                main.openNoteEditor(entry.card());
+                main.notes.openNoteEditor(entry.card());
             }
         });
         main.explorer.getSelectionModel().selectedItemProperty().addListener((o, a, item) -> {
@@ -222,7 +222,7 @@ final class ExplorerController {
         main.attempt(() -> {
             MainView.Located from = found.get();
             if (main.cardEditor != null && main.cardEditor.card() == from.card()) {
-                main.closeNoteEditor();
+                main.notes.closeNoteEditor();
                 main.closeCardEditor();
             }
             moved[0] = main.editorFor(from.track()).moveToTrack(from.parent(), from.card(), target);

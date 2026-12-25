@@ -224,7 +224,7 @@ final class ViewsController {
 
     void showBoard() {
         main.kanbanView.show(KanbanBridge.build(main.editor.track(), filtered(MainView.KANBAN), main.grouping.getValue(), main.sorting.getValue(),
-                main.descending.isSelected(), main::readNote));
+                main.descending.isSelected(), main.notes::readNote));
     }
 
     /** The saved views of a module of the open track; each module starts with one, named after it. */

@@ -73,7 +73,7 @@ class BibliographyCaptureTest {
                     stage.setScene(scene);
                     stage.show();
                     view.showView("graph");
-                    waitFor(() -> !view.library.libraryBusy() && view.libraryWorks().size() == 3, () -> {
+                    waitFor(() -> !view.library.libraryBusy() && view.notes.libraryWorks().size() == 3, () -> {
                         view.openCard(derivatives.id());
                         view.applyCss();
                         view.layout();
@@ -90,7 +90,7 @@ class BibliographyCaptureTest {
                         check(works.size() == 3 && works.get(2).key().equals("Calculo/strang-algebra.pdf"),
                                 "The search did not add Strang: " + works);
                         // Inserir citação: the card's works first, the rest of the Biblioteca after.
-                        var citations = view.citations(derivatives);
+                        var citations = view.notes.citations(derivatives);
                         check(citations.size() == 3 && citations.get(0).linked() && citations.get(1).linked()
                                         && !citations.get(2).linked() && citations.get(0).key().equals("stewart"),
                                 "The card's works do not come first: " + citations);

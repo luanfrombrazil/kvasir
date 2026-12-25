@@ -13,7 +13,6 @@ import io.github.luanfrombrazil.kvasir.kanban.KanbanView;
 import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
-import io.github.luanfrombrazil.kvasir.note.NoteLinks;
 import io.github.luanfrombrazil.kvasir.note.NotePaper;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -76,7 +75,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private final HBox path = new HBox(4);
     private final Pane overlay = new Pane();
     final StackPane graphArea = new StackPane(graphView, overlay);
-    private final BorderPane noteArea = new BorderPane();
+    final BorderPane noteArea = new BorderPane();
     final Label status = new Label();
     /** The item that shows a file in the system's file manager, on any system. */
     static final String SHOW_IN_FOLDER = "Mostrar na pasta";
@@ -109,8 +108,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.DEFAULT;
     Card explorerLevel;
     LevelEditor editor;
-    private final VaultWatcher watcher;
-    private final java.util.Set<java.nio.file.Path> externalChanges = new java.util.HashSet<>();
+    final VaultWatcher watcher;
+    final java.util.Set<java.nio.file.Path> externalChanges = new java.util.HashSet<>();
     private final javafx.animation.PauseTransition externalPause =
             new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
     CardEditorPane cardEditor;
@@ -264,7 +263,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
             @Override
             public void openNote(Card card, int line) {
-                openNoteEditor(card);
+                notes.openNoteEditor(card);
                 if (noteEditor != null) {
                     NoteEditorPane opened = noteEditor;
                     javafx.application.Platform.runLater(() -> opened.showLine(line));
@@ -377,7 +376,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         getChildren().add(day.board());
         homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(homeActions());
         searchPanel = new io.github.luanfrombrazil.kvasir.search.SearchPanel(
-                query -> SearchBridge.find(vault.tracks(), query, this::readNote, aiCards), id -> {
+                query -> SearchBridge.find(vault.tracks(), query, notes::readNote, aiCards), id -> {
                     runner.hide();
                     openCardInGraph(id);
                 });
@@ -404,7 +403,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // is simply not offered. Real errors still go to the log (see fail).
 
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
-        externalPause.setOnFinished(e -> applyExternalChanges());
+        externalPause.setOnFinished(e -> notes.applyExternalChanges());
         watcher = new VaultWatcher(vault.root(), path -> javafx.application.Platform.runLater(() -> {
             externalChanges.add(path);
             externalPause.playFromStart();
@@ -624,7 +623,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         Card above = locate(editor.parent().id()).map(Located::parent).orElse(null);
-        closeNoteEditor();
+        notes.closeNoteEditor();
         closeCardEditor();
         editor.open(above);
         showLevel(true);
@@ -837,7 +836,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (module == null) {
             return;
         }
-        leaveNote();
+        notes.leaveNote();
         openView = id;
         activeDoc = null;
         module.opened().run();
@@ -1264,7 +1263,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     Track fresh = vault.reloadTrack(old);
                     editors.remove(old);
                     if (open) {
-                        closeNoteEditor();
+                        notes.closeNoteEditor();
                         closeCardEditor();
                         editor = new LevelEditor(vault, fresh);
                         editors.put(fresh, editor);
@@ -1390,7 +1389,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The + of the tabs: the start page in a tab; there is never more than one of those. */
-    private void openHome() {
+    void openHome() {
         replacingHome = null;
         Doc home = docs.stream().filter(Doc::home).findFirst().orElseGet(() -> {
             Doc doc = new Doc(Doc.HOME, null, null);
@@ -1402,7 +1401,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     void showDoc(Doc doc) {
         if (doc.home()) {
-            leaveNote();
+            notes.leaveNote();
             activeDoc = doc;
             showCenter(homeView);
             return;
@@ -1412,7 +1411,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         if (noteEditor == null || cardEditor == null || cardEditor.card() != doc.card()) {
-            openNoteOf(doc.card());
+            notes.openNoteOf(doc.card());
         } else {
             activeDoc = doc;
             showCenter(noteArea);
@@ -1436,7 +1435,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         openTrack(where.track());
                     }
                 }));
-                openNoteEditor(doc.card());
+                notes.openNoteEditor(doc.card());
                 return;
             }
         }
@@ -1505,7 +1504,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         if (doc.note()) {
-            leaveNote();
+            notes.leaveNote();
             closeCardEditor();
         }
         activeDoc = null;
@@ -1588,7 +1587,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         searchPanel.focusField();
     }
 
-    private final BibliographyBridge bibliography;
+    final BibliographyBridge bibliography;
     final Composer composer;
 
     /** Compor documento, from the cards selected in the graph. */
@@ -1644,7 +1643,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             public void pick(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
                 librarySearch.hide();
                 if (card == null) {
-                    openWork(work.id());
+                    notes.openWork(work.id());
                 } else {
                     link(work);
                 }
@@ -1772,7 +1771,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         graphView.focusCard(id);
-        openNoteEditor(found.get().card());
+        notes.openNoteEditor(found.get().card());
     }
 
     /** Opens the track and the level where the card lives, when they are not the ones shown; empty when there is no such card. */
@@ -2057,7 +2056,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
             boolean showing = editor != null && editor.track() == track;
             if (showing) {
-                closeNoteEditor();
+                notes.closeNoteEditor();
                 closeCardEditor();
             }
             editors.remove(track);
@@ -2354,7 +2353,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     void openTrack(Track track) throws IOException {
-        closeNoteEditor();
+        notes.closeNoteEditor();
         closeCardEditor();
         views.applyDisplay(track);
         editor = editors.containsKey(track) ? editors.get(track) : new LevelEditor(vault, track);
@@ -2395,7 +2394,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** @param fresh true when the level changed, so the camera frames it */
     void showLevel(boolean fresh) {
-        TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), this::readNote, placedFiles(),
+        TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), notes::readNote, placedFiles(),
                 placedDecks());
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
                 ai == null ? null : ai.draft());
@@ -2710,7 +2709,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (card != null && io.github.luanfrombrazil.kvasir.note.NoteFormat.of(card.notePath())
                 == io.github.luanfrombrazil.kvasir.note.NoteFormat.MD) {
             // A .md peeks with its HTML, made from the text; an empty one has nothing to show.
-            String text = readNote(card);
+            String text = notes.readNote(card);
             if (text == null || text.isBlank()) {
                 workspace.setRight(null);
                 return;
@@ -2718,25 +2717,25 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             var html = new io.github.luanfrombrazil.kvasir.note.MarkdownPaper(vault.cacheFolder("katex"),
                     vault.notePath(card).toAbsolutePath().getParent());
             html.show(card.title(), text);
-            html.setOnNote(this::openNoteNamed);
+            html.setOnNote(notes::openNoteNamed);
             html.setOnOpen(this::openLink);
             html.setOnLine(line -> {
-                openNoteEditor(card);
+                notes.openNoteEditor(card);
                 if (noteEditor != null) {
                     NoteEditorPane opened = noteEditor;
                     javafx.application.Platform.runLater(() -> opened.showLine(line + 1));
                 }
             });
-            workspace.setRight(NotePaper.markdown(html, () -> openNoteEditor(card)));
+            workspace.setRight(NotePaper.markdown(html, () -> notes.openNoteEditor(card)));
             return;
         }
         if (card == null || !Files.exists(vault.pdfPath(card))) {
             workspace.setRight(null);
             return;
         }
-        NotePaper paper = new NotePaper(vault.pdfPath(card), () -> openNoteEditor(card));
+        NotePaper paper = new NotePaper(vault.pdfPath(card), () -> notes.openNoteEditor(card));
         paper.setOnPoint((page, x, y) -> {
-            openNoteEditor(card);
+            notes.openNoteEditor(card);
             if (noteEditor != null) {
                 // Once the note has its place on screen, so the line can come to the middle.
                 NoteEditorPane opened = noteEditor;
@@ -2815,7 +2814,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** The note of the card, open with this line (from 1) in view. */
     void openNoteAt(Card card, int line) {
-        openNoteEditor(card);
+        notes.openNoteEditor(card);
         if (noteEditor != null) {
             NoteEditorPane opened = noteEditor;
             javafx.application.Platform.runLater(() -> opened.showLine(line));
@@ -2858,7 +2857,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             if (TrackGraphBridge.shape(editor.track(), card) != io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER) {
                 attempt(() -> editor.setShape(card, io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER));
             }
-            closeNoteEditor();
+            notes.closeNoteEditor();
             closeCardEditor();
             editor.open(card);
             showLevel(true);
@@ -2937,7 +2936,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
         openCard(id);
         if (cardEditor != null && cardEditor.card().id().equals(id)) {
-            openNoteEditor(cardEditor.card());
+            notes.openNoteEditor(cardEditor.card());
         }
     }
 
@@ -3032,7 +3031,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public void openNote(Card card) {
-                    openNoteEditor(card);
+                    notes.openNoteEditor(card);
                 }
 
                 @Override
@@ -3062,12 +3061,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public List<io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work> libraryWorks() {
-                    return MainView.this.libraryWorks();
+                    return notes.libraryWorks();
                 }
 
                 @Override
                 public boolean workFound(String key) {
-                    return MainView.this.workFound(key);
+                    return notes.workFound(key);
                 }
 
                 @Override
@@ -3077,7 +3076,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public void openWork(String key) {
-                    MainView.this.openWork(key);
+                    notes.openWork(key);
                 }
 
                 @Override
@@ -3087,7 +3086,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     }
                     attempt(() -> {
                         editor.deleteCard(card.id());
-                        closeNoteEditor();
+                        notes.closeNoteEditor();
                         closeCardEditor();
                         afterEdit();
                         status.setText("Card excluído. Ctrl Z desfaz.");
@@ -3102,43 +3101,22 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         });
     }
 
-    /** A note opens as a document, in a tab of its own (D-84). */
-    void openNoteEditor(Card card) {
-        String key = "note:" + card.id();
-        if (docs.stream().noneMatch(d -> d.key().equals(key))) {
-            // Next to the tab that is open, as in VS Code.
-            int at = activeDoc == null ? docs.size() : docs.indexOf(activeDoc) + 1;
-            docs.add(at, new Doc(key, card, null));
+    /** Stops watching the folder. */
+    void close() throws IOException {
+        ai.stop();
+        watcher.close();
+        day.close();
+        notes.closeNoteEditor();
+        composer.close();
+        library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
+        if (library.readingPause.getStatus() == javafx.animation.Animation.Status.RUNNING) {
+            library.readingPause.stop();
+            library.saveReading();
         }
-        openNoteOf(card);
     }
 
-    private void openNoteOf(Card card) {
-        attempt(() -> {
-            disposeNoteEditor();
-            if (cardEditor == null || cardEditor.card() != card) {
-                openCard(card.id());
-            }
-            vault.fillIfEmpty(editor.track(), card);
-            noteEditor = new NoteEditorPane(() -> vault.notePath(card), vault.cacheFolder(card),
-                    editor.track()::preamble, card::title, () -> linkTargets(card), this::closeNoteEditor);
-            noteEditor.setCitations(() -> citations(card));
-            noteEditor.setOnSaved(media::scheduleRelated);
-            noteEditor.setOnNoteLink(this::openNoteNamed);
-            noteEditor.setOnOpenLink(this::openLink);
-            Track track = editor.track();
-            noteEditor.setOnCited(citation -> attempt(() -> bibliography.write(track, java.util.Set.of(citation.key()))));
-            noteEditor.setBibliography((source, folder) -> attempt(() -> bibliography.prepare(track, source, folder)));
-            // As in the screens: while writing, the graph gives way to the editor and the preview.
-            // The note gives way first: the explorer and the card editor keep their width.
-            noteEditor.setMinWidth(0);
-            noteArea.setCenter(noteEditor);
-            noteArea.setLeft(cardEditor);
-            workspace.setRight(null);
-            activeDoc = docs.stream().filter(d -> card.equals(d.card())).findFirst().orElse(null);
-            showCenter(noteArea);
-        });
-    }
+    /** O editor de notas (D-84): a nota em sua aba, as citações, os links entre notas e o que muda no disco por fora. */
+    final NoteController notes = new NoteController(this);
 
     /** Up to four headings per note that are not cards yet and were not refused (D-57). */
     Map<String, List<String>> ghosts() {
@@ -3147,7 +3125,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return ghosts;
         }
         for (Card card : editor.level()) {
-            String text = readNote(card);
+            String text = notes.readNote(card);
             if (text == null) {
                 continue;
             }
@@ -3382,180 +3360,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return ghostOffer != null;
     }
 
-    String readNote(Card card) {
-        try {
-            return java.nio.file.Files.readString(vault.notePath(card));
-        } catch (java.nio.file.NoSuchFileException e) {
-            return null;
-        } catch (IOException e) {
-            return "";
-        }
-    }
-
-    /**
-     * What Inserir citação lists, by the key the Estante gives each work: the card's bibliography
-     * first, then the rest of the Biblioteca.
-     */
-    List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> citations(Card card) {
-        java.util.Set<String> ofCard = card.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
-                .map(b -> b.works().stream().map(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work::key)
-                        .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)))
-                .orElse(new java.util.LinkedHashSet<>());
-        List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> linked = new ArrayList<>();
-        List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> others = new ArrayList<>();
-        Map<String, io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> byKey = new HashMap<>();
-        Map<String, io.github.luanfrombrazil.kvasir.bibliography.Reference> works = new java.util.LinkedHashMap<>();
-        attempt(() -> works.putAll(bibliography.keys(editor.track())));
-        works.forEach((key, work) -> {
-            String detail = java.util.stream.Stream.of(work.author(), work.year()).filter(java.util.Objects::nonNull)
-                    .collect(java.util.stream.Collectors.joining(", "));
-            boolean mine = ofCard.contains(work.id());
-            var citation = new io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation(
-                    key, work.title(), detail.isEmpty() ? null : detail, mine);
-            if (mine) {
-                byKey.put(work.id(), citation);
-            } else {
-                others.add(citation);
-            }
-        });
-        // The card's works in the order of its bibliography.
-        for (String key : ofCard) {
-            if (byKey.containsKey(key)) {
-                linked.add(byKey.get(key));
-            }
-        }
-        linked.addAll(others);
-        return linked;
-    }
-
-    /** The works of the Biblioteca, as a card's bibliography keeps them. */
-    List<io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work> libraryWorks() {
-        if (library.libraryFolder == null) {
-            return List.of();
-        }
-        return bibliography.works().stream()
-                .map(work -> new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
-                        work.id(), work.title(), work.author(), false))
-                .sorted(java.util.Comparator.comparing(
-                        io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work::title,
-                        String.CASE_INSENSITIVE_ORDER))
-                .toList();
-    }
-
-    /** A work of a card's bibliography, in the reader; one not read by the scan yet opens by its file. */
-    void openWork(String key) {
-        var online = bibliography.added(key);
-        if (online != null) {
-            if (online.url() != null) {
-                openLink(online.url());
-            }
-        } else if (library.libraryItem(key).isPresent()) {
-            library.openBook(key);
-        } else if (workFound(key)) {
-            library.openInReader(library.libraryFolder.resolve(key));
-        }
-    }
-
-    /** Whether a work's file is still in the Biblioteca (D-85: a missing one is a ghost). */
-    boolean workFound(String key) {
-        return bibliography.added(key) != null || library.libraryFolder != null && Files.exists(library.libraryFolder.resolve(key));
-    }
-
-    /** The other cards of the open level, named by file name, or by path when the name repeats. */
-    private List<NoteLinks.Target> linkTargets(Card current) {
-        Map<String, Long> repeated = new HashMap<>();
-        editor.level().forEach(c -> repeated.merge(fileName(c), 1L, Long::sum));
-        return editor.level().stream()
-                .filter(c -> c != current)
-                .map(c -> new NoteLinks.Target(
-                        repeated.get(fileName(c)) > 1 ? io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(c.notePath()) : fileName(c),
-                        c.title()))
-                .toList();
-    }
-
-    /** A click on [[name]] on the paper of a .md: the note of that card opens, if it is on this level. */
-    private void openNoteNamed(String name) {
-        if (editor == null) {
-            return;
-        }
-        String wanted = name.strip();
-        editor.level().stream()
-                .filter(c -> io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(c.notePath()).equals(wanted)
-                        || fileName(c).equals(wanted))
-                .findFirst()
-                .ifPresentOrElse(this::openNoteEditor, () -> status.setText("Nota não encontrada: " + wanted));
-    }
-
-    private static String fileName(Card card) {
-        String path = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
-        return path.substring(path.lastIndexOf('/') + 1);
-    }
-
-    /** Files changed outside the app, in a burst: redraw the graph and check the open note. */
-    private void applyExternalChanges() {
-        boolean openNoteChanged = noteEditor != null
-                && externalChanges.contains(noteEditor.texFile().toAbsolutePath());
-        externalChanges.clear();
-        if (editor != null && noteEditor == null) {
-            showLevel(false);
-        }
-        if (openNoteChanged) {
-            noteEditor.externalChange();
-        }
-    }
-
-    /** Stops watching the folder. */
-    void close() throws IOException {
-        ai.stop();
-        watcher.close();
-        day.close();
-        closeNoteEditor();
-        composer.close();
-        library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
-        if (library.readingPause.getStatus() == javafx.animation.Animation.Status.RUNNING) {
-            library.readingPause.stop();
-            library.saveReading();
-        }
-    }
-
-    /** The note is closed: its tab goes away and the module that was open, or the start page, comes back. */
-    void closeNoteEditor() {
-        if (noteEditor == null) {
-            return;
-        }
-        Card card = cardEditor == null ? null : cardEditor.card();
-        boolean wasShowing = activeDoc != null && activeDoc.note();
-        leaveNote();
-        docs.removeIf(d -> d.note() && (d.card() == card || d == activeDoc));
-        activeDoc = null;
-        if (!wasShowing) {
-            showCenter(workspace.getCenter());
-        } else if (openView == null) {
-            openHome();
-        } else {
-            showCenter(viewArea());
-        }
-    }
-
-    /** Another tab or a module takes the center: the note is saved and its editor let go; its tab stays. */
-    void leaveNote() {
-        if (noteEditor == null) {
-            return;
-        }
-        disposeNoteEditor();
-        showLevel(false);
-        workspace.setRight(cardEditor);
-    }
-
-    private void disposeNoteEditor() {
-        if (noteEditor != null) {
-            noteEditor.saveNow();
-            noteEditor = null;
-            noteArea.setCenter(null);
-            noteArea.setLeft(null);
-        }
-    }
-
     void closeCardEditor() {
         cardEditor = null;
         noteArea.setLeft(null);
@@ -3730,7 +3534,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     private void closeCardEditorIfGone() {
         if (cardEditor != null && !editor.level().contains(cardEditor.card())) {
-            closeNoteEditor();
+            notes.closeNoteEditor();
             closeCardEditor();
         }
     }

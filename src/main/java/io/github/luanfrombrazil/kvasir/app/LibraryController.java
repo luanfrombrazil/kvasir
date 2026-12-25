@@ -360,7 +360,7 @@ final class LibraryController {
                     entry.get("turns") instanceof Number turns ? turns.intValue() : 0));
             reader.setCenteredOnWindow(true);
         }
-        main.leaveNote();
+        main.notes.leaveNote();
         main.activeDoc = doc;
         Map<String, Object> entry = readingEntry(doc.book());
         entry.put("opened", System.currentTimeMillis());
