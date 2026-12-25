@@ -1,30 +1,29 @@
 package io.github.luanfrombrazil.kvasir.note;
 
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
+import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.Menus;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import io.github.luanfrombrazil.kvasir.ui.Icons;
-import io.github.luanfrombrazil.kvasir.ui.Menus;
-import io.github.luanfrombrazil.kvasir.ui.Palette;
-import javafx.scene.control.Button;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.Label;
-import javafx.scene.control.SplitPane;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
@@ -1514,7 +1513,7 @@ public final class NoteEditorPane extends BorderPane {
             status.setText(TectonicCompiler.engine() == TectonicCompiler.Engine.SYSTEM
                     ? "Salvo, mas o TeX da máquina não foi encontrado: nem latexmk nem pdflatex no PATH."
                     : "Salvo, mas o Tectonic não foi encontrado. Ele deve estar em tools/tectonic/ na pasta do projeto.");
-            System.err.println("Tectonic procurado em: " + TectonicCompiler.candidates());
+            Log.warn("Tectonic procurado em: " + TectonicCompiler.candidates());
             return;
         }
         if (compiling) {

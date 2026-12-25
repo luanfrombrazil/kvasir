@@ -15,6 +15,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrop;
 import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrops;
 import io.github.luanfrombrazil.kvasir.kanban.KanbanEditor;
 import io.github.luanfrombrazil.kvasir.kanban.KanbanView;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
 import io.github.luanfrombrazil.kvasir.note.NoteLinks;
@@ -255,7 +256,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         // Files left inside the tracks, from before D-96 or put there by hand, go to the Biblioteca.
         int brought = vault.moveFilesToLibrary();
         if (brought > 0) {
-            System.err.println(brought + " arquivo(s) das trilhas foram para a Biblioteca.");
+            Log.info(brought + " arquivo(s) das trilhas foram para a Biblioteca.");
         }
         bibliography = new BibliographyBridge(vault, () -> libraryFolder == null ? List.of()
                 : libraryItems.stream().map(item -> BibliographyBridge.reference(item, libraryFolder)).toList());
@@ -487,12 +488,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         workspace.setClip(workspaceClip);
         setCenter(workspace);
         // No status or warning text on screen (the interface stays minimal): what is not allowed
-        // is simply not offered. Real errors still go to the log.
-        status.textProperty().addListener((o, before, now) -> {
-            if (now != null && now.startsWith("Erro")) {
-                System.err.println(now);
-            }
-        });
+        // is simply not offered. Real errors still go to the log (see fail).
 
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
         externalPause.setOnFinished(e -> applyExternalChanges());
@@ -577,7 +573,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
             @Override
             public void failed(IOException error) {
-                status.setText("Erro: " + error.getMessage());
+                fail("Erro: " + error.getMessage(), error);
             }
         };
     }
@@ -1727,7 +1723,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             } catch (IOException | RuntimeException e) {
                 javafx.application.Platform.runLater(() -> {
                     scanning = false;
-                    status.setText("Erro ao ler a Biblioteca: " + e.getMessage());
+                    fail("Erro ao ler a Biblioteca: " + e.getMessage(), e);
                 });
             }
         }, "library-scan");
@@ -1858,7 +1854,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                         isArticle(doc.book()) ? readerSettings.with(articleStyle) : readerSettings,
                         chapter, fraction, readerHost(doc.book()));
             } catch (IOException | RuntimeException e) {
-                status.setText("Erro ao abrir o livro: " + e.getMessage());
+                fail("Erro ao abrir o livro: " + e.getMessage(), e);
                 openOutside(item.file());
                 return;
             }
@@ -5023,7 +5019,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             try {
                 folder = source.folder();
             } catch (Exception e) {
-                javafx.application.Platform.runLater(() -> status.setText("Erro: " + e.getMessage()));
+                javafx.application.Platform.runLater(() -> fail("Erro: " + e.getMessage(), e));
                 return;
             }
             javafx.application.Platform.runLater(() -> {
@@ -5953,7 +5949,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
                 @Override
                 public void showError(IOException error) {
-                    status.setText("Erro: " + error.getMessage());
+                    fail("Erro: " + error.getMessage(), error);
                 }
 
                 @Override
@@ -6936,8 +6932,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         try {
             action.run();
         } catch (IOException e) {
-            status.setText("Erro: " + e.getMessage());
+            fail("Erro: " + e.getMessage(), e);
         }
+    }
+
+    /** An error of the app: in the status, and in the log with where it came from. */
+    private void fail(String text, Throwable error) {
+        status.setText(text);
+        Log.error(text, error);
     }
 
     private static <T> StringConverter<T> named(Function<T, String> name) {

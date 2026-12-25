@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.desk;
 
+import io.github.luanfrombrazil.kvasir.log.Log;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -92,7 +94,7 @@ public final class WindowsKeys implements AutoCloseable {
         try {
             int ignored = (int) postThreadMessage.invokeExact(threadId, WM_REGISTER, 0L, 0L);
         } catch (Throwable e) {
-            System.err.println("Shortcut: " + e);
+            Log.error("Shortcut", e);
         }
     }
 
@@ -158,7 +160,7 @@ public final class WindowsKeys implements AutoCloseable {
                 }
             }
         } catch (Throwable e) {
-            System.err.println("Shortcut: " + e);
+            Log.error("Shortcut", e);
         }
     }
 
@@ -187,7 +189,7 @@ public final class WindowsKeys implements AutoCloseable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Throwable e) {
-            System.err.println("Shortcut: " + e);
+            Log.error("Shortcut", e);
         }
         return false;
     }
@@ -205,7 +207,7 @@ public final class WindowsKeys implements AutoCloseable {
         try {
             int ignored = (int) postThreadMessage.invokeExact(threadId, WM_QUIT, 0L, 0L);
         } catch (Throwable e) {
-            System.err.println("Shortcut: " + e);
+            Log.error("Shortcut", e);
         }
     }
 }

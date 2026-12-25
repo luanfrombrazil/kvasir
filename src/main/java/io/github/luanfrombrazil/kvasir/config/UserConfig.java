@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.config;
 
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.system.OperatingSystem;
 import io.github.luanfrombrazil.kvasir.vault.YamlFiles;
 
@@ -43,6 +44,7 @@ public final class UserConfig {
             Map<String, Object> data = YamlFiles.read(file);
             return data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
         } catch (IOException | RuntimeException e) {
+            Log.error("User config not read: " + file, e);
             return new LinkedHashMap<>();
         }
     }

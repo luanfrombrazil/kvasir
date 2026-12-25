@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.deck;
 
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import io.github.luanfrombrazil.kvasir.vault.YamlFiles;
 
@@ -67,6 +68,7 @@ public final class DeckStore {
                         }
                     } catch (IOException | RuntimeException e) {
                         // A broken file does not hide the other decks.
+                        Log.error("Deck not read: " + file, e);
                     }
                 }
             }

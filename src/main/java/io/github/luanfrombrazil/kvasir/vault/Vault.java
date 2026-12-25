@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.card.NoteTape;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
 import io.github.luanfrombrazil.kvasir.property.Properties;
@@ -1285,6 +1286,7 @@ public final class Vault implements AutoCloseable {
                 }
             } catch (IOException | RuntimeException unreadable) {
                 // the root's folder, below
+                Log.error("Track folders not read", unreadable);
             }
         }
         return root.resolve(APP_FOLDER);

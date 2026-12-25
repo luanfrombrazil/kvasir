@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
 import io.github.luanfrombrazil.kvasir.note.TectonicCompiler;
@@ -306,6 +307,7 @@ public final class VaultAccess implements McpAccess {
                 }
             } catch (IOException e) {
                 // A month that cannot be read is left out.
+                Log.error("Focus month not read: " + month, e);
             }
         }
         return sessions;

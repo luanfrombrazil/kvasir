@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.ui;
 
+import io.github.luanfrombrazil.kvasir.log.Log;
 import javafx.scene.text.Font;
 
 import java.io.IOException;
@@ -38,6 +39,7 @@ public final class Fonts {
                 }
             } catch (IOException e) {
                 // the system font takes its place
+                Log.error("Font not loaded: " + file, e);
             }
         }
     }

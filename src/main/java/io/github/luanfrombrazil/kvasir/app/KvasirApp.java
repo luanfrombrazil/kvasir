@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.desk.TrayDesk;
 import io.github.luanfrombrazil.kvasir.desk.WindowsKeys;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import io.github.luanfrombrazil.kvasir.vault.VaultInUseException;
@@ -68,6 +69,7 @@ public class KvasirApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        Log.toFile(io.github.luanfrombrazil.kvasir.config.UserConfig.file().getParent());
         io.github.luanfrombrazil.kvasir.ui.Fonts.load();
         window = stage;
         // The app draws its own title bar (as VS Code and Obsidian do); WindowFrame moves,
@@ -174,7 +176,7 @@ public class KvasirApp extends Application {
 
     /** The keys of the inbox are held by another program: said once for each keys, in the tray. */
     private void captureTaken(javafx.scene.input.KeyCombination taken) {
-        System.err.println(Shortcuts.text(taken) + " is taken by another program");
+        Log.warn(Shortcuts.text(taken) + " is taken by another program");
         javafx.application.Platform.runLater(() -> {
             if (tray != null && warnedTaken.add(Shortcuts.text(taken))) {
                 tray.notice("Atalho em uso", takenNotice(taken), () -> javafx.application.Platform.runLater(() -> {
