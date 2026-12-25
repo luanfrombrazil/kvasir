@@ -100,13 +100,20 @@ public final class TrackPackage {
             throw new IOException("O git não foi encontrado");
         }
         process.getOutputStream().close();
-        byte[] said = process.getInputStream().readAllBytes();
+        // Read aside, so the wait below can give up: reading here would wait for git to end.
+        java.util.concurrent.CompletableFuture<byte[]> said = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return process.getInputStream().readAllBytes();
+            } catch (IOException e) {
+                return new byte[0];
+            }
+        });
         if (!process.waitFor(CLONE_SECONDS, TimeUnit.SECONDS)) {
             process.destroyForcibly();
             throw new IOException("O git demorou demais");
         }
         if (process.exitValue() != 0) {
-            String text = new String(said, java.nio.charset.StandardCharsets.UTF_8).strip();
+            String text = new String(said.join(), java.nio.charset.StandardCharsets.UTF_8).strip();
             String last = text.lines().reduce((a, b) -> b).orElse("");
             throw new IOException("O git não clonou: " + last);
         }

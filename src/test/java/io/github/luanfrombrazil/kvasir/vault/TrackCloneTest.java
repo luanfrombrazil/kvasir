@@ -56,6 +56,14 @@ class TrackCloneTest {
     }
 
     @Test
+    void aRepositoryThatIsNotThereSaysWhatGitSaid() {
+        java.io.IOException error = org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                () -> TrackPackage.cloneRepository(away.resolve("nada").toUri().toString(), away));
+        assertTrue(error.getMessage().startsWith("O git não clonou: "), error.getMessage());
+        assertTrue(error.getMessage().length() > "O git não clonou: ".length(), error.getMessage());
+    }
+
+    @Test
     void aLinkThatIsAnOptionIsRefused() {
         org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
                 () -> TrackPackage.cloneRepository("--upload-pack=x", away));
