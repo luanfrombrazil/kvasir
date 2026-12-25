@@ -3,26 +3,18 @@ package io.github.luanfrombrazil.kvasir.vault;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
-import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.card.NoteTape;
 import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
-import io.github.luanfrombrazil.kvasir.property.Properties;
-import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -46,13 +38,10 @@ public final class Vault implements AutoCloseable {
     public static final String PROPERTIES = ".properties";
     private static final String TRACK_FILE = "track.yaml";
     private static final String BIB_FILE = "track.bib";
-    /** Where the data from before version 2 is kept, copied once before it moves. */
-    private static final String MIGRATED = "migrated-v1";
     private static final String SETTINGS_FILE = "settings.yaml";
 
     private final Path root;
-    private final FileChannel lockChannel;
-    private final FileLock lock;
+    private final VaultLock lock;
     private final List<Track> tracks = new ArrayList<>();
     private final Map<String, FileElement> elements = new HashMap<>();
     /** Where each card's file is on disk, so that a card moved to another track leaves no copy. */
@@ -60,48 +49,19 @@ public final class Vault implements AutoCloseable {
     /** Draws the tape of each new card (D-82). */
     private final Random tapes = new Random();
 
-    private Vault(Path root, FileChannel lockChannel, FileLock lock) {
+    private Vault(Path root, VaultLock lock) {
         this.root = root;
-        this.lockChannel = lockChannel;
         this.lock = lock;
     }
 
     /** Opens a folder as a vault, creating .kvasir/ if needed. Only one window per vault (D-63). */
     public static Vault open(Path root) throws IOException {
         Path app = root.resolve(APP_FOLDER);
-        migrateName(root);
+        Migrations.name(root, APP_FOLDER);
         Files.createDirectories(app);
-        FileChannel channel = FileChannel.open(app.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-        FileLock lock;
-        try {
-            lock = channel.tryLock();
-        } catch (OverlappingFileLockException e) {
-            lock = null;
-        }
-        if (lock == null) {
-            channel.close();
-            throw new VaultInUseException(root);
-        }
-        Vault vault = new Vault(root, channel, lock);
+        Vault vault = new Vault(root, VaultLock.take(root, app));
         vault.load();
         return vault;
-    }
-
-    /** The folder of the app from before the name Kvasir (18/12/2026). */
-    static final String OLD_APP_FOLDER = ".secondbrain";
-
-    /**
-     * A vault of the time the app was SecondBrain: its .secondbrain/ becomes .kvasir/, with all it
-     * holds, the first time it is opened. Nothing is copied, so nothing is left behind twice.
-     */
-    static void migrateName(Path root) throws IOException {
-        Path old = root.resolve(OLD_APP_FOLDER);
-        Path app = root.resolve(APP_FOLDER);
-        if (Files.isDirectory(old) && !Files.exists(app)) {
-            Path stale = old.resolve("lock");
-            Files.deleteIfExists(stale);
-            Files.move(old, app);
-        }
     }
 
     public Path root() {
@@ -230,72 +190,13 @@ public final class Vault implements AutoCloseable {
         if (track == inbox) {
             return;
         }
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("version", VERSION);
-        data.put("id", track.id());
-        data.put("name", track.name());
-        data.put("color", track.color());
-        data.put("folder", track.folder());
-        data.put("preamble", track.preamble());
-        data.put("states", track.states().stream().map(Vault::optionData).toList());
-        data.put("selections", track.selections().stream().map(Vault::selectionData).toList());
-        Track.Display display = track.display();
-        if (!display.equals(Track.Display.NONE)) {
-            data.put("display", display.toData());
-        }
-        if (!track.views().isEmpty()) {
-            data.put("views", track.views());
-        }
-        if (track.noteFormat() != null) {
-            data.put("noteFormat", track.noteFormat());
-        }
-        if (track.aiVisible()) {
-            data.put("aiVisible", true);
-        }
+        Map<String, Object> data = TrackYaml.track(track, VERSION);
         YamlFiles.write(trackFile(track), data);
     }
 
     public void saveCard(Track track, Card card, Card parent) throws IOException {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("version", VERSION);
-        data.put("id", card.id());
-        data.put("track", track.id());
-        if (parent != null) {
-            data.put("parent", parent.id());
-        }
-        data.put("title", card.title());
-        data.put("note", storedNote(track, card.notePath()));
-        data.put("dependencies", new ArrayList<>(card.dependencies()));
-        data.put("links", new ArrayList<>(card.links()));
-        if (!card.refusedSections().isEmpty()) {
-            data.put("refusedSections", new ArrayList<>(card.refusedSections()));
-        }
-        if (card.fixedPoint() != null) {
-            data.put("fixed", List.of(card.fixedPoint()[0], card.fixedPoint()[1]));
-        }
-        if (card.shape() != null) {
-            data.put("shape", card.shape().key());
-        }
-        if (card.noteColor() != null) {
-            data.put("noteColor", card.noteColor().key());
-        }
-        if (card.hasStoredTape()) {
-            data.put("tape", card.tape().key());
-            data.put("tapeAngle", card.tapeAngle());
-        }
-        if (card.column() != null) {
-            data.put("column", card.column());
-        }
-        if (card.captured() != null) {
-            data.put("captured", card.captured().toString());
-        }
-        List<Map<String, Object>> properties = new ArrayList<>();
-        for (Property property : card.properties()) {
-            Map<String, Object> entry = new LinkedHashMap<>(property.toData());
-            entry.put("kind", property.kind());
-            properties.add(entry);
-        }
-        data.put("properties", properties);
+        Map<String, Object> data = TrackYaml.card(card, track.id(), parent == null ? null : parent.id(),
+                storedNote(track, card.notePath()), VERSION);
         Path file = cardFile(track, card.id());
         YamlFiles.write(file, data);
         Path before = cardFiles.put(card.id(), file);
@@ -601,9 +502,6 @@ public final class Vault implements AutoCloseable {
     }
 
     private static final String LIBRARY_FOLDER = "library";
-    private static final java.util.Set<String> LIBRARY_FILES = java.util.Set.of("pdf", "epub", "png", "jpg", "jpeg",
-            "gif", "svg", "webp", "bmp", "ppt", "pptx", "odp", "doc", "docx", "odt", "djvu", "mobi");
-
     /**
      * Brings the files that still live inside the tracks into the Biblioteca (D-96): the files
      * moved into the vault before, and the documents and pictures put in a track's folders by
@@ -614,97 +512,9 @@ public final class Vault implements AutoCloseable {
      * @return how many files were moved
      */
     public int moveFilesToLibrary() throws IOException {
-        Path library = libraryFolder();
-        Map<Path, Path> moved = new LinkedHashMap<>();
-        for (FileElement element : List.copyOf(elements.values())) {
-            Path file = location(element).toAbsolutePath().normalize();
-            if (!element.moved() || file.startsWith(library.toAbsolutePath().normalize()) || !Files.isRegularFile(file)) {
-                continue;
-            }
-            Path target = intoLibrary(file, library);
-            moved.put(file, target);
-            boolean inside = target.toAbsolutePath().normalize().startsWith(root.toAbsolutePath().normalize());
-            saveElement(new FileElement(element.id(), target.getFileName().toString(),
-                    inside ? root.relativize(target).toString().replace('\\', '/') : target.toString(), inside,
-                    element.trackId(), element.parentId(), element.point()));
-        }
-        for (Track track : tracks) {
-            Path folder = root.resolve(track.folder());
-            if (!Files.isDirectory(folder)) {
-                continue;
-            }
-            List<Path> loose;
-            try (Stream<Path> walk = Files.walk(folder)) {
-                loose = walk.filter(Files::isRegularFile).filter(this::belongsInLibrary).toList();
-            }
-            for (Path file : loose) {
-                moved.put(file.toAbsolutePath().normalize(), intoLibrary(file, library));
-            }
-        }
-        if (!moved.isEmpty()) {
-            rewriteNotePaths(moved);
-        }
-        return moved.size();
+        return Migrations.filesToLibrary(this, libraryFolder());
     }
 
-    private boolean belongsInLibrary(Path file) {
-        String name = file.getFileName().toString();
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || name.startsWith(".")) {
-            return false;
-        }
-        String extension = name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
-        if (!LIBRARY_FILES.contains(extension)) {
-            return false;
-        }
-        Path base = file.resolveSibling(name.substring(0, dot));
-        boolean exportedNote = extension.equals("pdf")
-                && (Files.exists(Path.of(base + ".tex")) || Files.exists(Path.of(base + ".md")));
-        return !exportedNote;
-    }
-
-    /** Moves the file to the Biblioteca under a free name, and gives its new place. */
-    private static Path intoLibrary(Path file, Path library) throws IOException {
-        String name = file.getFileName().toString();
-        Path target = library.resolve(name);
-        for (int i = 2; Files.exists(target); i++) {
-            int dot = name.lastIndexOf('.');
-            target = library.resolve(dot > 0 ? name.substring(0, dot) + "-" + i + name.substring(dot) : name + "-" + i);
-        }
-        return Files.move(file, target);
-    }
-
-    /** In every note, a path in braces to a moved file now points at its place in the Biblioteca. */
-    private void rewriteNotePaths(Map<Path, Path> moved) throws IOException {
-        List<Path> notes = new ArrayList<>();
-        for (Track track : tracks) {
-            collectNotes(track.cards(), notes);
-        }
-        for (Path note : notes) {
-            if (!Files.isRegularFile(note)) {
-                continue;
-            }
-            Path folder = note.toAbsolutePath().normalize().getParent();
-            String text = Files.readString(note);
-            String changed = text;
-            for (var entry : moved.entrySet()) {
-                for (String old : List.of(relative(folder, entry.getKey()), relative(root.toAbsolutePath().normalize(), entry.getKey()))) {
-                    changed = changed.replace("{" + old + "}", "{" + relative(folder, entry.getValue()) + "}");
-                }
-            }
-            if (!changed.equals(text)) {
-                Files.writeString(note, changed);
-            }
-        }
-    }
-
-    private static String relative(Path from, Path to) {
-        try {
-            return from.relativize(to.toAbsolutePath().normalize()).toString().replace('\\', '/');
-        } catch (IllegalArgumentException otherDrive) {
-            return to.toAbsolutePath().toString().replace('\\', '/');
-        }
-    }
     /** The settings key of an external Biblioteca, chosen in the settings; absent for the default one. */
     public static final String EXTERNAL_LIBRARY = "externalLibrary";
 
@@ -881,35 +691,23 @@ public final class Vault implements AutoCloseable {
 
     /** Asks the app that has this vault open to show its window; it deletes the file when it does. */
     public static Path callOther(Path root) throws IOException {
-        Path call = callFile(root);
-        Files.createDirectories(call.getParent());
-        Files.writeString(call, "");
-        return call;
+        return VaultLock.callOther(root.resolve(APP_FOLDER));
     }
 
     public boolean calledByOther() {
-        try {
-            return Files.deleteIfExists(callFile(root));
-        } catch (IOException e) {
-            return false;
-        }
-    }
-
-    private static Path callFile(Path root) {
-        return root.resolve(APP_FOLDER).resolve("cache").resolve("show-window");
+        return VaultLock.calledByOther(root.resolve(APP_FOLDER));
     }
 
     @Override
     public void close() throws IOException {
-        lock.release();
-        lockChannel.close();
+        lock.close();
     }
 
     /** While loading: the shape of each type of before D-117, by "track/type". */
-    private static final ThreadLocal<Map<String, CardShape>> LEGACY_TYPE_SHAPES = ThreadLocal.withInitial(HashMap::new);
+    private final Map<String, CardShape> legacyTypeShapes = new HashMap<>();
 
     private void load() throws IOException {
-        LEGACY_TYPE_SHAPES.get().clear();
+        legacyTypeShapes.clear();
         for (Path file : yamlFiles("elements")) {
             Map<String, Object> data = YamlFiles.read(file);
             List<?> point = (List<?>) data.get("point");
@@ -935,7 +733,7 @@ public final class Vault implements AutoCloseable {
         // Before version 2, every track and card was in the root's .kvasir; and the inbox still is.
         List<Track> legacy = new ArrayList<>();
         for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("tracks"))) {
-            Track track = readTrack(YamlFiles.read(file));
+            Track track = TrackYaml.track(YamlFiles.read(file), legacyTypeShapes);
             if (byId.containsKey(track.id())) {
                 continue;
             }
@@ -959,20 +757,9 @@ public final class Vault implements AutoCloseable {
             }
         });
         if (!legacy.isEmpty()) {
-            migrate(legacy);
+            Migrations.toTrackFolders(this, legacy, root.resolve(APP_FOLDER));
         }
-        // D-105: the shape was the type's and is now the card's. A card from before gets the shape
-        // its type had, written to its file once. The types themselves are gone (D-117).
-        for (var entry : cardData.entrySet()) {
-            Card card = cards.get(entry.getKey());
-            Track track = byId.get((String) entry.getValue().get("track"));
-            if (card.shape() != null || track == null) {
-                continue;
-            }
-            Object type = entry.getValue().get("type");
-            card.setShape(LEGACY_TYPE_SHAPES.get().getOrDefault(track.id() + "/" + type, CardShape.TOPIC));
-            saveCard(track, card, cards.get((String) entry.getValue().get("parent")));
-        }
+        Migrations.typeShapes(this, cardData, cards, byId, legacyTypeShapes);
     }
 
     /** A track's folder: its file and its cards. The folder is the track's, whatever the file says. */
@@ -980,7 +767,7 @@ public final class Vault implements AutoCloseable {
             throws IOException {
         Map<String, Object> data = new LinkedHashMap<>(YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
         data.put("folder", folder.getFileName().toString());
-        Track track = readTrack(data);
+        Track track = TrackYaml.track(data, legacyTypeShapes);
         for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
             Map<String, Object> card = new LinkedHashMap<>(YamlFiles.read(cardFile));
             card.put("track", track.id());
@@ -1103,43 +890,13 @@ public final class Vault implements AutoCloseable {
 
     private void readInto(Map<String, Object> data, Path file, Map<String, Card> cards,
                           Map<String, Map<String, Object>> cardData) {
-        Card card = readCard(data);
+        Card card = TrackYaml.card(data);
         cards.put(card.id(), card);
         cardData.put(card.id(), data);
         cardFiles.put(card.id(), file);
     }
 
-    /**
-     * Version 1 to 2: each track's file, .bib and cards go from the root's .kvasir to the
-     * .properties of its folder. A copy of the root's tracks, cards and decks stays in
-     * .kvasir/migrated-v1 first.
-     */
-    private void migrate(List<Track> legacy) throws IOException {
-        Path app = root.resolve(APP_FOLDER);
-        Path backup = app.resolve(MIGRATED);
-        for (String folder : List.of("tracks", "cards", "decks")) {
-            Path from = app.resolve(folder);
-            if (Files.isDirectory(from)) {
-                copyTree(from, backup.resolve(folder));
-            }
-        }
-        for (Track track : legacy) {
-            Files.createDirectories(root.resolve(track.folder()));
-            saveTrack(track);
-            Path oldBib = app.resolve("tracks").resolve(track.id() + ".bib");
-            if (Files.exists(oldBib)) {
-                Files.move(oldBib, bibFile(track), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
-            Map<Card, Card> parents = new HashMap<>();
-            CardTree.walk(track.cards(), (parent, card) -> parents.put(card, parent));
-            for (Card card : CardTree.all(track.cards())) {
-                saveCard(track, card, parents.get(card));
-            }
-            Files.deleteIfExists(app.resolve("tracks").resolve(track.id() + ".yaml"));
-        }
-    }
-
-    private static void copyTree(Path from, Path to) throws IOException {
+    static void copyTree(Path from, Path to) throws IOException {
         try (Stream<Path> files = Files.walk(from)) {
             for (Path file : files.toList()) {
                 Path target = to.resolve(from.relativize(file).toString());
@@ -1163,89 +920,6 @@ public final class Vault implements AutoCloseable {
         try (Stream<Path> files = Files.list(directory)) {
             return files.filter(f -> f.toString().endsWith(".yaml")).sorted().toList();
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Track readTrack(Map<String, Object> data) {
-        Track track = new Track((String) data.get("id"), (String) data.get("name"),
-                (String) data.get("color"), (String) data.get("folder"));
-        if (data.get("preamble") instanceof String preamble) {
-            track.setPreamble(preamble);
-        }
-        track.setAiVisible(Boolean.TRUE.equals(data.get("aiVisible")));
-        track.setNoteFormat(data.get("noteFormat") instanceof String format ? format : null);
-        if (data.get("views") instanceof Map<?, ?> views) {
-            views.forEach((key, value) -> track.views().put(String.valueOf(key), value));
-        }
-        if (data.get("display") instanceof Map<?, ?> shown) {
-            track.setDisplay(Track.Display.fromData(shown));
-        }
-        for (Map<String, Object> state : (List<Map<String, Object>>) data.getOrDefault("states", List.of())) {
-            track.states().add(new StateOption((String) state.get("id"), (String) state.get("name"),
-                    (String) state.get("color"), StateOption.Category.valueOf((String) state.get("category"))));
-        }
-        // D-117: the types of the track are gone; only the shape each gave its cards still counts, below.
-        for (Map<String, Object> type : (List<Map<String, Object>>) data.getOrDefault("types", List.of())) {
-            if (type.get("id") instanceof String id && type.get("shape") != null) {
-                LEGACY_TYPE_SHAPES.get().put(track.id() + "/" + id, CardShape.fromKey(type.get("shape")));
-            }
-        }
-        for (Map<String, Object> selection : (List<Map<String, Object>>) data.getOrDefault("selections", List.of())) {
-            List<Selection.Option> options = new ArrayList<>();
-            for (Map<String, Object> option : (List<Map<String, Object>>) selection.get("options")) {
-                options.add(new Selection.Option((String) option.get("id"), (String) option.get("name")));
-            }
-            track.selections().add(new Selection((String) selection.get("id"), (String) selection.get("name"), options));
-        }
-        return track;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Card readCard(Map<String, Object> data) {
-        Card card = new Card((String) data.get("id"), (String) data.get("title"), (String) data.get("note"));
-        card.dependencies().addAll((List<String>) data.getOrDefault("dependencies", List.of()));
-        card.links().addAll((List<String>) data.getOrDefault("links", List.of()));
-        card.refusedSections().addAll((List<String>) data.getOrDefault("refusedSections", List.of()));
-        if (data.get("shape") != null) {
-            card.setShape(CardShape.fromKey(data.get("shape")));
-        }
-        card.setNoteColor(NoteColor.fromKey(data.get("noteColor")));
-        NoteTape tape = NoteTape.fromKey(data.get("tape"));
-        if (tape != null) {
-            card.setTape(tape, data.get("tapeAngle") instanceof Number angle ? angle.doubleValue() : 0);
-        }
-        List<Number> fixed = (List<Number>) data.get("fixed");
-        if (fixed != null) {
-            card.setFixedPoint(new double[]{fixed.get(0).doubleValue(), fixed.get(1).doubleValue()});
-        }
-        if (data.get("column") instanceof Number column) {
-            card.setColumn(column.intValue());
-        }
-        if (data.get("captured") instanceof String captured) {
-            card.setCaptured(java.time.LocalDateTime.parse(captured));
-        }
-        for (Map<String, Object> entry : (List<Map<String, Object>>) data.getOrDefault("properties", List.of())) {
-            Properties.fromData((String) entry.get("kind"), entry).ifPresent(card.properties()::add);
-        }
-        return card;
-    }
-
-    private static Map<String, Object> optionData(StateOption option) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", option.id());
-        data.put("name", option.name());
-        data.put("color", option.color());
-        data.put("category", option.category().name());
-        return data;
-    }
-
-    private static Map<String, Object> selectionData(Selection selection) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", selection.id());
-        data.put("name", selection.name());
-        data.put("options", selection.options().stream()
-                .map(o -> Map.<String, Object>of("id", o.id(), "name", o.name())).toList());
-        return data;
     }
 
     private static String withoutExtension(String path) {
