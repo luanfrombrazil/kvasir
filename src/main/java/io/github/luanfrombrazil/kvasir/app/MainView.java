@@ -227,7 +227,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         showInnerCards = Boolean.TRUE.equals(saved.get(SHOW_INNER_CARDS));
         flashcardSettings = io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.fromData(saved.get(FLASHCARD_SETTINGS));
         if (saved.get(FILE_DROP) instanceof String mode) {
-            fileDrop = FileDrop.valueOf(mode);
+            try {
+                fileDrop = FileDrop.valueOf(mode);
+            } catch (IllegalArgumentException unknown) {
+                // a choice of another version: the default stays
+            }
         }
         if (saved.get(KANBAN) instanceof Map<?, ?> choices) {
             choices.forEach((track, choice) -> {

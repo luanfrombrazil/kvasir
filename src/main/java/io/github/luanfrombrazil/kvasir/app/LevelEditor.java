@@ -1018,6 +1018,9 @@ public final class LevelEditor {
 
     public void removeProperty(Card card, Property property) throws IOException {
         int index = card.properties().indexOf(property);
+        if (index < 0) {
+            return;
+        }
         editCard(card, c -> c.properties().remove(index), false);
     }
 
