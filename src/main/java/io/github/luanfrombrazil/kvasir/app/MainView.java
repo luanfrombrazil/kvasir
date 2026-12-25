@@ -706,20 +706,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** Opens the level where the card lives, without changing what the center shows. */
     boolean goToLevelOf(String id) {
-        java.util.Optional<Located> found = locate(id);
-        if (found.isEmpty()) {
-            return false;
-        }
-        attempt(() -> {
-            if (editor == null || editor.track() != found.get().track()) {
-                openTrack(found.get().track());
-            }
-            if (editor.parent() != found.get().parent()) {
-                editor.open(found.get().parent());
-                showLevel(true);
-            }
-        });
-        return editor != null && editor.level().contains(found.get().card());
+        return openLevelOf(id).map(found -> editor != null && editor.level().contains(found.card())).orElse(false);
     }
 
     /** Back to the level above the inner graph that is open (Alt ←). */
@@ -2328,38 +2315,34 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** A card of the start page: its note opens straight away, in a tab, with the card beside it. */
     void openCardNote(String id) {
-        java.util.Optional<Located> found = locate(id);
+        java.util.Optional<Located> found = openLevelOf(id);
         if (found.isEmpty()) {
             return;
         }
-        attempt(() -> {
-            if (editor == null || editor.track() != found.get().track()) {
-                openTrack(found.get().track());
-            }
-            if (editor.parent() != found.get().parent()) {
-                editor.open(found.get().parent());
-                showLevel(true);
-            }
-        });
         graphView.focusCard(id);
         openNoteEditor(found.get().card());
     }
 
-    /** Clicking a card of the start page or of the search: its track opens and the camera flies to it. */
-    void openCardInGraph(String id) {
+    /** Opens the track and the level where the card lives, when they are not the ones shown; empty when there is no such card. */
+    private java.util.Optional<Located> openLevelOf(String id) {
         java.util.Optional<Located> found = locate(id);
-        if (found.isEmpty()) {
-            return;
-        }
-        attempt(() -> {
-            if (editor == null || editor.track() != found.get().track()) {
-                openTrack(found.get().track());
+        found.ifPresent(where -> attempt(() -> {
+            if (editor == null || editor.track() != where.track()) {
+                openTrack(where.track());
             }
-            if (editor.parent() != found.get().parent()) {
-                editor.open(found.get().parent());
+            if (editor.parent() != where.parent()) {
+                editor.open(where.parent());
                 showLevel(true);
             }
-        });
+        }));
+        return found;
+    }
+
+    /** Clicking a card of the start page or of the search: its track opens and the camera flies to it. */
+    void openCardInGraph(String id) {
+        if (openLevelOf(id).isEmpty()) {
+            return;
+        }
         showView("graph");
         graphView.focusCard(id);
     }
@@ -5948,20 +5931,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             // What was being typed in the card that was open is kept before the editor changes card.
             cardEditor.saveNow();
         }
-        if (cardIn(id) == null) {
-            java.util.Optional<Located> found = locate(id);
-            if (found.isEmpty()) {
-                return;
-            }
-            attempt(() -> {
-                if (editor == null || editor.track() != found.get().track()) {
-                    openTrack(found.get().track());
-                }
-                if (editor.parent() != found.get().parent()) {
-                    editor.open(found.get().parent());
-                    showLevel(true);
-                }
-            });
+        if (cardIn(id) == null && openLevelOf(id).isEmpty()) {
+            return;
         }
         editor.level().stream().filter(c -> c.id().equals(id)).findFirst().ifPresent(card -> {
             cardEditor = new CardEditorPane(editor, card, new CardEditorPane.Host() {
