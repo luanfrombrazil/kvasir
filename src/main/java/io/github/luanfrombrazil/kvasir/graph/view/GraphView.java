@@ -992,260 +992,300 @@ public final class GraphView extends Region {
         mouseX = e.getX();
         mouseY = e.getY();
         if (e.getEventType() == MouseEvent.MOUSE_PRESSED) {
-            // The graph takes the keyboard: Enter opens the selected card, and a field being
-            // edited elsewhere loses the focus and saves what was typed.
-            requestFocus();
-            pressX = lastX = e.getX();
-            pressY = lastY = e.getY();
-            dragged = false;
-            moving = null;
-            if (picker != null) {
-                return;
-            }
-            connectingFrom = switch (e.getButton()) {
-                case PRIMARY -> renderer.handleAt(this, camera, e.getX(), e.getY());
-                case SECONDARY -> renderer.cardAt(this, camera, e.getX(), e.getY());
-                default -> null;
-            };
-            GraphRenderer.Control bar = e.getButton() == MouseButton.PRIMARY ? renderer.controlAt(e.getX(), e.getY()) : null;
-            thumbOf = bar != null && bar.kind() == GraphRenderer.Control.Kind.SCROLL_BAR ? bar.cardId() : null;
-            if (thumbOf != null) {
-                connectingFrom = null;
-                return;
-            }
-            rightDrag = e.getButton() == MouseButton.SECONDARY;
-            linking = connectingFrom != null && !rightDrag;
-            linked = linking;
-            moving = null;
-            if (connectingFrom == null && e.getButton() == MouseButton.PRIMARY && layout instanceof ColumnLayout) {
-                String card = renderer.cardAt(this, camera, e.getX(), e.getY());
-                if (card != null && movable(card)) {
-                    Visual visual = visuals.get(card);
-                    moving = card;
-                    movingStartX = visual.targetX;
-                    movingGrab = visual.x - camera.worldX(e.getX());
-                }
-            }
+            onMousePressed(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_RELEASED && thumbOf != null) {
-            thumbOf = null;
+            onMouseThumbReleased(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_DRAGGED && thumbOf != null) {
-            dragged = true;
-            io.github.luanfrombrazil.kvasir.graph.view.shape.ExpandedModule.dragThumb(thumbOf, e.getY() - lastY);
-            lastY = e.getY();
-            dirty = true;
+            onMouseThumbDragged(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_RELEASED) {
-            // A right click on the empty space, without dragging, opens the menu to create a card there.
-            if (picker == null && e.getButton() == MouseButton.SECONDARY && !dragged && connectingFrom == null
-                    && renderer.cardAt(this, camera, e.getX(), e.getY()) == null) {
-                String[] edge = renderer.edgeAt(this, camera, e.getX(), e.getY());
-                if (edge == null || editor == null
-                        || !editor.edgeMenu("1".equals(edge[0]), edge[1], edge[2], e.getScreenX(), e.getScreenY())) {
-                    showSpaceMenu(e.getX(), e.getY(), e.getScreenX(), e.getScreenY());
-                }
-            } else if (e.getButton() == MouseButton.SECONDARY && !linked && connectingFrom != null) {
-                // A right click on a card, without dragging a connection out of it, opens its menu.
-                showCardMenu(connectingFrom, e.getScreenX(), e.getScreenY());
-                connectingFrom = null;
-                dropTarget = null;
-                dirty = true;
-            }
-            if (moving != null) {
-                if (lifted != null) {
-                    dropInColumn(moving);
-                }
-                moving = null;
-                lifted = null;
-                dirty = true;
-            }
-            if (connectingFrom != null) {
-                if (dropTarget != null && (graph.canConnect(connectingFrom, dropTarget)
-                        || editor != null && graph.connected(connectingFrom, dropTarget))) {
-                    connectOrDelegate(connectingFrom, dropTarget);
-                }
-                connectingFrom = null;
-                dropTarget = null;
-                dirty = true;
-            }
-            linking = false;
-            linked = false;
+            onMouseReleased(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_DRAGGED) {
-            if (Math.hypot(e.getX() - pressX, e.getY() - pressY) > MIN_DRAG) {
-                dragged = true;
-                renameWait.stop();
-            }
-            if (connectingFrom != null) {
-                if (rightDrag) {
-                    linking = !renderer.around(this, camera, connectingFrom, e.getX(), e.getY(), LINK_MARGIN);
-                    linked |= linking;
-                }
-                String under = renderer.cardAt(this, camera, e.getX(), e.getY());
-                dropTarget = !linking || connectingFrom.equals(under) ? null : under;
-                dirty = true;
-            } else if (moving != null) {
-                if (dragged) {
-                    followColumn(moving, camera.worldX(e.getX()) + movingGrab);
-                }
-            } else if (dragged) {
-                focusAnchorX = Double.NaN;
-                focusAnchorY = Double.NaN;
-                followed = null;
-                camera.drag(e.getX() - lastX, e.getY() - lastY);
-                dirty = true;
-            }
-            lastX = e.getX();
-            lastY = e.getY();
+            onMouseDragged(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_MOVED) {
-            String handle = renderer.handleAt(this, camera, e.getX(), e.getY());
-            String now = handle != null ? handle : renderer.cardAt(this, camera, e.getX(), e.getY());
-            // Up close the card's buttons and checkboxes light under the mouse, so every move redraws.
-            if (!java.util.Objects.equals(now, hovered)
-                    || (now != null && level != ZoomLevel.MEDIUM)) {
-                hovered = now;
-                dirty = true;
-            }
+            onMouseMoved(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_EXITED) {
-            hovered = null;
-            dirty = true;
+            onMouseExited(e);
         } else if (e.getEventType() == MouseEvent.MOUSE_CLICKED
                 && e.getButton() == MouseButton.PRIMARY && !dragged) {
-            if (picker != null) {
-                String card = e.getClickCount() == 1 ? renderer.cardAt(this, camera, e.getX(), e.getY()) : null;
-                if (card != null) {
-                    picker.accept(card);
-                }
-                return;
+            onMouseClicked(e);
+        }
+    }
+
+    /** A button goes down: what the gesture will be, by what is under the mouse. */
+    private void onMousePressed(MouseEvent e) {
+        // The graph takes the keyboard: Enter opens the selected card, and a field being
+        // edited elsewhere loses the focus and saves what was typed.
+        requestFocus();
+        pressX = lastX = e.getX();
+        pressY = lastY = e.getY();
+        dragged = false;
+        moving = null;
+        if (picker != null) {
+            return;
+        }
+        connectingFrom = switch (e.getButton()) {
+            case PRIMARY -> renderer.handleAt(this, camera, e.getX(), e.getY());
+            case SECONDARY -> renderer.cardAt(this, camera, e.getX(), e.getY());
+            default -> null;
+        };
+        GraphRenderer.Control bar = e.getButton() == MouseButton.PRIMARY ? renderer.controlAt(e.getX(), e.getY()) : null;
+        thumbOf = bar != null && bar.kind() == GraphRenderer.Control.Kind.SCROLL_BAR ? bar.cardId() : null;
+        if (thumbOf != null) {
+            connectingFrom = null;
+            return;
+        }
+        rightDrag = e.getButton() == MouseButton.SECONDARY;
+        linking = connectingFrom != null && !rightDrag;
+        linked = linking;
+        moving = null;
+        if (connectingFrom == null && e.getButton() == MouseButton.PRIMARY && layout instanceof ColumnLayout) {
+            String card = renderer.cardAt(this, camera, e.getX(), e.getY());
+            if (card != null && movable(card)) {
+                Visual visual = visuals.get(card);
+                moving = card;
+                movingStartX = visual.targetX;
+                movingGrab = visual.x - camera.worldX(e.getX());
             }
-            GraphRenderer.Control control = renderer.controlAt(e.getX(), e.getY());
-            // The miniature of the inner graph: a double click opens that graph; one click selects the card.
-            // The first click slides the card to the center, so the second is judged by where the first was.
-            if (e.getClickCount() == 1) {
-                firstClickMini = control != null && control.kind() == GraphRenderer.Control.Kind.MINIGRAPH
-                        ? control.cardId() : null;
+        }
+    }
+
+    /** The scroll bar of an open module is let go. */
+    private void onMouseThumbReleased(MouseEvent e) {
+        thumbOf = null;
+    }
+
+    /** The scroll bar of an open module is dragged. */
+    private void onMouseThumbDragged(MouseEvent e) {
+        dragged = true;
+        io.github.luanfrombrazil.kvasir.graph.view.shape.ExpandedModule.dragThumb(thumbOf, e.getY() - lastY);
+        lastY = e.getY();
+        dirty = true;
+    }
+
+    /** A button comes up: the end of a drag, a link or a move. */
+    private void onMouseReleased(MouseEvent e) {
+        // A right click on the empty space, without dragging, opens the menu to create a card there.
+        if (picker == null && e.getButton() == MouseButton.SECONDARY && !dragged && connectingFrom == null
+                && renderer.cardAt(this, camera, e.getX(), e.getY()) == null) {
+            String[] edge = renderer.edgeAt(this, camera, e.getX(), e.getY());
+            if (edge == null || editor == null
+                    || !editor.edgeMenu("1".equals(edge[0]), edge[1], edge[2], e.getScreenX(), e.getScreenY())) {
+                showSpaceMenu(e.getX(), e.getY(), e.getScreenX(), e.getScreenY());
             }
-            if (e.getClickCount() == 2 && firstClickMini != null && editor != null
-                    && Math.hypot(e.getX() - firstClickX, e.getY() - firstClickY) <= DOUBLE_CLICK_SLACK) {
-                renameWait.stop();
-                editor.openInnerGraph(firstClickMini);
-                firstClickMini = null;
-                dirty = true;
-                return;
-            }
-            if (control != null && (control.kind() == GraphRenderer.Control.Kind.MINIGRAPH
-                    || control.kind() == GraphRenderer.Control.Kind.SCROLL
-                    || control.kind() == GraphRenderer.Control.Kind.SCROLL_BAR)) {
-                control = null;
-            }
-            // The title is not a button: the click goes to the card, and a second slow one renames it.
-            String onTitle = control != null && control.kind() == GraphRenderer.Control.Kind.TITLE ? control.cardId() : null;
-            if (onTitle != null) {
-                control = null;
-            }
-            if (control != null && control.kind() == GraphRenderer.Control.Kind.PLAY) {
-                // The play button is in the middle of the card, where a double click to open it lands:
-                // the video waits a little, and that double click opens the card instead.
-                playWait.stop();
-                if (e.getClickCount() == 1) {
-                    GraphRenderer.Control play = control;
-                    playWait.setOnFinished(f -> use(play));
-                    playWait.playFromStart();
-                    return;
-                }
-                control = null;
-            }
-            String under = e.getClickCount() == 1 ? renderer.cardAt(this, camera, e.getX(), e.getY()) : null;
-            if (under != null && expanded.contains(under) && !under.equals(selected)
-                    && (control == null || control.kind() != GraphRenderer.Control.Kind.EXPAND)) {
-                // The first click on an open card brings all of it to the middle; then its parts can be used.
-                renameWait.stop();
-                multiSelected.clear();
-                selected = under;
-                if (editor != null) {
-                    editor.cardSelected(under);
-                }
-                focusAnchorX = Double.NaN;
-                focusAnchorY = Double.NaN;
-                followed = under;
-                centerOnOpen(under, 0.9);
-                firstClickCard = under;
-                firstClickX = e.getX();
-                firstClickY = e.getY();
-                dirty = true;
-                return;
-            }
-            if (control != null) {
-                use(control);
-                dirty = true;
-                return;
-            }
-            GraphRenderer.Ghost ghost = e.getClickCount() == 1 ? renderer.ghostAt(e.getX(), e.getY()) : null;
-            if (ghost != null && editor != null) {
-                if (ghost.elementId() != null) {
-                    editor.elementClicked(ghost.elementId());
-                } else if (ghost.onClose(e.getX(), e.getY())) {
-                    editor.ghostDismissed(ghost.cardId(), ghost.title());
-                } else {
-                    editor.ghostClicked(ghost.cardId(), ghost.title(), e.getScreenX(), e.getScreenY());
-                }
-                dirty = true;
-                return;
-            }
-            String clicked = renderer.cardAt(this, camera, e.getX(), e.getY());
-            // The first click centers the card, so it slides from under the mouse before the second
-            // click: a double click on a card is on the card the first click hit, never on the empty space.
-            if (e.getClickCount() == 2 && clicked == null && firstClickCard != null
-                    && Math.hypot(e.getX() - firstClickX, e.getY() - firstClickY) <= DOUBLE_CLICK_SLACK) {
-                clicked = firstClickCard;
-            }
-            if (e.getClickCount() == 1) {
-                firstClickCard = clicked;
-                firstClickX = e.getX();
-                firstClickY = e.getY();
-            }
-            // A double click on the empty space does nothing: new cards come from the right click menu.
-            if (e.getClickCount() == 2 && clicked == null) {
-                dirty = true;
-                return;
-            } else if (e.getClickCount() == 2 && editor != null) {
-                renameWait.stop();
-                holdStill();
-                editor.editCard(clicked);
-            } else if (e.getClickCount() == 1) {
-                if (e.isShortcutDown() && clicked != null) {
-                    toggleInSelection(clicked);
-                    dirty = true;
-                    return;
-                }
-                // A second, slow click on the card already selected renames it, as a folder in Windows:
-                // it waits a little, and a double click in that time opens the card instead.
-                boolean wasSelected = clicked != null && clicked.equals(selected) && multiSelected.isEmpty();
-                renameWait.stop();
-                if (wasSelected && editor != null && level != ZoomLevel.FARTHEST
-                        && (!expanded.contains(clicked) || clicked.equals(onTitle))) {
-                    String id = clicked;
-                    renameWait.setOnFinished(f -> startRename(id));
-                    renameWait.playFromStart();
-                    dirty = true;
-                    return;
-                }
-                multiSelected.clear();
-                selected = clicked;
-                if (editor != null) {
-                    editor.cardSelected(clicked);
-                }
-                Visual visual = clicked == null ? null : visuals.get(clicked);
-                if (visual != null) {
-                    focusAnchorX = Double.NaN;
-                    focusAnchorY = Double.NaN;
-                    followed = clicked;
-                    if (expanded.contains(clicked)) {
-                        centerOnOpen(clicked, 0.9);
-                    } else {
-                        camera.centerOn(visual.targetX, visual.targetY, getWidth(), getHeight());
-                    }
-                }
-            }
+        } else if (e.getButton() == MouseButton.SECONDARY && !linked && connectingFrom != null) {
+            // A right click on a card, without dragging a connection out of it, opens its menu.
+            showCardMenu(connectingFrom, e.getScreenX(), e.getScreenY());
+            connectingFrom = null;
+            dropTarget = null;
             dirty = true;
         }
+        if (moving != null) {
+            if (lifted != null) {
+                dropInColumn(moving);
+            }
+            moving = null;
+            lifted = null;
+            dirty = true;
+        }
+        if (connectingFrom != null) {
+            if (dropTarget != null && (graph.canConnect(connectingFrom, dropTarget)
+                    || editor != null && graph.connected(connectingFrom, dropTarget))) {
+                connectOrDelegate(connectingFrom, dropTarget);
+            }
+            connectingFrom = null;
+            dropTarget = null;
+            dirty = true;
+        }
+        linking = false;
+        linked = false;
+    }
+
+    /** The mouse moves with a button down: the camera, a card, a link or a column. */
+    private void onMouseDragged(MouseEvent e) {
+        if (Math.hypot(e.getX() - pressX, e.getY() - pressY) > MIN_DRAG) {
+            dragged = true;
+            renameWait.stop();
+        }
+        if (connectingFrom != null) {
+            if (rightDrag) {
+                linking = !renderer.around(this, camera, connectingFrom, e.getX(), e.getY(), LINK_MARGIN);
+                linked |= linking;
+            }
+            String under = renderer.cardAt(this, camera, e.getX(), e.getY());
+            dropTarget = !linking || connectingFrom.equals(under) ? null : under;
+            dirty = true;
+        } else if (moving != null) {
+            if (dragged) {
+                followColumn(moving, camera.worldX(e.getX()) + movingGrab);
+            }
+        } else if (dragged) {
+            focusAnchorX = Double.NaN;
+            focusAnchorY = Double.NaN;
+            followed = null;
+            camera.drag(e.getX() - lastX, e.getY() - lastY);
+            dirty = true;
+        }
+        lastX = e.getX();
+        lastY = e.getY();
+    }
+
+    /** The mouse moves: what is under it lights. */
+    private void onMouseMoved(MouseEvent e) {
+        String handle = renderer.handleAt(this, camera, e.getX(), e.getY());
+        String now = handle != null ? handle : renderer.cardAt(this, camera, e.getX(), e.getY());
+        // Up close the card's buttons and checkboxes light under the mouse, so every move redraws.
+        if (!java.util.Objects.equals(now, hovered)
+                || (now != null && level != ZoomLevel.MEDIUM)) {
+            hovered = now;
+            dirty = true;
+        }
+    }
+
+    /** The mouse leaves the graph. */
+    private void onMouseExited(MouseEvent e) {
+        hovered = null;
+        dirty = true;
+    }
+
+    /** A click that was no drag: a card, a control, the empty space. */
+    private void onMouseClicked(MouseEvent e) {
+        if (picker != null) {
+            String card = e.getClickCount() == 1 ? renderer.cardAt(this, camera, e.getX(), e.getY()) : null;
+            if (card != null) {
+                picker.accept(card);
+            }
+            return;
+        }
+        GraphRenderer.Control control = renderer.controlAt(e.getX(), e.getY());
+        // The miniature of the inner graph: a double click opens that graph; one click selects the card.
+        // The first click slides the card to the center, so the second is judged by where the first was.
+        if (e.getClickCount() == 1) {
+            firstClickMini = control != null && control.kind() == GraphRenderer.Control.Kind.MINIGRAPH
+                    ? control.cardId() : null;
+        }
+        if (e.getClickCount() == 2 && firstClickMini != null && editor != null
+                && Math.hypot(e.getX() - firstClickX, e.getY() - firstClickY) <= DOUBLE_CLICK_SLACK) {
+            renameWait.stop();
+            editor.openInnerGraph(firstClickMini);
+            firstClickMini = null;
+            dirty = true;
+            return;
+        }
+        if (control != null && (control.kind() == GraphRenderer.Control.Kind.MINIGRAPH
+                || control.kind() == GraphRenderer.Control.Kind.SCROLL
+                || control.kind() == GraphRenderer.Control.Kind.SCROLL_BAR)) {
+            control = null;
+        }
+        // The title is not a button: the click goes to the card, and a second slow one renames it.
+        String onTitle = control != null && control.kind() == GraphRenderer.Control.Kind.TITLE ? control.cardId() : null;
+        if (onTitle != null) {
+            control = null;
+        }
+        if (control != null && control.kind() == GraphRenderer.Control.Kind.PLAY) {
+            // The play button is in the middle of the card, where a double click to open it lands:
+            // the video waits a little, and that double click opens the card instead.
+            playWait.stop();
+            if (e.getClickCount() == 1) {
+                GraphRenderer.Control play = control;
+                playWait.setOnFinished(f -> use(play));
+                playWait.playFromStart();
+                return;
+            }
+            control = null;
+        }
+        String under = e.getClickCount() == 1 ? renderer.cardAt(this, camera, e.getX(), e.getY()) : null;
+        if (under != null && expanded.contains(under) && !under.equals(selected)
+                && (control == null || control.kind() != GraphRenderer.Control.Kind.EXPAND)) {
+            // The first click on an open card brings all of it to the middle; then its parts can be used.
+            renameWait.stop();
+            multiSelected.clear();
+            selected = under;
+            if (editor != null) {
+                editor.cardSelected(under);
+            }
+            focusAnchorX = Double.NaN;
+            focusAnchorY = Double.NaN;
+            followed = under;
+            centerOnOpen(under, 0.9);
+            firstClickCard = under;
+            firstClickX = e.getX();
+            firstClickY = e.getY();
+            dirty = true;
+            return;
+        }
+        if (control != null) {
+            use(control);
+            dirty = true;
+            return;
+        }
+        GraphRenderer.Ghost ghost = e.getClickCount() == 1 ? renderer.ghostAt(e.getX(), e.getY()) : null;
+        if (ghost != null && editor != null) {
+            if (ghost.elementId() != null) {
+                editor.elementClicked(ghost.elementId());
+            } else if (ghost.onClose(e.getX(), e.getY())) {
+                editor.ghostDismissed(ghost.cardId(), ghost.title());
+            } else {
+                editor.ghostClicked(ghost.cardId(), ghost.title(), e.getScreenX(), e.getScreenY());
+            }
+            dirty = true;
+            return;
+        }
+        String clicked = renderer.cardAt(this, camera, e.getX(), e.getY());
+        // The first click centers the card, so it slides from under the mouse before the second
+        // click: a double click on a card is on the card the first click hit, never on the empty space.
+        if (e.getClickCount() == 2 && clicked == null && firstClickCard != null
+                && Math.hypot(e.getX() - firstClickX, e.getY() - firstClickY) <= DOUBLE_CLICK_SLACK) {
+            clicked = firstClickCard;
+        }
+        if (e.getClickCount() == 1) {
+            firstClickCard = clicked;
+            firstClickX = e.getX();
+            firstClickY = e.getY();
+        }
+        // A double click on the empty space does nothing: new cards come from the right click menu.
+        if (e.getClickCount() == 2 && clicked == null) {
+            dirty = true;
+            return;
+        } else if (e.getClickCount() == 2 && editor != null) {
+            renameWait.stop();
+            holdStill();
+            editor.editCard(clicked);
+        } else if (e.getClickCount() == 1) {
+            if (e.isShortcutDown() && clicked != null) {
+                toggleInSelection(clicked);
+                dirty = true;
+                return;
+            }
+            // A second, slow click on the card already selected renames it, as a folder in Windows:
+            // it waits a little, and a double click in that time opens the card instead.
+            boolean wasSelected = clicked != null && clicked.equals(selected) && multiSelected.isEmpty();
+            renameWait.stop();
+            if (wasSelected && editor != null && level != ZoomLevel.FARTHEST
+                    && (!expanded.contains(clicked) || clicked.equals(onTitle))) {
+                String id = clicked;
+                renameWait.setOnFinished(f -> startRename(id));
+                renameWait.playFromStart();
+                dirty = true;
+                return;
+            }
+            multiSelected.clear();
+            selected = clicked;
+            if (editor != null) {
+                editor.cardSelected(clicked);
+            }
+            Visual visual = clicked == null ? null : visuals.get(clicked);
+            if (visual != null) {
+                focusAnchorX = Double.NaN;
+                focusAnchorY = Double.NaN;
+                followed = clicked;
+                if (expanded.contains(clicked)) {
+                    centerOnOpen(clicked, 0.9);
+                } else {
+                    camera.centerOn(visual.targetX, visual.targetY, getWidth(), getHeight());
+                }
+            }
+        }
+        dirty = true;
     }
 
     /** For tests: whether a second slow click is waiting to rename a card. */
