@@ -164,7 +164,7 @@ class RepositoryAndTokenTest {
                     assertEquals("https://github.com/luanfrombrazil/kvasir",
                             card.property(RepositoryProperty.class).orElseThrow().repository().url());
                     editor.setShape(card, CardShape.PROJECT);
-                    editor.removeRepository(card);
+                    editor.removeAll(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY);
                     assertFalse(ShapeRules.hasRepository(card));
                     assertEquals(CardShape.TOPIC, TrackGraphBridge.shape(track, card), "without it, no Projeto");
                     done.complete(null);

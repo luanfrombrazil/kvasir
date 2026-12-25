@@ -155,8 +155,8 @@ final class HomeController {
 
             private void link(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
                 main.attempt(() -> {
-                    main.editor.addWork(card, new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
-                            work.id(), work.title(), work.author(), false));
+                    main.editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
+                            work.id(), work.title(), work.author(), false)));
                     main.afterEdit();
                 });
                 if (main.cardEditor != null && main.cardEditor.card() == card) {

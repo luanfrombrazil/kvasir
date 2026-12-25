@@ -1,19 +1,15 @@
 package io.github.luanfrombrazil.kvasir.app;
 
-import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.property.AlarmText;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
-import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
-import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
-import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.property.TextProperty;
+import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.track.Selection;
-import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
@@ -27,8 +23,8 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -680,11 +676,11 @@ final class CardEditorPane extends BorderPane {
             if (tasks.get(i).done()) {
                 task.getStyleClass().add("task-done");
             }
-            task.setOnAction(e -> apply(() -> editor.setTaskDone(card, index, task.isSelected())));
+            task.setOnAction(e -> apply(() -> editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(index, task.isSelected()))));
             task.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(task, Priority.ALWAYS);
             HBox row = new HBox(8, Icons.icon("handle", 14, Palette.TEXT_3), task,
-                    removeButton(() -> apply(() -> editor.removeTask(card, index))));
+                    removeButton(() -> apply(() -> editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.tasks().remove((int) index)))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("editor-row");
             section.getChildren().add(row);
@@ -716,7 +712,7 @@ final class CardEditorPane extends BorderPane {
                 if (entered.isBlank()) {
                     apply(() -> editor.removeProperty(card, text));
                 } else if (!entered.equals(text.value())) {
-                    apply(() -> editor.setTextValue(card, text, entered));
+                    apply(() -> editor.replaceProperty(card, text, new io.github.luanfrombrazil.kvasir.property.TextProperty(text.name(), entered)));
                 }
             });
             VBox column = new VBox(1, name, value);
@@ -733,11 +729,11 @@ final class CardEditorPane extends BorderPane {
         commitOnLeave(field, () -> {
             String written = field.getText() == null ? "" : field.getText().strip();
             if (plain == null && !written.isEmpty()) {
-                apply(() -> editor.addText(card, TEXT, written));
+                apply(() -> editor.addProperty(card, new io.github.luanfrombrazil.kvasir.property.TextProperty(TEXT, written)));
             } else if (plain != null && written.isEmpty()) {
                 apply(() -> editor.removeProperty(card, plain));
             } else if (plain != null && !written.equals(plain.value())) {
-                apply(() -> editor.setTextValue(card, plain, written));
+                apply(() -> editor.replaceProperty(card, plain, new io.github.luanfrombrazil.kvasir.property.TextProperty(plain.name(), written)));
             }
         });
         section.getChildren().add(field);
@@ -779,7 +775,7 @@ final class CardEditorPane extends BorderPane {
             VBox text = new VBox(2, title, detail);
             text.setMinWidth(0);
             HBox.setHgrow(text, Priority.ALWAYS);
-            HBox row = new HBox(10, picture, text, removeButton(() -> apply(() -> editor.removeVideo(card, index))));
+            HBox row = new HBox(10, picture, text, removeButton(() -> apply(() -> editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.videos().remove((int) index)))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().addAll("editor-row", "video-row");
             row.setOnMouseClicked(e -> {
@@ -792,7 +788,7 @@ final class CardEditorPane extends BorderPane {
         }
         section.getChildren().add(withId("videos-field", addField("Colar link do YouTube", text -> {
             if (io.github.luanfrombrazil.kvasir.video.YouTube.isVideo(text)) {
-                apply(() -> editor.addVideo(card, text));
+                apply(() -> editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add(text)));
                 host.fetchVideos(card);
             }
         })));
@@ -818,7 +814,7 @@ final class CardEditorPane extends BorderPane {
             text.setMinWidth(0);
             HBox.setHgrow(text, Priority.ALWAYS);
             HBox row = new HBox(10, io.github.luanfrombrazil.kvasir.ui.Icons.icon("git-branch", 16), text,
-                    removeButton(() -> apply(() -> editor.removeRepository(card))));
+                    removeButton(() -> apply(() -> editor.removeAll(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("editor-row");
             row.setOnMouseClicked(e -> {
@@ -831,7 +827,7 @@ final class CardEditorPane extends BorderPane {
         } else {
             section.getChildren().add(withId("repository-field", addField("Colar link do GitHub", text -> {
                 if (io.github.luanfrombrazil.kvasir.project.GitHub.isRepository(text)) {
-                    apply(() -> editor.setRepository(card, text));
+                    apply(() -> editor.put(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY, new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(io.github.luanfrombrazil.kvasir.project.GitHub.canonical(text.strip())))));
                     host.fetchRepository(card);
                 }
             })));
@@ -871,11 +867,11 @@ final class CardEditorPane extends BorderPane {
             star.setTooltip(new Tooltip(work.main() ? "Principal" : "Complementar"));
             star.setAccessibleText(work.main() ? "Principal" : "Complementar");
             star.setOnAction(e -> {
-                apply(() -> editor.setWorkMain(card, index, !work.main()));
+                apply(() -> editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().set(index, p.works().get(index).withMain(!work.main()))));
                 e.consume();
             });
             HBox row = new HBox(10, Icons.icon("book", 16), text, star,
-                    removeButton(() -> apply(() -> editor.removeWork(card, index))));
+                    removeButton(() -> apply(() -> editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) index)))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().addAll("editor-row", "work-row");
             if (found) {
@@ -922,7 +918,7 @@ final class CardEditorPane extends BorderPane {
                     lines.getChildren().add(author);
                 }
                 CustomMenuItem item = new CustomMenuItem(lines, true);
-                item.setOnAction(e -> apply(() -> editor.addWork(card, work)));
+                item.setOnAction(e -> apply(() -> editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(work))));
                 matches.getItems().add(item);
                 if (matches.getItems().size() == 8) {
                     break;
@@ -976,7 +972,6 @@ final class CardEditorPane extends BorderPane {
 
     /** The name of the card's plain text, the one field at the end of the editor. */
     static final String TEXT = "Texto";
-
 
     private Node footer() {
         // Only the red bin; its name shows under the mouse.

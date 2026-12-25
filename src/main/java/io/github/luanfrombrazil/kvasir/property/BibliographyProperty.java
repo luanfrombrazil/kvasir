@@ -49,6 +49,13 @@ public final class BibliographyProperty implements Property {
         return works;
     }
 
+    /** The work joins the bibliography, once. */
+    public void add(Work work) {
+        if (!has(work.key())) {
+            works.add(work);
+        }
+    }
+
     public boolean has(String key) {
         return works.stream().anyMatch(work -> work.key().equals(key));
     }

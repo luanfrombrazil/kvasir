@@ -3,21 +3,9 @@ package io.github.luanfrombrazil.kvasir.property;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 
 /** Knows every kind of property, to rebuild them from the card files. */
 public final class Properties {
-
-    private static final Map<String, Function<Map<String, Object>, Property>> READERS = Map.of(
-            StateProperty.KIND, StateProperty::fromData,
-            TasksProperty.KIND, TasksProperty::fromData,
-            ProgressProperty.KIND, data -> new ProgressProperty(),
-            TextProperty.KIND, TextProperty::fromData,
-            SelectionProperty.KIND, SelectionProperty::fromData,
-            DateProperty.KIND, DateProperty::fromData,
-            VideosProperty.KIND, VideosProperty::fromData,
-            RepositoryProperty.KIND, RepositoryProperty::fromData,
-            BibliographyProperty.KIND, BibliographyProperty::fromData);
 
     /** Kinds that were taken out of the app on purpose: they are dropped on reading, as before. */
     private static final Set<String> RETIRED = Set.of("flashcard");
@@ -34,7 +22,7 @@ public final class Properties {
         if (kind == null || RETIRED.contains(kind)) {
             return Optional.empty();
         }
-        Function<Map<String, Object>, Property> reader = READERS.get(kind);
-        return Optional.of(reader != null ? reader.apply(data) : new UnknownProperty(kind, data));
+        return Optional.of(PropertyKind.named(kind).<Property>map(known -> known.read(data))
+                .orElseGet(() -> new UnknownProperty(kind, data)));
     }
 }

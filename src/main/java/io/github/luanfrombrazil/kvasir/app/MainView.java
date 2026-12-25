@@ -1851,13 +1851,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 == io.github.luanfrombrazil.kvasir.card.CardShape.PROJECT;
         attempt(() -> {
             if (!project && io.github.luanfrombrazil.kvasir.video.YouTube.isVideo(link)) {
-                editor.addVideo(card, link);
+                editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add(link));
                 titleFromVideo.add(card.id());
                 afterEdit();
                 media.fetchVideos(card);
             } else if (project && io.github.luanfrombrazil.kvasir.project.GitHub.isRepository(link)) {
                 // The Projeto takes the name of its repository at once, from the link (D-109).
-                editor.setRepository(card, link);
+                editor.put(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY, new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(io.github.luanfrombrazil.kvasir.project.GitHub.canonical(link.strip()))));
                 io.github.luanfrombrazil.kvasir.project.GitHub.repository(link)
                         .ifPresent(named -> attempt(() -> editor.setTitle(card, named[1])));
                 afterEdit();
@@ -2333,7 +2333,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         found.ifPresent(where -> where.card().property(io.github.luanfrombrazil.kvasir.property.TasksProperty.class)
                 .filter(tasks -> index < tasks.tasks().size())
                 .ifPresent(tasks -> attempt(() -> {
-                    editorFor(where.track()).setTaskDone(where.card(), index, !tasks.tasks().get(index).done());
+                    editorFor(where.track()).change(where.card(), io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(index, !tasks.tasks().get(index).done()));
                     afterEdit();
                 })));
     }

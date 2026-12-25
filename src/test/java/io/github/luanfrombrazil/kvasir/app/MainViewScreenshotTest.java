@@ -45,9 +45,9 @@ class MainViewScreenshotTest {
             setup.addTask(first, "Lista 1");
             setup.addTask(first, "Lista 2");
             setup.addTask(first, "Revisão para a prova");
-            setup.setTaskDone(first, 0, true);
-            setup.addText(first, "Professor", "Ana Souza");
-            setup.setProgressShown(first, true);
+            setup.change(first, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
+            setup.addProperty(first, new io.github.luanfrombrazil.kvasir.property.TextProperty("Professor", "Ana Souza"));
+            setup.put(first, io.github.luanfrombrazil.kvasir.property.PropertyKind.PROGRESS, true ? new io.github.luanfrombrazil.kvasir.property.ProgressProperty() : null);
             java.time.LocalDate today = java.time.LocalDate.now();
             var exam = io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Prova", today.plusDays(3));
             setup.addDate(second, exam);

@@ -182,7 +182,7 @@ class VideoCardTest {
             throw new AssertionError("Novo › Vídeo made a " + card.shape());
         }
         if (url != null) {
-            setup.addVideo(card, url);
+            setup.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add(url));
         }
         return card;
     }

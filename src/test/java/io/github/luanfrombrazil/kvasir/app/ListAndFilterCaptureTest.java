@@ -60,7 +60,7 @@ class ListAndFilterCaptureTest {
             setup.setSelection(physics, term.id(), term.options().get(1).id());
             setup.addTask(calculus, "Lista 1");
             setup.addTask(calculus, "Lista 2");
-            setup.setTaskDone(calculus, 0, true);
+            setup.change(calculus, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(physics, DateProperty.onDay("Prova 1", LocalDate.now().plusDays(4)));
             setup.addDate(calculus, DateProperty.onDay("Entrega", LocalDate.now().plusDays(20)));
 

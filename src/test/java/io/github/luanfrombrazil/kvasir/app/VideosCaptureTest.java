@@ -64,8 +64,8 @@ class VideosCaptureTest {
             LevelEditor setup = new LevelEditor(vault, track);
             Card derivatives = setup.createCard("Derivadas", null);
             setup.createCard("Integrais", null);
-            setup.addVideo(derivatives, "https://www.youtube.com/watch?v=aaaaaaaaaaa");
-            setup.addVideo(derivatives, "https://youtu.be/bbbbbbbbbbb");
+            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://www.youtube.com/watch?v=aaaaaaaaaaa"));
+            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://youtu.be/bbbbbbbbbbb"));
 
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {

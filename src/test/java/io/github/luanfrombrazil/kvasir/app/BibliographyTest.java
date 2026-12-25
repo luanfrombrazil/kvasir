@@ -42,14 +42,14 @@ class BibliographyTest {
             LevelEditor editor = new LevelEditor(vault, track);
             Card card = editor.createCard("Derivadas", null);
             assertTrue(card.property(BibliographyProperty.class).isEmpty());
-            editor.addWork(card, STEWART);
-            editor.addWork(card, STRANG);
-            editor.addWork(card, STEWART);
+            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
+            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
+            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
             assertEquals(List.of(STEWART, STRANG), card.property(BibliographyProperty.class).orElseThrow().works());
-            editor.setWorkMain(card, 0, true);
+            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().set(0, p.works().get(0).withMain(true)));
             assertTrue(card.property(BibliographyProperty.class).orElseThrow().works().getFirst().main());
-            editor.removeWork(card, 1);
-            editor.removeWork(card, 0);
+            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 1));
+            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 0));
             assertTrue(card.property(BibliographyProperty.class).isEmpty());
             editor.undo();
             assertEquals(List.of(STEWART.withMain(true)), card.property(BibliographyProperty.class).orElseThrow().works());
@@ -80,8 +80,8 @@ class BibliographyTest {
             Track track = vault.createTrack("Cálculo");
             LevelEditor editor = new LevelEditor(vault, track);
             Card card = editor.createCard("Derivadas", null);
-            editor.addWork(card, STEWART);
-            editor.addWork(card, STRANG);
+            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
+            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
             var context = new TrackGraphBridge.Context(null, () -> {
             }, key -> key.equals(STEWART.key()), id -> List.of(), id -> null);
             List<CardData.Detail> details = TrackGraphBridge.details(track, card, context).stream()

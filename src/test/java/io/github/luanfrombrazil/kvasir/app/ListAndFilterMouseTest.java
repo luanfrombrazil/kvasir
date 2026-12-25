@@ -53,7 +53,7 @@ class ListAndFilterMouseTest {
                 setup.addTask(card, "Lista 1");
                 setup.addTask(card, "Lista 2");
             }
-            setup.setTaskDone(calculus, 0, true);
+            setup.change(calculus, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(calculus, DateProperty.onDay("Prova 1", LocalDate.now()));
             setup.addDate(algebra, DateProperty.onDay("Revisão", LocalDate.now()));
             Track other = vault.createTrack("Idiomas");

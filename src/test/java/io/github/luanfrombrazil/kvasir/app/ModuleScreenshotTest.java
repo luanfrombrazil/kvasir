@@ -43,7 +43,7 @@ class ModuleScreenshotTest {
             setup.connect(calc2.id(), edo.id());
             setup.addTask(calc2, "Resumo de limites");
             setup.addTask(calc2, "Revisar regra da cadeia");
-            setup.setTaskDone(calc2, 0, true);
+            setup.change(calc2, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(calc2, DateProperty.onDay("Prova 1", LocalDate.now().plusDays(5)));
             Card limits = setup.createInnerCard(calc2, "Limites");
             Card derivatives = setup.createInnerCard(calc2, "Derivadas");
@@ -58,8 +58,8 @@ class ModuleScreenshotTest {
             setup.connect(chain.id(), exam.id());
             setup.addTask(derivatives, "Definição pelo limite");
             setup.addTask(derivatives, "Derivada implícita");
-            setup.setTaskDone(derivatives, 0, true);
-            setup.addText(derivatives, "Vídeo", "Derivada, intuição");
+            setup.change(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
+            setup.addProperty(derivatives, new io.github.luanfrombrazil.kvasir.property.TextProperty("Vídeo", "Derivada, intuição"));
             setup.addDate(exam, DateProperty.onDay("Prova", LocalDate.now().plusDays(12)));
             setup.open(null);
 

@@ -5,14 +5,11 @@ import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.graph.layout.dependency.Columns;
-import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
 import io.github.luanfrombrazil.kvasir.property.Properties;
 import io.github.luanfrombrazil.kvasir.property.Property;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.property.TasksProperty.Task;
-import io.github.luanfrombrazil.kvasir.property.TasksProperty;
-import io.github.luanfrombrazil.kvasir.property.TextProperty;
 import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
@@ -941,58 +938,101 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         }, false);
     }
 
-    public void setProgressShown(Card card, boolean shown) throws IOException {
-        editCard(card, c -> replace(c, ProgressProperty.class::isInstance, shown ? new ProgressProperty() : null),
-                false);
-    }
-
     /** The first task gives the card its tasks and its progress bar; nothing is added before that. */
     public void addTask(Card card, String text) throws IOException {
+        add(card, PropertyKind.TASKS, p -> p.add(text));
+    }
+
+    /**
+     * Changes the card's property of that kind (A4), which the card gains, with the kinds that come
+     * with it, when it has none. With no item left, it goes as {@link #removeAll} takes it.
+     */
+    public <P extends Property> void add(Card card, PropertyKind<P> kind, Consumer<P> change) throws IOException {
         editCard(card, c -> {
-            ensure(c, TasksProperty.class, TasksProperty::new).tasks().add(new Task(text, false));
-            ensure(c, ProgressProperty.class, ProgressProperty::new);
-            StateRules.tasksChanged(track, c);
+            P property = ensure(c, kind);
+            change.accept(property);
+            settle(c, kind, property);
         }, false);
     }
 
-    public void setTaskDone(Card card, int index, boolean done) throws IOException {
-        editTasks(card, tasks -> tasks.set(index, new Task(tasks.get(index).text(), done)));
+    /** The same for a card that already has the property; one that has none is left as it is. */
+    public <P extends Property> void change(Card card, PropertyKind<P> kind, Consumer<P> change) throws IOException {
+        editCard(card, c -> c.property(kind.type()).ifPresent(property -> {
+            change.accept(property);
+            settle(c, kind, property);
+        }), false);
     }
 
-    /** Taking away the last task takes away the tasks and the bar too: an empty field is no property. */
-    public void removeTask(Card card, int index) throws IOException {
-        editCard(card, c -> {
-            c.property(TasksProperty.class).ifPresent(tasks -> {
-                tasks.tasks().remove(index);
-                if (tasks.tasks().isEmpty()) {
-                    c.properties().removeIf(p -> p instanceof TasksProperty || p instanceof ProgressProperty);
-                }
-            });
-            StateRules.tasksChanged(track, c);
-        }, false);
+    /** The card's one property of that kind becomes this one, at the end; null takes it away. */
+    public <P extends Property> void put(Card card, PropertyKind<P> kind, P property) throws IOException {
+        editCard(card, c -> replace(c, kind.type()::isInstance, property), false);
     }
 
-    /** A pasted link: the card gains Vídeos with its first one; the data comes later. */
-    public void addVideo(Card card, String url) throws IOException {
-        editCard(card, c -> ensure(c, io.github.luanfrombrazil.kvasir.property.VideosProperty.class, io.github.luanfrombrazil.kvasir.property.VideosProperty::new).videos()
-                .add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(url.strip())), false);
+    /**
+     * Takes a kind of property off the card, with the kinds that came with it (the checklist with
+     * its progress bar, every date); a card whose shape needed it goes back to the plain card (D-111).
+     */
+    public void removeAll(Card card, PropertyKind<?> kind) throws IOException {
+        editCard(card, c -> drop(c, kind), false);
     }
 
-    /** The repository of a Projeto (D-109): its link; the data comes later. */
-    public void setRepository(Card card, String url) throws IOException {
-        editCard(card, c -> replace(c, io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class::isInstance,
-                new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(
-                        io.github.luanfrombrazil.kvasir.project.GitHub.canonical(url.strip())))), false);
+    /** A property of which a card may have several, such as a text or a date. */
+    public void addProperty(Card card, Property property) throws IOException {
+        editCard(card, c -> c.properties().add(property), false);
     }
 
-    /** Takes the repository away; a Projeto without it goes back to the plain card (D-109, as D-111). */
-    public void removeRepository(Card card) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(p -> p instanceof io.github.luanfrombrazil.kvasir.property.RepositoryProperty);
-            if (TrackGraphBridge.shape(track, c) == CardShape.PROJECT) {
-                c.setShape(CardShape.TOPIC);
+    /** One of the card's properties, changed in place, such as the value of a text. */
+    public void replaceProperty(Card card, Property old, Property with) throws IOException {
+        int index = card.properties().indexOf(old);
+        if (index < 0) {
+            return;
+        }
+        editCard(card, c -> c.properties().set(index, with), false);
+    }
+
+    /** The card's property of this kind, added at the end, with its companions, when it has none. */
+    private static <P extends Property> P ensure(Card card, PropertyKind<P> kind) {
+        P found = card.property(kind.type()).orElseGet(() -> {
+            P created = kind.create();
+            card.properties().add(created);
+            return created;
+        });
+        for (PropertyKind<?> companion : kind.companions()) {
+            ensure(card, companion);
+        }
+        return found;
+    }
+
+    /** After a change: an empty field is no property, and the checklist moves the state. */
+    private <P extends Property> void settle(Card card, PropertyKind<P> kind, P property) {
+        if (kind.isEmpty(property)) {
+            if (kind == PropertyKind.TASKS) {
+                drop(card, kind);
+            } else {
+                // Only that one: a card may still have others of a kind that has no companions.
+                card.properties().remove(property);
+                fallBack(card, kind);
             }
-        }, false);
+        }
+        if (kind == PropertyKind.TASKS) {
+            StateRules.tasksChanged(track, card);
+        }
+    }
+
+    private void drop(Card card, PropertyKind<?> kind) {
+        card.properties().removeIf(kind.type()::isInstance);
+        for (PropertyKind<?> companion : kind.companions()) {
+            card.properties().removeIf(companion.type()::isInstance);
+        }
+        fallBack(card, kind);
+    }
+
+    /** A Vídeo with no video left, or a Projeto with no repository, goes back to the plain card (D-111). */
+    private void fallBack(Card card, PropertyKind<?> kind) {
+        CardShape needs = ShapeRules.needing(kind);
+        if (needs != null && TrackGraphBridge.shape(track, card) == needs) {
+            card.setShape(CardShape.TOPIC);
+        }
     }
 
     /**
@@ -1016,21 +1056,6 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     /** The folder of the vault, where the files a card points at are. */
     public java.nio.file.Path vaultRoot() {
         return vault.root();
-    }
-
-    /** Takes a video away; with the last one the card loses Vídeos. */
-    public void removeVideo(Card card, int index) throws IOException {
-        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class)
-                .ifPresent(videos -> {
-                    videos.videos().remove(index);
-                    if (videos.videos().isEmpty()) {
-                        c.properties().remove(videos);
-                        // A Vídeo with no video left goes back to the plain card (D-111).
-                        if (TrackGraphBridge.shape(track, c) == CardShape.VIDEO) {
-                            c.setShape(CardShape.TOPIC);
-                        }
-                    }
-                }), false);
     }
 
     /**
@@ -1059,71 +1084,9 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         return changed;
     }
 
-    /** A work of the Biblioteca: the card gains Bibliografia with its first one. */
-    public void addWork(Card card, io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work work)
-            throws IOException {
-        editCard(card, c -> {
-            var bibliography = ensure(c, io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class, io.github.luanfrombrazil.kvasir.property.BibliographyProperty::new);
-            if (!bibliography.has(work.key())) {
-                bibliography.works().add(work);
-            }
-        }, false);
-    }
-
-    /** Takes a work away; with the last one the card loses Bibliografia. */
-    public void removeWork(Card card, int index) throws IOException {
-        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
-                .ifPresent(bibliography -> {
-                    bibliography.works().remove(index);
-                    if (bibliography.works().isEmpty()) {
-                        c.properties().remove(bibliography);
-                    }
-                }), false);
-    }
-
-    /** The ★: a main work of the card, or a complementary one. */
-    public void setWorkMain(Card card, int index, boolean main) throws IOException {
-        editCard(card, c -> c.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
-                .ifPresent(bibliography -> bibliography.works().set(index,
-                        bibliography.works().get(index).withMain(main))), false);
-    }
-
-    public void addText(Card card, String name, String value) throws IOException {
-        editCard(card, c -> c.properties().add(new TextProperty(name, value)), false);
-    }
-
-    /** The value of one of the card's texts, edited in place. */
-    public void setTextValue(Card card, TextProperty text, String value) throws IOException {
-        int index = card.properties().indexOf(text);
-        if (index < 0) {
-            return;
-        }
-        editCard(card, c -> c.properties().set(index, new TextProperty(text.name(), value)), false);
-    }
-
-    /** The checklist, empty, added from the + of Propriedades, with its progress bar. */
-    public void addTasks(Card card) throws IOException {
-        if (card.property(TasksProperty.class).isEmpty()) {
-            editCard(card, c -> {
-                ensure(c, TasksProperty.class, TasksProperty::new);
-                ensure(c, ProgressProperty.class, ProgressProperty::new);
-            }, false);
-        }
-    }
-
-    /** Takes a kind of property off the card: the checklist with its progress bar, or every date. */
-    public void removeAll(Card card, Class<? extends Property> kind) throws IOException {
-        editCard(card, c -> {
-            c.properties().removeIf(kind::isInstance);
-            if (kind == TasksProperty.class) {
-                c.properties().removeIf(ProgressProperty.class::isInstance);
-            }
-        }, false);
-    }
-
     /** A new date on the card, such as one dropped on a day of the calendar. */
     public void addDate(Card card, io.github.luanfrombrazil.kvasir.property.DateProperty date) throws IOException {
-        editCard(card, c -> c.properties().add(date), false);
+        addProperty(card, date);
     }
 
     /** Replaces the card's date that has the same uid: a new name, day or time. */
@@ -1184,22 +1147,6 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         saveRuleChanges(edit.chosenByUser());
         undoStack.push(edit);
         return true;
-    }
-
-    private void editTasks(Card card, Consumer<List<Task>> change) throws IOException {
-        editCard(card, c -> {
-            change.accept(ensure(c, TasksProperty.class, TasksProperty::new).tasks());
-            StateRules.tasksChanged(track, c);
-        }, false);
-    }
-
-    /** The card's property of this kind, added at the end when it has none. */
-    private static <P extends Property> P ensure(Card card, Class<P> kind, java.util.function.Supplier<P> create) {
-        return card.property(kind).orElseGet(() -> {
-            P created = create.get();
-            card.properties().add(created);
-            return created;
-        });
     }
 
     /** Takes away the properties that match and puts this one at the end, or none when it is null. */

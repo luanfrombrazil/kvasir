@@ -52,12 +52,12 @@ class ShapeRulesTest {
             assertFalse(TrackGraphBridge.shape(track, plain) == CardShape.VIDEO);
 
             Card video = editor.createCard("Com vídeo", null);
-            editor.addVideo(video, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+            editor.add(video, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
             assertTrue(ShapeRules.allowed(video, CardShape.VIDEO));
             editor.setShape(video, CardShape.VIDEO);
             assertEquals(CardShape.VIDEO, TrackGraphBridge.shape(track, video));
             // The last video taken away, the card stops being a Vídeo.
-            editor.removeVideo(video, 0);
+            editor.change(video, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.videos().remove((int) 0));
             assertEquals(CardShape.TOPIC, TrackGraphBridge.shape(track, video));
         }
     }
@@ -69,7 +69,7 @@ class ShapeRulesTest {
             LevelEditor editor = new LevelEditor(vault, track);
             Card plain = editor.createCard("A", null);
             Card video = editor.createCard("B", null);
-            editor.addVideo(video, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+            editor.add(video, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
             assertFalse(ShapeRules.allowed(List.of(plain, video), CardShape.VIDEO));
             assertTrue(ShapeRules.allowed(List.of(plain, video), CardShape.TASK));
             assertFalse(ShapeRules.allowed(List.of(), CardShape.TASK));

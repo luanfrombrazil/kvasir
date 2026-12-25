@@ -54,8 +54,8 @@ class BibliographyCaptureTest {
             LevelEditor setup = new LevelEditor(vault, track);
             Card derivatives = setup.createCard("Derivadas", null);
             setup.createCard("Integrais", null);
-            setup.addWork(derivatives, new Work("Calculo/stewart-calculo-vol1.pdf", "Cálculo, vol. 1", "James Stewart", true));
-            setup.addWork(derivatives, new Work("Calculo/guidorizzi.pdf", "Um Curso de Cálculo", "Hamilton Guidorizzi", false));
+            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(new Work("Calculo/stewart-calculo-vol1.pdf", "Cálculo, vol. 1", "James Stewart", true)));
+            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(new Work("Calculo/guidorizzi.pdf", "Um Curso de Cálculo", "Hamilton Guidorizzi", false)));
 
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {

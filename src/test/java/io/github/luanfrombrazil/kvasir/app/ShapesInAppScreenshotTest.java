@@ -61,7 +61,7 @@ class ShapesInAppScreenshotTest {
             setup.setShape(list, activity);
             setup.addTask(list, "Questões 1 a 5");
             setup.addTask(list, "Passar a limpo");
-            setup.setTaskDone(list, 0, true);
+            setup.change(list, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(list, DateProperty.onDay("Entrega", LocalDate.now().plusDays(4)));
             setup.connect(calculus.id(), list.id());
 

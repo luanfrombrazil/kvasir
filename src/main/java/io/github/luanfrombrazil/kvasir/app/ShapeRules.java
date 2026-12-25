@@ -38,6 +38,14 @@ final class ShapeRules {
         return !cards.isEmpty() && cards.stream().allMatch(card -> allowed(card, shape));
     }
 
+    /** The shape that only a card with that kind of property may have; null when every shape may go without it. */
+    static CardShape needing(io.github.luanfrombrazil.kvasir.property.PropertyKind<?> kind) {
+        if (kind == io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS) {
+            return CardShape.VIDEO;
+        }
+        return kind == io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY ? CardShape.PROJECT : null;
+    }
+
     static boolean hasVideo(Card card) {
         return card.property(VideosProperty.class).map(p -> !p.videos().isEmpty()).orElse(false);
     }

@@ -3,14 +3,12 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.filter.Field;
 import io.github.luanfrombrazil.kvasir.filter.Filter;
-import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.property.TextProperty;
-import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
@@ -112,6 +110,12 @@ final class FilterBridge {
         }).collect(java.util.stream.Collectors.toSet()));
     }
 
+    /** How many items the card's property of that kind holds; null when it has none. */
+    private static <P extends io.github.luanfrombrazil.kvasir.property.Property> Filter.Value count(
+            Card card, io.github.luanfrombrazil.kvasir.property.PropertyKind<P> kind) {
+        return card.property(kind.type()).map(p -> (Filter.Value) new Filter.Number(kind.count(p))).orElse(null);
+    }
+
     private static Filter.Value value(Track track, Card card, String key, Set<String> fromAi) {
         if (key.startsWith(SELECTION)) {
             String id = key.substring(SELECTION.length());
@@ -144,10 +148,8 @@ final class FilterBridge {
             case TEXT -> card.properties().stream().filter(TextProperty.class::isInstance)
                     .map(p -> ((TextProperty) p).value()).filter(v -> v != null && !v.isBlank())
                     .reduce((a, b) -> a + "\n" + b).map(v -> (Filter.Value) new Filter.Text(v)).orElse(null);
-            case WORKS -> card.property(BibliographyProperty.class)
-                    .map(b -> (Filter.Value) new Filter.Number(b.works().size())).orElse(null);
-            case VIDEOS -> card.property(VideosProperty.class)
-                    .map(v -> (Filter.Value) new Filter.Number(v.videos().size())).orElse(null);
+            case WORKS -> count(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY);
+            case VIDEOS -> count(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS);
             case ORIGIN -> fromAi.contains(card.id()) ? new Filter.Choice(Set.of(FROM_AI)) : null;
             default -> null;
         };

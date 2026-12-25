@@ -229,12 +229,13 @@ class LevelEditorTest {
         Card a = editor.createCard("A", null);
         Card b = editor.createCard("B", null);
         editor.connect(a.id(), b.id());
-        editor.addTasks(a);
+        editor.add(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> {
+});
         editor.addTask(a, "Lista 1");
         editor.addTask(a, "Lista 2");
-        editor.setTaskDone(a, 0, true);
+        editor.change(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
         assertEquals("in-progress", state(a));
-        editor.setTaskDone(a, 1, true);
+        editor.change(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(1, true));
         assertEquals("done", state(a));
         assertEquals("available", state(b));
         editor.undo();
@@ -263,7 +264,7 @@ class LevelEditorTest {
         var selection = editor.createSelection("Prioridade", java.util.List.of("Alta", "Baixa"));
         editor.setTitle(a, "Novo");
         editor.setSelection(a, selection.id(), selection.options().get(1).id());
-        editor.addText(a, "Nome oficial", "Cálculo");
+        editor.addProperty(a, new io.github.luanfrombrazil.kvasir.property.TextProperty("Nome oficial", "Cálculo"));
         vault.close();
         vault = Vault.open(root);
         Track track = vault.tracks().getFirst();

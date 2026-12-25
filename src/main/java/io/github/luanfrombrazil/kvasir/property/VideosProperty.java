@@ -59,6 +59,11 @@ public final class VideosProperty implements Property {
         return videos;
     }
 
+    /** A pasted link; the data comes later. */
+    public void add(String url) {
+        videos.add(new Video(url.strip()));
+    }
+
     @Override
     public String kind() {
         return KIND;

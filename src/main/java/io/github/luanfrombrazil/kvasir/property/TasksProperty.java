@@ -27,6 +27,14 @@ public final class TasksProperty implements Property {
         return tasks;
     }
 
+    public void add(String text) {
+        tasks.add(new Task(text, false));
+    }
+
+    public void setDone(int index, boolean done) {
+        tasks.set(index, new Task(tasks.get(index).text(), done));
+    }
+
     public int doneCount() {
         return (int) tasks.stream().filter(Task::done).count();
     }
