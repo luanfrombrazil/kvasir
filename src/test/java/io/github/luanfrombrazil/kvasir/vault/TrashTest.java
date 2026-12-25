@@ -36,4 +36,19 @@ class TrashTest {
         assertTrue(Files.isDirectory(trash.resolve("files").resolve("teste ç.2")));
         assertTrue(Files.exists(trash.resolve("info").resolve("teste ç.2.trashinfo")));
     }
+
+    @Test
+    void aFileLeftInTheTrashWithoutItsRecordIsNotClaimed() throws Exception {
+        Path trash = root.resolve("Trash");
+        Files.createDirectories(trash.resolve("files"));
+        Files.writeString(trash.resolve("files").resolve("nota.tex"), "de outro");
+        Path note = Files.writeString(Files.createDirectories(root.resolve("acervo")).resolve("nota.tex"), "minha");
+
+        Trash.move(note, trash);
+
+        assertFalse(Files.exists(trash.resolve("info").resolve("nota.tex.trashinfo")));
+        assertEquals("de outro", Files.readString(trash.resolve("files").resolve("nota.tex")));
+        assertEquals("minha", Files.readString(trash.resolve("files").resolve("nota.2.tex")));
+        assertTrue(Files.exists(trash.resolve("info").resolve("nota.2.tex.trashinfo")));
+    }
 }

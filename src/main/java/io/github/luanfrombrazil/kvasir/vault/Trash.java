@@ -71,6 +71,8 @@ public final class Trash {
             }
             Path target = files.resolve(taken);
             if (Files.exists(target)) {
+                // A file left there without its record: the record just made would claim it.
+                Files.deleteIfExists(recordFile);
                 continue;
             }
             try {
