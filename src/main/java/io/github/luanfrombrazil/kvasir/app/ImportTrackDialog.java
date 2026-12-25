@@ -99,7 +99,7 @@ final class ImportTrackDialog {
 
     /** The .zip chosen: its name, and below its folder and size; a click opens the file chooser. */
     private Node zipField() {
-        Label name = new Label("Escolher arquivo .zip");
+        Label name = new Label();
         name.getStyleClass().add("import-track-file-name");
         Label where = new Label();
         where.getStyleClass().add("import-track-file-where");
@@ -130,7 +130,6 @@ final class ImportTrackDialog {
 
     /** The link of the repository, with the link icon at its left. */
     private Node linkField() {
-        link.setPromptText("https://");
         link.getStyleClass().add("import-track-link");
         HBox.setHgrow(link, Priority.ALWAYS);
         HBox field = new HBox(8, Icons.icon("link", 16), link);
