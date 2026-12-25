@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.pdf.PdfPictures;
 import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
@@ -20,7 +21,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode;
-import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
@@ -77,11 +76,7 @@ final class PdfPages implements Pages {
             javafx.util.Duration.millis(100));
     private final java.util.Set<Integer> drawing = new java.util.HashSet<>();
     private final Map<Integer, List<Consumer<Image>>> waiting = new java.util.HashMap<>();
-    private final ExecutorService painter = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "reader-pdf");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService painter = PdfPictures.painter("reader-pdf");
     private final List<Runnable> listeners = new ArrayList<>();
     private ReaderSettings settings = ReaderSettings.DEFAULT;
     /** The page shown, from 0. */
@@ -605,8 +600,7 @@ final class PdfPages implements Pages {
         float drawnAt = dpi;
         painter.submit(() -> {
             try {
-                var picture = renderer.renderImageWithDPI(index, drawnAt, ImageType.RGB);
-                Image image = toImage(picture);
+                Image image = PdfPictures.page(renderer, index, drawnAt);
                 Platform.runLater(() -> {
                     drawing.remove(index);
                     images.put(index, new Drawn(image, drawnAt));
@@ -865,15 +859,5 @@ final class PdfPages implements Pages {
         } catch (IOException ignored) {
             // the file is only read
         }
-    }
-
-    private static javafx.scene.image.WritableImage toImage(java.awt.image.BufferedImage source) {
-        int width = source.getWidth();
-        int height = source.getHeight();
-        int[] pixels = source.getRGB(0, 0, width, height, null, 0, width);
-        javafx.scene.image.WritableImage image = new javafx.scene.image.WritableImage(width, height);
-        image.getPixelWriter().setPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(),
-                pixels, 0, width);
-        return image;
     }
 }

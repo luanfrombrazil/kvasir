@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.note;
 
+import io.github.luanfrombrazil.kvasir.pdf.PdfPictures;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
@@ -11,7 +12,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -22,10 +22,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,7 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Shows the pages of a PDF, with zoom and export. Every page gets its sheet, of its own size, at
@@ -51,24 +47,8 @@ public final class PdfView extends BorderPane {
     /** How many pages keep their picture; the others are drawn again when they come back on screen. */
     private static final int KEPT = 16;
 
-    /**
-     * PDFBox warns, once and harmlessly, when it cannot free file memory early. The warning
-     * depends on how the program is started (Maven, an IDE, the installer), so it is muted here.
-     * The logger is kept in a field because Java forgets loggers nobody holds.
-     */
-    private static final java.util.logging.Logger PDFBOX_MEMORY_WARNING =
-            java.util.logging.Logger.getLogger("org.apache.pdfbox.io.IOUtils");
-
-    static {
-        PDFBOX_MEMORY_WARNING.setLevel(java.util.logging.Level.OFF);
-    }
-
     /** PDFBox reads one thing at a time: every view draws its pages on this one thread, in order. */
-    private static final ExecutorService PAINTER = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "note-pdf");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService PAINTER = PdfPictures.painter("note-pdf");
 
     private static final double MIN_ZOOM = 0.25;
     private static final double MAX_ZOOM = 3;
@@ -200,7 +180,6 @@ public final class PdfView extends BorderPane {
             }
         }
     }
-
 
     private void drawMarks() {
         double unit = DPI / 72 * zoom;
@@ -367,7 +346,7 @@ public final class PdfView extends BorderPane {
                 return;
             }
             try {
-                WritableImage image = toImage(new PDFRenderer(document).renderImageWithDPI(index, DPI, ImageType.RGB));
+                WritableImage image = PdfPictures.page(document, index, DPI);
                 Platform.runLater(() -> {
                     queued.remove(index);
                     if (request == generation && index < pages.getChildren().size()) {
@@ -479,14 +458,5 @@ public final class PdfView extends BorderPane {
                 zoomLabel.setText("Erro ao salvar");
             }
         }
-    }
-
-    private static WritableImage toImage(BufferedImage source) {
-        int width = source.getWidth();
-        int height = source.getHeight();
-        int[] pixels = source.getRGB(0, 0, width, height, null, 0, width);
-        WritableImage image = new WritableImage(width, height);
-        image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-        return image;
     }
 }
