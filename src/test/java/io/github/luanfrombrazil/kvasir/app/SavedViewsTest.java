@@ -91,4 +91,17 @@ class SavedViewsTest {
         assertTrue(row.cells().get(ListBridge.NEXT_DATE).text().startsWith("Prova · "));
         assertNull(row.cells().get(ListBridge.WORKS));
     }
+
+    @Test
+    void aRepeatingDateFallsInTheNextDaysWhenItComesBack() {
+        Card card = new Card("a", "Cálculo II", "t/a.tex");
+        card.properties().add(DateProperty.onDay("Aula", LocalDate.now().minusDays(26)).withRecurrence("FREQ=WEEKLY"));
+        var nextWeek = new Filter.Group(Filter.Join.ALL, false, List.of(
+                new Filter.Rule(FilterBridge.DATE, Filter.Operator.NEXT_DAYS, List.of("7"))));
+        assertTrue(FilterBridge.accepts(nextWeek, track, card));
+        Card ended = new Card("b", "Cálculo I", "t/b.tex");
+        ended.properties().add(DateProperty.onDay("Aula", LocalDate.now().minusDays(26))
+                .withRecurrence("FREQ=WEEKLY;COUNT=3"));
+        assertFalse(FilterBridge.accepts(nextWeek, track, ended));
+    }
 }

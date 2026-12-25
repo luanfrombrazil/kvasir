@@ -128,8 +128,14 @@ final class FilterBridge {
                     .map(s -> (Filter.Value) new Filter.Choice(Set.of(s.optionId()))).orElse(null);
             case TYPE -> new Filter.Choice(Set.of(TrackGraphBridge.shape(track, card).key()));
             case DATE -> {
+                // A repeating date counts on each day it comes back, up to two years from now.
+                LocalDate horizon = LocalDate.now().plusYears(2);
                 List<LocalDate> days = card.properties().stream().filter(DateProperty.class::isInstance)
-                        .map(p -> ((DateProperty) p).day()).sorted().toList();
+                        .map(DateProperty.class::cast)
+                        .flatMap(date -> date.recurrence() == null ? java.util.stream.Stream.of(date.day())
+                                : io.github.luanfrombrazil.kvasir.property.Recurrence
+                                        .startsTouching(date, date.day(), horizon).stream())
+                        .sorted().toList();
                 yield days.isEmpty() ? null : new Filter.Dates(days);
             }
             case PROGRESS -> card.property(ProgressProperty.class).isEmpty() ? null : new Filter.Number(
