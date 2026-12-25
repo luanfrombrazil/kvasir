@@ -8,9 +8,6 @@ import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
-import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.property.TasksProperty;
-import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -33,7 +30,9 @@ import java.util.UUID;
 /**
  * Puts what the user accepted from the draft into the vault (M-2, M-8). A change that names a
  * card or a state still in the draft ("draft:…") takes that one with it first; once a card is
- * made, the changes left in the draft name it by its real id.
+ * made, the changes left in the draft name it by its real id. The cards change through the
+ * {@link Editor} of their track, as the user's own edits do: the state rules run, the columns
+ * follow the connections, and one Ctrl Z undoes what one acceptance did in the track.
  */
 public final class DraftApplier {
 
@@ -50,6 +49,42 @@ public final class DraftApplier {
         }
     }
 
+    /** The edits of one track, as the app makes them; each call is one step of its undo. */
+    public interface Editor {
+        /** The card whose inner graph is open, or null at the root. */
+        Card parent();
+
+        void open(Card parent);
+
+        /** Until {@link #endTogether}, the edits are one step that one Ctrl Z undoes; calls nest. */
+        void beginTogether();
+
+        void endTogether();
+
+        /** A card of the open level, in that format and shape (null for the plain card). */
+        Card createCard(String title, NoteFormat format, CardShape shape) throws IOException;
+
+        void setTitle(Card card, String title) throws IOException;
+
+        void setState(Card card, String optionId) throws IOException;
+
+        /** @return false when the connection would make a cycle; nothing changes then */
+        boolean connect(String prerequisiteId, String dependentId) throws IOException;
+
+        boolean disconnect(String a, String b) throws IOException;
+
+        void addDate(Card card, DateProperty date) throws IOException;
+
+        void addTask(Card card, String text) throws IOException;
+
+        boolean deleteCard(String id) throws IOException;
+    }
+
+    /** The editor of each track. */
+    public interface Editors {
+        Editor of(Track track) throws IOException;
+    }
+
     /** What accepting did: the tracks it changed and what it could not do. */
     public record Outcome(Set<String> tracks, List<String> problems, boolean decks) {
     }
@@ -58,30 +93,55 @@ public final class DraftApplier {
 
     private final Vault vault;
     private final Decks decks;
+    private final Editors editors;
+    /** The editors of the acceptance under way, each holding its edits together. */
+    private final Set<Editor> together = new LinkedHashSet<>();
 
-    public DraftApplier(Vault vault, Decks decks) {
+    public DraftApplier(Vault vault, Decks decks, Editors editors) {
         this.vault = vault;
         this.decks = decks;
+        this.editors = editors;
     }
 
-    /** Accepts every change, in the order the AI proposed them. */
-    public Outcome acceptAll(Draft draft) throws IOException {
+    private interface Accepting {
+        void run(Set<String> tracks, List<String> problems, boolean[] touchedDecks) throws IOException;
+    }
+
+    /** One acceptance: whatever it does in a track is one step of that track's undo. */
+    private Outcome accepting(Accepting body) throws IOException {
         Set<String> tracks = new LinkedHashSet<>();
         List<String> problems = new ArrayList<>();
         boolean[] touchedDecks = {false};
-        while (!draft.isEmpty()) {
-            accept(draft, draft.changes().getFirst().id(), tracks, problems, touchedDecks);
+        try {
+            body.run(tracks, problems, touchedDecks);
+        } finally {
+            together.forEach(Editor::endTogether);
+            together.clear();
         }
         return new Outcome(tracks, problems, touchedDecks[0]);
     }
 
+    /** Accepts every change, in the order the AI proposed them. */
+    public Outcome acceptAll(Draft draft) throws IOException {
+        return accepting((tracks, problems, touchedDecks) -> {
+            while (!draft.isEmpty()) {
+                accept(draft, draft.changes().getFirst().id(), tracks, problems, touchedDecks);
+            }
+        });
+    }
+
     /** Accepts one change, and before it those still in the draft that it names. */
     public Outcome accept(Draft draft, String changeId) throws IOException {
-        Set<String> tracks = new LinkedHashSet<>();
-        List<String> problems = new ArrayList<>();
-        boolean[] touchedDecks = {false};
-        accept(draft, changeId, tracks, problems, touchedDecks);
-        return new Outcome(tracks, problems, touchedDecks[0]);
+        return accept(draft, List.of(changeId));
+    }
+
+    /** Accepts these changes, in this order, as one acceptance. */
+    public Outcome accept(Draft draft, List<String> changeIds) throws IOException {
+        return accepting((tracks, problems, touchedDecks) -> {
+            for (String id : changeIds) {
+                accept(draft, id, tracks, problems, touchedDecks);
+            }
+        });
     }
 
     /** Refuses a change, and those that depend on it. */
@@ -146,20 +206,26 @@ public final class DraftApplier {
             case UPDATE_CARD -> {
                 VaultAccess.Found found = card(change.text("card"));
                 Card card = found.card();
-                if (change.text("title") != null) {
-                    card.setTitle(change.text("title"));
-                }
-                if (change.text("state") != null) {
-                    setState(found.track(), card, change.text("state"));
-                }
-                List<Card> level = level(found.track(), found.parent());
-                for (Object id : change.list("removeDependencies")) {
-                    card.dependencies().remove(String.valueOf(id));
-                }
-                connect(level, card, change.list("addDependencies"), problems);
-                addDates(card, change.list("addDates"));
-                addTasks(card, change.list("addTasks"));
-                vault.saveCards(found.track(), level);
+                String state = change.text("state") == null ? null : state(found.track(), change.text("state"));
+                List<DateProperty> dates = dates(change.list("addDates"));
+                at(found.track(), found.parent(), editor -> {
+                    if (change.text("title") != null) {
+                        editor.setTitle(card, change.text("title"));
+                    }
+                    for (Object id : change.list("removeDependencies")) {
+                        if (card.dependencies().contains(String.valueOf(id))) {
+                            editor.disconnect(String.valueOf(id), card.id());
+                        }
+                    }
+                    connect(editor, level(found.track(), found.parent()), card, change.list("addDependencies"), problems);
+                    if (state != null) {
+                        editor.setState(card, state);
+                    }
+                    for (DateProperty date : dates) {
+                        editor.addDate(card, date);
+                    }
+                    addTasks(editor, card, change.list("addTasks"));
+                });
                 yield null;
             }
             case WRITE_NOTE -> {
@@ -172,10 +238,22 @@ public final class DraftApplier {
                 if (!found.card().innerCards().isEmpty()) {
                     throw new McpException("o card tem cards internos");
                 }
+                Card card = found.card();
                 List<Card> level = level(found.track(), found.parent());
-                Connections.removeKeepingChain(level, found.card());
-                vault.deleteCard(found.track(), found.parent(), found.card());
-                vault.saveCards(found.track(), level);
+                at(found.track(), found.parent(), editor -> {
+                    // The chain is kept: its prerequisites pass to its dependents.
+                    List<String> prerequisites = List.copyOf(card.dependencies());
+                    for (Card dependent : List.copyOf(level)) {
+                        if (dependent.dependencies().contains(card.id())) {
+                            for (String prerequisite : prerequisites) {
+                                if (level.stream().anyMatch(c -> c.id().equals(prerequisite))) {
+                                    editor.connect(prerequisite, dependent.id());
+                                }
+                            }
+                        }
+                    }
+                    editor.deleteCard(card.id());
+                });
                 yield null;
             }
             case CREATE_STATE -> {
@@ -231,18 +309,25 @@ public final class DraftApplier {
             parent = found.card();
         }
         NoteFormat format = change.text("format") == null ? Vault.noteFormat(track) : NoteFormat.byId(change.text("format"));
-        Card card = vault.createCard(track, parent, change.text("title"), format);
-        if (change.text("shape") != null) {
-            card.setShape(CardShape.fromKey(change.text("shape")));
-        }
-        if (change.text("state") != null) {
-            setState(track, card, change.text("state"));
-        }
-        List<Card> level = level(track, parent);
-        connect(level, card, change.list("dependencies"), problems);
-        addDates(card, change.list("dates"));
-        addTasks(card, change.list("tasks"));
-        vault.saveCards(track, level);
+        CardShape shape = change.text("shape") == null ? null : CardShape.fromKey(change.text("shape"));
+        String state = change.text("state") == null ? null : state(track, change.text("state"));
+        List<DateProperty> dates = dates(change.list("dates"));
+        Card owner = parent;
+        Card[] made = new Card[1];
+        at(track, owner, editor -> {
+            Card card = editor.createCard(change.text("title"), format, shape);
+            made[0] = card;
+            // The state last, as chosen by the user: the rules of the connections leave it as it is.
+            connect(editor, level(track, owner), card, change.list("dependencies"), problems);
+            if (state != null) {
+                editor.setState(card, state);
+            }
+            for (DateProperty date : dates) {
+                editor.addDate(card, date);
+            }
+            addTasks(editor, card, change.list("tasks"));
+        });
+        Card card = made[0];
         if (change.fields().get("note") instanceof String note && !note.isBlank()) {
             writeNote(track, card, note);
         }
@@ -312,29 +397,44 @@ public final class DraftApplier {
         }
     }
 
-    private void setState(Track track, Card card, String stateId) {
-        StateOption option = track.option(stateId)
-                .orElseThrow(() -> new McpException("a trilha não tem o estado " + stateId));
-        card.property(StateProperty.class).ifPresentOrElse(state -> {
-            state.setPreviousOptionId(state.optionId());
-            state.setOptionId(option.id());
-        }, () -> card.properties().add(new StateProperty(option.id())));
+    private interface Edits {
+        void run(Editor editor) throws IOException;
     }
 
-    private static void connect(List<Card> level, Card card, List<Object> dependencies, List<String> problems) {
+    /** Edits in a level of the track through its editor, which shows the level it had before. */
+    private void at(Track track, Card parent, Edits edits) throws IOException {
+        Editor editor = editors.of(track);
+        if (together.add(editor)) {
+            editor.beginTogether();
+        }
+        Card shown = editor.parent();
+        editor.open(parent);
+        try {
+            edits.run(editor);
+        } finally {
+            editor.open(shown);
+        }
+    }
+
+    private static String state(Track track, String stateId) {
+        return track.option(stateId).map(StateOption::id)
+                .orElseThrow(() -> new McpException("a trilha não tem o estado " + stateId));
+    }
+
+    private static void connect(Editor editor, List<Card> level, Card card, List<Object> dependencies,
+                                List<String> problems) throws IOException {
         for (Object id : dependencies) {
             Card prerequisite = level.stream().filter(c -> c.id().equals(String.valueOf(id))).findFirst().orElse(null);
             if (prerequisite == null) {
                 problems.add(card.title() + ": a dependência " + id + " não está no mesmo grafo e ficou de fora");
-            } else if (Connections.canConnect(level, prerequisite, card)) {
-                Connections.connect(level, prerequisite, card);
-            } else {
+            } else if (!editor.connect(prerequisite.id(), card.id())) {
                 problems.add(card.title() + ": depender de " + prerequisite.title() + " faria um ciclo e ficou de fora");
             }
         }
     }
 
-    private static void addDates(Card card, List<Object> dates) {
+    private static List<DateProperty> dates(List<Object> dates) {
+        List<DateProperty> read = new ArrayList<>();
         for (Object item : dates) {
             if (!(item instanceof Map<?, ?> map)) {
                 continue;
@@ -344,25 +444,22 @@ public final class DraftApplier {
                 LocalDate day = LocalDate.parse(String.valueOf(map.get("day")).strip());
                 LocalTime time = map.get("time") instanceof String t && !t.isBlank() ? LocalTime.parse(t.strip()) : null;
                 LocalTime end = map.get("end") instanceof String e && !e.isBlank() ? LocalTime.parse(e.strip()) : null;
-                card.properties().add(time == null ? DateProperty.onDay(name, day)
+                read.add(time == null ? DateProperty.onDay(name, day)
                         : end == null ? DateProperty.at(name, day, time) : DateProperty.between(name, day, time, end));
             } catch (DateTimeParseException e) {
                 throw new McpException("data inválida: " + map);
             }
         }
+        return read;
     }
 
-    private static void addTasks(Card card, List<Object> tasks) {
-        if (tasks.isEmpty()) {
-            return;
+    private static void addTasks(Editor editor, Card card, List<Object> tasks) throws IOException {
+        for (Object task : tasks) {
+            String text = String.valueOf(task);
+            if (!text.isBlank()) {
+                editor.addTask(card, text.strip());
+            }
         }
-        TasksProperty property = card.property(TasksProperty.class).orElseGet(() -> {
-            TasksProperty created = new TasksProperty();
-            card.properties().add(created);
-            return created;
-        });
-        tasks.stream().map(String::valueOf).filter(t -> !t.isBlank())
-                .forEach(t -> property.tasks().add(new TasksProperty.Task(t.strip(), false)));
     }
 
     private void writeNote(Track track, Card card, String text) throws IOException {

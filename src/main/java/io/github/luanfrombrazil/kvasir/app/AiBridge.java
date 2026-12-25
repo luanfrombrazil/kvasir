@@ -46,7 +46,10 @@ final class AiBridge {
 
         Map<String, Object> reading();
 
-        /** The tracks changed on disk by an accepted change: the app reads them again. */
+        /** The editor of the track, the one whose undo the user's own edits go to. */
+        LevelEditor editorFor(io.github.luanfrombrazil.kvasir.track.Track track) throws IOException;
+
+        /** An accepted change edited these tracks, or the decks: the app shows them again. */
         void tracksChanged(java.util.Set<String> trackIds, boolean decks);
 
         void problem(String text);
@@ -112,17 +115,7 @@ final class AiBridge {
     /** The check of one or more proposals (M-16, M-20), in the order the AI made them. */
     void accept(List<String> changeIds) {
         List<String> ordered = draft().changes().stream().map(Draft.Change::id).filter(changeIds::contains).toList();
-        act(applier -> {
-            DraftApplier.Outcome all = new DraftApplier.Outcome(new java.util.LinkedHashSet<>(), new java.util.ArrayList<>(), false);
-            boolean decks = false;
-            for (String id : ordered) {
-                DraftApplier.Outcome one = applier.accept(access.currentDraft(), id);
-                all.tracks().addAll(one.tracks());
-                all.problems().addAll(one.problems());
-                decks |= one.decks();
-            }
-            return new DraftApplier.Outcome(all.tracks(), all.problems(), decks);
-        });
+        act(applier -> applier.accept(access.currentDraft(), ordered));
     }
 
     /** The X of one or more proposals, and those that depend on them. */
@@ -171,7 +164,7 @@ final class AiBridge {
     private void act(Accepting accepting) {
         DraftApplier.Outcome outcome;
         try {
-            outcome = accepting.run(new DraftApplier(vault, host));
+            outcome = accepting.run(new DraftApplier(vault, host, host::editorFor));
         } catch (IOException | RuntimeException e) {
             host.problem("Não deu para aceitar: " + e.getMessage());
             saved();

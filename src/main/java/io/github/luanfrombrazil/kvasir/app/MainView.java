@@ -1102,10 +1102,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
 
             @Override
+            public LevelEditor editorFor(Track track) throws IOException {
+                return MainView.this.editorFor(track);
+            }
+
+            @Override
             public void tracksChanged(java.util.Set<String> trackIds, boolean changedDecks) {
-                // Read again from disk, as after Baixar: the graph, the editor and the decks.
-                trackIds.forEach(MainView.this::afterDownload);
-                if (trackIds.isEmpty() && changedDecks) {
+                // The edits went through the editors, as the user's own: the screens only draw them again.
+                if (editor != null && trackIds.contains(editor.track().id())) {
+                    afterEdit();
+                } else if (!trackIds.isEmpty() || changedDecks) {
                     rebuildExplorer();
                 }
                 if (DECK.equals(openView)) {

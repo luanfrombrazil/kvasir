@@ -37,7 +37,7 @@ import java.util.function.Consumer;
  * Applies the user's edits to one level of a track: saves them, runs the automatic state
  * rules and keeps the undo history. Knows nothing about the screen.
  */
-public final class LevelEditor {
+public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.DraftApplier.Editor {
 
     private interface Step {
         void run() throws IOException;
@@ -62,11 +62,48 @@ public final class LevelEditor {
     private final Deque<Edit> undoStack = new ArrayDeque<>();
     private final Deque<Edit> redoStack = new ArrayDeque<>();
     private Card parent;
+    /** The edits made since beginTogether, kept to become one step; null outside of it. */
+    private List<Edit> together;
+    private int togetherDepth;
 
     public LevelEditor(Vault vault, Track track) throws IOException {
         this.vault = vault;
         this.track = track;
         saveRuleChanges(null);
+    }
+
+    @Override
+    public void beginTogether() {
+        if (togetherDepth++ == 0) {
+            together = new ArrayList<>();
+        }
+    }
+
+    /** The edits made since beginTogether become one step of the undo, in their order. */
+    @Override
+    public void endTogether() {
+        if (togetherDepth == 0 || --togetherDepth > 0) {
+            return;
+        }
+        List<Edit> done = List.copyOf(together);
+        together = null;
+        if (done.isEmpty()) {
+            return;
+        }
+        undoStack.push(new Edit(
+                () -> {
+                    for (Edit edit : done) {
+                        edit.apply().run();
+                        saveRuleChanges(edit.chosenByUser());
+                    }
+                },
+                () -> {
+                    for (int i = done.size() - 1; i >= 0; i--) {
+                        done.get(i).revert().run();
+                    }
+                },
+                done.getFirst().statesBefore(), null));
+        redoStack.clear();
     }
 
     public Track track() {
@@ -96,17 +133,32 @@ public final class LevelEditor {
      * @param typeId {@link #NEW_SHAPE} and the type's key, {@link #NEW_VIDEO}, or null for a plain card
      */
     public Card createCard(String title, double[] fixedPoint, String typeId) throws IOException {
+        CardShape shape = typeId != null && typeId.startsWith(NEW_SHAPE)
+                ? CardShape.fromKey(typeId.substring(NEW_SHAPE.length())) : null;
+        return createCard(title, fixedPoint, shape, null);
+    }
+
+    /** A card of the open level with a note of this format (null: the track's) and this shape (null: plain). */
+    @Override
+    public Card createCard(String title, io.github.luanfrombrazil.kvasir.note.NoteFormat format, CardShape shape)
+            throws IOException {
+        return createCard(title, null, shape, format);
+    }
+
+    private Card createCard(String title, double[] fixedPoint, CardShape shape,
+                            io.github.luanfrombrazil.kvasir.note.NoteFormat format) throws IOException {
         Card owner = parent;
         Card[] created = new Card[1];
         byte[][] note = new byte[1][];
         perform(new Edit(
                 () -> {
                     if (created[0] == null) {
-                        created[0] = vault.createCard(track, owner, title);
+                        created[0] = format == null ? vault.createCard(track, owner, title)
+                                : vault.createCard(track, owner, title, format);
                         created[0].setFixedPoint(fixedPoint);
-                        if (typeId != null && typeId.startsWith(NEW_SHAPE)) {
+                        if (shape != null) {
                             // Novo › Atividade, Módulo, Nota or Vídeo: a blank card in that shape.
-                            created[0].setShape(CardShape.fromKey(typeId.substring(NEW_SHAPE.length())));
+                            created[0].setShape(shape);
                         }
                         vault.saveCard(track, created[0], owner);
                     } else {
@@ -1145,6 +1197,10 @@ public final class LevelEditor {
     private void perform(Edit edit) throws IOException {
         edit.apply().run();
         saveRuleChanges(edit.chosenByUser());
+        if (together != null) {
+            together.add(edit);
+            return;
+        }
         undoStack.push(edit);
         redoStack.clear();
     }
