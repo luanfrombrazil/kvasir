@@ -49,19 +49,19 @@ class ReaderFullScreenTest {
                     stage.show();
                     javafx.scene.Node bar = view.moduleBar();
                     view.showView("shelf");
-                    waitFor(() -> !view.libraryBusy(), () -> {
-                        view.openBook("livro.epub");
-                        view.toggleReaderFullScreen();
+                    waitFor(() -> !view.library.libraryBusy(), () -> {
+                        view.library.openBook("livro.epub");
+                        view.library.toggleReaderFullScreen();
                         check(stage.isFullScreen() && view.getLeft() == null, "The book did not take the whole screen");
                         // Changing module.
                         view.showView("graph");
                         check(!stage.isFullScreen(), "Changing module kept the whole screen");
                         check(hasBar(view, bar), "Changing module left the window without its bar");
                         // The ← of the reader.
-                        view.openBook("livro.epub");
-                        view.toggleReaderFullScreen();
+                        view.library.openBook("livro.epub");
+                        view.library.toggleReaderFullScreen();
                         check(stage.isFullScreen(), "The book did not take the whole screen again");
-                        view.reader("livro.epub").lookupAll(".button").stream()
+                        view.library.reader("livro.epub").lookupAll(".button").stream()
                                 .filter(b -> b instanceof javafx.scene.control.Button button
                                         && button.getTooltip() != null
                                         && "Voltar à Estante".equals(button.getTooltip().getText()))

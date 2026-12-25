@@ -73,7 +73,7 @@ class BibliographyCaptureTest {
                     stage.setScene(scene);
                     stage.show();
                     view.showView("graph");
-                    waitFor(() -> !view.libraryBusy() && view.libraryWorks().size() == 3, () -> {
+                    waitFor(() -> !view.library.libraryBusy() && view.libraryWorks().size() == 3, () -> {
                         view.openCard(derivatives.id());
                         view.applyCss();
                         view.layout();

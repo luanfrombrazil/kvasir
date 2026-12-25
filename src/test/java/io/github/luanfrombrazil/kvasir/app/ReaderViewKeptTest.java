@@ -55,7 +55,7 @@ class ReaderViewKeptTest {
             read(vault, view -> {
                 // Fitted to the height, the next fit is the width; turned once, the text layer is on its side.
                 button(view, "Ajustar à largura");
-                double angle = view.reader("aula.pdf").lookup(".pdf-text-layer").getParent().getRotate();
+                double angle = view.library.reader("aula.pdf").lookup(".pdf-text-layer").getParent().getRotate();
                 if (angle != -90) {
                     throw new AssertionError("turned " + angle);
                 }
@@ -80,12 +80,12 @@ class ReaderViewKeptTest {
             new AnimationTimer() {
                 @Override
                 public void handle(long now) {
-                    if (view.libraryBusy()) {
+                    if (view.library.libraryBusy()) {
                         return;
                     }
                     stop();
                     try {
-                        view.openBook("aula.pdf");
+                        view.library.openBook("aula.pdf");
                         stage.getScene().getRoot().applyCss();
                         stage.getScene().getRoot().layout();
                         then.accept(view);
@@ -101,7 +101,7 @@ class ReaderViewKeptTest {
     }
 
     private static Button button(MainView view, String name) {
-        return view.reader("aula.pdf").lookupAll(".button").stream().filter(b -> name.equals(b.getAccessibleText()))
+        return view.library.reader("aula.pdf").lookupAll(".button").stream().filter(b -> name.equals(b.getAccessibleText()))
                 .findFirst().map(Button.class::cast).orElseThrow(() -> new AssertionError("no button " + name));
     }
 }

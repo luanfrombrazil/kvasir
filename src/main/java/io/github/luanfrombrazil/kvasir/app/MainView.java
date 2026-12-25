@@ -68,7 +68,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
     }
 
-    private final Vault vault;
+    final Vault vault;
     /** The Flashcards module (5.11). */
     private final DeckController deckController;
     /** Configurações (D-117). */
@@ -132,10 +132,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /** The module shown in the center (graph, kanban, calendar...), or null for the start page. */
     private String openView;
     /** Open documents, in the order of their tabs; the start page of a new tab is one too. */
-    private final List<Doc> docs = new ArrayList<>();
+    final List<Doc> docs = new ArrayList<>();
     /** The document showing in the center, or null while a module shows. */
-    private Doc activeDoc;
-    private final BorderPane workspace = new BorderPane();
+    Doc activeDoc;
+    final BorderPane workspace = new BorderPane();
     private final StackPane sidePanel = new StackPane();
     private boolean sideCollapsed;
     boolean barOnRight;
@@ -162,7 +162,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     tabMenu(key, owner, screenX, screenY);
                 }
             });
-    private io.github.luanfrombrazil.kvasir.home.HomeView homeView;
+    io.github.luanfrombrazil.kvasir.home.HomeView homeView;
     private io.github.luanfrombrazil.kvasir.search.SearchPanel searchPanel;
     io.github.luanfrombrazil.kvasir.shell.ModuleBar moduleBar;
     private final javafx.scene.layout.Region pathDivider = new javafx.scene.layout.Region();
@@ -171,7 +171,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     /**
      * An open document: the start page of a new tab (card null) or the note of a card.
      */
-    private record Doc(String key, Card card, String book) {
+    record Doc(String key, Card card, String book) {
         static final String HOME = "home";
 
         boolean home() {
@@ -251,15 +251,15 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
         FilterBridge.setAiCards(() -> aiCards);
         ai.startIfOn();
-        externalLibrary = vault.externalLibrary();
-        libraryFolder = vault.libraryFolder();
+        library.externalLibrary = vault.externalLibrary();
+        library.libraryFolder = vault.libraryFolder();
         // Files left inside the tracks, from before D-96 or put there by hand, go to the Biblioteca.
         int brought = vault.moveFilesToLibrary();
         if (brought > 0) {
             Log.info(brought + " arquivo(s) das trilhas foram para a Biblioteca.");
         }
-        bibliography = new BibliographyBridge(vault, () -> libraryFolder == null ? List.of()
-                : libraryItems.stream().map(item -> BibliographyBridge.reference(item, libraryFolder)).toList());
+        bibliography = new BibliographyBridge(vault, () -> library.libraryFolder == null ? List.of()
+                : library.libraryItems.stream().map(item -> BibliographyBridge.reference(item, library.libraryFolder)).toList());
         composer = new Composer(vault, graphView, graphArea, bibliography, new Composer.Host() {
             @Override
             public void show(java.nio.file.Path pdf, io.github.luanfrombrazil.kvasir.note.PdfView.PointHandler point) {
@@ -282,10 +282,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 fadeFiltered();
             }
         });
-        reading.putAll(vault.readData(READING));
-        kinds.putAll(vault.readData(KINDS));
-        readerSettings = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.of(saved.get(READER_SETTINGS));
-        articleStyle = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.style(saved.get(ARTICLE_STYLE),
+        library.reading.putAll(vault.readData(library.READING));
+        library.kinds.putAll(vault.readData(library.KINDS));
+        library.readerSettings = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.of(saved.get(library.READER_SETTINGS));
+        library.articleStyle = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.style(saved.get(library.ARTICLE_STYLE),
                 io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style.LATEX);
         GlobalSettings.load(saved);
         barOnRight = Boolean.TRUE.equals(saved.get(BAR_ON_RIGHT));
@@ -391,8 +391,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         searchPanel.setPrefSize(560, 420);
         runner.getContent().setAll(searchPanel);
         runner.setAutoHide(true);
-        topBarNode = topBar();
-        workspace.setTop(topBarNode);
+        library.topBarNode = topBar();
+        workspace.setTop(library.topBarNode);
         expandedExplorer = explorerPanel();
         sidePanel.getChildren().setAll(expandedExplorer);
         arrangeSides();
@@ -423,7 +423,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
         // The app opens on the start page (Início B), in a tab of its own.
         openHome();
-        scanLibrary();
+        library.scanLibrary();
     }
 
     /** The Foco, the reminders and the inbox. */
@@ -756,7 +756,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     static final String SETTINGS = "settings";
     private static final String VAULT = "vault";
     private static final String FOCUS = "focus";
-    private static final String SHELF = "shelf";
+    static final String SHELF = "shelf";
     static final String DECK = "deck";
     private static final String VERSIONS = "versions";
     static final String CALENDAR = "calendar";
@@ -779,8 +779,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                     }),
                     AppModule.view(bar(CALENDAR, "Calendário", "calendar", shift(KeyCode.C), view), () -> calendarView, false,
                             this::refreshCalendar),
-                    AppModule.view(bar(SHELF, "Estante", "shelf", shift(KeyCode.L), view), () -> shelfView, false,
-                            this::scanLibrary),
+                    AppModule.view(bar(SHELF, "Estante", "shelf", shift(KeyCode.L), view), () -> library.shelfView, false,
+                            library::scanLibrary),
                     AppModule.view(bar(DECK, "Flashcards", "deck", shift(KeyCode.B), view), deckController::area, true, () -> {
                     }),
                     AppModule.view(bar(VERSIONS, "Versões", "sync", null, view), this::versionsView, false,
@@ -1088,17 +1088,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
             @Override
             public java.nio.file.Path libraryFolder() {
-                return libraryFolder;
+                return library.libraryFolder;
             }
 
             @Override
             public List<io.github.luanfrombrazil.kvasir.library.LibraryItem> libraryItems() {
-                return libraryItems;
+                return library.libraryItems;
             }
 
             @Override
             public Map<String, Object> reading() {
-                return reading;
+                return library.reading;
             }
 
             @Override
@@ -1304,7 +1304,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         return explorerView;
     }
 
-    private javafx.scene.Node viewArea() {
+    javafx.scene.Node viewArea() {
         if (openView == null) {
             return homeView;
         }
@@ -1317,7 +1317,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** Puts a view or a document in the center and brings the bar on top in line with it. */
-    private void showCenter(javafx.scene.Node node) {
+    void showCenter(javafx.scene.Node node) {
         // What was picked on the start page takes the place of its tab, as in a browser.
         if (replacingHome != null && node != homeView) {
             int place = docs.indexOf(replacingHome);
@@ -1331,12 +1331,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             refreshHome();
         }
         // Leaving the book on the whole screen, by any way, gives the window back as it was.
-        if (readerFullScreen && node != fullScreenReader) {
-            exitReaderFullScreen();
+        if (library.readerFullScreen && node != library.fullScreenReader) {
+            library.exitReaderFullScreen();
         }
         workspace.setCenter(node);
         // Theater mode (D-86): around the book, the interface goes almost black.
-        pseudoClassStateChanged(THEATER, node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView);
+        pseudoClassStateChanged(library.THEATER, node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView);
         // The card editor belongs to the views of the track; the start page and the calendar stand alone.
         if (node == graphArea || node == kanbanView || node == listView) {
             if (workspace.getRight() == null) {
@@ -1380,7 +1380,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Tab tab(Doc doc) {
         if (doc.reading()) {
             return new io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Tab(doc.key(),
-                    libraryItem(doc.book()).map(i -> i.title()).orElse(doc.book()), "book");
+                    library.libraryItem(doc.book()).map(i -> i.title()).orElse(doc.book()), "book");
         }
         return doc.home() ? new io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Tab(doc.key(), "Nova aba", null)
                 : new io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Tab(doc.key(), doc.card().title(), "document");
@@ -1406,7 +1406,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         showDoc(home);
     }
 
-    private void showDoc(Doc doc) {
+    void showDoc(Doc doc) {
         if (doc.home()) {
             leaveNote();
             activeDoc = doc;
@@ -1414,7 +1414,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             return;
         }
         if (doc.reading()) {
-            showReader(doc);
+            library.showReader(doc);
             return;
         }
         if (noteEditor == null || cardEditor == null || cardEditor.card() != doc.card()) {
@@ -1432,8 +1432,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private void reopenDoc() {
         while (!closedDocs.isEmpty()) {
             Doc doc = closedDocs.pop();
-            if (doc.reading() && libraryItem(doc.book()).isPresent()) {
-                openBook(doc.book());
+            if (doc.reading() && library.libraryItem(doc.book()).isPresent()) {
+                library.openBook(doc.book());
                 return;
             }
             if (doc.note() && locate(doc.card().id()).isPresent()) {
@@ -1481,7 +1481,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }));
             items.add(Menus.item("Mostrar no explorador", () -> revealInExplorer(id)));
         } else if (doc.reading()) {
-            file = libraryItem(doc.book()).map(io.github.luanfrombrazil.kvasir.library.LibraryItem::file).orElse(null);
+            file = library.libraryItem(doc.book()).map(io.github.luanfrombrazil.kvasir.library.LibraryItem::file).orElse(null);
             items.add(Menus.line());
             items.add(Menus.item("Mostrar na estante", () -> showView(SHELF)));
         }
@@ -1501,7 +1501,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             closedDocs.push(doc);
         }
         if (doc.reading()) {
-            var reader = readers.remove(doc.book());
+            var reader = library.readers.remove(doc.book());
             if (reader != null) {
                 reader.close();
             }
@@ -1522,553 +1522,15 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         }
     }
 
-    private void refreshHome() {
+    void refreshHome() {
         java.util.function.Function<Card, java.time.Instant> changed = vault::lastChanged;
         homeView.show(HomeBridge.recent(vault.tracks(), changed, java.time.Instant.now()),
                 HomeBridge.upcoming(vault.tracks(), java.time.LocalDateTime.now()),
-                ShelfBridge.continueReading(shelfBooks(), reading, 3));
+                ShelfBridge.continueReading(library.shelfBooks(), library.reading, 3));
     }
 
-    // The Estante (D-85): the Biblioteca is a folder outside the vault, chosen once.
-    // The Biblioteca (D-96) is a fixed folder inside .kvasir/, ignored by git.
-    private static final String READING = "reading";
-    private static final String LIBRARY_CACHE = "library-cache";
-    private java.nio.file.Path libraryFolder;
-    private List<io.github.luanfrombrazil.kvasir.library.LibraryItem> libraryItems = List.of();
-    /** Where the reading stopped in each document, by its path inside the Biblioteca. */
-    private final Map<String, Object> reading = new HashMap<>();
-    private final io.github.luanfrombrazil.kvasir.shelf.ShelfView shelfView =
-            new io.github.luanfrombrazil.kvasir.shelf.ShelfView(new io.github.luanfrombrazil.kvasir.shelf.ShelfView.Host() {
-                @Override
-                public void open(String id) {
-                    openBook(id);
-                }
-
-                @Override
-                public void openFolder() {
-                    openLibraryFolder();
-                }
-
-                @Override
-                public java.nio.file.Path file(String id) {
-                    return libraryItem(id).map(io.github.luanfrombrazil.kvasir.library.LibraryItem::file).orElse(null);
-                }
-
-                @Override
-                public void copy(String text) {
-                    javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
-                    content.putString(text);
-                    javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
-                }
-
-                @Override
-                public void classify(String id, io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind kind) {
-                    kinds.put(id, ShelfBridge.kind(kind).name());
-                    attempt(() -> vault.saveData(KINDS, kinds));
-                    showShelf();
-                }
-
-                @Override
-                public void filesDropped(List<java.nio.file.Path> files,
-                                         io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind kind) {
-                    dropIntoLibrary(files, kind);
-                }
-
-                @Override
-                public void reveal(String id) {
-                    libraryItem(id).ifPresent(item -> showInFolder(item.file()));
-                }
-
-                @Override
-                public void openOutside(String id) {
-                    libraryItem(id).ifPresent(item -> MainView.this.openOutside(item.file()));
-                }
-            });
-    private boolean scanning;
-    private boolean scanAgain;
-
-    /**
-     * Files dropped on the shelf move into the Biblioteca (D-96): into Slides or Artigos when that
-     * kind is the one being looked at, so they are already sorted. A folder brings its documents.
-     */
-    void dropIntoLibrary(List<java.nio.file.Path> files, io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind kind) {
-        if (libraryFolder == null) {
-            return;
-        }
-        java.nio.file.Path target = kind == io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind.SLIDES
-                ? libraryFolder.resolve("Slides")
-                : kind == io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind.ARTICLE ? libraryFolder.resolve("Artigos") : libraryFolder;
-        attempt(() -> {
-            Files.createDirectories(target);
-            for (java.nio.file.Path file : files) {
-                java.nio.file.Path source = file.toAbsolutePath().normalize();
-                if (source.startsWith(libraryFolder.toAbsolutePath().normalize())) {
-                    continue;
-                }
-                String name = source.getFileName().toString();
-                java.nio.file.Path destination = target.resolve(name);
-                for (int i = 2; Files.exists(destination); i++) {
-                    int dot = name.lastIndexOf('.');
-                    destination = target.resolve(dot > 0 ? name.substring(0, dot) + "-" + i + name.substring(dot) : name + "-" + i);
-                }
-                Files.move(source, destination);
-            }
-        });
-        scanLibrary();
-    }
-    /** The real cover of each document that has one, by its key; the others get a drawn cover. */
-    private Map<String, java.nio.file.Path> covers = Map.of();
-    /** Livro, Slides or Artigo chosen on the shelf, by key; kept in .kvasir/library-kinds.yaml. */
-    private final Map<String, Object> kinds = new HashMap<>();
-    private static final String KINDS = "library-kinds";
-
-    /** For tests: whether the Biblioteca or its covers are still being read. */
-    boolean libraryBusy() {
-        return scanning;
-    }
-
-    io.github.luanfrombrazil.kvasir.shelf.ShelfView shelfView() {
-        return shelfView;
-    }
-
-    private List<io.github.luanfrombrazil.kvasir.shelf.ShelfView.Book> shelfBooks() {
-        if (libraryFolder == null) {
-            return List.of();
-        }
-        return ShelfBridge.books(libraryFolder, libraryItems, covers, kinds, reading, vault.tracks(), vault.elements(), vault::location);
-    }
-
-    private java.util.Optional<io.github.luanfrombrazil.kvasir.library.LibraryItem> libraryItem(String key) {
-        var loose = looseBooks.get(key);
-        if (loose != null) {
-            return java.util.Optional.of(loose);
-        }
-        return libraryItems.stream().filter(item -> item.key(libraryFolder).equals(key)).findFirst();
-    }
-
-    /** Documents opened in the reader from outside the Biblioteca, such as a PDF placed on the graph. */
-    private final Map<String, io.github.luanfrombrazil.kvasir.library.LibraryItem> looseBooks = new HashMap<>();
-
-    /** Opens any PDF or EPUB in a tab of the reader: as the book of the Biblioteca it is, or on its own. */
-    void openInReader(java.nio.file.Path file) {
-        java.nio.file.Path absolute = file.toAbsolutePath().normalize();
-        var format = io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.of(absolute);
-        if (format == null) {
-            openOutside(file);
-            return;
-        }
-        String key = libraryFolder == null ? null : libraryItems.stream()
-                .filter(item -> item.file().toAbsolutePath().normalize().equals(absolute))
-                .map(item -> item.key(libraryFolder)).findFirst().orElse(null);
-        if (key == null) {
-            key = "file:" + absolute;
-            String name = absolute.getFileName().toString();
-            looseBooks.putIfAbsent(key, new io.github.luanfrombrazil.kvasir.library.LibraryItem(absolute,
-                    io.github.luanfrombrazil.kvasir.library.LibraryItem.Kind.BOOK, format,
-                    name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : name, null, null, null, 0, null, null));
-        }
-        openBook(key);
-    }
-
-    /** Reads the Biblioteca in the background: opening every PDF takes a while the first time. */
-    void scanLibrary() {
-        showShelf();
-        if (libraryFolder == null) {
-            return;
-        }
-        if (scanning) {
-            // Files arrived while reading: read again once this pass ends.
-            scanAgain = true;
-            return;
-        }
-        scanning = true;
-        java.nio.file.Path folder = libraryFolder;
-        Thread worker = new Thread(() -> {
-            try {
-                var scan = io.github.luanfrombrazil.kvasir.library.LibraryScanner.scan(folder, vault.readData(LIBRARY_CACHE));
-                vault.saveData(LIBRARY_CACHE, scan.cache());
-                javafx.application.Platform.runLater(() -> {
-                    if (folder.equals(libraryFolder)) {
-                        libraryItems = scan.items();
-                        showShelf();
-                        if (workspace.getCenter() == homeView) {
-                            refreshHome();
-                        }
-                    }
-                });
-                // Then the real covers, a few at a time; a document without one keeps the drawn cover.
-                java.nio.file.Path cache = vault.cacheFolder("covers");
-                Map<String, java.nio.file.Path> found = new HashMap<>();
-                int count = 0;
-                for (var item : scan.items()) {
-                    java.nio.file.Path cover = io.github.luanfrombrazil.kvasir.library.Covers.cover(item, cache);
-                    if (cover != null) {
-                        found.put(item.key(folder), cover);
-                    }
-                    if (++count % 6 == 0 || count == scan.items().size()) {
-                        Map<String, java.nio.file.Path> ready = Map.copyOf(found);
-                        boolean last = count == scan.items().size();
-                        javafx.application.Platform.runLater(() -> {
-                            if (folder.equals(libraryFolder)) {
-                                covers = ready;
-                                showShelf();
-                                if (workspace.getCenter() == homeView) {
-                                    refreshHome();
-                                }
-                            }
-                            if (last) {
-                                scanning = false;
-                                if (scanAgain) {
-                                    scanAgain = false;
-                                    scanLibrary();
-                                }
-                            }
-                        });
-                    }
-                }
-                if (scan.items().isEmpty()) {
-                    javafx.application.Platform.runLater(() -> scanning = false);
-                }
-            } catch (IOException | RuntimeException e) {
-                javafx.application.Platform.runLater(() -> {
-                    scanning = false;
-                    fail("Erro ao ler a Biblioteca: " + e.getMessage(), e);
-                });
-            }
-        }, "library-scan");
-        worker.setDaemon(true);
-        worker.start();
-    }
-
-    private void showShelf() {
-        shelfView.show(shelfBooks(), libraryFolder != null);
-    }
-
-    /** A folder outside the vault chosen in the settings for the Biblioteca, or null for the default (D-96). */
-    private java.nio.file.Path externalLibrary;
-
-    /**
-     * Configurações › Biblioteca: by default the folder inside .kvasir/; the user may point
-     * it at a folder outside the vault, and come back to the default.
-     */
-    javafx.scene.Node libraryOption() {
-        Label title = new Label("Biblioteca");
-        title.getStyleClass().add("label-text");
-        Label where = new Label();
-        where.setWrapText(true);
-        Runnable refresh = () -> where.setText(externalLibrary == null
-                ? "Pasta do acervo" : externalLibrary.toString());
-        refresh.run();
-        Button choose = new Button("Usar uma pasta externa…");
-        choose.setOnAction(e -> {
-            javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
-            chooser.setTitle("Pasta externa da Biblioteca");
-            java.io.File folder = chooser.showDialog(choose.getScene().getWindow());
-            if (folder != null) {
-                changeLibrary(folder.toPath());
-                refresh.run();
-            }
-        });
-        Button reset = new Button("Voltar à pasta do acervo");
-        reset.setOnAction(e -> {
-            changeLibrary(null);
-            refresh.run();
-        });
-        return new VBox(6, title, where, new HBox(8, choose, reset));
-    }
-
-    /** Points the Biblioteca at another folder; nothing is moved, the shelf only reads the new one. */
-    private void changeLibrary(java.nio.file.Path external) {
-        externalLibrary = external;
-        saveSettings();
-        attempt(() -> libraryFolder = vault.libraryFolder());
-        libraryItems = List.of();
-        readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
-        readers.clear();
-        docs.removeIf(Doc::reading);
-        if (activeDoc != null && activeDoc.reading()) {
-            activeDoc = null;
-            showCenter(viewArea());
-        }
-        scanLibrary();
-    }
-
-    /** The Biblioteca is a fixed folder of the vault (D-96): this opens it so files can be put there. */
-    private void openLibraryFolder() {
-        if (libraryFolder != null) {
-            openOutside(libraryFolder);
-        }
-    }
-
-    /** Continuar leitura: the document opens in the reader (D-86), in a tab of its own, where it stopped. */
-    void openBook(String id) {
-        if (libraryItem(id).isEmpty()) {
-            return;
-        }
-        String key = "book:" + id;
-        Doc doc = docs.stream().filter(d -> d.key().equals(key)).findFirst().orElseGet(() -> {
-            Doc created = new Doc(key, null, id);
-            int at = activeDoc == null ? docs.size() : docs.indexOf(activeDoc) + 1;
-            docs.add(at, created);
-            return created;
-        });
-        showDoc(doc);
-    }
-
-    private final Map<String, io.github.luanfrombrazil.kvasir.reader.ReaderView> readers = new HashMap<>();
-    private static final String READER_SETTINGS = "reader";
-    private static final String ARTICLE_STYLE = "reader-article-style";
-    /** The articles have a page style of their own; the other choices are the same for every document. */
-    private io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style articleStyle =
-            io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style.LATEX;
-    private io.github.luanfrombrazil.kvasir.reader.ReaderSettings readerSettings =
-            io.github.luanfrombrazil.kvasir.reader.ReaderSettings.DEFAULT;
-    private final javafx.animation.PauseTransition readingPause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
-
-    /** For tests: the reader of an open document. */
-    io.github.luanfrombrazil.kvasir.reader.ReaderView reader(String id) {
-        return readers.get(id);
-    }
-
-    private boolean isArticle(String id) {
-        if (kinds.get(id) instanceof String chosen) {
-            return chosen.equals(io.github.luanfrombrazil.kvasir.library.LibraryItem.Kind.ARTICLE.name());
-        }
-        return libraryItem(id).map(i -> i.kind() == io.github.luanfrombrazil.kvasir.library.LibraryItem.Kind.ARTICLE).orElse(false);
-    }
-
-    private void showReader(Doc doc) {
-        var item = libraryItem(doc.book()).orElse(null);
-        if (item == null) {
-            return;
-        }
-        var reader = readers.get(doc.book());
-        if (reader == null) {
-            Map<String, Object> entry = readingEntry(doc.book());
-            int chapter = entry.get("chapter") instanceof Number n ? n.intValue() : 0;
-            double fraction = entry.get("fraction") instanceof Number f ? f.doubleValue()
-                    : entry.get("page") instanceof Number p && item.format() == io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.PDF
-                    ? Math.max(0, p.intValue() - 1) : 0;
-            try {
-                reader = io.github.luanfrombrazil.kvasir.reader.ReaderView.open(item.file(), item.title(),
-                        isArticle(doc.book()) ? readerSettings.with(articleStyle) : readerSettings,
-                        chapter, fraction, readerHost(doc.book()));
-            } catch (IOException | RuntimeException e) {
-                fail("Erro ao abrir o livro: " + e.getMessage(), e);
-                openOutside(item.file());
-                return;
-            }
-            readers.put(doc.book(), reader);
-            reader.setMarks(savedMarks(doc.book(), "marks"));
-            reader.setBookmarks(savedMarks(doc.book(), "bookmarks"));
-            reader.setView(new io.github.luanfrombrazil.kvasir.reader.Pages.View(
-                    "height".equals(entry.get("fit")) ? io.github.luanfrombrazil.kvasir.reader.Pages.Fit.HEIGHT
-                            : "width".equals(entry.get("fit")) ? io.github.luanfrombrazil.kvasir.reader.Pages.Fit.WIDTH : null,
-                    entry.get("turns") instanceof Number turns ? turns.intValue() : 0));
-            reader.setCenteredOnWindow(true);
-        }
-        leaveNote();
-        activeDoc = doc;
-        Map<String, Object> entry = readingEntry(doc.book());
-        entry.put("opened", System.currentTimeMillis());
-        reading.put(doc.book(), entry);
-        saveReading();
-        showCenter(reader);
-        reader.requestFocus();
-    }
-
-    private io.github.luanfrombrazil.kvasir.reader.ReaderView.Host readerHost(String id) {
-        return new io.github.luanfrombrazil.kvasir.reader.ReaderView.Host() {
-            @Override
-            public void back() {
-                showView(SHELF);
-            }
-
-            @Override
-            public void moved(int chapter, double fraction, int page, int pages, double progress) {
-                Map<String, Object> entry = readingEntry(id);
-                entry.put("chapter", chapter);
-                entry.put("fraction", fraction);
-                entry.put("progress", progress);
-                if (page > 0) {
-                    entry.put("page", page);
-                    entry.put("pages", pages);
-                }
-                if (progress >= 0.999) {
-                    entry.put("done", true);
-                }
-                reading.put(id, entry);
-                readingPause.setOnFinished(e -> saveReading());
-                readingPause.playFromStart();
-            }
-
-            @Override
-            public void settingsChanged(io.github.luanfrombrazil.kvasir.reader.ReaderSettings settings) {
-                if (isArticle(id)) {
-                    articleStyle = settings.style();
-                    readerSettings = settings.with(readerSettings.style());
-                } else {
-                    readerSettings = settings;
-                }
-                saveSettings();
-            }
-
-            @Override
-            public void theater(boolean on) {
-                pseudoClassStateChanged(THEATER, on);
-                var reader = readers.get(id);
-                if (reader != null) {
-                    reader.setCenteredOnWindow(on);
-                }
-            }
-
-            @Override
-            public void marksChanged(List<io.github.luanfrombrazil.kvasir.reader.Pages.Mark> marks) {
-                Map<String, Object> entry = readingEntry(id);
-                var reader = readers.get(id);
-                int chapters = reader == null ? 1 : Math.max(1, reader.chapterCount());
-                List<Map<String, Object>> kept = new ArrayList<>();
-                for (var mark : marks) {
-                    Map<String, Object> data = new HashMap<>();
-                    data.put("chapter", mark.chapter());
-                    data.put("block", mark.block());
-                    data.put("start", mark.start());
-                    data.put("end", mark.end());
-                    data.put("color", mark.color());
-                    data.put("text", mark.text());
-                    if (mark.note() != null) {
-                        data.put("note", mark.note());
-                    }
-                    // Where it is in the book, from 0 to 1, for the little tab on the cover in the Estante.
-                    data.put("at", Math.min(1, (mark.chapter() + 0.5) / chapters));
-                    kept.add(data);
-                }
-                entry.put("marks", kept);
-                reading.put(id, entry);
-                saveReading();
-            }
-
-            @Override
-            public void bookmarksChanged(List<io.github.luanfrombrazil.kvasir.reader.Pages.Mark> bookmarks) {
-                Map<String, Object> entry = readingEntry(id);
-                List<Map<String, Object>> kept = new ArrayList<>();
-                for (var bookmark : bookmarks) {
-                    Map<String, Object> saved = new HashMap<>(Map.of("chapter", bookmark.chapter(), "block", bookmark.block(),
-                            "start", bookmark.start(), "end", bookmark.end()));
-                    if (bookmark.note() != null) {
-                        saved.put("note", bookmark.note());
-                    }
-                    kept.add(saved);
-                }
-                entry.put("bookmarks", kept);
-                reading.put(id, entry);
-                saveReading();
-            }
-
-            @Override
-            public void viewChanged(io.github.luanfrombrazil.kvasir.reader.Pages.View view) {
-                Map<String, Object> entry = readingEntry(id);
-                if (view.fit() == null) {
-                    entry.remove("fit");
-                } else {
-                    entry.put("fit", view.fit().name().toLowerCase(java.util.Locale.ROOT));
-                }
-                entry.put("turns", view.turns());
-                reading.put(id, entry);
-                saveReading();
-            }
-
-            @Override
-            public void fullScreen() {
-                toggleReaderFullScreen();
-            }
-        };
-    }
-
-    private static final javafx.css.PseudoClass THEATER = javafx.css.PseudoClass.getPseudoClass("theater");
-    private boolean readerFullScreen;
-    private javafx.scene.Node fullScreenReader;
-    private javafx.scene.Node topBarNode;
-
-    /**
-     * The corners of the reader: the book alone on the whole screen, with no bar, explorer or tabs;
-     * the same button, or Esc, brings everything back.
-     */
-    void toggleReaderFullScreen() {
-        if (!(getScene() != null && getScene().getWindow() instanceof Stage stage)) {
-            return;
-        }
-        if (!readerFullScreen) {
-            readerFullScreen = true;
-            fullScreenReader = workspace.getCenter();
-            setLeft(null);
-            setRight(null);
-            workspace.setTop(null);
-            stage.setFullScreenExitHint("");
-            stage.fullScreenProperty().addListener(new javafx.beans.value.ChangeListener<>() {
-                @Override
-                public void changed(javafx.beans.value.ObservableValue<? extends Boolean> o, Boolean was, Boolean now) {
-                    if (!now) {
-                        stage.fullScreenProperty().removeListener(this);
-                        leaveReaderFullScreen();
-                    }
-                }
-            });
-            stage.setFullScreen(true);
-        } else {
-            stage.setFullScreen(false);
-            leaveReaderFullScreen();
-        }
-    }
-
-    private void exitReaderFullScreen() {
-        if (getScene() != null && getScene().getWindow() instanceof Stage stage && stage.isFullScreen()) {
-            stage.setFullScreen(false);
-        }
-        leaveReaderFullScreen();
-    }
-
-    private void leaveReaderFullScreen() {
-        if (!readerFullScreen) {
-            return;
-        }
-        readerFullScreen = false;
-        fullScreenReader = null;
-        workspace.setTop(topBarNode);
-        arrangeSides();
-    }
-
-    private Map<String, Object> readingEntry(String id) {
-        Map<String, Object> entry = new HashMap<>();
-        if (reading.get(id) instanceof Map<?, ?> old) {
-            old.forEach((k, v) -> entry.put(String.valueOf(k), v));
-        }
-        return entry;
-    }
-
-    /** The marks or the bookmarks kept for a book in reading.yaml, as the reader takes them. */
-    private List<io.github.luanfrombrazil.kvasir.reader.Pages.Mark> savedMarks(String id, String list) {
-        List<io.github.luanfrombrazil.kvasir.reader.Pages.Mark> marks = new ArrayList<>();
-        if (readingEntry(id).get(list) instanceof List<?> items) {
-            for (Object item : items) {
-                if (item instanceof Map<?, ?> m && m.get("chapter") instanceof Number chapter
-                        && m.get("block") instanceof Number block && m.get("start") instanceof Number start
-                        && m.get("end") instanceof Number end) {
-                    String color = m.get("color") instanceof String c && c.startsWith("#") ? c
-                            : io.github.luanfrombrazil.kvasir.card.NoteColor.YELLOW.hex();
-                    marks.add(new io.github.luanfrombrazil.kvasir.reader.Pages.Mark(chapter.intValue(),
-                            block.intValue(), start.intValue(), end.intValue(), color,
-                            m.get("note") instanceof String note ? note : null,
-                            m.get("text") instanceof String text ? text : ""));
-                }
-            }
-        }
-        return marks;
-    }
-
-    private void saveReading() {
-        attempt(() -> vault.saveData(READING, reading));
-    }
+    /** A Estante e o leitor (D-85, D-96): a Biblioteca, as capas, a leitura e as abas do leitor. */
+    final LibraryController library = new LibraryController(this);
 
     private io.github.luanfrombrazil.kvasir.home.HomeView.Actions homeActions() {
         return new io.github.luanfrombrazil.kvasir.home.HomeView.Actions() {
@@ -2104,7 +1566,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
             @Override
             public void openBook(String id) {
-                fromHome(() -> MainView.this.openBook(id));
+                fromHome(() -> library.openBook(id));
             }
         };
     }
@@ -2175,7 +1637,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
                 return bibliography.works().stream()
                         .map(work -> new io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch.Row(work,
                                 uses.getOrDefault(work.id(), 0), mine != null && mine.has(work.id()),
-                                covers.containsKey(work.id()) ? covers.get(work.id()).toUri().toString() : null))
+                                library.covers.containsKey(work.id()) ? library.covers.get(work.id()).toUri().toString() : null))
                         .toList();
             }
 
@@ -4890,7 +4352,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             // A PDF opens in the same paper as a note, beside the graph.
             workspace.setRight(NotePaper.file(file, () -> openOutside(file), () -> {
                 workspace.setRight(null);
-                openInReader(file);
+                library.openInReader(file);
             }, () -> workspace.setRight(null)));
             return;
         }
@@ -5283,7 +4745,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** The works of the Biblioteca, as a card's bibliography keeps them. */
     List<io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work> libraryWorks() {
-        if (libraryFolder == null) {
+        if (library.libraryFolder == null) {
             return List.of();
         }
         return bibliography.works().stream()
@@ -5302,16 +4764,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             if (online.url() != null) {
                 openLink(online.url());
             }
-        } else if (libraryItem(key).isPresent()) {
-            openBook(key);
+        } else if (library.libraryItem(key).isPresent()) {
+            library.openBook(key);
         } else if (workFound(key)) {
-            openInReader(libraryFolder.resolve(key));
+            library.openInReader(library.libraryFolder.resolve(key));
         }
     }
 
     /** Whether a work's file is still in the Biblioteca (D-85: a missing one is a ghost). */
     boolean workFound(String key) {
-        return bibliography.added(key) != null || libraryFolder != null && Files.exists(libraryFolder.resolve(key));
+        return bibliography.added(key) != null || library.libraryFolder != null && Files.exists(library.libraryFolder.resolve(key));
     }
 
     /** The other cards of the open level, named by file name, or by path when the name repeats. */
@@ -5364,10 +4826,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         day.close();
         closeNoteEditor();
         composer.close();
-        readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
-        if (readingPause.getStatus() == javafx.animation.Animation.Status.RUNNING) {
-            readingPause.stop();
-            saveReading();
+        library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
+        if (library.readingPause.getStatus() == javafx.animation.Animation.Status.RUNNING) {
+            library.readingPause.stop();
+            library.saveReading();
         }
     }
 
@@ -5391,7 +4853,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** Another tab or a module takes the center: the note is saved and its editor let go; its tab stays. */
-    private void leaveNote() {
+    void leaveNote() {
         if (noteEditor == null) {
             return;
         }
@@ -5655,11 +5117,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             settings.put(PANEL_ON_RIGHT, panelOnRight);
             settings.put(SIDE_COLLAPSED, sideCollapsed);
             settings.put(DEFAULT_DISPLAY, defaultDisplay.toData());
-            settings.put(READER_SETTINGS, readerSettings.toData());
-            settings.put(ARTICLE_STYLE, articleStyle.name());
+            settings.put(library.READER_SETTINGS, library.readerSettings.toData());
+            settings.put(library.ARTICLE_STYLE, library.articleStyle.name());
             GlobalSettings.save(settings);
-            if (externalLibrary != null) {
-                settings.put(Vault.EXTERNAL_LIBRARY, externalLibrary.toString());
+            if (library.externalLibrary != null) {
+                settings.put(Vault.EXTERNAL_LIBRARY, library.externalLibrary.toString());
             }
             vault.saveSettings(settings);
         });
@@ -5679,7 +5141,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     }
 
     /** An error of the app: in the status, and in the log with where it came from. */
-    private void fail(String text, Throwable error) {
+    void fail(String text, Throwable error) {
         status.setText(text);
         Log.error(text, error);
     }

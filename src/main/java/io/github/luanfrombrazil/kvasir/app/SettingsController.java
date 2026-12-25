@@ -58,7 +58,7 @@ final class SettingsController {
             pages.put(SettingsWindow.CALENDAR, this::calendarPage);
             pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
             pages.put(SettingsWindow.MODULES, this::modulesPage);
-            pages.put(SettingsWindow.LIBRARY, main::libraryOption);
+            pages.put(SettingsWindow.LIBRARY, main.library::libraryOption);
             pages.put(SettingsWindow.AI, () -> main.ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
             pages.put(SettingsWindow.SHORTCUTS, this::shortcutsPage);

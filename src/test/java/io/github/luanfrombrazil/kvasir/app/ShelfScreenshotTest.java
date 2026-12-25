@@ -85,16 +85,16 @@ class ShelfScreenshotTest {
                     Scene scene = new Scene(view, 1440, 900);
                     scene.getStylesheets().add(MainView.class.getResource("kvasir.css").toExternalForm());
                     view.showView("shelf");
-                    waitFor(() -> view.shelfView().shownIds().size() == 7 && !view.libraryBusy(), () -> {
+                    waitFor(() -> view.library.shelfView().shownIds().size() == 7 && !view.library.libraryBusy(), () -> {
                         view.applyCss();
                         view.layout();
                         write(scene.snapshot(null), folder.resolve("shelf-all.png"));
-                        view.shelfView().setKind(io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind.BOOK);
+                        view.library.shelfView().setKind(io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind.BOOK);
                         view.applyCss();
                         view.layout();
                         write(scene.snapshot(null), folder.resolve("shelf-books.png"));
-                        view.shelfView().setKind(null);
-                        view.shelfView().setCarousel(true);
+                        view.library.shelfView().setKind(null);
+                        view.library.shelfView().setCarousel(true);
                         view.applyCss();
                         view.layout();
                         // Without a window there is no pulse: the scroll pane would show its old picture.
@@ -109,11 +109,11 @@ class ShelfScreenshotTest {
                         write(scene.snapshot(null), folder.resolve("home-reading.png"));
 
                         // The reader: the EPUB in theater mode, set in the LaTeX page style, one page at a time.
-                        view.openBook("Leituras/geb.epub");
-                        if (!"book".equals(view.centerShows()) || view.reader("Leituras/geb.epub") == null) {
+                        view.library.openBook("Leituras/geb.epub");
+                        if (!"book".equals(view.centerShows()) || view.library.reader("Leituras/geb.epub") == null) {
                             throw new AssertionError("Continuar leitura did not open the reader");
                         }
-                        var reader = view.reader("Leituras/geb.epub");
+                        var reader = view.library.reader("Leituras/geb.epub");
                         view.applyCss();
                         view.layout();
                         String first = reader.where();
@@ -185,8 +185,8 @@ class ShelfScreenshotTest {
                             view.applyCss();
                             view.layout();
                             write(scene.snapshot(null), folder.resolve("reader-aa.png"));
-                            view.openBook("Calculo/stewart-calculo-vol1.pdf");
-                            var pdf = view.reader("Calculo/stewart-calculo-vol1.pdf");
+                            view.library.openBook("Calculo/stewart-calculo-vol1.pdf");
+                            var pdf = view.library.reader("Calculo/stewart-calculo-vol1.pdf");
                             if (!pdf.where().startsWith("182 ")) {
                                 throw new AssertionError("The PDF did not open where the reading stopped: " + pdf.where());
                             }
@@ -197,7 +197,7 @@ class ShelfScreenshotTest {
                                 // A file dropped on the shelf moves into the Biblioteca and shows up.
                                 try {
                                     Path outside = pdf(root.resolve("fora/novo-livro.pdf"), "Livro novo", "Autor", 3, null);
-                                    view.dropIntoLibrary(List.of(outside), null);
+                                    view.library.dropIntoLibrary(List.of(outside), null);
                                     if (Files.exists(outside) || !Files.exists(library.resolve("novo-livro.pdf"))) {
                                         throw new AssertionError("The dropped file was not moved into the Biblioteca");
                                     }
@@ -205,7 +205,7 @@ class ShelfScreenshotTest {
                                     done.completeExceptionally(failure);
                                     return;
                                 }
-                                waitFor(() -> view.shelfView().shownIds().size() == 8 && !view.libraryBusy(),
+                                waitFor(() -> view.library.shelfView().shownIds().size() == 8 && !view.library.libraryBusy(),
                                         () -> done.complete(null), done);
                             }, done);
                         }, done);
