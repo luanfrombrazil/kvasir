@@ -425,7 +425,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             }
         });
 
-        moduleBar = new io.github.luanfrombrazil.kvasir.shell.ModuleBar(modules(), hiddenModules,
+        moduleBar = new io.github.luanfrombrazil.kvasir.shell.ModuleBar(appModules().stream().map(AppModule::bar).toList(), hiddenModules,
                 new io.github.luanfrombrazil.kvasir.shell.ModuleBar.Host() {
                     @Override
                     public void open(io.github.luanfrombrazil.kvasir.shell.BarModule module) {
@@ -837,27 +837,55 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
     private static final String SHELF = "shelf";
     private static final String DECK = "deck";
     private static final String VERSIONS = "versions";
-    private static final List<String> VIEWS = List.of(EXPLORER, "graph", "kanban", LIST, "calendar", SHELF, DECK, VERSIONS);
-    /** The views of a track, where the card editor and the filter belong. */
-    private static final List<String> TRACK_VIEWS = List.of("graph", "kanban", LIST, DECK);
     private static final String CALENDAR = "calendar";
 
-    private static List<io.github.luanfrombrazil.kvasir.shell.BarModule> modules() {
-        var view = io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.VIEW;
-        var panel = io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.PANEL;
-        var action = io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.ACTION;
-        return List.of(
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(EXPLORER, "Explorador", "folder", shift(KeyCode.E), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule("graph", "Grafo", "graph", shift(KeyCode.G), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule("kanban", "Kanban", "kanban", shift(KeyCode.K), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(LIST, "Lista", "list", shift(KeyCode.I), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule("calendar", "Calendário", "calendar", shift(KeyCode.C), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(SHELF, "Estante", "shelf", shift(KeyCode.L), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(DECK, "Flashcards", "deck", shift(KeyCode.B), view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(VERSIONS, "Versões", "sync", null, view, false),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(FOCUS, "Foco", "tomato", null, action, true),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(VAULT, "Acervo", "vault", null, action, true),
-                new io.github.luanfrombrazil.kvasir.shell.BarModule(SETTINGS, "Configurações", "sliders", null, action, true));
+    /** The modules of the bar, in their order on it; made once, when the bar is made. */
+    private List<AppModule> appModules;
+
+    private List<AppModule> appModules() {
+        if (appModules == null) {
+            var view = io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.VIEW;
+            var action = io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.ACTION;
+            appModules = List.of(
+                    AppModule.view(bar(EXPLORER, "Explorador", "folder", shift(KeyCode.E), view), () -> explorerView, false,
+                            this::refreshExplorerView),
+                    AppModule.view(bar("graph", "Grafo", "graph", shift(KeyCode.G), view), () -> graphArea, true, () -> {
+                    }),
+                    AppModule.view(bar(KANBAN, "Kanban", "kanban", shift(KeyCode.K), view), () -> kanbanView, true, () -> {
+                    }),
+                    AppModule.view(bar(LIST, "Lista", "list", shift(KeyCode.I), view), () -> listView, true, () -> {
+                    }),
+                    AppModule.view(bar(CALENDAR, "Calendário", "calendar", shift(KeyCode.C), view), () -> calendarView, false,
+                            this::refreshCalendar),
+                    AppModule.view(bar(SHELF, "Estante", "shelf", shift(KeyCode.L), view), () -> shelfView, false,
+                            this::scanLibrary),
+                    AppModule.view(bar(DECK, "Flashcards", "deck", shift(KeyCode.B), view), () -> deckArea, true, () -> {
+                    }),
+                    AppModule.view(bar(VERSIONS, "Versões", "sync", null, view), this::versionsView, false,
+                            () -> versionsView().refresh(true)),
+                    AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(FOCUS, "Foco", "tomato", null, action, true),
+                            () -> moduleBar.withButton(FOCUS, button -> day.focus().open(button, barOnRight))),
+                    AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(VAULT, "Acervo", "vault", null, action, true),
+                            this::vaultMenu),
+                    AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(SETTINGS, "Configurações", "sliders", null, action, true),
+                            this::openSettings));
+        }
+        return appModules;
+    }
+
+    private static io.github.luanfrombrazil.kvasir.shell.BarModule bar(String id, String name, String icon, KeyCombination shortcut,
+                                                                       io.github.luanfrombrazil.kvasir.shell.BarModule.Kind kind) {
+        return new io.github.luanfrombrazil.kvasir.shell.BarModule(id, name, icon, shortcut, kind, false);
+    }
+
+    /** Whether the module of this id is a view shown in the center. */
+    private boolean isView(String id) {
+        return AppModule.find(appModules(), id).filter(AppModule::isView).isPresent();
+    }
+
+    /** Whether the module of this id is a view of a track, where the card editor and the filter belong. */
+    private boolean isTrackView(String id) {
+        return id != null && AppModule.find(appModules(), id).filter(AppModule::ofTrack).isPresent();
     }
 
     private static KeyCombination shift(KeyCode key) {
@@ -868,15 +896,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         switch (module.kind()) {
             case VIEW -> showView(module.id());
             case PANEL -> togglePanel(module.id());
-            case ACTION -> {
-                if (SETTINGS.equals(module.id())) {
-                    openSettings();
-                } else if (VAULT.equals(module.id())) {
-                    vaultMenu();
-                } else if (FOCUS.equals(module.id())) {
-                    moduleBar.withButton(FOCUS, button -> day.focus().open(button, barOnRight));
-                }
-            }
+            case ACTION -> AppModule.find(appModules(), module.id()).ifPresent(found -> found.opened().run());
         }
     }
 
@@ -897,21 +917,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
         if (filterPopup != null) {
             filterPopup.hide();
         }
-        if (!VIEWS.contains(id)) {
+        AppModule module = AppModule.find(appModules(), id).filter(AppModule::isView).orElse(null);
+        if (module == null) {
             return;
         }
         leaveNote();
         openView = id;
         activeDoc = null;
-        if (CALENDAR.equals(id)) {
-            refreshCalendar();
-        } else if (SHELF.equals(id)) {
-            scanLibrary();
-        } else if (EXPLORER.equals(id)) {
-            refreshExplorerView();
-        } else if (VERSIONS.equals(id)) {
-            versionsView().refresh(true);
-        }
+        module.opened().run();
         showCenter(viewArea());
     }
 
@@ -1288,20 +1301,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
             return homeView;
         }
         // With no track, the views of a track and an empty Explorador show only the way to make one.
-        if (editor == null && TRACK_VIEWS.contains(openView)
+        if (editor == null && isTrackView(openView)
                 || EXPLORER.equals(openView) && vault.tracks().isEmpty()) {
             return emptyState();
         }
-        return switch (openView) {
-            case "calendar" -> calendarView;
-            case "kanban" -> kanbanView;
-            case LIST -> listView;
-            case SHELF -> shelfView;
-            case DECK -> deckArea;
-            case EXPLORER -> explorerView;
-            case VERSIONS -> versionsView();
-            default -> graphArea;
-        };
+        return AppModule.find(appModules(), openView).filter(AppModule::isView).map(m -> m.view().get()).orElse(graphArea);
     }
 
     /** Puts a view or a document in the center and brings the bar on top in line with it. */
@@ -2774,7 +2778,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** For tests: the modules shown on the bar. */
     List<String> visibleViews() {
-        return moduleBar.shownIds().stream().filter(VIEWS::contains).toList();
+        return moduleBar.shownIds().stream().filter(this::isView).toList();
     }
 
     /** Hides a module from the bar or shows it again, as its box in the right click menu does. */
@@ -3007,7 +3011,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor, Ca
 
     /** The module shown in the center, when it is one of the track's views. */
     private String shownModule() {
-        return activeDoc == null && openView != null && TRACK_VIEWS.contains(openView) ? openView : null;
+        return activeDoc == null && isTrackView(openView) ? openView : null;
     }
 
     /** Changes the view shown of a module, keeps it in the track's file and shows the result. */
