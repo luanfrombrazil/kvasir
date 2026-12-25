@@ -8,9 +8,10 @@ import java.util.List;
 
 /**
  * The shape a card is drawn with, and what only that shape shows (D-82). The shape changes the
- * drawing only: every card keeps its state, tasks and connections.
+ * drawing only: every card keeps its state, tasks and connections. Not sealed: a module outside the graph
+ * can have a look of its own, drawn by the painter it gives to {@code ShapePainters.register}.
  */
-public sealed interface Look {
+public interface Look {
 
     Topic TOPIC = new Topic();
 
