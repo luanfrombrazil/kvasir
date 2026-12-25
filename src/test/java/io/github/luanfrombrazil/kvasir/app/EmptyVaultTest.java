@@ -57,7 +57,7 @@ class EmptyVaultTest {
                 view.showView("calendar");
                 assertFalse(emptyState(scene), "the calendar keeps its days");
                 assertFalse(view.calendar.canCreateCard(), "no card can be made on a day");
-                view.paletteActions();
+                view.home.paletteActions();
                 view.views.viewItems();
                 view.openSettings(SettingsWindow.STATES, null);
                 Node button = view.settingsWindow().scene().getRoot().lookup(".settings-empty");

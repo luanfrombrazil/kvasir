@@ -104,7 +104,7 @@ class ContextMenusCaptureTest {
                     menus.shown().hide();
 
                     view.graphView().setSelection(List.of(derivatives.id()));
-                    List<String> palette = view.paletteActions().stream().map(MenuItem::getText).toList();
+                    List<String> palette = view.home.paletteActions().stream().map(MenuItem::getText).toList();
                     expect(palette.containsAll(List.of("Abrir nota", "Renomear", "Duplicar", "Estado › Em andamento",
                             "Selecionar › Pré-requisitos", "Ajustar à tela", "Recolher tudo no explorador")), "palette: " + palette);
 

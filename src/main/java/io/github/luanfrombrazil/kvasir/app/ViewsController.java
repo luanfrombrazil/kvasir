@@ -618,7 +618,7 @@ final class ViewsController {
         items.add(new javafx.scene.control.SeparatorMenuItem());
         javafx.scene.control.MenuItem compose = new javafx.scene.control.MenuItem("Compor documento");
         compose.setDisable(main.editor == null);
-        compose.setOnAction(a -> main.composeDocument());
+        compose.setOnAction(a -> main.home.composeDocument());
         items.add(compose);
         return items;
     }

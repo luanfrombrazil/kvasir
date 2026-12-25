@@ -37,7 +37,7 @@ class ComposeMouseTest {
 
     @Test
     void aBookIsFoundAndThePathBecomesADocument() throws Exception {
-        MainView.useBookSource(query -> List.of(new Reference("isbn-9788522112586", "Cálculo, vol. 1", "James Stewart",
+        HomeController.useBookSource(query -> List.of(new Reference("isbn-9788522112586", "Cálculo, vol. 1", "James Stewart",
                 "Cengage", "2013", "9788522112586", null, false, false)));
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
@@ -82,7 +82,7 @@ class ComposeMouseTest {
         hands.capture("fase9-biblioteca-adicionado.png");
         hands.click(() -> hands.find("Fechar"));
         hands.pause(10);
-        hands.then(() -> view.composeDocument());
+        hands.then(() -> view.home.composeDocument());
         hands.pause(60);
         // The first card and the last one bring the two in between.
         hands.clickAt(() -> card(0), 1, MouseButton.PRIMARY);

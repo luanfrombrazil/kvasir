@@ -156,7 +156,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 }
             });
     io.github.luanfrombrazil.kvasir.home.HomeView homeView;
-    private io.github.luanfrombrazil.kvasir.search.SearchPanel searchPanel;
+    io.github.luanfrombrazil.kvasir.search.SearchPanel searchPanel;
     io.github.luanfrombrazil.kvasir.shell.ModuleBar moduleBar;
     private final javafx.scene.layout.Region pathDivider = new javafx.scene.layout.Region();
     private final HBox moduleTools = new HBox(8);
@@ -374,16 +374,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(moduleBar);
         day = new DayBridge(vault, dayHost(), java.time.LocalDateTime.now());
         getChildren().add(day.board());
-        homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(homeActions());
+        homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(home.homeActions());
         searchPanel = new io.github.luanfrombrazil.kvasir.search.SearchPanel(
                 query -> SearchBridge.find(vault.tracks(), query, notes::readNote, aiCards), id -> {
-                    runner.hide();
-                    openCardInGraph(id);
+                    home.runner.hide();
+                    home.openCardInGraph(id);
                 });
         searchPanel.getStyleClass().add("runner");
         searchPanel.setPrefSize(560, 420);
-        runner.getContent().setAll(searchPanel);
-        runner.setAutoHide(true);
+        home.runner.getContent().setAll(searchPanel);
+        home.runner.setAutoHide(true);
         library.topBarNode = topBar();
         workspace.setTop(library.topBarNode);
         explorerPane.expandedExplorer = explorerPane.explorerPanel();
@@ -466,7 +466,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
             @Override
             public void openCard(String id) {
-                openCardNote(id);
+                home.openCardNote(id);
             }
 
             @Override
@@ -528,7 +528,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         attempt(() -> {
             Card note = vault.diaryNote(java.time.LocalDate.now());
             explorerPane.rebuildExplorer();
-            openCardNote(note.id());
+            home.openCardNote(note.id());
         });
     }
 
@@ -614,7 +614,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** Opens the level where the card lives, without changing what the center shows. */
     boolean goToLevelOf(String id) {
-        return openLevelOf(id).map(found -> editor != null && editor.level().contains(found.card())).orElse(false);
+        return home.openLevelOf(id).map(found -> editor != null && editor.level().contains(found.card())).orElse(false);
     }
 
     /** Back to the level above the inner graph that is open (Alt ←). */
@@ -807,7 +807,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return new KeyCodeCombination(key, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
     }
 
-    private void openModule(io.github.luanfrombrazil.kvasir.shell.BarModule module) {
+    void openModule(io.github.luanfrombrazil.kvasir.shell.BarModule module) {
         switch (module.kind()) {
             case VIEW -> showView(module.id());
             case PANEL -> togglePanel(module.id());
@@ -853,7 +853,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 public void open(io.github.luanfrombrazil.kvasir.explorer.ExplorerView.Item item) {
                     Object ref = explorerRefs.get(item.id());
                     if (ref instanceof Card card) {
-                        openCardNote(card.id());
+                        home.openCardNote(card.id());
                     } else if (ref instanceof Track track) {
                         attempt(() -> openTrack(track));
                         showView("graph");
@@ -1383,7 +1383,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private Doc replacingHome;
 
     /** Runs an option of the start page: what it opens replaces the tab "Nova aba". */
-    private void fromHome(Runnable action) {
+    void fromHome(Runnable action) {
         replacingHome = activeDoc != null && activeDoc.home() ? activeDoc : null;
         action.run();
     }
@@ -1449,7 +1449,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
     }
 
-    private List<javafx.scene.control.MenuItem> tabItems(String key) {
+    List<javafx.scene.control.MenuItem> tabItems(String key) {
         Doc doc = docs.stream().filter(d -> d.key().equals(key)).findFirst().orElse(null);
         if (doc == null) {
             return List.of();
@@ -1470,7 +1470,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             items.add(Menus.line());
             items.add(Menus.item("Mostrar no grafo", () -> {
                 showView("graph");
-                openCardInGraph(id);
+                home.openCardInGraph(id);
             }));
             items.add(Menus.item("Mostrar no explorador", () -> revealInExplorer(id)));
         } else if (doc.reading()) {
@@ -1525,280 +1525,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** A Estante e o leitor (D-85, D-96): a Biblioteca, as capas, a leitura e as abas do leitor. */
     final LibraryController library = new LibraryController(this);
 
-    private io.github.luanfrombrazil.kvasir.home.HomeView.Actions homeActions() {
-        return new io.github.luanfrombrazil.kvasir.home.HomeView.Actions() {
-            @Override
-            public void newNote() {
-                fromHome(MainView.this::newNote);
-            }
-
-            @Override
-            public void newTrack() {
-                fromHome(MainView.this::createTrack);
-            }
-
-            @Override
-            public void today() {
-                fromHome(MainView.this::openTodayNote);
-            }
-
-            @Override
-            public void goToFile() {
-                fromHome(MainView.this::goToFileSearch);
-            }
-
-            @Override
-            public void commands() {
-                fromHome(() -> showCommands(homeView));
-            }
-
-            @Override
-            public void openCard(String id) {
-                fromHome(() -> openCardNote(id));
-            }
-
-            @Override
-            public void openBook(String id) {
-                fromHome(() -> library.openBook(id));
-            }
-        };
-    }
-
-    /** Nova nota: a card at the root of the open track, with its title ready to be typed. */
-    private void newNote() {
-        if (editor == null) {
-            createTrack();
-            return;
-        }
-        showView("graph");
-        createCardInTrack(editor.track());
-    }
-
-    /** Ctrl Espaço, Ir para arquivo: the runner, a box in the middle of the window that finds cards and passages of notes in every track. */
-    private final javafx.stage.Popup runner = new javafx.stage.Popup();
-
-    private void goToFileSearch() {
-        if (getScene() == null) {
-            return;
-        }
-        javafx.stage.Window window = getScene().getWindow();
-        searchPanel.getStylesheets().setAll(getScene().getStylesheets());
-        runner.show(window, window.getX() + (window.getWidth() - 560) / 2, window.getY() + 120);
-        searchPanel.focusField();
-    }
+    /** A página inicial, Ir para arquivo, Buscar livro e Comandos: o que se abre de qualquer lugar para achar um card, um livro ou uma ação. */
+    final HomeController home = new HomeController(this);
 
     final BibliographyBridge bibliography;
     final Composer composer;
 
-    /** Compor documento, from the cards selected in the graph. */
-    void composeDocument() {
-        if (editor == null) {
-            return;
-        }
-        List<String> selected = selectedCards();
-        showView("graph");
-        closeCardEditor();
-        workspace.setRight(null);
-        composer.start(editor.track(), editor.level(),
-                editor.parent() == null ? editor.track().name() : editor.parent().title(), selected);
-    }
-
-    private static io.github.luanfrombrazil.kvasir.bibliography.BookSource bookSource =
-            new io.github.luanfrombrazil.kvasir.bibliography.OnlineBooks();
-
-    /** For tests: what answers instead of the network. */
-    static void useBookSource(io.github.luanfrombrazil.kvasir.bibliography.BookSource source) {
-        bookSource = source;
-    }
-
-    private final javafx.stage.Popup librarySearch = new javafx.stage.Popup();
-
-    /** Buscar livro: for a card, what is picked joins its bibliography; with no card, it opens. */
-    void searchLibrary(Card card, String text) {
-        if (getScene() == null || editor == null) {
-            return;
-        }
-        io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch panel =
-                new io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch(
-                        card == null ? editor.track().name() : card.title(), text,
-                        new io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch.Host() {
-            @Override
-            public List<io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch.Row> works() {
-                Map<String, Integer> uses = bibliography.uses();
-                var mine = card == null ? null : card.property(
-                        io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class).orElse(null);
-                return bibliography.works().stream()
-                        .map(work -> new io.github.luanfrombrazil.kvasir.bibliography.LibrarySearch.Row(work,
-                                uses.getOrDefault(work.id(), 0), mine != null && mine.has(work.id()),
-                                library.covers.containsKey(work.id()) ? library.covers.get(work.id()).toUri().toString() : null))
-                        .toList();
-            }
-
-            @Override
-            public List<io.github.luanfrombrazil.kvasir.bibliography.Reference> online(String query) throws IOException {
-                return bookSource.find(query);
-            }
-
-            @Override
-            public void pick(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
-                librarySearch.hide();
-                if (card == null) {
-                    notes.openWork(work.id());
-                } else {
-                    link(work);
-                }
-            }
-
-            @Override
-            public void add(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
-                attempt(() -> bibliography.add(work));
-                if (card != null) {
-                    link(work);
-                }
-            }
-
-            private void link(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
-                attempt(() -> {
-                    editor.addWork(card, new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
-                            work.id(), work.title(), work.author(), false));
-                    afterEdit();
-                });
-                if (cardEditor != null && cardEditor.card() == card) {
-                    cardEditor.refresh();
-                }
-            }
-
-            @Override
-            public void remove(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
-                attempt(() -> bibliography.remove(work.id()));
-                if (cardEditor != null) {
-                    cardEditor.refresh();
-                }
-            }
-
-            @Override
-            public void close() {
-                librarySearch.hide();
-            }
-        });
-        // Over the whole window, which goes dark; a click outside the box closes it.
-        StackPane shade = new StackPane(panel);
-        shade.getStyleClass().addAll("root", "library-search-shade");
-        shade.getStylesheets().setAll(getScene().getStylesheets());
-        shade.setPrefSize(getWidth(), getHeight());
-        StackPane.setAlignment(panel, javafx.geometry.Pos.TOP_CENTER);
-        StackPane.setMargin(panel, new Insets(90, 0, 0, 0));
-        shade.setOnMouseClicked(e -> {
-            if (e.getTarget() == shade) {
-                librarySearch.hide();
-            }
-        });
-        librarySearch.setAutoHide(true);
-        librarySearch.getContent().setAll(shade);
-        javafx.geometry.Bounds box = localToScreen(getBoundsInLocal());
-        librarySearch.show(this, box.getMinX(), box.getMinY());
-        panel.focusField();
-    }
-
-    /** Comandos: every action of the app in one menu. */
-    private void showCommands(javafx.scene.Node near) {
-        List<javafx.scene.control.MenuItem> items = new ArrayList<>(List.of(ViewsController.heading("Comandos")));
-        items.add(command("Nova nota", "Ctrl N", this::newNote));
-        items.add(command("Nova trilha", "Ctrl Shift N", this::createTrack));
-        items.add(command("Ir para arquivo", "Ctrl Space", this::goToFileSearch));
-        for (var module : moduleBar.modules()) {
-            if (module.kind() == io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.VIEW && moduleBar.isShown(module.id())) {
-                items.add(command("Abrir " + module.name(), module.shortcut() == null ? ""
-                        : module.shortcut().getDisplayText().replace('+', ' '), () -> openModule(module)));
-            }
-        }
-        if (editor != null) {
-            items.add(command("Buscar livro", "", () -> searchLibrary(null, "")));
-            items.add(command("Compor documento", "", this::composeDocument));
-        }
-        if (editor != null) {
-            items.add(command("Preâmbulo da trilha", "", this::editPreamble));
-        }
-        items.add(command("Configurações", "", this::openSettings));
-        // What the right-click menus offer here: the selected cards, the graph, the open tab (rule 7).
-        List<javafx.scene.control.MenuItem> actions = new ArrayList<>(paletteActions());
-        if (!actions.isEmpty()) {
-            items.add(ViewsController.heading("Ações"));
-            for (javafx.scene.control.MenuItem action : actions) {
-                items.add(command(action.getText(), action.getAccelerator() == null ? "" : Shortcuts.text(action.getAccelerator()),
-                        action::fire));
-            }
-        }
-        javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu();
-        menu.getItems().setAll(items);
-        javafx.geometry.Bounds box = near.localToScreen(near.getBoundsInLocal());
-        if (box != null) {
-            menu.show(near, box.getMinX() + box.getWidth() / 2 - 140, box.getMinY() + 150);
-        }
-    }
-
-    /** The items of the menus that apply now, flattened for the palette. */
-    List<javafx.scene.control.MenuItem> paletteActions() {
-        List<javafx.scene.control.MenuItem> actions = new ArrayList<>();
-        if (activeDoc == null && "graph".equals(openView) && editor != null) {
-            actions.addAll(contextMenus.paletteItems());
-        }
-        if (activeDoc != null) {
-            ContextMenus.flatten(tabItems(activeDoc.key()), "Aba › ", actions);
-        }
-        ContextMenus.flatten(List.of(Menus.item("Recolher tudo no explorador", explorerPane::collapseExplorer)), "", actions);
-        ContextMenus.flatten(views.viewItems(), "", actions);
-        return actions;
-    }
-
-    private static javafx.scene.control.MenuItem command(String name, String keys, Runnable action) {
-        Label label = new Label(name);
-        Pane space = new Pane();
-        HBox.setHgrow(space, Priority.ALWAYS);
-        Label hint = new Label(keys);
-        hint.getStyleClass().add("menu-shortcut");
-        HBox row = new HBox(10, label, space, hint);
-        row.setMinWidth(280);
-        javafx.scene.control.CustomMenuItem item = new javafx.scene.control.CustomMenuItem(row);
-        item.setOnAction(e -> action.run());
-        return item;
-    }
-
-    /** A card of the start page: its note opens straight away, in a tab, with the card beside it. */
-    void openCardNote(String id) {
-        java.util.Optional<Located> found = openLevelOf(id);
-        if (found.isEmpty()) {
-            return;
-        }
-        graphView.focusCard(id);
-        notes.openNoteEditor(found.get().card());
-    }
-
-    /** Opens the track and the level where the card lives, when they are not the ones shown; empty when there is no such card. */
-    private java.util.Optional<Located> openLevelOf(String id) {
-        java.util.Optional<Located> found = locate(id);
-        found.ifPresent(where -> attempt(() -> {
-            if (editor == null || editor.track() != where.track()) {
-                openTrack(where.track());
-            }
-            if (editor.parent() != where.parent()) {
-                editor.open(where.parent());
-                showLevel(true);
-            }
-        }));
-        return found;
-    }
-
-    /** Clicking a card of the start page or of the search: its track opens and the camera flies to it. */
-    void openCardInGraph(String id) {
-        if (openLevelOf(id).isEmpty()) {
-            return;
-        }
-        showView("graph");
-        graphView.focusCard(id);
-    }
-
-    private void openSettings() {
+    void openSettings() {
         openSettings(SettingsWindow.GENERAL, null);
     }
 
@@ -2093,7 +1826,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return dialog.showAndWait().isPresent();
     }
 
-    private void editPreamble() {
+    void editPreamble() {
         if (editor != null) {
             editPreamble(editor.track());
         }
@@ -2999,7 +2732,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             // What was being typed in the card that was open is kept before the editor changes card.
             cardEditor.saveNow();
         }
-        if (cardIn(id) == null && openLevelOf(id).isEmpty()) {
+        if (cardIn(id) == null && home.openLevelOf(id).isEmpty()) {
             return;
         }
         editor.level().stream().filter(c -> c.id().equals(id)).findFirst().ifPresent(card -> {
@@ -3071,7 +2804,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public void searchLibrary(Card card, String text) {
-                    MainView.this.searchLibrary(card, text);
+                    home.searchLibrary(card, text);
                 }
 
                 @Override
@@ -3351,7 +3084,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         } else if (card == null) {
             return false;
         } else if (Shortcuts.matches(Shortcuts.OPEN_NOTE, event)) {
-            openCardNote(one);
+            home.openCardNote(one);
         } else if (Shortcuts.matches(Shortcuts.RENAME, event)) {
             if ("kanban".equals(openView)) {
                 showNewCard(card, NewCardPlace.KANBAN);
@@ -3380,11 +3113,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (Shortcuts.matches(Shortcuts.NEW_TRACK, event)) {
             action = this::createTrack;
         } else if (Shortcuts.matches(Shortcuts.NEW_NOTE, event)) {
-            action = this::newNote;
+            action = home::newNote;
         } else if (Shortcuts.matches(Shortcuts.GO_TO_FILE, event)) {
-            action = this::goToFileSearch;
+            action = home::goToFileSearch;
         } else if (Shortcuts.matches(Shortcuts.COMMANDS, event)) {
-            action = () -> showCommands(workspace);
+            action = () -> home.showCommands(workspace);
         } else if (Shortcuts.matches(Shortcuts.CLOSE_TAB, event) && activeDoc != null) {
             Doc open = activeDoc;
             action = () -> closeDoc(open);

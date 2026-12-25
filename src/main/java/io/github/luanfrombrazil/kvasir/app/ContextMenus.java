@@ -102,7 +102,7 @@ final class ContextMenus {
         boolean inner = !card.innerCards().isEmpty();
         List<MenuItem> items = new ArrayList<>();
         items.add(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.editCard(id)));
-        items.add(Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.openCardNote(id)));
+        items.add(Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.home.openCardNote(id)));
         items.add(Menus.item(inner ? "Abrir grafo interno" : "Criar grafo interno", () -> main.openInnerGraph(id)));
         items.add(Menus.line());
         List<MenuItem> fresh = new ArrayList<>();
@@ -333,7 +333,7 @@ final class ContextMenus {
         fresh.addAll(newKinds(track, false, kind -> createConnected(card, kind, true)));
         List<MenuItem> items = new ArrayList<>();
         items.add(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.editCard(id)));
-        items.add(Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.openCardNote(id)));
+        items.add(Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.home.openCardNote(id)));
         items.add(Menus.item("Mostrar no grafo", () -> showInGraph(id)));
         items.add(Menus.line());
         items.add(Menus.sub("Novo", fresh));
@@ -472,7 +472,7 @@ final class ContextMenus {
 
     private List<MenuItem> openItems(String id) {
         return List.of(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.editCard(id)),
-                Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.openCardNote(id)),
+                Menus.item("Abrir nota", Shortcuts.OPEN_NOTE, () -> main.home.openCardNote(id)),
                 Menus.item("Mostrar no grafo", () -> showInGraph(id)));
     }
 
@@ -651,7 +651,7 @@ final class ContextMenus {
 
     private void showInGraph(String id) {
         main.showView("graph");
-        main.openCardInGraph(id);
+        main.home.openCardInGraph(id);
     }
 
     private void select(Collection<String> ids) {

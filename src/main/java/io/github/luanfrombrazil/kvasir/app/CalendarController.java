@@ -118,13 +118,13 @@ final class CalendarController implements CalendarSource {
 
     @Override
     public void openNote(String cardId) {
-        main.openCardNote(cardId);
+        main.home.openCardNote(cardId);
     }
 
     @Override
     public void showInGraph(String cardId) {
         main.showView("graph");
-        main.openCardInGraph(cardId);
+        main.home.openCardInGraph(cardId);
     }
 
     @Override

@@ -156,7 +156,7 @@ final class MediaController {
 
     void openLink(String url) {
         if (url.startsWith(TrackGraphBridge.CARD_LINK)) {
-            main.openCardInGraph(url.substring(TrackGraphBridge.CARD_LINK.length()));
+            main.home.openCardInGraph(url.substring(TrackGraphBridge.CARD_LINK.length()));
             return;
         }
         if (browser != null) {
