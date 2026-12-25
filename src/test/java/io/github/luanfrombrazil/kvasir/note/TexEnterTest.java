@@ -45,6 +45,7 @@ class TexEnterTest {
         assertEquals("\\[\n  x\n\\]\n|", enter("\\[\n  x|\n\\]"));
         assertEquals("$\\frac{1}{2}$\n|", enter("$\\frac{1|}{2}$"));
         assertEquals("\\$ 5\n|", enter("\\$ 5|"));
+        assertEquals("$a \\) b$\n|", enter("$a \\) b|$"));
     }
 
     @Test

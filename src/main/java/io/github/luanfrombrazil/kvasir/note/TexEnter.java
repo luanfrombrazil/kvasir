@@ -304,7 +304,7 @@ public final class TexEnter {
                 char next = text.charAt(i + 1);
                 if (open == null && (next == '(' || next == '[')) {
                     open = new OpenMath(i, next == '(' ? "\\)" : "\\]", false);
-                } else if (open != null && (next == ')' || next == ']') && open.closing.charAt(1) == next) {
+                } else if (open != null && (next == ')' || next == ']') && open.closing.equals("\\" + next)) {
                     open = null;
                 } else if (Character.isLetter(next) && env.region(i, text.length()).lookingAt()) {
                     String name = env.group(2).strip();
