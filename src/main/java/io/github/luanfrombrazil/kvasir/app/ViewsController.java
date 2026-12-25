@@ -286,7 +286,7 @@ final class ViewsController {
     List<Card> filtered(String module) {
         Filter.Group filter = views(module).current().filter();
         Track track = main.editor.track();
-        return main.editor.level().stream().filter(card -> FilterBridge.accepts(filter, track, card)).toList();
+        return main.editor.level().stream().filter(card -> FilterBridge.accepts(filter, track, card, main.aiCards)).toList();
     }
 
     /** In the graph, the cards the filter leaves out stay in their place, faded (the layout does not change). */

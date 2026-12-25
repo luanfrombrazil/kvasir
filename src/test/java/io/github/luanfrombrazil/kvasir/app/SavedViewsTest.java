@@ -70,16 +70,16 @@ class SavedViewsTest {
         tasks.tasks().add(new TasksProperty.Task("Lista 2", false));
         card.properties().add(tasks);
         card.properties().add(DateProperty.onDay("Prova", LocalDate.now().plusDays(3)));
-        var values = FilterBridge.values(track, card);
+        var values = FilterBridge.values(track, card, java.util.Set.of());
         assertEquals(new Filter.Choice(Set.of("todo")), values.apply(FilterBridge.STATE));
         assertEquals(new Filter.Choice(Set.of("task")), values.apply(FilterBridge.TYPE));
         assertEquals(new Filter.Choice(Set.of("2")), values.apply(FilterBridge.SELECTION + "term"));
         assertEquals(new Filter.Number(50), values.apply(FilterBridge.PROGRESS));
         assertEquals(new Filter.Number(1), values.apply(FilterBridge.OPEN_TASKS));
         assertNull(values.apply(FilterBridge.WORKS));
-        assertTrue(FilterBridge.accepts(COURSES, track, card));
+        assertTrue(FilterBridge.accepts(COURSES, track, card, java.util.Set.of()));
         assertTrue(FilterBridge.accepts(new Filter.Group(Filter.Join.ALL, false, List.of(
-                new Filter.Rule(FilterBridge.DATE, Filter.Operator.NEXT_DAYS, List.of("7")))), track, card));
+                new Filter.Rule(FilterBridge.DATE, Filter.Operator.NEXT_DAYS, List.of("7")))), track, card, java.util.Set.of()));
         assertEquals(List.of("Título", "Estado", "Tipo", "Semestre", "Data", "Progresso", "Tarefas abertas", "Texto",
                 "Bibliografia", "Vídeos", "Origem"), FilterBridge.fields(track).stream().map(f -> f.name()).toList());
 
@@ -98,10 +98,10 @@ class SavedViewsTest {
         card.properties().add(DateProperty.onDay("Aula", LocalDate.now().minusDays(26)).withRecurrence("FREQ=WEEKLY"));
         var nextWeek = new Filter.Group(Filter.Join.ALL, false, List.of(
                 new Filter.Rule(FilterBridge.DATE, Filter.Operator.NEXT_DAYS, List.of("7"))));
-        assertTrue(FilterBridge.accepts(nextWeek, track, card));
+        assertTrue(FilterBridge.accepts(nextWeek, track, card, java.util.Set.of()));
         Card ended = new Card("b", "Cálculo I", "t/b.tex");
         ended.properties().add(DateProperty.onDay("Aula", LocalDate.now().minusDays(26))
                 .withRecurrence("FREQ=WEEKLY;COUNT=3"));
-        assertFalse(FilterBridge.accepts(nextWeek, track, ended));
+        assertFalse(FilterBridge.accepts(nextWeek, track, ended, java.util.Set.of()));
     }
 }

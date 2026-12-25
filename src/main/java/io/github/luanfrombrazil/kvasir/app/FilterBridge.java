@@ -40,13 +40,6 @@ final class FilterBridge {
     static final String ORIGIN = "origin";
     static final String FROM_AI = "ai";
 
-    private static java.util.function.Supplier<Set<String>> aiCards = Set::of;
-
-    /** The cards the AI made and the user accepted, as kept in .kvasir/ai/origin.yaml. */
-    static void setAiCards(java.util.function.Supplier<Set<String>> cards) {
-        aiCards = cards;
-    }
-
     private FilterBridge() {
     }
 
@@ -72,23 +65,27 @@ final class FilterBridge {
         return fields;
     }
 
-    /** The values of one card, field by field; null where the card lacks the property. */
-    static Function<String, Filter.Value> values(Track track, Card card) {
-        return key -> value(track, card, key);
+    /**
+     * The values of one card, field by field; null where the card lacks the property.
+     *
+     * @param fromAi the cards the AI made and the user accepted, as kept in .kvasir/ai/origin.yaml
+     */
+    static Function<String, Filter.Value> values(Track track, Card card, Set<String> fromAi) {
+        return key -> value(track, card, key, fromAi);
     }
 
     /** Whether the card passes the filter today. */
-    static boolean accepts(Filter.Condition filter, Track track, Card card) {
-        return Filter.isEmpty(filter) || Filter.accepts(filter, values(track, card), LocalDate.now());
+    static boolean accepts(Filter.Condition filter, Track track, Card card, Set<String> fromAi) {
+        return Filter.isEmpty(filter) || Filter.accepts(filter, values(track, card, fromAi), LocalDate.now());
     }
 
     /**
      * The same for a card of another track, as the calendar shows them together: the states, types
      * and selections of the two tracks are the same when they have the same name.
      */
-    static boolean accepts(Filter.Condition filter, Track home, Track track, Card card) {
+    static boolean accepts(Filter.Condition filter, Track home, Track track, Card card, Set<String> fromAi) {
         if (home == track) {
-            return accepts(filter, track, card);
+            return accepts(filter, track, card, fromAi);
         }
         return Filter.isEmpty(filter) || Filter.accepts(filter, key -> {
             String own = key;
@@ -97,7 +94,7 @@ final class FilterBridge {
                 own = fields(track).stream().filter(f -> f.key().startsWith(SELECTION) && f.name().equalsIgnoreCase(name))
                         .map(Field::key).findFirst().orElse(null);
             }
-            Filter.Value value = own == null ? null : value(track, card, own);
+            Filter.Value value = own == null ? null : value(track, card, own, fromAi);
             return value instanceof Filter.Choice choice ? translated(choice, field(track, own), field(home, key)) : value;
         }, LocalDate.now());
     }
@@ -115,7 +112,7 @@ final class FilterBridge {
         }).collect(java.util.stream.Collectors.toSet()));
     }
 
-    private static Filter.Value value(Track track, Card card, String key) {
+    private static Filter.Value value(Track track, Card card, String key, Set<String> fromAi) {
         if (key.startsWith(SELECTION)) {
             String id = key.substring(SELECTION.length());
             return card.properties().stream().filter(SelectionProperty.class::isInstance)
@@ -151,7 +148,7 @@ final class FilterBridge {
                     .map(b -> (Filter.Value) new Filter.Number(b.works().size())).orElse(null);
             case VIDEOS -> card.property(VideosProperty.class)
                     .map(v -> (Filter.Value) new Filter.Number(v.videos().size())).orElse(null);
-            case ORIGIN -> aiCards.get().contains(card.id()) ? new Filter.Choice(Set.of(FROM_AI)) : null;
+            case ORIGIN -> fromAi.contains(card.id()) ? new Filter.Choice(Set.of(FROM_AI)) : null;
             default -> null;
         };
     }

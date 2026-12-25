@@ -242,7 +242,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         ai = new AiBridge(vault, aiHost(), AiBridge.fxExecutor());
         ai.onProposalsChanged(this::proposalsChanged);
         aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
-        FilterBridge.setAiCards(() -> aiCards);
         ai.startIfOn();
         library.externalLibrary = vault.externalLibrary();
         library.libraryFolder = vault.libraryFolder();
@@ -1130,7 +1129,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The cards the AI made and the user accepted (M-14), for the filter and the search. */
-    private java.util.Set<String> aiCards = java.util.Set.of();
+    java.util.Set<String> aiCards = java.util.Set.of();
 
     /** The AI proposed, or the user answered a proposal: the graph and the deck page draw them again. */
     private void proposalsChanged() {

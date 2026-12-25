@@ -59,7 +59,7 @@ final class CalendarController implements CalendarSource {
         }
         Filter.Group filter = main.views.views(main.CALENDAR).current().filter();
         Track home = main.editor.track();
-        return (track, card) -> FilterBridge.accepts(filter, home, track, card);
+        return (track, card) -> FilterBridge.accepts(filter, home, track, card, main.aiCards);
     }
 
     @Override
