@@ -87,7 +87,7 @@ class ProjectShapeTest {
     void theCardShowsTheRepository() {
         Card card = new Card("c", "Card", null);
         card.properties().add(new RepositoryProperty(sample("https://github.com/luanfrombrazil/kvasir")));
-        Look.Project look = TrackGraphBridge.project(card, Instant.parse("2026-12-07T12:00:00Z"));
+        Look.Project look = ProjectLook.project(card, Instant.parse("2026-12-07T12:00:00Z"));
         assertEquals("luanfrombrazil", look.owner());
         assertEquals("kvasir", look.name());
         assertEquals("há 2 h", look.when());
@@ -97,7 +97,7 @@ class ProjectShapeTest {
 
         Card bare = new Card("b", "Card", null);
         bare.properties().add(new RepositoryProperty(new RepositoryProperty.Repository("https://github.com/a/repo")));
-        Look.Project waiting = TrackGraphBridge.project(bare, Instant.now());
+        Look.Project waiting = ProjectLook.project(bare, Instant.now());
         assertEquals("a", waiting.owner());
         assertEquals("repo", waiting.name());
         assertNull(waiting.when());
@@ -106,10 +106,10 @@ class ProjectShapeTest {
     @Test
     void howLongAgo() {
         Instant now = Instant.parse("2026-12-07T12:00:00Z");
-        assertEquals("há 5 min", TrackGraphBridge.ago("2026-12-07T11:55:00Z", now));
-        assertEquals("ontem", TrackGraphBridge.ago("2026-12-06T10:00:00Z", now));
-        assertEquals("há 3 dias", TrackGraphBridge.ago("2026-12-04T10:00:00Z", now));
-        assertNull(TrackGraphBridge.ago("not a date", now));
+        assertEquals("há 5 min", ProjectLook.ago("2026-12-07T11:55:00Z", now));
+        assertEquals("ontem", ProjectLook.ago("2026-12-06T10:00:00Z", now));
+        assertEquals("há 3 dias", ProjectLook.ago("2026-12-04T10:00:00Z", now));
+        assertNull(ProjectLook.ago("not a date", now));
     }
 
     @Test

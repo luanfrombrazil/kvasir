@@ -14,7 +14,6 @@ import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
 import io.github.luanfrombrazil.kvasir.property.TextProperty;
-import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
@@ -327,119 +326,18 @@ final class TrackGraphBridge {
     static Look look(Track track, Card card, Context context) {
         // A card that holds other cards is a Módulo, the binder, whatever its shape (D-95, D-105).
         if (!card.innerCards().isEmpty()) {
-            return container(track, card, context);
+            return ContainerLook.container(track, card, context);
         }
         return switch (shape(track, card)) {
             case TOPIC -> Look.TOPIC;
-            case CONTAINER -> container(track, card, context);
+            case CONTAINER -> ContainerLook.container(track, card, context);
             case TASK -> new Look.Task(due(card), isDone(track, card), isDone(track, card)
                     ? card.property(StateProperty.class).map(StateProperty::doneOn).orElse(null) : null);
             case NOTE -> new Look.Note(card.noteColor() == null ? null : Color.web(card.noteColor().hex()),
                     Look.Tape.valueOf(card.tape().name()), card.tapeAngle());
-            case VIDEO -> video(track, card, context);
-            case PROJECT -> project(card, java.time.Instant.now());
+            case VIDEO -> VideoLook.video(track, card, context);
+            case PROJECT -> ProjectLook.project(card, java.time.Instant.now());
         };
-    }
-
-    /** The repository of a Projeto (D-109); before its data, the name in its link. */
-    static Look.Project project(Card card, java.time.Instant now) {
-        var repository = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class)
-                .map(io.github.luanfrombrazil.kvasir.property.RepositoryProperty::repository).orElse(null);
-        if (repository == null) {
-            return new Look.Project(null, card.title(), null, null, null, null, 0, 0, 0, List.of(), null, List.of(),
-                    null, null);
-        }
-        String[] named = io.github.luanfrombrazil.kvasir.project.GitHub.repository(repository.url())
-                .orElse(new String[]{null, null});
-        String owner = repository.owner() != null ? repository.owner() : named[0];
-        String name = repository.name() != null ? repository.name() : named[1] != null ? named[1] : card.title();
-        return new Look.Project(owner, name, repository.commitMessage(), repository.commitSha(), repository.branch(),
-                ago(repository.commitDate(), now), repository.stars(), repository.issues(), repository.pulls(),
-                languages(repository.languages()), repository.description(), repository.topics(), repository.readme(),
-                repository.url());
-    }
-
-    /** The languages with their share, the largest first; past the fourth they are one "Outras". */
-    static List<Look.Language> languages(Map<String, Long> bytes) {
-        double total = bytes.values().stream().mapToLong(Long::longValue).sum();
-        List<Look.Language> languages = new ArrayList<>();
-        if (total <= 0) {
-            return languages;
-        }
-        double others = 0;
-        int i = 0;
-        for (var entry : bytes.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue())).toList()) {
-            double share = entry.getValue() / total;
-            if (i++ < 4 && share >= 0.01) {
-                languages.add(new Look.Language(entry.getKey(), share,
-                        Color.web(io.github.luanfrombrazil.kvasir.project.GitHub.colorOf(entry.getKey()))));
-            } else {
-                others += share;
-            }
-        }
-        if (others >= 0.01) {
-            languages.add(new Look.Language("Outras", others, Color.web(io.github.luanfrombrazil.kvasir.project.GitHub.OTHER)));
-        }
-        return languages;
-    }
-
-    /** "há 5 min", "há 2 h", "ontem", "há 3 dias" or the day, from an ISO instant. */
-    static String ago(String instant, java.time.Instant now) {
-        if (instant == null) {
-            return null;
-        }
-        java.time.Instant then;
-        try {
-            then = java.time.Instant.parse(instant);
-        } catch (java.time.format.DateTimeParseException e) {
-            return null;
-        }
-        long minutes = Math.max(0, java.time.Duration.between(then, now).toMinutes());
-        if (minutes < 1) {
-            return "agora";
-        }
-        if (minutes < 60) {
-            return "há " + minutes + " min";
-        }
-        if (minutes < 24 * 60) {
-            return "há " + minutes / 60 + " h";
-        }
-        long days = minutes / (24 * 60);
-        if (days == 1) {
-            return "ontem";
-        }
-        if (days < 30) {
-            return "há " + days + " dias";
-        }
-        java.time.LocalDate day = then.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-        return String.format("%02d/%02d/%d", day.getDayOfMonth(), day.getMonthValue(), day.getYear());
-    }
-
-    /** The first video of the card; without one, only the card's title. */
-    private static Look.Video video(Track track, Card card, Context context) {
-        boolean done = isDone(track, card);
-        return card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class)
-                .flatMap(videos -> videos.videos().stream().findFirst())
-                .map(video -> new Look.Video(video.title(), video.channel(), video.duration(), picture(video, context),
-                        video.url(), done, day(video.published())))
-                .orElse(new Look.Video(null, null, null, null, null, done));
-    }
-
-    private static final Map<String, javafx.scene.image.Image> PICTURES = new java.util.HashMap<>();
-    /** The thumbnail in the cache, loaded once and in the background. */
-    private static javafx.scene.image.Image picture(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video,
-                                                    Context context) {
-        String uri = thumbnailUri(video, context);
-        return uri == null ? null : PICTURES.computeIfAbsent(uri, address -> {
-            javafx.scene.image.Image image = new javafx.scene.image.Image(address, 480, 0, true, true, true);
-            image.progressProperty().addListener((o, a, b) -> {
-                if (b.doubleValue() >= 1) {
-                    context.pictureReady().run();
-                }
-            });
-            return image;
-        });
     }
 
     /**
@@ -454,65 +352,6 @@ final class TrackGraphBridge {
             return card.shape();
         }
         return CardShape.TOPIC;
-    }
-
-    /** The inner cards as dots, each in the column of its longest chain of prerequisites inside. */
-    private static Look.Container container(Track track, Card card, Context context) {
-        Map<String, Card> inner = new LinkedHashMap<>();
-        card.innerCards().forEach(c -> inner.put(c.id(), c));
-        Map<String, Integer> columns = new java.util.HashMap<>();
-        List<Look.Dot> dots = new ArrayList<>();
-        int done = 0;
-        List<String> order = new ArrayList<>(inner.keySet());
-        Card current = current(track, inner.values(), columns, inner);
-        for (Card c : inner.values()) {
-            dots.add(new Look.Dot(color(track, c), Connections.column(c, inner, columns), c.title(), c == current));
-            done += isDone(track, c) ? 1 : 0;
-        }
-        // The connections inside, so the preview draws the inner graph and not loose dots.
-        List<Look.Link> links = new ArrayList<>();
-        for (Card c : inner.values()) {
-            for (String prerequisite : c.dependencies()) {
-                int from = order.indexOf(prerequisite);
-                if (from >= 0) {
-                    links.add(new Look.Link(from, order.indexOf(c.id())));
-                }
-            }
-        }
-        // D-98: the expanded Módulo lists its own content, then everything its inner cards hold.
-        List<Look.Section> sections = new ArrayList<>();
-        List<Look.Item> own = new ArrayList<>(items(card));
-        // A related line names the card it leads to, not this one: a click goes there.
-        related(card, context).forEach(r -> own.add(new Look.Item(r.id(), -1, r.title(), r.reason(), false, "link")));
-        sections.add(new Look.Section(null, null, own));
-        for (Card c : inner.values()) {
-            sections.add(new Look.Section(c.title(), color(track, c), items(c)));
-        }
-        return new Look.Container(dots, done, inner.size(), links, nextDate(card), sections);
-    }
-
-    /**
-     * Where the work inside a Módulo is now: the first card in progress, along the chain; else the
-     * first one that can be done; null when every one is done or blocked.
-     */
-    private static Card current(Track track, java.util.Collection<Card> cards, Map<String, Integer> columns,
-                                Map<String, Card> inner) {
-        Card best = null;
-        int bestRank = Integer.MAX_VALUE;
-        for (Card c : cards) {
-            var category = ExplorerOrder.category(track, c);
-            int rank = category == io.github.luanfrombrazil.kvasir.track.StateOption.Category.IN_PROGRESS ? 0
-                    : category == io.github.luanfrombrazil.kvasir.track.StateOption.Category.AVAILABLE ? 1 : -1;
-            if (rank < 0) {
-                continue;
-            }
-            int order = rank * 100_000 + Connections.column(c, inner, columns);
-            if (order < bestRank) {
-                bestRank = order;
-                best = c;
-            }
-        }
-        return best;
     }
 
     /** What one card holds, line by line: its tasks, then its dates, then its texts. */
@@ -538,7 +377,7 @@ final class TrackGraphBridge {
                         false, "book"))));
         card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).ifPresent(videos ->
                 videos.videos().forEach(video -> items.add(new Look.Item(card.id(), -1,
-                        video.known() ? video.title() : video.url(), videoLine(video), false, "video"))));
+                        video.known() ? video.title() : video.url(), VideoLook.videoLine(video), false, "video"))));
         return items;
     }
 
@@ -623,8 +462,8 @@ final class TrackGraphBridge {
                         ? new CardData.Detail(text.value(), null, null, null)
                         : new CardData.Detail(text.value(), text.name(), "Propriedades", "document"));
                 case io.github.luanfrombrazil.kvasir.property.VideosProperty videos -> videos.videos().forEach(video ->
-                        details.add(new CardData.Detail(video.known() ? video.title() : video.url(), videoLine(video),
-                                "Vídeos", "video", thumbnailUri(video, context), video.url())));
+                        details.add(new CardData.Detail(video.known() ? video.title() : video.url(), VideoLook.videoLine(video),
+                                "Vídeos", "video", VideoLook.thumbnailUri(video, context), video.url())));
                 case io.github.luanfrombrazil.kvasir.property.BibliographyProperty works -> works.works().forEach(work -> {
                     boolean found = context.workFound().test(work.key());
                     details.add(new CardData.Detail(work.title(), work.author(), "Bibliografia", "book", null,
@@ -666,39 +505,6 @@ final class TrackGraphBridge {
 
     /** The link of a work of the bibliography: a click opens it in the reader, not in the browser. */
     static final String WORK_LINK = "library:";
-
-    private static String thumbnailUri(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video,
-                                       Context context) {
-        if (context.thumbnails() == null || video.thumbnail() == null) {
-            return null;
-        }
-        java.nio.file.Path file = context.thumbnails().resolve(video.thumbnail());
-        return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
-    }
-
-    /** The day as dd/MM/yyyy, or as written when it is not a date. */
-    private static String day(String published) {
-        if (published == null) {
-            return null;
-        }
-        try {
-            return java.time.LocalDate.parse(published).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        } catch (java.time.format.DateTimeParseException e) {
-            return published;
-        }
-    }
-
-    /** "Canal · 12/03/2021": what is known of a video besides its title. */
-    static String videoLine(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video) {
-        List<String> parts = new ArrayList<>();
-        if (video.channel() != null) {
-            parts.add(video.channel());
-        }
-        if (video.published() != null) {
-            parts.add(day(video.published()));
-        }
-        return parts.isEmpty() ? null : String.join(" · ", parts);
-    }
 
     /** The free text of the card editor, the one without a name of its own. */
     static boolean isPlainText(TextProperty text) {
