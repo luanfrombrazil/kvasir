@@ -457,8 +457,15 @@ public final class Vault implements AutoCloseable {
             }
             String text = Files.readString(note, StandardCharsets.UTF_8);
             String updated = text;
+            boolean markdown = NoteFormat.of(note) == NoteFormat.MD;
             for (var rename : renames.entrySet()) {
-                updated = updated.replace("\\nota{" + rename.getKey() + "}", "\\nota{" + rename.getValue() + "}");
+                if (markdown) {
+                    // [[name]] and [[name|text]]
+                    updated = updated.replace("[[" + rename.getKey() + "]]", "[[" + rename.getValue() + "]]")
+                            .replace("[[" + rename.getKey() + "|", "[[" + rename.getValue() + "|");
+                } else {
+                    updated = updated.replace("\\nota{" + rename.getKey() + "}", "\\nota{" + rename.getValue() + "}");
+                }
             }
             if (!updated.equals(text)) {
                 Files.writeString(note, updated, StandardCharsets.UTF_8);

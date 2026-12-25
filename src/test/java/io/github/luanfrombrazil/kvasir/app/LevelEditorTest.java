@@ -374,6 +374,20 @@ class LevelEditorTest {
     }
 
     @Test
+    void renamingACardRewritesTheLinksOfTheMarkdownNotes() throws IOException {
+        Card calculus = editor.createCard("asdasd", null);
+        Card summary = editor.createCard("Resumo", io.github.luanfrombrazil.kvasir.note.NoteFormat.MD,
+                io.github.luanfrombrazil.kvasir.card.CardShape.NOTE);
+        Files.writeString(vault.notePath(summary), "Ver [[asdasd]] e [[trilha/asdasd|isso]].");
+
+        editor.setTitle(calculus, "Cálculo II");
+        assertEquals("Ver [[calculo-ii]] e [[trilha/calculo-ii|isso]].", Files.readString(vault.notePath(summary)));
+
+        editor.undo();
+        assertEquals("Ver [[asdasd]] e [[trilha/asdasd|isso]].", Files.readString(vault.notePath(summary)));
+    }
+
+    @Test
     void aNewEditClearsWhatCouldBeRedone() throws IOException {
         editor.createCard("A", null);
         editor.undo();
