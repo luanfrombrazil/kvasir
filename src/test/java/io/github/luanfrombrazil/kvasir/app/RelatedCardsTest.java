@@ -5,7 +5,6 @@ import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -27,11 +26,6 @@ class RelatedCardsTest {
 
     @TempDir
     Path root;
-
-    @AfterEach
-    void forget() {
-        TrackGraphBridge.setRelated(id -> List.of(), id -> null);
-    }
 
     private static RelatedCards.Doc doc(String id, String title, String text) {
         return new RelatedCards.Doc(id, title, text, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(),
@@ -136,8 +130,9 @@ class RelatedCardsTest {
 
         // The bridge lists the manual link first, then the automatic one, each leading to its card.
         Map<String, String> titles = Map.of("a", chain.title(), "b", implicit.title(), "c", other.title());
-        TrackGraphBridge.setRelated(id -> index.current().getOrDefault(id, List.of()), titles::get);
-        List<CardData.Detail> details = TrackGraphBridge.details(track, chain).stream()
+        var context = new TrackGraphBridge.Context(null, () -> {
+        }, key -> true, id -> index.current().getOrDefault(id, List.of()), titles::get);
+        List<CardData.Detail> details = TrackGraphBridge.details(track, chain, context).stream()
                 .filter(d -> "Relacionados".equals(d.section())).toList();
         assertEquals(List.of(
                 new CardData.Detail("Lista de exercícios", "vínculo manual", "Relacionados", "link", null, "card:c"),
@@ -159,9 +154,10 @@ class RelatedCardsTest {
         works.works().add(new BibliographyProperty.Work("stewart.pdf", "Cálculo", "Stewart", true));
         book.properties().add(works);
         track.cards().addAll(List.of(video, book));
-        TrackGraphBridge.setRelated(id -> List.of(new RelatedCards.Match(id.equals("a") ? "b" : "a", 3, "mesmo canal")),
+        var context = new TrackGraphBridge.Context(null, () -> {
+        }, key -> true, id -> List.of(new RelatedCards.Match(id.equals("a") ? "b" : "a", 3, "mesmo canal")),
                 id -> id.equals("a") ? "Aula" : "Leitura");
-        var cards = TrackGraphBridge.build(track, track.cards(), c -> "").cards();
+        var cards = TrackGraphBridge.build(track, track.cards(), c -> "", List.of(), List.of(), context).cards();
         for (String id : List.of("a", "b")) {
             assertTrue(cards.get(id).details().stream().anyMatch(d -> "Relacionados".equals(d.section())), id);
         }

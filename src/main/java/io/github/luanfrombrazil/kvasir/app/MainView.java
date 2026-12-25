@@ -1976,7 +1976,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** @param fresh true when the level changed, so the camera frames it */
     void showLevel(boolean fresh) {
         TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), notes::readNote, placedFiles(),
-                placedDecks());
+                placedDecks(), media.graphContext);
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
                 ai == null ? null : ai.draft());
         TrackGraphBridge.View data = proposals.view();

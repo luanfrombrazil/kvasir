@@ -152,7 +152,7 @@ class TrackGraphBridgeTest {
         var deck = new TrackGraphBridge.PlacedDeck(TrackGraphBridge.DECK_NODE + "d", "Fórmulas",
                 javafx.scene.paint.Color.web("#3574f0"), 3, 1, 2, 12, new double[]{40, 60}, List.of("a", "z"));
         TrackGraphBridge.View view = TrackGraphBridge.build(track, List.of(derivadas, integrais), c -> "",
-                List.of(), List.of(deck));
+                List.of(), List.of(deck), TrackGraphBridge.Context.NONE);
         assertEquals(new io.github.luanfrombrazil.kvasir.graph.Point(40, 60), view.graph().node("deck:d").fixed());
         assertEquals(new Look.Deck(3, 1, 2, 12), view.cards().get("deck:d").look());
         assertEquals(List.of(new Edge("deck:d", "a")), view.graph().links(),

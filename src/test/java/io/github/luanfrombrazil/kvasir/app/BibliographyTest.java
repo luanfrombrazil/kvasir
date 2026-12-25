@@ -82,19 +82,16 @@ class BibliographyTest {
             Card card = editor.createCard("Derivadas", null);
             editor.addWork(card, STEWART);
             editor.addWork(card, STRANG);
-            TrackGraphBridge.setWorkFound(key -> key.equals(STEWART.key()));
-            try {
-                List<CardData.Detail> details = TrackGraphBridge.details(track, card).stream()
-                        .filter(d -> "Bibliografia".equals(d.section())).toList();
-                assertEquals(2, details.size());
-                assertEquals("James Stewart", details.getFirst().value());
-                assertEquals(TrackGraphBridge.WORK_LINK + STEWART.key(), details.getFirst().link());
-                assertFalse(details.getFirst().ghost());
-                assertTrue(details.get(1).ghost());
-                assertNull(details.get(1).link());
-            } finally {
-                TrackGraphBridge.setWorkFound(key -> true);
-            }
+            var context = new TrackGraphBridge.Context(null, () -> {
+            }, key -> key.equals(STEWART.key()), id -> List.of(), id -> null);
+            List<CardData.Detail> details = TrackGraphBridge.details(track, card, context).stream()
+                    .filter(d -> "Bibliografia".equals(d.section())).toList();
+            assertEquals(2, details.size());
+            assertEquals("James Stewart", details.getFirst().value());
+            assertEquals(TrackGraphBridge.WORK_LINK + STEWART.key(), details.getFirst().link());
+            assertFalse(details.getFirst().ghost());
+            assertTrue(details.get(1).ghost());
+            assertNull(details.get(1).link());
         }
     }
 }

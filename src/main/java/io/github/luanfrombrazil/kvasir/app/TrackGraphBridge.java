@@ -67,6 +67,23 @@ final class TrackGraphBridge {
     }
 
     /**
+     * What the graph needs from the rest of the app, handed to {@link #build} instead of kept in
+     * static fields.
+     *
+     * @param thumbnails   where the thumbnails of the videos are kept: the cache of the open vault; null for none
+     * @param pictureReady called when a thumbnail has loaded, so the graph is drawn again
+     * @param workFound    whether a work's file is in the Biblioteca; a missing one is drawn as a ghost (D-85)
+     * @param related      the automatic Relacionados of each card, from {@link RelatedIndex}; none until it has counted
+     * @param cardTitle    the title of any card of the vault, for the related ones of other tracks; null when it is not a card
+     */
+    record Context(java.nio.file.Path thumbnails, Runnable pictureReady, java.util.function.Predicate<String> workFound,
+                   Function<String, List<RelatedCards.Match>> related, Function<String, String> cardTitle) {
+        /** No vault around: no thumbnails, every work found, no related cards. */
+        static final Context NONE = new Context(null, () -> {
+        }, key -> true, id -> List.of(), id -> null);
+    }
+
+    /**
      * @param noteText reads a card's note, to find its automatic links; null when the file is missing
      */
     static View build(Track track, List<Card> level, Function<Card, String> noteText) {
@@ -77,14 +94,14 @@ final class TrackGraphBridge {
      * @param files the files placed on their own in this graph, with a flag telling whether each still exists
      */
     static View build(Track track, List<Card> level, Function<Card, String> noteText, List<PlacedFile> files) {
-        return build(track, level, noteText, files, List.of());
+        return build(track, level, noteText, files, List.of(), Context.NONE);
     }
 
     /**
      * @param decks the decks put in this graph
      */
     static View build(Track track, List<Card> level, Function<Card, String> noteText, List<PlacedFile> files,
-                      List<PlacedDeck> decks) {
+                      List<PlacedDeck> decks, Context context) {
         Map<String, String> byName = linkNames(level);
         Set<String> ids = new HashSet<>();
         level.forEach(card -> ids.add(card.id()));
@@ -118,7 +135,7 @@ final class TrackGraphBridge {
                     .map(byName::get)
                     .filter(target -> target != null && !target.equals(card.id()))
                     .forEach(target -> links.add(new Edge(card.id(), target)));
-            cards.put(card.id(), data(track, card, noteText, level));
+            cards.put(card.id(), data(track, card, noteText, level, context));
         }
         // A link held by both cards, as a taken suggestion is, is one line.
         Set<String> pairs = new HashSet<>();
@@ -138,16 +155,17 @@ final class TrackGraphBridge {
         return names;
     }
 
-    private static CardData data(Track track, Card card, Function<Card, String> noteText, List<Card> level) {
+    private static CardData data(Track track, Card card, Function<Card, String> noteText, List<Card> level,
+                                 Context context) {
         List<CardData.Task> tasks = card.property(TasksProperty.class)
                 .map(p -> p.tasks().stream().map(task -> new CardData.Task(task.text(), task.done())).toList())
                 .orElse(List.of());
         int done = card.property(TasksProperty.class).map(TasksProperty::doneCount).orElse(0);
         return new CardData(card.id(), card.title(), color(track, card), progress(track, card, tasks.size(), done),
                 Math.min(1, (card.properties().size() + card.dependencies().size()) / FULL_WEIGHT),
-                tasks, details(track, card), !card.innerCards().isEmpty(),
+                tasks, details(track, card, context), !card.innerCards().isEmpty(),
                 card.property(ProgressProperty.class).isPresent(), inError(track, card, noteText), false,
-                look(track, card), tasks.isEmpty() ? headline(card, isDone(track, card), java.time.LocalDate.now()) : null,
+                look(track, card, context), tasks.isEmpty() ? headline(card, isDone(track, card), java.time.LocalDate.now()) : null,
                 about(track, card, noteText, level));
     }
 
@@ -306,19 +324,19 @@ final class TrackGraphBridge {
     }
 
     /** The card's own shape (D-105), with what only that shape shows. */
-    static Look look(Track track, Card card) {
+    static Look look(Track track, Card card, Context context) {
         // A card that holds other cards is a Módulo, the binder, whatever its shape (D-95, D-105).
         if (!card.innerCards().isEmpty()) {
-            return container(track, card);
+            return container(track, card, context);
         }
         return switch (shape(track, card)) {
             case TOPIC -> Look.TOPIC;
-            case CONTAINER -> container(track, card);
+            case CONTAINER -> container(track, card, context);
             case TASK -> new Look.Task(due(card), isDone(track, card), isDone(track, card)
                     ? card.property(StateProperty.class).map(StateProperty::doneOn).orElse(null) : null);
             case NOTE -> new Look.Note(card.noteColor() == null ? null : Color.web(card.noteColor().hex()),
                     Look.Tape.valueOf(card.tape().name()), card.tapeAngle());
-            case VIDEO -> video(track, card);
+            case VIDEO -> video(track, card, context);
             case PROJECT -> project(card, java.time.Instant.now());
         };
     }
@@ -399,32 +417,25 @@ final class TrackGraphBridge {
     }
 
     /** The first video of the card; without one, only the card's title. */
-    private static Look.Video video(Track track, Card card) {
+    private static Look.Video video(Track track, Card card, Context context) {
         boolean done = isDone(track, card);
         return card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class)
                 .flatMap(videos -> videos.videos().stream().findFirst())
-                .map(video -> new Look.Video(video.title(), video.channel(), video.duration(), picture(video),
+                .map(video -> new Look.Video(video.title(), video.channel(), video.duration(), picture(video, context),
                         video.url(), done, day(video.published())))
                 .orElse(new Look.Video(null, null, null, null, null, done));
     }
 
     private static final Map<String, javafx.scene.image.Image> PICTURES = new java.util.HashMap<>();
-    private static Runnable pictureReady = () -> {
-    };
-
-    /** Called when a thumbnail has loaded, so the graph is drawn again. */
-    static void setPictureReady(Runnable listener) {
-        pictureReady = listener;
-    }
-
     /** The thumbnail in the cache, loaded once and in the background. */
-    private static javafx.scene.image.Image picture(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video) {
-        String uri = thumbnailUri(video);
+    private static javafx.scene.image.Image picture(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video,
+                                                    Context context) {
+        String uri = thumbnailUri(video, context);
         return uri == null ? null : PICTURES.computeIfAbsent(uri, address -> {
             javafx.scene.image.Image image = new javafx.scene.image.Image(address, 480, 0, true, true, true);
             image.progressProperty().addListener((o, a, b) -> {
                 if (b.doubleValue() >= 1) {
-                    pictureReady.run();
+                    context.pictureReady().run();
                 }
             });
             return image;
@@ -446,7 +457,7 @@ final class TrackGraphBridge {
     }
 
     /** The inner cards as dots, each in the column of its longest chain of prerequisites inside. */
-    private static Look.Container container(Track track, Card card) {
+    private static Look.Container container(Track track, Card card, Context context) {
         Map<String, Card> inner = new LinkedHashMap<>();
         card.innerCards().forEach(c -> inner.put(c.id(), c));
         Map<String, Integer> columns = new java.util.HashMap<>();
@@ -472,7 +483,7 @@ final class TrackGraphBridge {
         List<Look.Section> sections = new ArrayList<>();
         List<Look.Item> own = new ArrayList<>(items(card));
         // A related line names the card it leads to, not this one: a click goes there.
-        related(card).forEach(r -> own.add(new Look.Item(r.id(), -1, r.title(), r.reason(), false, "link")));
+        related(card, context).forEach(r -> own.add(new Look.Item(r.id(), -1, r.title(), r.reason(), false, "link")));
         sections.add(new Look.Section(null, null, own));
         for (Card c : inner.values()) {
             sections.add(new Look.Section(c.title(), color(track, c), items(c)));
@@ -590,7 +601,7 @@ final class TrackGraphBridge {
     }
 
     /** What the expanded card lists besides the tasks: type, state, selections and texts, in the card's order. */
-    static List<CardData.Detail> details(Track track, Card card) {
+    static List<CardData.Detail> details(Track track, Card card, Context context) {
         // As in the screens: after the tasks, one block per kind, each line with its icon, the
         // value and, below, what it is. The state is the stripe on top, and is not repeated here.
         List<CardData.Detail> details = new ArrayList<>();
@@ -613,9 +624,9 @@ final class TrackGraphBridge {
                         : new CardData.Detail(text.value(), text.name(), "Propriedades", "document"));
                 case io.github.luanfrombrazil.kvasir.property.VideosProperty videos -> videos.videos().forEach(video ->
                         details.add(new CardData.Detail(video.known() ? video.title() : video.url(), videoLine(video),
-                                "Vídeos", "video", thumbnailUri(video), video.url())));
+                                "Vídeos", "video", thumbnailUri(video, context), video.url())));
                 case io.github.luanfrombrazil.kvasir.property.BibliographyProperty works -> works.works().forEach(work -> {
-                    boolean found = workFound.test(work.key());
+                    boolean found = context.workFound().test(work.key());
                     details.add(new CardData.Detail(work.title(), work.author(), "Bibliografia", "book", null,
                             found ? WORK_LINK + work.key() : null, !found));
                 });
@@ -623,7 +634,7 @@ final class TrackGraphBridge {
                 }
             }
         }
-        related(card).forEach(r -> details.add(new CardData.Detail(r.title(), r.reason(), "Relacionados", "link", null,
+        related(card, context).forEach(r -> details.add(new CardData.Detail(r.title(), r.reason(), "Relacionados", "link", null,
                 CARD_LINK + r.id())));
         return details;
     }
@@ -631,31 +642,21 @@ final class TrackGraphBridge {
     /** The link of a related card: a click goes to that card, in its own track if need be. */
     static final String CARD_LINK = io.github.luanfrombrazil.kvasir.graph.view.GraphView.CARD_LINK;
 
-    /** The automatic Relacionados of each card, from {@link RelatedIndex}; none until it has counted. */
-    private static Function<String, List<RelatedCards.Match>> autoRelated = id -> List.of();
-    /** The title of any card of the vault, for the related ones of other tracks; null when it is not a card. */
-    private static Function<String, String> cardTitle = id -> null;
-
-    static void setRelated(Function<String, List<RelatedCards.Match>> related, Function<String, String> title) {
-        autoRelated = related;
-        cardTitle = title;
-    }
-
     /** The Relacionados of a card: the ones linked by hand first, then up to three found on their own. */
     record Related(String id, String title, String reason) {
     }
 
-    static List<Related> related(Card card) {
+    static List<Related> related(Card card, Context context) {
         List<Related> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String id : card.links()) {
-            String title = cardTitle.apply(id);
+            String title = context.cardTitle().apply(id);
             if (title != null && seen.add(id)) {
                 list.add(new Related(id, title, "vínculo manual"));
             }
         }
-        for (RelatedCards.Match match : autoRelated.apply(card.id())) {
-            String title = cardTitle.apply(match.id());
+        for (RelatedCards.Match match : context.related().apply(card.id())) {
+            String title = context.cardTitle().apply(match.id());
             if (title != null && seen.add(match.id())) {
                 list.add(new Related(match.id(), title, match.reason()));
             }
@@ -666,25 +667,12 @@ final class TrackGraphBridge {
     /** The link of a work of the bibliography: a click opens it in the reader, not in the browser. */
     static final String WORK_LINK = "library:";
 
-    /** Whether a work's file is in the Biblioteca; a missing one is drawn as a ghost (D-85). */
-    private static java.util.function.Predicate<String> workFound = key -> true;
-
-    static void setWorkFound(java.util.function.Predicate<String> found) {
-        workFound = found;
-    }
-
-    /** Where the thumbnails of the videos are kept: the cache of the open vault. */
-    private static java.nio.file.Path thumbnails;
-
-    static void setThumbnails(java.nio.file.Path folder) {
-        thumbnails = folder;
-    }
-
-    private static String thumbnailUri(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video) {
-        if (thumbnails == null || video.thumbnail() == null) {
+    private static String thumbnailUri(io.github.luanfrombrazil.kvasir.property.VideosProperty.Video video,
+                                       Context context) {
+        if (context.thumbnails() == null || video.thumbnail() == null) {
             return null;
         }
-        java.nio.file.Path file = thumbnails.resolve(video.thumbnail());
+        java.nio.file.Path file = context.thumbnails().resolve(video.thumbnail());
         return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
     }
 

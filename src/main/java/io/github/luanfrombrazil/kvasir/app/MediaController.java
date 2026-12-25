@@ -83,13 +83,14 @@ final class MediaController {
         });
     }
 
+    /** What the graph is built with, once the vault is open; none before. */
+    TrackGraphBridge.Context graphContext = TrackGraphBridge.Context.NONE;
+
     void startVideos() {
         java.nio.file.Path thumbnails = main.vault.cacheFolder("videos");
         videoFetcher = new io.github.luanfrombrazil.kvasir.video.VideoFetcher(videoSource, thumbnails);
-        TrackGraphBridge.setThumbnails(thumbnails);
-        TrackGraphBridge.setPictureReady(() -> main.graphView.markDirty());
-        TrackGraphBridge.setWorkFound(main.notes::workFound);
-        TrackGraphBridge.setRelated(id -> related.current().getOrDefault(id, List.of()),
+        graphContext = new TrackGraphBridge.Context(thumbnails, () -> main.graphView.markDirty(), main.notes::workFound,
+                id -> related.current().getOrDefault(id, List.of()),
                 id -> main.locate(id).map(found -> found.card().title()).orElse(null));
         videoRetry.setCycleCount(javafx.animation.Animation.INDEFINITE);
         videoRetry.play();
