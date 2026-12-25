@@ -43,14 +43,14 @@ class DeckStudyTest {
                     MainView view = new MainView(vault);
                     Scene scene = new Scene(view, 1200, 800);
                     scene.getStylesheets().add(MainView.class.getResource("kvasir.css").toExternalForm());
-                    view.createDeck("Fórmulas");
-                    var deck = view.decks().getFirst();
+                    view.deckController().createDeck("Fórmulas");
+                    var deck = view.deckController().all().getFirst();
                     Flashcard card = new Flashcard();
                     card.setFront("Derivada de sen(x)");
                     card.setBack("cos(x)");
                     deck.flashcards().add(card);
-                    view.startStudy(List.of(deck.id()));
-                    var study = view.studyView();
+                    view.deckController().startStudy(List.of(deck.id()));
+                    var study = view.deckController().studyView();
                     assertTrue(texts(study).contains("1 de 1 hoje"));
                     press(study, KeyCode.SPACE);
                     press(study, KeyCode.DIGIT4);
@@ -85,8 +85,8 @@ class DeckStudyTest {
                 try {
                     MainView view = new MainView(vault);
                     Scene scene = new Scene(view, 1200, 800);
-                    view.createDeck("Fórmulas");
-                    var deck = view.decks().getFirst();
+                    view.deckController().createDeck("Fórmulas");
+                    var deck = view.deckController().all().getFirst();
                     Flashcard a = new Flashcard();
                     a.setFront("A");
                     Flashcard b = new Flashcard();
@@ -99,27 +99,27 @@ class DeckStudyTest {
                     assertEquals(List.of("Novo baralho", "Importar", "Colar", "Selecionar tudo"),
                             texts(menu));
 
-                    view.copyDecks(List.of(deck.id()));
-                    view.pasteDecks();
-                    assertEquals(2, view.decks().size());
-                    assertTrue(view.decks().stream().anyMatch(d -> d.name().equals("Fórmulas (cópia)")
+                    view.deckController().copyDecks(List.of(deck.id()));
+                    view.deckController().pasteDecks();
+                    assertEquals(2, view.deckController().all().size());
+                    assertTrue(view.deckController().all().stream().anyMatch(d -> d.name().equals("Fórmulas (cópia)")
                             && d.flashcards().size() == 2));
 
-                    view.openDeck(deck.id());
+                    view.deckController().openDeck(deck.id());
                     menu = view.contextMenus().flashcardMenuItems(List.of(a.id()));
                     assertEquals(List.of("Editar", "Marcar como", "Suspender", "Copiar", "Mover", "Histórico",
                             "Reiniciar", "", "Excluir"), texts(menu));
-                    view.suspend(List.of(a.id()), true);
+                    view.deckController().suspend(List.of(a.id()), true);
                     assertTrue(a.suspended());
                     menu = view.contextMenus().flashcardMenuItems(List.of(a.id()));
                     assertTrue(texts(menu).contains("Reativar"), "Suspender only for the active");
 
-                    view.deleteFlashcards(List.of(a.id()));
+                    view.deckController().deleteFlashcards(List.of(a.id()));
                     assertEquals(List.of(b), deck.flashcards());
                     press(view, KeyCode.Z, true);
                     assertEquals(List.of(a, b), deck.flashcards(), "Ctrl Z puts it back where it was");
 
-                    view.moveDeck(deck.id(), vault.tracks().get(1).id());
+                    view.deckController().moveDeck(deck.id(), vault.tracks().get(1).id());
                     assertEquals(vault.tracks().get(1).id(), new DeckStore(root).load().stream()
                             .filter(d -> d.id().equals(deck.id())).findFirst().orElseThrow().track());
                     done.complete(null);

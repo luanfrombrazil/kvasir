@@ -747,44 +747,44 @@ final class ContextMenus {
     private List<MenuItem> deckItems(List<String> ids, boolean inGraph) {
         List<MenuItem> items = new ArrayList<>();
         String id = ids.getFirst();
-        items.add(Menus.disabled(Menus.main("Estudar", Shortcuts.OPEN_CARD, () -> main.startStudy(ids)),
-                !main.anyDue(ids)));
+        items.add(Menus.disabled(Menus.main("Estudar", Shortcuts.OPEN_CARD, () -> main.deckController().startStudy(ids)),
+                !main.deckController().anyDue(ids)));
         if (ids.size() == 1) {
-            items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, () -> main.newFlashcard(id)));
-            items.add(Menus.item("Abrir", () -> main.openDeck(id)));
-            items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.renameDeck(id)));
+            items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, () -> main.deckController().newFlashcard(id)));
+            items.add(Menus.item("Abrir", () -> main.deckController().openDeck(id)));
+            items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.deckController().renameDeck(id)));
         }
-        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.copyDecks(ids)));
+        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.deckController().copyDecks(ids)));
         if (ids.size() == 1) {
             if (inGraph) {
                 items.add(Menus.item("Tirar do grafo", () -> main.unplaceDeck(id)));
-            } else if (main.deckPlaced(id)) {
+            } else if (main.deckController().deckPlaced(id)) {
                 items.add(Menus.item("Mostrar no grafo", () -> main.showDeckInGraph(id)));
             } else {
                 items.add(Menus.item("Ligar a card", () -> main.showDeckInGraph(id)));
             }
             List<MenuItem> tracks = new ArrayList<>();
             for (Track track : main.vault().tracks()) {
-                if (!track.id().equals(main.deckTrack(id))) {
-                    tracks.add(Menus.item(track.name(), () -> main.moveDeck(id, track.id())));
+                if (!track.id().equals(main.deckController().deckTrack(id))) {
+                    tracks.add(Menus.item(track.name(), () -> main.deckController().moveDeck(id, track.id())));
                 }
             }
             if (!tracks.isEmpty()) {
                 items.add(Menus.sub("Mover", tracks));
             }
-            items.add(Menus.item("Exportar", () -> main.exportDeck(id)));
+            items.add(Menus.item("Exportar", () -> main.deckController().exportDeck(id)));
         }
         items.add(Menus.line());
-        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deleteDecks(ids)));
+        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deckController().deleteDecks(ids)));
         return items;
     }
 
     private List<MenuItem> deckSpaceItems() {
         List<MenuItem> items = new ArrayList<>();
-        items.add(Menus.item("Novo baralho", main::startNamingDeck));
-        items.add(Menus.item("Importar", main::importDeck));
-        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main::pasteDecks), !main.hasCopiedDecks()));
-        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main::selectAllDecks));
+        items.add(Menus.item("Novo baralho", main.deckController()::startNamingDeck));
+        items.add(Menus.item("Importar", main.deckController()::importDeck));
+        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main.deckController()::pasteDecks), !main.deckController().hasCopiedDecks()));
+        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main.deckController()::selectAllDecks));
         return items;
     }
 
@@ -792,37 +792,37 @@ final class ContextMenus {
         List<MenuItem> items = new ArrayList<>();
         String id = ids.getFirst();
         if (ids.size() == 1) {
-            items.add(Menus.main("Editar", Shortcuts.OPEN_CARD, () -> main.editFlashcard(id)));
+            items.add(Menus.main("Editar", Shortcuts.OPEN_CARD, () -> main.deckController().editFlashcard(id)));
         }
-        items.add(Menus.sub("Marcar como", List.of(Menus.item("Estudado", () -> main.markStudied(ids, true)),
-                Menus.item("Não estudado", () -> main.markStudied(ids, false)))));
-        boolean anyActive = main.anyActive(ids);
-        items.add(Menus.item(anyActive ? "Suspender" : "Reativar", () -> main.suspend(ids, anyActive)));
-        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.copyFlashcards(ids)));
+        items.add(Menus.sub("Marcar como", List.of(Menus.item("Estudado", () -> main.deckController().markStudied(ids, true)),
+                Menus.item("Não estudado", () -> main.deckController().markStudied(ids, false)))));
+        boolean anyActive = main.deckController().anyActive(ids);
+        items.add(Menus.item(anyActive ? "Suspender" : "Reativar", () -> main.deckController().suspend(ids, anyActive)));
+        items.add(Menus.item("Copiar", Shortcuts.COPY, () -> main.deckController().copyFlashcards(ids)));
         List<MenuItem> decks = new ArrayList<>();
-        for (var deck : main.decks()) {
-            if (!deck.id().equals(main.openDeckId())) {
-                decks.add(Menus.item(deck.name(), () -> main.moveFlashcards(ids, deck.id())));
+        for (var deck : main.deckController().all()) {
+            if (!deck.id().equals(main.deckController().openDeckId())) {
+                decks.add(Menus.item(deck.name(), () -> main.deckController().moveFlashcards(ids, deck.id())));
             }
         }
         if (!decks.isEmpty()) {
             items.add(Menus.sub("Mover", decks));
         }
         if (ids.size() == 1) {
-            items.add(Menus.item("Histórico", () -> main.flashcardHistory(id)));
+            items.add(Menus.item("Histórico", () -> main.deckController().flashcardHistory(id)));
         }
-        items.add(Menus.item("Reiniciar", () -> main.resetFlashcards(ids)));
+        items.add(Menus.item("Reiniciar", () -> main.deckController().resetFlashcards(ids)));
         items.add(Menus.line());
-        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deleteFlashcards(ids)));
+        items.add(Menus.item("Excluir", Shortcuts.DELETE, () -> main.deckController().deleteFlashcards(ids)));
         return items;
     }
 
     private List<MenuItem> flashcardSpaceItems() {
         List<MenuItem> items = new ArrayList<>();
-        items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, main::addFlashcards));
-        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main::pasteFlashcards),
-                !main.hasCopiedFlashcards()));
-        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main::selectAllFlashcards));
+        items.add(Menus.item("Novo flashcard", Shortcuts.NEW_NOTE, main.deckController()::addFlashcards));
+        items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, main.deckController()::pasteFlashcards),
+                !main.deckController().hasCopiedFlashcards()));
+        items.add(Menus.item("Selecionar tudo", Shortcuts.SELECT_ALL, main.deckController()::selectAllFlashcards));
         return items;
     }
 
