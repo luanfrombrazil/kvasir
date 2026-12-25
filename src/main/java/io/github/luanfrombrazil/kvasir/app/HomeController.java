@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
 import javafx.geometry.Insets;
@@ -155,7 +156,7 @@ final class HomeController {
 
             private void link(io.github.luanfrombrazil.kvasir.bibliography.Reference work) {
                 main.attempt(() -> {
-                    main.editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
+                    main.editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
                             work.id(), work.title(), work.author(), false)));
                     main.afterEdit();
                 });

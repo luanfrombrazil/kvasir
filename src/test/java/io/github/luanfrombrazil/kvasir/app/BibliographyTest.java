@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work;
 import io.github.luanfrombrazil.kvasir.property.Properties;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import org.junit.jupiter.api.Test;
@@ -42,14 +43,14 @@ class BibliographyTest {
             LevelEditor editor = new LevelEditor(vault, track);
             Card card = editor.createCard("Derivadas", null);
             assertTrue(card.property(BibliographyProperty.class).isEmpty());
-            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
-            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
-            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
             assertEquals(List.of(STEWART, STRANG), card.property(BibliographyProperty.class).orElseThrow().works());
-            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().set(0, p.works().get(0).withMain(true)));
+            editor.change(card, PropertyKind.BIBLIOGRAPHY, p -> p.works().set(0, p.works().get(0).withMain(true)));
             assertTrue(card.property(BibliographyProperty.class).orElseThrow().works().getFirst().main());
-            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 1));
-            editor.change(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 0));
+            editor.change(card, PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 1));
+            editor.change(card, PropertyKind.BIBLIOGRAPHY, p -> p.works().remove((int) 0));
             assertTrue(card.property(BibliographyProperty.class).isEmpty());
             editor.undo();
             assertEquals(List.of(STEWART.withMain(true)), card.property(BibliographyProperty.class).orElseThrow().works());
@@ -80,8 +81,8 @@ class BibliographyTest {
             Track track = vault.createTrack("Cálculo");
             LevelEditor editor = new LevelEditor(vault, track);
             Card card = editor.createCard("Derivadas", null);
-            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
-            editor.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(STEWART));
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(STRANG));
             var context = new TrackGraphBridge.Context(null, () -> {
             }, key -> key.equals(STEWART.key()), id -> List.of(), id -> null);
             List<CardData.Detail> details = TrackGraphBridge.details(track, card, context).stream()

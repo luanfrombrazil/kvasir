@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -229,13 +230,13 @@ class LevelEditorTest {
         Card a = editor.createCard("A", null);
         Card b = editor.createCard("B", null);
         editor.connect(a.id(), b.id());
-        editor.add(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> {
+        editor.add(a, PropertyKind.TASKS, p -> {
 });
         editor.addTask(a, "Lista 1");
         editor.addTask(a, "Lista 2");
-        editor.change(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
+        editor.change(a, PropertyKind.TASKS, p -> p.setDone(0, true));
         assertEquals("in-progress", state(a));
-        editor.change(a, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(1, true));
+        editor.change(a, PropertyKind.TASKS, p -> p.setDone(1, true));
         assertEquals("done", state(a));
         assertEquals("available", state(b));
         editor.undo();

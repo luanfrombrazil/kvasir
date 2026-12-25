@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.list.ListRow;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -53,7 +54,7 @@ class ListAndFilterMouseTest {
                 setup.addTask(card, "Lista 1");
                 setup.addTask(card, "Lista 2");
             }
-            setup.change(calculus, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
+            setup.change(calculus, PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(calculus, DateProperty.onDay("Prova 1", LocalDate.now()));
             setup.addDate(algebra, DateProperty.onDay("Revisão", LocalDate.now()));
             Track other = vault.createTrack("Idiomas");

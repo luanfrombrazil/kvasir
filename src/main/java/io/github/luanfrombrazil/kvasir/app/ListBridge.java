@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.list.CardListView;
 import io.github.luanfrombrazil.kvasir.list.ListRow;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
@@ -61,7 +62,7 @@ final class ListBridge {
     /** The column of a kind that counts its items, as Bibliografia and Vídeos; empty for a card without it. */
     private static <P extends io.github.luanfrombrazil.kvasir.property.Property> void count(
             Map<String, ListRow.Cell> cells, String column, Card card,
-            io.github.luanfrombrazil.kvasir.property.PropertyKind<P> kind) {
+            PropertyKind<P> kind) {
         card.property(kind.type()).ifPresent(p -> cells.put(column,
                 new ListRow.Cell(String.valueOf(kind.count(p)), kind.count(p), null)));
     }
@@ -95,8 +96,8 @@ final class ListBridge {
         }
         tasks.filter(t -> !t.tasks().isEmpty()).ifPresent(t -> cells.put(TASKS,
                 new ListRow.Cell(t.doneCount() + "/" + t.tasks().size(), t.tasks().size() - t.doneCount(), null)));
-        count(cells, WORKS, card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY);
-        count(cells, VIDEOS, card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS);
+        count(cells, WORKS, card, PropertyKind.BIBLIOGRAPHY);
+        count(cells, VIDEOS, card, PropertyKind.VIDEOS);
         card.properties().stream().filter(TextProperty.class::isInstance).map(p -> ((TextProperty) p).value())
                 .filter(v -> v != null && !v.isBlank()).findFirst()
                 .ifPresent(text -> cells.put(TEXT, new ListRow.Cell(text.lines().findFirst().orElse(text))));

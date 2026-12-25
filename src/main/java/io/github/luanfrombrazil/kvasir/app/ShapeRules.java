@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 
 import java.util.Collection;
@@ -39,11 +40,11 @@ final class ShapeRules {
     }
 
     /** The shape that only a card with that kind of property may have; null when every shape may go without it. */
-    static CardShape needing(io.github.luanfrombrazil.kvasir.property.PropertyKind<?> kind) {
-        if (kind == io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS) {
+    static CardShape needing(PropertyKind<?> kind) {
+        if (kind == PropertyKind.VIDEOS) {
             return CardShape.VIDEO;
         }
-        return kind == io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY ? CardShape.PROJECT : null;
+        return kind == PropertyKind.REPOSITORY ? CardShape.PROJECT : null;
     }
 
     static boolean hasVideo(Card card) {

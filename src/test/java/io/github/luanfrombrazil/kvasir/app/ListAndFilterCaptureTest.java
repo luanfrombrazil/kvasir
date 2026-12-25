@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.filter.Filter;
 import io.github.luanfrombrazil.kvasir.list.ListRow;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -60,7 +61,7 @@ class ListAndFilterCaptureTest {
             setup.setSelection(physics, term.id(), term.options().get(1).id());
             setup.addTask(calculus, "Lista 1");
             setup.addTask(calculus, "Lista 2");
-            setup.change(calculus, io.github.luanfrombrazil.kvasir.property.PropertyKind.TASKS, p -> p.setDone(0, true));
+            setup.change(calculus, PropertyKind.TASKS, p -> p.setDone(0, true));
             setup.addDate(physics, DateProperty.onDay("Prova 1", LocalDate.now().plusDays(4)));
             setup.addDate(calculus, DateProperty.onDay("Entrega", LocalDate.now().plusDays(20)));
 

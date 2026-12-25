@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -64,8 +65,8 @@ class VideosCaptureTest {
             LevelEditor setup = new LevelEditor(vault, track);
             Card derivatives = setup.createCard("Derivadas", null);
             setup.createCard("Integrais", null);
-            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://www.youtube.com/watch?v=aaaaaaaaaaa"));
-            setup.add(derivatives, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add("https://youtu.be/bbbbbbbbbbb"));
+            setup.add(derivatives, PropertyKind.VIDEOS, p -> p.add("https://www.youtube.com/watch?v=aaaaaaaaaaa"));
+            setup.add(derivatives, PropertyKind.VIDEOS, p -> p.add("https://youtu.be/bbbbbbbbbbb"));
 
             CompletableFuture<Void> done = new CompletableFuture<>();
             try {

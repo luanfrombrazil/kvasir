@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.filter.Field;
 import io.github.luanfrombrazil.kvasir.filter.Filter;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
@@ -112,7 +113,7 @@ final class FilterBridge {
 
     /** How many items the card's property of that kind holds; null when it has none. */
     private static <P extends io.github.luanfrombrazil.kvasir.property.Property> Filter.Value count(
-            Card card, io.github.luanfrombrazil.kvasir.property.PropertyKind<P> kind) {
+            Card card, PropertyKind<P> kind) {
         return card.property(kind.type()).map(p -> (Filter.Value) new Filter.Number(kind.count(p))).orElse(null);
     }
 
@@ -148,8 +149,8 @@ final class FilterBridge {
             case TEXT -> card.properties().stream().filter(TextProperty.class::isInstance)
                     .map(p -> ((TextProperty) p).value()).filter(v -> v != null && !v.isBlank())
                     .reduce((a, b) -> a + "\n" + b).map(v -> (Filter.Value) new Filter.Text(v)).orElse(null);
-            case WORKS -> count(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.BIBLIOGRAPHY);
-            case VIDEOS -> count(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS);
+            case WORKS -> count(card, PropertyKind.BIBLIOGRAPHY);
+            case VIDEOS -> count(card, PropertyKind.VIDEOS);
             case ORIGIN -> fromAi.contains(card.id()) ? new Filter.Choice(Set.of(FROM_AI)) : null;
             default -> null;
         };

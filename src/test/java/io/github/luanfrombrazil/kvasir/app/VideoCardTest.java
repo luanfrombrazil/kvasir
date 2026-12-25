@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphRenderer.Control;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphView;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -182,7 +183,7 @@ class VideoCardTest {
             throw new AssertionError("Novo › Vídeo made a " + card.shape());
         }
         if (url != null) {
-            setup.add(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.VIDEOS, p -> p.add(url));
+            setup.add(card, PropertyKind.VIDEOS, p -> p.add(url));
         }
         return card;
     }

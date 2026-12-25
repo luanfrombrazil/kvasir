@@ -6,6 +6,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
 import io.github.luanfrombrazil.kvasir.project.GitHub;
 import io.github.luanfrombrazil.kvasir.project.RepositoryFetcher;
 import io.github.luanfrombrazil.kvasir.property.Properties;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.RepositoryProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -72,7 +73,7 @@ class ProjectShapeTest {
             LevelEditor editor = new LevelEditor(vault, track);
             Card card = editor.createCard("Card", null);
             assertFalse(ShapeRules.allowed(card, CardShape.PROJECT));
-            editor.put(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY, new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(io.github.luanfrombrazil.kvasir.project.GitHub.canonical("https://github.com/luanfrombrazil/kvasir.git".strip()))));
+            editor.put(card, PropertyKind.REPOSITORY, new io.github.luanfrombrazil.kvasir.property.RepositoryProperty(new io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository(io.github.luanfrombrazil.kvasir.project.GitHub.canonical("https://github.com/luanfrombrazil/kvasir.git".strip()))));
             assertTrue(ShapeRules.allowed(card, CardShape.PROJECT));
             assertEquals("https://github.com/luanfrombrazil/kvasir",
                     card.property(RepositoryProperty.class).orElseThrow().repository().url());

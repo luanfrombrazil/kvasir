@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.config.UserConfig;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
 import io.github.luanfrombrazil.kvasir.property.RepositoryProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -164,7 +165,7 @@ class RepositoryAndTokenTest {
                     assertEquals("https://github.com/luanfrombrazil/kvasir",
                             card.property(RepositoryProperty.class).orElseThrow().repository().url());
                     editor.setShape(card, CardShape.PROJECT);
-                    editor.removeAll(card, io.github.luanfrombrazil.kvasir.property.PropertyKind.REPOSITORY);
+                    editor.removeAll(card, PropertyKind.REPOSITORY);
                     assertFalse(ShapeRules.hasRepository(card));
                     assertEquals(CardShape.TOPIC, TrackGraphBridge.shape(track, card), "without it, no Projeto");
                     done.complete(null);
