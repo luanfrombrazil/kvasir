@@ -712,7 +712,13 @@ public final class CalendarView extends BorderPane {
         javafx.scene.layout.StackPane.setAlignment(edge, Pos.BOTTOM_CENTER);
         block.getStyleClass().add("calendar-block");
         int start = minutes(entry.time());
-        edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_PRESSED, javafx.event.Event::consume);
+        // The end when the edge was pressed: a click that moves nothing changes nothing, so a date
+        // with no end, or one that ends on another day, keeps its end.
+        int[] pressedEnd = {-1};
+        edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            pressedEnd[0] = hours.end(block);
+            e.consume();
+        });
         edge.addEventHandler(javafx.scene.input.MouseEvent.DRAG_DETECTED, javafx.event.Event::consume);
         edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, e -> {
             double y = hours.sceneToLocal(e.getSceneX(), e.getSceneY()).getY();
@@ -721,7 +727,9 @@ public final class CalendarView extends BorderPane {
         });
         edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
             int end = hours.end(block);
-            source.setDateEnd(entry.cardId(), entry.dateUid(), end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end));
+            if (end != pressedEnd[0]) {
+                source.setDateEnd(entry.cardId(), entry.dateUid(), end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end));
+            }
             e.consume();
         });
         return block;
