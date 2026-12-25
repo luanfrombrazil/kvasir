@@ -48,6 +48,18 @@ class HeadlineTest {
     }
 
     @Test
+    void aRepeatingDateShowsTheTimeItComesNext() {
+        Card card = card();
+        card.properties().add(DateProperty.onDay("Aula", TODAY.minusDays(26)).withRecurrence("FREQ=WEEKLY"));
+        assertEquals(new Headline("calendar", "Aula · 08/12", "em 2 dias", false),
+                TrackGraphBridge.headline(card, false, TODAY));
+        Card ended = card();
+        ended.properties().add(DateProperty.onDay("Aula", TODAY.minusDays(26)).withRecurrence("FREQ=WEEKLY;COUNT=3"));
+        assertEquals(new Headline("calendar", "Aula · 24/11", "atrasada há 12 dias", true),
+                TrackGraphBridge.headline(ended, false, TODAY));
+    }
+
+    @Test
     void aDateGoingOnShowsWhileTheCardIsNotDone() {
         Card card = card();
         card.properties().add(new DateProperty("u", "Semestre", "", TODAY.minusDays(30).atStartOfDay(),

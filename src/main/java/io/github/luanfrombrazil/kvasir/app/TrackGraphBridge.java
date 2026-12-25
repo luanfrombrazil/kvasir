@@ -223,11 +223,12 @@ final class TrackGraphBridge {
                                                                                              java.time.LocalDate today) {
         java.time.LocalDate horizon = today.plusDays(DATE_AHEAD);
         DateProperty best = null;
+        java.time.LocalDate bestStart = null;
+        java.time.LocalDate bestEnd = null;
         int bestRank = Integer.MAX_VALUE;
-        for (DateProperty date : card.properties().stream().filter(DateProperty.class::isInstance)
-                .map(DateProperty.class::cast).toList()) {
-            java.time.LocalDate start = date.day();
-            java.time.LocalDate end = date.lastDay();
+        for (DateProperty date : dates(card)) {
+            java.time.LocalDate start = currentStart(date, today);
+            java.time.LocalDate end = start.plusDays(java.time.temporal.ChronoUnit.DAYS.between(date.day(), date.lastDay()));
             boolean going = !start.isAfter(today) && !end.isBefore(today);
             boolean late = end.isBefore(today);
             boolean soon = !start.isBefore(today) && !start.isAfter(horizon) || !end.isBefore(today) && !end.isAfter(horizon);
@@ -242,8 +243,10 @@ final class TrackGraphBridge {
             } else {
                 continue;
             }
-            if (rank < bestRank || rank == bestRank && (rank == 1 ? end.isAfter(best.lastDay()) : start.isBefore(best.day()))) {
+            if (rank < bestRank || rank == bestRank && (rank == 1 ? end.isAfter(bestEnd) : start.isBefore(bestStart))) {
                 best = date;
+                bestStart = start;
+                bestEnd = end;
                 bestRank = rank;
             }
         }
@@ -251,8 +254,8 @@ final class TrackGraphBridge {
             return null;
         }
         String name = best.name() == null || best.name().isBlank() ? "Data" : best.name();
-        java.time.LocalDate start = best.day();
-        java.time.LocalDate end = best.lastDay();
+        java.time.LocalDate start = bestStart;
+        java.time.LocalDate end = bestEnd;
         String days = String.format("%02d/%02d", start.getDayOfMonth(), start.getMonthValue())
                 + (end.equals(start) ? "" : " – " + String.format("%02d/%02d", end.getDayOfMonth(), end.getMonthValue()));
         String when;
@@ -267,6 +270,22 @@ final class TrackGraphBridge {
         }
         return new io.github.luanfrombrazil.kvasir.graph.view.data.Headline("calendar", name + " · " + days, when,
                 bestRank == 1);
+    }
+
+    /**
+     * The start of the time of the date that counts today: its own day or, for a repeating date, the one
+     * going on or the next to come, and when the repetition has ended the last one.
+     */
+    private static java.time.LocalDate currentStart(DateProperty date, java.time.LocalDate today) {
+        if (date.recurrence() == null) {
+            return date.day();
+        }
+        var touching = io.github.luanfrombrazil.kvasir.property.Recurrence.startsTouching(date, today, today.plusYears(2));
+        if (!touching.isEmpty()) {
+            return touching.getFirst();
+        }
+        var past = io.github.luanfrombrazil.kvasir.property.Recurrence.startsTouching(date, date.day(), today);
+        return past.isEmpty() ? date.day() : past.getLast();
     }
 
     /** "Stewart, 2016": the first author's surname and the year in the file's name, or the title without them. */
