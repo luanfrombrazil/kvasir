@@ -352,8 +352,8 @@ final class ContextMenus {
     /** 2.4: the explorer below its rows. */
     void explorerSpace(Node owner, double screenX, double screenY) {
         show(List.of(
-                Menus.item("Nova trilha", Shortcuts.NEW_TRACK, main::createTrack),
-                Menus.item("Importar trilha…", main::importTrack),
+                Menus.item("Nova trilha", Shortcuts.NEW_TRACK, main.tracks::createTrack),
+                Menus.item("Importar trilha…", main.tracks::importTrack),
                 Menus.item("Recolher tudo", main.explorerPane::collapseExplorer),
                 Menus.line(),
                 Menus.item("Abrir a pasta do acervo", () -> main.media.openOutside(main.vault().root()))), owner, screenX, screenY);
@@ -413,9 +413,9 @@ final class ContextMenus {
         items.add(Menus.item("Copiar caminho", () -> MainView.copyText(folder.toString())));
         items.add(Menus.choice("Compartilhar com IA", track.aiVisible(), () -> main.setAiVisible(track, !track.aiVisible())));
         items.add(Menus.line());
-        items.add(Menus.item("Exportar trilha…", () -> main.exportTrack(track)));
+        items.add(Menus.item("Exportar trilha…", () -> main.tracks.exportTrack(track)));
         items.add(Menus.line());
-        items.add(Menus.item("Excluir trilha…", () -> main.deleteTrack(track)));
+        items.add(Menus.item("Excluir trilha…", () -> main.tracks.deleteTrack(track)));
         show(items, owner, screenX, screenY);
     }
 

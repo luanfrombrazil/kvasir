@@ -43,9 +43,9 @@ final class ExplorerController {
                     }
                     if (entry.track() == null) {
                         // The row of a track being named, where it will be.
-                        setGraphic(main.trackNameField);
-                        if (main.trackNameField != null) {
-                            javafx.application.Platform.runLater(main.trackNameField::requestFocus);
+                        setGraphic(main.tracks.trackNameField);
+                        if (main.tracks.trackNameField != null) {
+                            javafx.application.Platform.runLater(main.tracks.trackNameField::requestFocus);
                         }
                         return;
                     }
@@ -127,9 +127,9 @@ final class ExplorerController {
             javafx.geometry.Bounds at = add.localToScreen(add.getBoundsInLocal());
             io.github.luanfrombrazil.kvasir.ui.Menus.menu(List.of(
                     io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
-                            "Nova trilha", Shortcuts.NEW_TRACK, main::createTrack), "layers"),
+                            "Nova trilha", Shortcuts.NEW_TRACK, main.tracks::createTrack), "layers"),
                     io.github.luanfrombrazil.kvasir.ui.Menus.withIcon(io.github.luanfrombrazil.kvasir.ui.Menus.item(
-                            "Importar trilha…", main::importTrack), "git-branch")))
+                            "Importar trilha…", main.tracks::importTrack), "git-branch")))
                     .show(add, at.getMinX(), at.getMaxY());
         });
         Button collapse = main.views.iconButton("panel", "Recolher o painel lateral");
@@ -379,7 +379,7 @@ final class ExplorerController {
                 root.getChildren().add(item);
             }
         }
-        if (main.trackNameField != null) {
+        if (main.tracks.trackNameField != null) {
             root.getChildren().add(new TreeItem<>(new MainView.Entry(null, null, null)));
         }
         main.explorer.setRoot(root);

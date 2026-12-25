@@ -44,7 +44,7 @@ class EmptyVaultTest {
             }
             run(vault, (view, scene) -> {
                 view.showView("graph");
-                view.removeTrack(track);
+                view.tracks.removeTrack(track);
                 assertTrue(vault.tracks().isEmpty(), "the last track went");
                 for (String module : List.of("graph", "kanban", "list", "explorer")) {
                     view.showView(module);

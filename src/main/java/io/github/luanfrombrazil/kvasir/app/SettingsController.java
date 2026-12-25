@@ -119,7 +119,7 @@ final class SettingsController {
             add.getStyleClass().addAll("empty-state-button", "settings-empty");
             add.setOnAction(e -> {
                 settingsWindow.hide();
-                main.createTrack();
+                main.tracks.createTrack();
             });
             return new VBox(add);
         }

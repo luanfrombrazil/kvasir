@@ -57,7 +57,7 @@ class AppDialogTest {
                     Path folder = Files.createDirectories(Path.of("target", "captures"));
 
                     // Apagar trilha: red, free only when the name is typed; Enter then answers it.
-                    AppDialog delete = view.trackNameDialog(track);
+                    AppDialog delete = view.tracks.trackNameDialog(track);
                     List<String> answers = new ArrayList<>();
                     delete.show(answers::add);
                     expect(delete.stage().getStyle() == StageStyle.TRANSPARENT, "the dialog has the frame of the system");
@@ -73,7 +73,7 @@ class AppDialogTest {
                     expect(answers.equals(List.of("delete")), "Enter did not answer Apagar: " + answers);
 
                     // Esc gives no answer.
-                    AppDialog again = view.trackNameDialog(track);
+                    AppDialog again = view.tracks.trackNameDialog(track);
                     again.show(answers::add);
                     press(again, KeyCode.ESCAPE);
                     expect(answers.size() == 2 && answers.get(1) == null, "Esc answered: " + answers);

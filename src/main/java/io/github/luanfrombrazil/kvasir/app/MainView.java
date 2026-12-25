@@ -70,7 +70,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     final ViewParameters parameters = new ViewParameters();
     final GraphView graphView = new GraphView(parameters, layouts.getFirst());
     final ContextMenus contextMenus = new ContextMenus(this);
-    private final Map<Track, LevelEditor> editors = new HashMap<>();
+    final Map<Track, LevelEditor> editors = new HashMap<>();
     final TreeView<Entry> explorer = new TreeView<>();
     private final HBox path = new HBox(4);
     private final Pane overlay = new Pane();
@@ -916,7 +916,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                         @Override
                         public void importTrack() {
-                            MainView.this.importTrack();
+                            tracks.importTrack();
                         }
 
                         @Override
@@ -927,7 +927,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         @Override
                         public void exportTrack(String trackId) {
                             vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst()
-                                    .ifPresent(MainView.this::exportTrack);
+                                    .ifPresent(tracks::exportTrack);
                         }
 
                         @Override
@@ -1281,10 +1281,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     javafx.scene.Node emptyState() {
         Button add = new Button("Nova trilha", io.github.luanfrombrazil.kvasir.ui.Icons.icon("plus", 16));
         add.getStyleClass().add("empty-state-button");
-        add.setOnAction(e -> createTrack());
+        add.setOnAction(e -> tracks.createTrack());
         Button bring = new Button("Importar trilha", io.github.luanfrombrazil.kvasir.ui.Icons.icon("git-branch", 16));
         bring.getStyleClass().add("empty-state-button");
-        bring.setOnAction(e -> importTrack());
+        bring.setOnAction(e -> tracks.importTrack());
         HBox both = new HBox(12, add, bring);
         both.setAlignment(javafx.geometry.Pos.CENTER);
         StackPane pane = new StackPane(both);
@@ -1487,7 +1487,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The × of a tab: the document closes; the next tab, or the module that was open, takes its place. */
-    private void closeDoc(Doc doc) {
+    void closeDoc(Doc doc) {
         int index = docs.indexOf(doc);
         docs.remove(doc);
         if (!doc.home()) {
@@ -1745,77 +1745,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return confirm(question, "Excluir");
     }
 
-    /**
-     * Apagar trilha, as deleting a repository on GitHub: the button frees itself only when the
-     * track's name is typed.
-     */
-    private boolean confirmByName(Track track) {
-        return trackNameDialog(track).showAndWait().isPresent();
-    }
-
-    /** The question of Apagar trilha: Apagar frees itself only when the track's name is typed. */
-    io.github.luanfrombrazil.kvasir.ui.AppDialog trackNameDialog(Track track) {
-        var dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(window(), "Apagar a trilha “" + track.name() + "”?");
-        TextField typed = new TextField();
-        typed.setPromptText("Digite “" + track.name() + "”");
-        dialog.content(typed);
-        dialog.cancel();
-        Button delete = dialog.button("delete", "Apagar", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.DANGER);
-        delete.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
-                () -> !typed.getText().strip().equals(track.name().strip()), typed.textProperty()));
-        return dialog;
-    }
+    /** As trilhas: Nova trilha, Apagar trilha com o nome digitado, Exportar trilha e Importar trilha de um .zip ou de um repositório. */
+    final TrackController tracks = new TrackController(this);
 
     /** The window the dialogs stand over, or null before the view is shown. */
-    private javafx.stage.Window window() {
+    javafx.stage.Window window() {
         return getScene() == null ? null : getScene().getWindow();
-    }
-
-    /** Clique direito › Apagar: the track's folder goes to the system trash, and its records go. */
-    void deleteTrack(Track track) {
-        if (!confirmByName(track)) {
-            return;
-        }
-        removeTrack(track);
-    }
-
-    /** Takes the track out, with no question: the last one too, leaving the vault empty. */
-    void removeTrack(Track track) {
-        attempt(() -> {
-            for (Doc doc : List.copyOf(docs)) {
-                if (doc.note() && locate(doc.card().id()).map(found -> found.track() == track).orElse(false)) {
-                    closeDoc(doc);
-                }
-            }
-            boolean showing = editor != null && editor.track() == track;
-            if (showing) {
-                notes.closeNoteEditor();
-                closeCardEditor();
-            }
-            editors.remove(track);
-            kanbanChoices.remove(track.id());
-            vault.deleteTrack(track);
-            deckController.forgetTrack(track.id());
-            if (showing) {
-                editor = null;
-                if (!vault.tracks().isEmpty()) {
-                    openTrack(vault.tracks().getFirst());
-                } else {
-                    graphView.show(new io.github.luanfrombrazil.kvasir.graph.Graph(List.of(), List.of(), List.of()),
-                            Map.of(), List.of());
-                }
-            }
-            explorerPane.rebuildExplorer();
-            // The open view stays, now with the empty state when no track is left.
-            if (activeDoc == null && openView != null) {
-                if (EXPLORER.equals(openView)) {
-                    refreshExplorerView();
-                }
-                showCenter(viewArea());
-            }
-            saveSettings();
-            status.setText("Trilha apagada. A pasta foi para a lixeira.");
-        });
     }
 
     /** A simple yes or no before deleting something that cannot come back with Ctrl Z. */
@@ -1995,93 +1930,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             Card card = editor.createCard("Novo card", null, typeId);
             afterEdit();
             showNewCard(card, NewCardPlace.EXPLORER);
-        });
-    }
-
-    /** The name of a new track, typed in the explorer where the track will be; null when none is. */
-    javafx.scene.control.TextField trackNameField;
-
-    /** Nova trilha: a field at the end of the explorer, as "New folder" in VS Code. */
-    void createTrack() {
-        sidePanel.getChildren().setAll(explorerPane.expandedExplorer);
-        explorerPane.setExplorerCollapsed(false);
-        if (trackNameField != null) {
-            trackNameField.requestFocus();
-            return;
-        }
-        trackNameField = io.github.luanfrombrazil.kvasir.ui.InlineName.field("Nome da trilha",
-                name -> attempt(() -> {
-                    trackNameField = null;
-                    Track track = vault.createTrack(name);
-                    // A new track starts with the display chosen in the settings.
-                    track.setDisplay(defaultDisplay);
-                    vault.saveTrack(track);
-                    explorerPane.rebuildExplorer();
-                    openTrack(track);
-                }),
-                () -> {
-                    if (trackNameField != null) {
-                        trackNameField = null;
-                        explorerPane.rebuildExplorer();
-                    }
-                });
-        explorerPane.rebuildExplorer();
-        explorer.scrollTo(explorer.getExpandedItemCount() - 1);
-    }
-
-    /** Exportar trilha: the .zip of its folder, which Importar trilha reads back. */
-    void exportTrack(Track track) {
-        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-        chooser.setInitialFileName(track.folder() + io.github.luanfrombrazil.kvasir.vault.TrackPackage.EXTENSION);
-        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Trilha", "*.zip"));
-        java.io.File file = chooser.showSaveDialog(window());
-        if (file != null) {
-            attempt(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.export(
-                    vault.root().resolve(track.folder()), file.toPath()));
-        }
-    }
-
-    /** Importar trilha: from a .zip made by Exportar trilha, or from a git repository. */
-    void importTrack() {
-        new ImportTrackDialog(window()).showAndWait().ifPresent(choice -> {
-            if (choice.zip() != null) {
-                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.unzip(choice.zip(), temporaryFolder()));
-            } else {
-                status.setText("Clonando…");
-                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(choice.url(), temporaryFolder()));
-            }
-        });
-    }
-
-    interface TrackSource {
-        java.nio.file.Path folder() throws Exception;
-    }
-
-    private static java.nio.file.Path temporaryFolder() {
-        return java.nio.file.Path.of(System.getProperty("java.io.tmpdir"));
-    }
-
-    /** Takes the folder out (a .zip, a clone) away from the screen, and brings the track in. */
-    void importTrackFrom(TrackSource source) {
-        Thread.ofVirtual().start(() -> {
-            java.nio.file.Path folder;
-            try {
-                folder = source.folder();
-            } catch (Exception e) {
-                javafx.application.Platform.runLater(() -> fail("Erro: " + e.getMessage(), e));
-                return;
-            }
-            javafx.application.Platform.runLater(() -> {
-                java.nio.file.Path temporary = folder.getParent();
-                attempt(() -> {
-                    Track track = vault.importTrack(folder);
-                    deckController.reload();
-                    status.setText("");
-                    explorerPane.rebuildExplorer();
-                    openTrack(track);
-                });
-                io.github.luanfrombrazil.kvasir.vault.TrackPackage.deleteQuietly(temporary);
-            });
         });
     }
 
@@ -3111,7 +2959,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private boolean appShortcut(KeyEvent event) {
         Runnable action = null;
         if (Shortcuts.matches(Shortcuts.NEW_TRACK, event)) {
-            action = this::createTrack;
+            action = tracks::createTrack;
         } else if (Shortcuts.matches(Shortcuts.NEW_NOTE, event)) {
             action = home::newNote;
         } else if (Shortcuts.matches(Shortcuts.GO_TO_FILE, event)) {

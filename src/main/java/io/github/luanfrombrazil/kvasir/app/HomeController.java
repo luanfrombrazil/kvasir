@@ -33,7 +33,7 @@ final class HomeController {
 
             @Override
             public void newTrack() {
-                main.fromHome(main::createTrack);
+                main.fromHome(main.tracks::createTrack);
             }
 
             @Override
@@ -66,7 +66,7 @@ final class HomeController {
     /** Nova nota: a card at the root of the open track, with its title ready to be typed. */
     void newNote() {
         if (main.editor == null) {
-            main.createTrack();
+            main.tracks.createTrack();
             return;
         }
         main.showView("graph");
@@ -200,7 +200,7 @@ final class HomeController {
     void showCommands(javafx.scene.Node near) {
         List<javafx.scene.control.MenuItem> items = new ArrayList<>(List.of(ViewsController.heading("Comandos")));
         items.add(command("Nova nota", "Ctrl N", this::newNote));
-        items.add(command("Nova trilha", "Ctrl Shift N", main::createTrack));
+        items.add(command("Nova trilha", "Ctrl Shift N", main.tracks::createTrack));
         items.add(command("Ir para arquivo", "Ctrl Space", this::goToFileSearch));
         for (var module : main.moduleBar.modules()) {
             if (module.kind() == io.github.luanfrombrazil.kvasir.shell.BarModule.Kind.VIEW && main.moduleBar.isShown(module.id())) {
