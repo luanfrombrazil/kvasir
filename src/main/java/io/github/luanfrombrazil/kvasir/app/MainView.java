@@ -402,7 +402,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // No status or warning text on screen (the interface stays minimal): what is not allowed
         // is simply not offered. Real errors still go to the log (see fail).
 
-        addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
+        addEventFilter(KeyEvent.KEY_PRESSED, keys::onKey);
         externalPause.setOnFinished(e -> notes.applyExternalChanges());
         watcher = new VaultWatcher(vault.root(), path -> javafx.application.Platform.runLater(() -> {
             externalChanges.add(path);
@@ -1419,10 +1419,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The tabs closed, the last on top, for Reabrir aba fechada. */
-    private final java.util.Deque<Doc> closedDocs = new java.util.ArrayDeque<>();
+    final java.util.Deque<Doc> closedDocs = new java.util.ArrayDeque<>();
 
     /** Ctrl Shift T: the last tab closed opens again, if its card or book is still there. */
-    private void reopenDoc() {
+    void reopenDoc() {
         while (!closedDocs.isEmpty()) {
             Doc doc = closedDocs.pop();
             if (doc.reading() && library.libraryItem(doc.book()).isPresent()) {
@@ -2860,125 +2860,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
     }
 
-    private void onKey(KeyEvent event) {
-        if (Shortcuts.matches(Shortcuts.FIND, event)) {
-            // Ctrl F: in the note, find in its text; anywhere else, search the cards in the explorer.
-            if (noteEditor != null && workspace.getCenter() == noteArea) {
-                noteEditor.showFind();
-            } else {
-                explorerPane.focusExplorerSearch();
-            }
-            event.consume();
-            return;
-        }
-        if (DECK.equals(openView) && activeDoc == null
-                && !(event.getTarget() instanceof javafx.scene.control.TextInputControl) && deckController.key(event)) {
-            event.consume();
-            return;
-        }
-        if (moduleBar.handleKey(event) || appShortcut(event)) {
-            return;
-        }
-        if (event.getCode() == KeyCode.ESCAPE && composer.active()) {
-            composer.stop();
-            event.consume();
-            return;
-        }
-        // Keys typed in a text, the note in LaTeX included, belong to the text: Delete erases a letter there,
-        // never the card, and Ctrl Z undoes the typing, not the graph.
-        if (event.getTarget() instanceof javafx.scene.control.TextInputControl
-                || event.getTarget() instanceof org.fxmisc.richtext.GenericStyledArea<?, ?, ?>
-                || editor == null) {
-            return;
-        }
-        if (Shortcuts.matches(Shortcuts.UNDO, event)) {
-            attempt(() -> {
-                if (editor.undo()) {
-                    afterEdit();
-                }
-            });
-            event.consume();
-        } else if (Shortcuts.matches(Shortcuts.REDO, event)) {
-            attempt(() -> {
-                if (editor.redo()) {
-                    afterEdit();
-                }
-            });
-            event.consume();
-        } else if (Shortcuts.matches(Shortcuts.DELETE, event) && !selectedCards().isEmpty()) {
-            deleteSelected(selectedCards());
-            event.consume();
-        } else if (cardKey(event)) {
-            event.consume();
-        }
-    }
-
-    /** The keys of the menus' items (menus de contexto): they act on the selected cards of the view. */
-    private boolean cardKey(KeyEvent event) {
-        boolean inGraph = activeDoc == null && "graph".equals(openView);
-        List<String> chosen = selectedCards();
-        String one = chosen.isEmpty() ? null : chosen.getFirst();
-        Card card = one == null ? null : cardIn(one);
-        if (inGraph && (Shortcuts.matches(Shortcuts.CONTEXT_MENU, event) || event.getCode() == KeyCode.CONTEXT_MENU)) {
-            return graphView.showSelectedMenu();
-        } else if (inGraph && Shortcuts.matches(Shortcuts.SELECT_ALL, event)) {
-            graphView.selectAll();
-        } else if (inGraph && Shortcuts.matches(Shortcuts.FIT, event)) {
-            graphView.fit();
-        } else if (inGraph && Shortcuts.matches(Shortcuts.LEVEL_UP, event)) {
-            levelUp();
-        } else if (inGraph && Shortcuts.matches(Shortcuts.PASTE, event) && contextMenus.hasCut()) {
-            contextMenus.paste();
-        } else if (card == null) {
-            return false;
-        } else if (Shortcuts.matches(Shortcuts.OPEN_NOTE, event)) {
-            home.openCardNote(one);
-        } else if (Shortcuts.matches(Shortcuts.RENAME, event)) {
-            if ("kanban".equals(openView)) {
-                showNewCard(card, NewCardPlace.KANBAN);
-            } else if (inGraph) {
-                graphView.rename(one);
-            } else {
-                openCard(one);
-            }
-        } else if (Shortcuts.matches(Shortcuts.DUPLICATE, event)) {
-            contextMenus.duplicate(chosen);
-        } else if (inGraph && Shortcuts.matches(Shortcuts.CUT, event)) {
-            contextMenus.cut(chosen);
-        } else if (Shortcuts.matches(Shortcuts.SHOW_IN_FOLDER, event)) {
-            showInFolder(vault.notePath(card));
-        } else if (Shortcuts.matches(Shortcuts.COPY_PATH, event)) {
-            copyText(vault.notePath(card).toString());
-        } else {
-            return false;
-        }
-        return true;
-    }
-
-    /** The keys of the start page's shortcuts, which work anywhere in the app. */
-    private boolean appShortcut(KeyEvent event) {
-        Runnable action = null;
-        if (Shortcuts.matches(Shortcuts.NEW_TRACK, event)) {
-            action = tracks::createTrack;
-        } else if (Shortcuts.matches(Shortcuts.NEW_NOTE, event)) {
-            action = home::newNote;
-        } else if (Shortcuts.matches(Shortcuts.GO_TO_FILE, event)) {
-            action = home::goToFileSearch;
-        } else if (Shortcuts.matches(Shortcuts.COMMANDS, event)) {
-            action = () -> home.showCommands(workspace);
-        } else if (Shortcuts.matches(Shortcuts.CLOSE_TAB, event) && activeDoc != null) {
-            Doc open = activeDoc;
-            action = () -> closeDoc(open);
-        } else if (Shortcuts.matches(Shortcuts.REOPEN_TAB, event) && !closedDocs.isEmpty()) {
-            action = this::reopenDoc;
-        }
-        if (action == null) {
-            return false;
-        }
-        event.consume();
-        action.run();
-        return true;
-    }
+    /** As teclas do app: os atalhos que valem em qualquer lugar, os dos menus sobre os cards selecionados e o Esc, Delete e Ctrl Z. */
+    final KeyController keys = new KeyController(this);
 
     /** Deletes every selected card and file; each one can be undone with Ctrl Z. */
     void deleteSelected(List<String> chosen) {
