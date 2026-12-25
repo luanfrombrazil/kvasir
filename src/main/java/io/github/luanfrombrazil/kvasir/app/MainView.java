@@ -215,7 +215,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         this.vault = vault;
         this.deckController = new DeckController(vault, deckHost());
         this.settingsPages = new SettingsController(this, vault);
-        startVideos();
+        media.startVideos();
         Map<String, Object> saved = vault.readSettings();
         GraphSettingsWindow.apply(saved, layouts, parameters);
         showInnerCards = Boolean.TRUE.equals(saved.get(SHOW_INNER_CARDS));
@@ -257,7 +257,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         composer = new Composer(vault, graphView, graphArea, bibliography, new Composer.Host() {
             @Override
             public void show(java.nio.file.Path pdf, io.github.luanfrombrazil.kvasir.note.PdfView.PointHandler point) {
-                NotePaper paper = NotePaper.document(pdf, () -> openOutside(pdf), () -> workspace.setRight(null));
+                NotePaper paper = NotePaper.document(pdf, () -> media.openOutside(pdf), () -> workspace.setRight(null));
                 paper.setOnPoint(point);
                 workspace.setRight(paper);
             }
@@ -859,7 +859,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         attempt(() -> openTrack(track));
                         showView("graph");
                     } else if (ref instanceof java.nio.file.Path file) {
-                        openOutside(file);
+                        media.openOutside(file);
                     }
                 }
 
@@ -872,7 +872,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     } else if (ref instanceof Track track && track != vault.inbox()) {
                         contextMenus.explorerTrack(track, at, screenX, screenY);
                     } else if (ref instanceof java.nio.file.Path file) {
-                        Menus.menu(List.of(Menus.main("Abrir com o programa padrão", null, () -> openOutside(file)),
+                        Menus.menu(List.of(Menus.main("Abrir com o programa padrão", null, () -> media.openOutside(file)),
                                 Menus.item("Mostrar na pasta", () -> showInFolder(file)),
                                 Menus.item("Copiar caminho", () -> copyText(file.toString())))).show(at, screenX, screenY);
                     } else {
@@ -1816,7 +1816,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The vault icon: where the vault is, and a way to open its folder. */
     private void vaultMenu() {
         javafx.scene.control.MenuItem open = new javafx.scene.control.MenuItem("Abrir a pasta do acervo");
-        open.setOnAction(e -> openOutside(vault.root()));
+        open.setOnAction(e -> media.openOutside(vault.root()));
         javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(
                 ViewsController.heading(vault.root().getFileName() + "  ·  " + vault.tracks().size() + " trilhas"), open);
         moduleBar.withButton(VAULT, button -> menu.show(button, javafx.geometry.Side.RIGHT, 4, 0));
@@ -2168,7 +2168,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The new Vídeo waiting for its link; null when none. */
     private String awaitingLink;
     /** The Vídeos whose title comes from the video once its data arrives. */
-    private final java.util.Set<String> titleFromVideo = new java.util.HashSet<>();
+    final java.util.Set<String> titleFromVideo = new java.util.HashSet<>();
 
     /**
      * The link typed for a new Vídeo. A link of YouTube becomes its video, and the title, channel,
@@ -2188,14 +2188,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 editor.addVideo(card, link);
                 titleFromVideo.add(card.id());
                 afterEdit();
-                fetchVideos(card);
+                media.fetchVideos(card);
             } else if (project && io.github.luanfrombrazil.kvasir.project.GitHub.isRepository(link)) {
                 // The Projeto takes the name of its repository at once, from the link (D-109).
                 editor.setRepository(card, link);
                 io.github.luanfrombrazil.kvasir.project.GitHub.repository(link)
                         .ifPresent(named -> attempt(() -> editor.setTitle(card, named[1])));
                 afterEdit();
-                fetchRepository(card);
+                media.fetchRepository(card);
             } else {
                 // The card was the last edit: undoing it takes it away, with its note.
                 editor.undo();
@@ -2420,7 +2420,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             calendarView.refresh();
         }
         rebuildPath();
-        scheduleRelated();
+        media.scheduleRelated();
         // Later, and only if needed: this may run while the explorer is changing its selection.
         javafx.application.Platform.runLater(this::rebuildExplorerIfLevelChanged);
     }
@@ -2925,7 +2925,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             java.nio.file.Path file = vault.location(vault.elements().get(id));
             if (CardActions.of(CardActions.Target.FILE) == CardActions.Action.OPEN_OUTSIDE
                     && java.nio.file.Files.exists(file)) {
-                openOutside(file);
+                media.openOutside(file);
             } else {
                 elementClicked(id);
             }
@@ -3047,17 +3047,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
                 @Override
                 public java.nio.file.Path videoThumbnail(String file) {
-                    return videoFetcher.thumbnails().resolve(file);
+                    return media.videoFetcher.thumbnails().resolve(file);
                 }
 
                 @Override
                 public void fetchVideos(Card card) {
-                    MainView.this.fetchVideos(card);
+                    media.fetchVideos(card);
                 }
 
                 @Override
                 public void fetchRepository(Card card) {
-                    MainView.this.fetchRepository(card);
+                    media.fetchRepository(card);
                 }
 
                 @Override
@@ -3123,7 +3123,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             noteEditor = new NoteEditorPane(() -> vault.notePath(card), vault.cacheFolder(card),
                     editor.track()::preamble, card::title, () -> linkTargets(card), this::closeNoteEditor);
             noteEditor.setCitations(() -> citations(card));
-            noteEditor.setOnSaved(this::scheduleRelated);
+            noteEditor.setOnSaved(media::scheduleRelated);
             noteEditor.setOnNoteLink(this::openNoteNamed);
             noteEditor.setOnOpenLink(this::openLink);
             Track track = editor.track();
@@ -3198,184 +3198,21 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")
                 && cardEditor == null && noteEditor == null) {
             // A PDF opens in the same paper as a note, beside the graph.
-            workspace.setRight(NotePaper.file(file, () -> openOutside(file), () -> {
+            workspace.setRight(NotePaper.file(file, () -> media.openOutside(file), () -> {
                 workspace.setRight(null);
                 library.openInReader(file);
             }, () -> workspace.setRight(null)));
             return;
         }
-        openOutside(file);
+        media.openOutside(file);
     }
-
-    // Vídeos: what a pasted link lacks is fetched away from the window and kept in the card.
-    private static io.github.luanfrombrazil.kvasir.video.VideoSource videoSource =
-            new io.github.luanfrombrazil.kvasir.video.YouTubeSource();
-    private io.github.luanfrombrazil.kvasir.video.VideoFetcher videoFetcher;
-    private final javafx.animation.Timeline videoRetry = new javafx.animation.Timeline(
-            new javafx.animation.KeyFrame(javafx.util.Duration.minutes(5), e -> fetchAllVideos()));
-
-    /** For tests: where the data of the videos comes from, instead of the network. */
-    static void useVideoSource(io.github.luanfrombrazil.kvasir.video.VideoSource source) {
-        videoSource = source;
-    }
-
-    // Projetos: the repository's data is fetched away from the window and kept in the card, once a day.
-    private static io.github.luanfrombrazil.kvasir.project.RepositorySource repositorySource =
-            new io.github.luanfrombrazil.kvasir.project.GitHubSource();
-    private final io.github.luanfrombrazil.kvasir.project.RepositoryFetcher repositoryFetcher =
-            new io.github.luanfrombrazil.kvasir.project.RepositoryFetcher(repositorySource);
-
-    /** For tests: where the data of the repositories comes from, instead of the network. */
-    static void useRepositorySource(io.github.luanfrombrazil.kvasir.project.RepositorySource source) {
-        repositorySource = source;
-    }
-
-    private void fetchAllRepositories(List<Card> cards) {
-        for (Card card : CardTree.all(cards)) {
-            fetchRepository(card);
-        }
-    }
-
-    /** Fetches the data of the card's repository when it has none, or none from today. */
-    void fetchRepository(Card card) {
-        var repository = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class)
-                .map(io.github.luanfrombrazil.kvasir.property.RepositoryProperty::repository).orElse(null);
-        if (repository == null || java.time.LocalDate.now().toString().equals(repository.fetched())) {
-            return;
-        }
-        repositoryFetcher.complete(repository.url()).thenAccept(found -> found.ifPresent(learned ->
-                javafx.application.Platform.runLater(() -> learnRepository(card, learned))));
-    }
-
-    private void learnRepository(Card card, io.github.luanfrombrazil.kvasir.property.RepositoryProperty.Repository learned) {
-        java.util.Optional<Located> found = locate(card.id());
-        if (found.isEmpty()) {
-            return;
-        }
-        attempt(() -> {
-            LevelEditor owner = editor != null && editor.track() == found.get().track() ? editor
-                    : new LevelEditor(vault, found.get().track());
-            if (owner.learnRepository(found.get().card(), learned) && editor != null) {
-                afterEdit();
-            }
-        });
-    }
-
-    /** The automatic Relacionados of every card, counted in the background. */
-    private final RelatedIndex related = new RelatedIndex();
-
-    /** A card or a note changed: the Relacionados are counted again, and the graph follows if they moved. */
-    private void scheduleRelated() {
-        related.schedule(explorerPane.tracksAndInbox(), vault::notePath, () -> {
-            if (editor != null) {
-                showLevel(false);
-            }
-        });
-    }
-
-    private void startVideos() {
-        java.nio.file.Path thumbnails = vault.cacheFolder("videos");
-        videoFetcher = new io.github.luanfrombrazil.kvasir.video.VideoFetcher(videoSource, thumbnails);
-        TrackGraphBridge.setThumbnails(thumbnails);
-        TrackGraphBridge.setPictureReady(() -> graphView.markDirty());
-        TrackGraphBridge.setWorkFound(this::workFound);
-        TrackGraphBridge.setRelated(id -> related.current().getOrDefault(id, List.of()),
-                id -> locate(id).map(found -> found.card().title()).orElse(null));
-        videoRetry.setCycleCount(javafx.animation.Animation.INDEFINITE);
-        videoRetry.play();
-        fetchAllVideos();
-    }
-
-    /** Every video still without its data, in every track: offline links are tried again here. */
-    private void fetchAllVideos() {
-        for (Track track : vault.tracks()) {
-            fetchVideosIn(track.cards());
-            fetchAllRepositories(track.cards());
-        }
-    }
-
-    private void fetchVideosIn(List<Card> cards) {
-        for (Card card : CardTree.all(cards)) {
-            fetchVideos(card);
-        }
-    }
-
-    /** Fetches what the card's videos lack; each one found is written in the card and shown. */
-    void fetchVideos(Card card) {
-        var videos = card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElse(null);
-        if (videos == null || videoFetcher == null) {
-            return;
-        }
-        for (var video : List.copyOf(videos.videos())) {
-            boolean pictureMissing = video.thumbnail() == null
-                    || !java.nio.file.Files.exists(videoFetcher.thumbnails().resolve(video.thumbnail()));
-            if (video.known() && !pictureMissing) {
-                continue;
-            }
-            videoFetcher.complete(video).thenAccept(found -> found.ifPresent(learned ->
-                    javafx.application.Platform.runLater(() -> learnVideo(card, learned))));
-        }
-    }
-
-    private void learnVideo(Card card, io.github.luanfrombrazil.kvasir.property.VideosProperty.Video learned) {
-        java.util.Optional<Located> found = locate(card.id());
-        if (found.isEmpty()) {
-            return;
-        }
-        attempt(() -> {
-            LevelEditor owner = editor != null && editor.track() == found.get().track() ? editor
-                    : new LevelEditor(vault, found.get().track());
-            boolean changed = owner.learnVideo(found.get().card(), learned);
-            // A Vídeo made from a link takes the title of its video (D-111).
-            if (learned.known() && titleFromVideo.remove(card.id())) {
-                owner.setTitle(found.get().card(), learned.title());
-                changed = true;
-            }
-            if (changed && editor != null) {
-                afterEdit();
-            }
-        });
-    }
-
-    private static java.util.function.Consumer<String> browser;
-
-    /** For tests: what gets the links instead of the browser of the system. */
-    static void useBrowser(java.util.function.Consumer<String> opened) {
-        browser = opened;
-    }
-
     @Override
     public void openLink(String url) {
-        if (url.startsWith(TrackGraphBridge.CARD_LINK)) {
-            openCardInGraph(url.substring(TrackGraphBridge.CARD_LINK.length()));
-            return;
-        }
-        if (browser != null) {
-            browser.accept(url);
-            return;
-        }
-        if (url.startsWith(TrackGraphBridge.WORK_LINK)) {
-            openWork(url.substring(TrackGraphBridge.WORK_LINK.length()));
-            return;
-        }
-        Thread.ofVirtual().start(() -> {
-            try {
-                io.github.luanfrombrazil.kvasir.system.OperatingSystem.current().browse(url);
-            } catch (IOException | RuntimeException e) {
-                javafx.application.Platform.runLater(() -> status.setText("Não foi possível abrir: " + e.getMessage()));
-            }
-        });
+        media.openLink(url);
     }
 
-    void openOutside(java.nio.file.Path file) {
-        Thread.ofVirtual().start(() -> {
-            try {
-                io.github.luanfrombrazil.kvasir.system.OperatingSystem.current().open(file);
-            } catch (IOException | RuntimeException e) {
-                javafx.application.Platform.runLater(() -> status.setText("Não foi possível abrir: " + e.getMessage()));
-            }
-        });
-    }
+    /** Os vídeos e os repositórios (5.3, 5.4): o que falta num link colado é buscado longe da janela e guardado no card; e os links que abrem fora. */
+    final MediaController media = new MediaController(this);
 
     @Override
     public void filesDropped(String cardId, List<java.nio.file.Path> files, double worldX, double worldY) {

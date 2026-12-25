@@ -74,7 +74,7 @@ final class LibraryController {
 
                 @Override
                 public void openOutside(String id) {
-                    libraryItem(id).ifPresent(item -> main.openOutside(item.file()));
+                    libraryItem(id).ifPresent(item -> main.media.openOutside(item.file()));
                 }
             });
     private boolean scanning;
@@ -147,7 +147,7 @@ final class LibraryController {
         java.nio.file.Path absolute = file.toAbsolutePath().normalize();
         var format = io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.of(absolute);
         if (format == null) {
-            main.openOutside(file);
+            main.media.openOutside(file);
             return;
         }
         String key = libraryFolder == null ? null : libraryItems.stream()
@@ -289,7 +289,7 @@ final class LibraryController {
     /** The Biblioteca is a fixed folder of the vault (D-96): this opens it so files can be put there. */
     private void openLibraryFolder() {
         if (libraryFolder != null) {
-            main.openOutside(libraryFolder);
+            main.media.openOutside(libraryFolder);
         }
     }
 
@@ -348,7 +348,7 @@ final class LibraryController {
                         chapter, fraction, readerHost(doc.book()));
             } catch (IOException | RuntimeException e) {
                 main.fail("Erro ao abrir o livro: " + e.getMessage(), e);
-                main.openOutside(item.file());
+                main.media.openOutside(item.file());
                 return;
             }
             readers.put(doc.book(), reader);

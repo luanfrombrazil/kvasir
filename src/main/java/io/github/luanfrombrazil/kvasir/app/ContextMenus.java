@@ -168,7 +168,7 @@ final class ContextMenus {
         boolean there = java.nio.file.Files.exists(file);
         List<MenuItem> items = new ArrayList<>();
         items.add(Menus.disabled(Menus.main("Abrir", Shortcuts.OPEN_CARD, () -> main.elementClicked(id)), !there));
-        items.add(Menus.disabled(Menus.item("Abrir com o programa padrão", () -> main.openOutside(file)), !there));
+        items.add(Menus.disabled(Menus.item("Abrir com o programa padrão", () -> main.media.openOutside(file)), !there));
         items.add(Menus.line());
         items.add(Menus.disabled(Menus.item(MainView.SHOW_IN_FOLDER, Shortcuts.SHOW_IN_FOLDER,
                 () -> main.showInFolder(file)), !there));
@@ -356,7 +356,7 @@ final class ContextMenus {
                 Menus.item("Importar trilha…", main::importTrack),
                 Menus.item("Recolher tudo", main.explorerPane::collapseExplorer),
                 Menus.line(),
-                Menus.item("Abrir a pasta do acervo", () -> main.openOutside(main.vault().root()))), owner, screenX, screenY);
+                Menus.item("Abrir a pasta do acervo", () -> main.media.openOutside(main.vault().root()))), owner, screenX, screenY);
     }
 
     /** 2.1: a track in the explorer. */

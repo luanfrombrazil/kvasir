@@ -44,7 +44,7 @@ class VideosCaptureTest {
         Path folder = Path.of("target", "screenshots");
         Files.createDirectories(folder);
         byte[] thumbnail = thumbnail();
-        MainView.useVideoSource(new VideoSource() {
+        MediaController.useVideoSource(new VideoSource() {
             @Override
             public Info fetch(String url) {
                 return url.contains("aaaaaaaaaaa")

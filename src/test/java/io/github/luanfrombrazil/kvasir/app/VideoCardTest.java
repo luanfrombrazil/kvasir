@@ -54,7 +54,7 @@ class VideoCardTest {
 
     @Test
     void theVideoCardIsWatchedCheckedAndOpened() throws Exception {
-        MainView.useVideoSource(new VideoSource() {
+        MediaController.useVideoSource(new VideoSource() {
             @Override
             public Info fetch(String url) throws IOException {
                 if (url.contains("ccccccccccc")) {
@@ -71,7 +71,7 @@ class VideoCardTest {
                 return thumbnail(url.contains("a.jpg"));
             }
         });
-        MainView.useBrowser(opened::add);
+        MediaController.useBrowser(opened::add);
         CompletableFuture<Void> done = new CompletableFuture<>();
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
@@ -172,7 +172,7 @@ class VideoCardTest {
             });
             done.get(90, TimeUnit.SECONDS);
         } finally {
-            MainView.useBrowser(null);
+            MediaController.useBrowser(null);
         }
     }
 
