@@ -121,10 +121,19 @@ public final class CalendarView extends BorderPane {
             setCenter(withMargin(monthGrid(yearMonth)));
         } else {
             LocalDate monday = weekStart(shown);
-            DateTimeFormatter format = DateTimeFormatter.ofPattern("d MMM", PT_BR);
-            period.setText(monday.format(format) + " – " + monday.plusDays(6).format(format) + " de " + monday.getYear());
+            period.setText(weekTitle(monday));
             setCenter(withMargin(weekGrid(monday)));
         }
+    }
+
+    /** "6 dez. – 12 dez. de 2026"; a week that goes into the next year shows both years. */
+    static String weekTitle(LocalDate first) {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("d MMM", PT_BR);
+        LocalDate last = first.plusDays(6);
+        if (first.getYear() == last.getYear()) {
+            return first.format(format) + " – " + last.format(format) + " de " + first.getYear();
+        }
+        return first.format(format) + " de " + first.getYear() + " – " + last.format(format) + " de " + last.getYear();
     }
 
     private Node header() {
