@@ -195,10 +195,19 @@ final class KanbanBridge {
             }
         }
         if (best == null) {
-            var last = dates.stream().max(Comparator.comparing(
-                    io.github.luanfrombrazil.kvasir.property.DateProperty::lastDay)).orElseThrow();
-            best = last.day();
-            name = last.name();
+            // All have passed: the one that ended last, and of a repetition that ended, its last time.
+            java.time.LocalDate bestEnd = null;
+            for (var date : dates) {
+                List<java.time.LocalDate> past = io.github.luanfrombrazil.kvasir.property.Recurrence
+                        .startsTouching(date, date.day(), today);
+                java.time.LocalDate day = past.isEmpty() ? date.day() : past.getLast();
+                java.time.LocalDate end = day.plusDays(java.time.temporal.ChronoUnit.DAYS.between(date.day(), date.lastDay()));
+                if (bestEnd == null || end.isAfter(bestEnd)) {
+                    best = day;
+                    bestEnd = end;
+                    name = date.name();
+                }
+            }
         }
         String day = best.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"));
         return name == null || name.isBlank() ? day : name + " · " + day;

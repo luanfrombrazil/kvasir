@@ -94,4 +94,17 @@ class KanbanBridgeTest {
         assertEquals(KanbanBridge.Grouping.STATE, KanbanBridge.Grouping.fromKey(null, track));
         assertEquals("selection:term", KanbanBridge.Grouping.fromKey("selection:term", track).key());
     }
+
+    @Test
+    void aRepetitionThatEndedShowsItsLastTime() {
+        java.time.LocalDate today = java.time.LocalDate.of(2026, 12, 6);
+        Card card = card("a", "Cálculo I", "todo");
+        card.properties().add(io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Aula", today.minusDays(26))
+                .withRecurrence("FREQ=WEEKLY;COUNT=3"));
+        assertEquals("Aula · 24/11", KanbanBridge.nextDate(card, today));
+        card.properties().add(new io.github.luanfrombrazil.kvasir.property.DateProperty("p", "Semestre", "",
+                today.minusDays(60).atStartOfDay(), today.minusDays(1).atStartOfDay(), true, null, null,
+                io.github.luanfrombrazil.kvasir.property.DateProperty.CONFIRMED, null, 0));
+        assertEquals("Semestre · 07/10", KanbanBridge.nextDate(card, today));
+    }
 }
