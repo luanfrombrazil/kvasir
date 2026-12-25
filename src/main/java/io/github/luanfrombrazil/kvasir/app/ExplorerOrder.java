@@ -2,8 +2,9 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
-import io.github.luanfrombrazil.kvasir.track.StateOption;
+import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.StateOption.Category;
+import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.text.Collator;
@@ -184,7 +185,7 @@ final class ExplorerOrder {
         level.forEach(card -> byId.put(card.id(), card));
         Map<String, Integer> depth = new HashMap<>();
         for (Card card : level) {
-            depth(card, byId, depth, new java.util.HashSet<>());
+            Connections.column(card, byId, depth);
         }
         Collator collator = Collator.getInstance(Locale.of("pt", "BR"));
         collator.setStrength(Collator.SECONDARY);
@@ -193,26 +194,5 @@ final class ExplorerOrder {
                 .thenComparing(card -> depth.get(card.id()))
                 .thenComparing(Card::title, collator));
         return sorted;
-    }
-
-    /** The longest chain of dependencies before the card, in its level; a loop counts once. */
-    private static int depth(Card card, Map<String, Card> byId, Map<String, Integer> known, Set<String> visiting) {
-        Integer done = known.get(card.id());
-        if (done != null) {
-            return done;
-        }
-        if (!visiting.add(card.id())) {
-            return 0;
-        }
-        int deepest = 0;
-        for (String id : card.dependencies()) {
-            Card dependency = byId.get(id);
-            if (dependency != null) {
-                deepest = Math.max(deepest, depth(dependency, byId, known, visiting) + 1);
-            }
-        }
-        visiting.remove(card.id());
-        known.put(card.id(), deepest);
-        return deepest;
     }
 }

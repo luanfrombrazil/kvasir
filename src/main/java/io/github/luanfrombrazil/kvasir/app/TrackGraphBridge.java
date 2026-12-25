@@ -8,13 +8,13 @@ import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
-import io.github.luanfrombrazil.kvasir.note.NoteLinks;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
-import io.github.luanfrombrazil.kvasir.property.TextProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
+import io.github.luanfrombrazil.kvasir.property.TextProperty;
+import io.github.luanfrombrazil.kvasir.track.Connections;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
@@ -22,9 +22,9 @@ import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -436,7 +436,7 @@ final class TrackGraphBridge {
         List<String> order = new ArrayList<>(inner.keySet());
         Card current = current(track, inner.values(), columns, inner);
         for (Card c : inner.values()) {
-            dots.add(new Look.Dot(color(track, c), column(c, inner, columns, new HashSet<>()), c.title(), c == current));
+            dots.add(new Look.Dot(color(track, c), Connections.column(c, inner, columns), c.title(), c == current));
             done += isDone(track, c) ? 1 : 0;
         }
         // The connections inside, so the preview draws the inner graph and not loose dots.
@@ -476,7 +476,7 @@ final class TrackGraphBridge {
             if (rank < 0) {
                 continue;
             }
-            int order = rank * 100_000 + column(c, inner, columns, new HashSet<>());
+            int order = rank * 100_000 + Connections.column(c, inner, columns);
             if (order < bestRank) {
                 bestRank = order;
                 best = c;
@@ -521,25 +521,6 @@ final class TrackGraphBridge {
                 .map(date -> (date.name() == null || date.name().isBlank() ? "" : date.name() + " · ")
                         + String.format("%02d/%02d", date.day().getDayOfMonth(), date.day().getMonthValue()))
                 .orElse(null);
-    }
-
-    private static int column(Card card, Map<String, Card> level, Map<String, Integer> known, Set<String> visiting) {
-        Integer column = known.get(card.id());
-        if (column != null) {
-            return column;
-        }
-        if (!visiting.add(card.id())) {
-            return 0;
-        }
-        int deepest = 0;
-        for (String id : card.dependencies()) {
-            Card prerequisite = level.get(id);
-            if (prerequisite != null) {
-                deepest = Math.max(deepest, column(prerequisite, level, known, visiting) + 1);
-            }
-        }
-        known.put(card.id(), deepest);
-        return deepest;
     }
 
     /** The next date of the card from today on or, when all have passed, the last one. */

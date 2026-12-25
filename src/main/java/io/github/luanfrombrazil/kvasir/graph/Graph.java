@@ -1,14 +1,14 @@
 package io.github.luanfrombrazil.kvasir.graph;
 
+import io.github.luanfrombrazil.kvasir.dag.Dag;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The input of the layouts: nodes, connections (dependencies, acyclic) and links.
@@ -123,9 +123,7 @@ public final class Graph {
 
     /** False for a card onto itself, a repeated connection, or one that would close a cycle. */
     public boolean canConnect(String source, String target) {
-        return !source.equals(target)
-                && !dependencies.get(target).contains(source)
-                && !reaches(target, source);
+        return Dag.canConnect(source, target, dependencies::get);
     }
 
     /** Whether one of the two already depends directly on the other: a drag between them undoes the link. */
@@ -152,21 +150,6 @@ public final class Graph {
             path.addFirst(id);
         }
         return path;
-    }
-
-    private boolean reaches(String from, String to) {
-        Set<String> seen = new HashSet<>();
-        ArrayDeque<String> pending = new ArrayDeque<>(List.of(from));
-        while (!pending.isEmpty()) {
-            String id = pending.pop();
-            if (id.equals(to)) {
-                return true;
-            }
-            if (seen.add(id)) {
-                pending.addAll(dependents.get(id));
-            }
-        }
-        return false;
     }
 
     /** Adds a connection. Its two cards lose their fixed points and follow the layout from now on. */

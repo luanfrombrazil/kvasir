@@ -1,13 +1,11 @@
 package io.github.luanfrombrazil.kvasir.track;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.dag.Dag;
 
-import java.util.ArrayDeque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /** The dependency connections among the cards of one level of a graph. */
 public final class Connections {
@@ -17,26 +15,20 @@ public final class Connections {
 
     /** False for a card onto itself, a repeated connection, or one that would close a cycle (D-52). */
     public static boolean canConnect(List<Card> level, Card prerequisite, Card dependent) {
+        Map<String, Card> byId = index(level);
         return prerequisite != dependent
                 && !dependent.dependencies().contains(prerequisite.id())
-                && !reaches(level, prerequisite, dependent.id());
+                && !Dag.reaches(prerequisite, dependent, (Card card) -> card.dependencies().stream()
+                        .map(byId::get).filter(c -> c != null).toList());
     }
 
-    /** Whether "from" depends, directly or not, on the card with this id. */
-    private static boolean reaches(List<Card> level, Card from, String id) {
-        Map<String, Card> byId = index(level);
-        Set<String> seen = new HashSet<>();
-        ArrayDeque<Card> pending = new ArrayDeque<>(List.of(from));
-        while (!pending.isEmpty()) {
-            Card card = pending.pop();
-            if (card.id().equals(id)) {
-                return true;
-            }
-            if (seen.add(card.id())) {
-                card.dependencies().stream().map(byId::get).filter(c -> c != null).forEach(pending::add);
-            }
-        }
-        return false;
+    /**
+     * The column of a card in its level: the longest chain of prerequisites before it, counting
+     * only the cards of the level; a loop counts once. "known" keeps the columns already found.
+     */
+    public static int column(Card card, Map<String, Card> level, Map<String, Integer> known) {
+        return Dag.depth(card.id(), (String id) -> level.get(id).dependencies().stream()
+                .filter(level::containsKey).toList(), known);
     }
 
     /** The first connection releases the fixed point; the layout arranges the two cards from then on. */

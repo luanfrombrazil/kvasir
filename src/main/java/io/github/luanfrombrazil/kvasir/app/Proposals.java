@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.dag.Dag;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
@@ -12,7 +13,6 @@ import io.github.luanfrombrazil.kvasir.mcp.Draft;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -188,18 +188,8 @@ final class Proposals {
 
     /** Whether the arrows lead from one node to the other. */
     private static boolean reaches(List<Edge> connections, String from, String to) {
-        Set<String> seen = new HashSet<>();
-        ArrayDeque<String> queue = new ArrayDeque<>(List.of(from));
-        while (!queue.isEmpty()) {
-            String id = queue.poll();
-            if (id.equals(to)) {
-                return true;
-            }
-            if (seen.add(id)) {
-                connections.stream().filter(e -> e.source().equals(id)).forEach(e -> queue.add(e.target()));
-            }
-        }
-        return false;
+        return Dag.reaches(from, to, (String id) -> connections.stream()
+                .filter(e -> e.source().equals(id)).map(Edge::target).toList());
     }
 
     /** A new card as the AI proposed it: its title and tasks, in the color of the proposals. */
