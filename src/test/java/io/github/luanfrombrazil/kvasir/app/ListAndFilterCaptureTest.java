@@ -84,43 +84,43 @@ class ListAndFilterCaptureTest {
                     view.applyCss();
                     view.layout();
                     check(titles(view).size() == 4, "The list does not show the four cards: " + titles(view));
-                    check(view.listView().shownColumns().equals(ListBridge.DEFAULT_COLUMNS),
-                            "Not the default columns: " + view.listView().shownColumns());
+                    check(view.views.listView().shownColumns().equals(ListBridge.DEFAULT_COLUMNS),
+                            "Not the default columns: " + view.views.listView().shownColumns());
                     // A click on Título sorts, as the heading does; it is kept in the view.
-                    view.changeView("list", v -> v.withOption("sort", "title").withOption("descending", false));
+                    view.views.changeView("list", v -> v.withOption("sort", "title").withOption("descending", false));
                     check(titles(view).equals(List.of("Álgebra Linear", "Cálculo II", "Circuitos", "Física I")),
                             "Not sorted by title: " + titles(view));
-                    view.changeView("list", v -> v.withOption("columns",
+                    view.views.changeView("list", v -> v.withOption("columns",
                             List.of("state", "type", "selection:" + term.id(), "next-date", "progress", "tasks")));
                     // Estado não é Concluído E Tipo é Disciplina.
                     Filter.Group courses = new Filter.Group(Filter.Join.ALL, false, List.of(
                             new Filter.Rule(FilterBridge.STATE, Filter.Operator.IS_NOT, List.of(done)),
                             new Filter.Rule(FilterBridge.TYPE, Filter.Operator.IS, List.of(course))));
                     // The current view is saved as a new one first, so the first keeps no filter.
-                    view.nameView("list", null);
+                    view.views.nameView("list", null);
                     TextField name = (TextField) view.lookup(".inline-name");
                     name.setText("Disciplinas em curso");
                     name.fireEvent(new javafx.event.ActionEvent());
-                    view.changeView("list", v -> v.withFilter(courses));
+                    view.views.changeView("list", v -> v.withFilter(courses));
                     check(titles(view).equals(List.of("Cálculo II", "Física I")), "The filter did not hold: " + titles(view));
                     view.applyCss();
                     view.layout();
                     write(scene.snapshot(null), folder.resolve("list.png"));
-                    view.toggleFilter();
-                    var panel = view.filterPanel();
+                    view.views.toggleFilter();
+                    var panel = view.views.filterPanel();
                     check(panel != null && panel.filter().equals(courses), "The filter panel does not show the rules");
                     panel.applyCss();
                     panel.layout();
                     write(panel.getScene().snapshot(null), folder.resolve("filter-panel.png"));
-                    view.toggleFilter();
+                    view.views.toggleFilter();
 
                     // The same rules on the board and on the graph, each in its own view.
                     view.showView("kanban");
-                    view.changeView("kanban", v -> v.withFilter(courses));
+                    view.views.changeView("kanban", v -> v.withFilter(courses));
                     long onBoard = view.kanbanView().columns().stream().mapToLong(c -> c.cards().size()).sum();
                     check(onBoard == 2, "The board shows " + onBoard + " cards");
                     view.showView("graph");
-                    view.changeView("graph", v -> v.withFilter(courses));
+                    view.views.changeView("graph", v -> v.withFilter(courses));
                     check(view.graphView().faded().equals(java.util.Set.of(circuits.id(), algebra.id())),
                             "The graph does not fade the cards left out: " + view.graphView().faded());
                     view.applyCss();
@@ -152,7 +152,7 @@ class ListAndFilterCaptureTest {
     }
 
     private static List<String> titles(MainView view) {
-        return view.listView().shownRows().stream().map(ListRow::title).toList();
+        return view.views.listView().shownRows().stream().map(ListRow::title).toList();
     }
 
     private static void check(boolean condition, String message) {

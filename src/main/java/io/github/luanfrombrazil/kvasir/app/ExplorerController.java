@@ -122,7 +122,7 @@ final class ExplorerController {
                 });
         VBox.setVgrow(main.explorer, Priority.ALWAYS);
 
-        Button add = main.iconButton("plus", "Nova trilha");
+        Button add = main.views.iconButton("plus", "Nova trilha");
         add.setOnAction(e -> {
             javafx.geometry.Bounds at = add.localToScreen(add.getBoundsInLocal());
             io.github.luanfrombrazil.kvasir.ui.Menus.menu(List.of(
@@ -132,7 +132,7 @@ final class ExplorerController {
                             "Importar trilha…", main::importTrack), "git-branch")))
                     .show(add, at.getMinX(), at.getMaxY());
         });
-        Button collapse = main.iconButton("panel", "Recolher o painel lateral");
+        Button collapse = main.views.iconButton("panel", "Recolher o painel lateral");
         collapse.setOnAction(e -> setExplorerCollapsed(true));
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -324,7 +324,7 @@ final class ExplorerController {
             count.getStyleClass().add("explorer-count");
             // The name gives way first: the count and the + always show whole.
             count.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-            Button add = main.iconButton("plus", "Novo card em " + entry.track().name());
+            Button add = main.views.iconButton("plus", "Novo card em " + entry.track().name());
             add.getStyleClass().add("explorer-add");
             add.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
             add.setOnAction(e -> main.createCardInTrack(entry.track(), add));
@@ -332,11 +332,11 @@ final class ExplorerController {
                     entry.track() == main.vault.inbox() ? "vault" : "layers", 14), name, count, add);
         } else {
             // Shown under the mouse: opens this card expanded in the graph, up close.
-            Button expand = main.iconButton("chevron-down", "Expandir no grafo");
+            Button expand = main.views.iconButton("chevron-down", "Expandir no grafo");
             expand.getStyleClass().add("row-expand");
             expand.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
             expand.setOnAction(e -> expandInGraph(entry));
-            Button inner = main.iconButton("maximize", "Abrir o grafo interno");
+            Button inner = main.views.iconButton("maximize", "Abrir o grafo interno");
             inner.getStyleClass().add("row-expand");
             inner.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
             inner.setOnAction(e -> {

@@ -77,10 +77,10 @@ class ListAndFilterMouseTest {
         // Colunas: Semestre is shown, then dragged to come after Estado; Próxima data is hidden.
         hands.click(() -> hands.find("Colunas"));
         hands.click(() -> row(hands, "Semestre"));
-        hands.check(() -> view.listView().shownColumns().size() == 5, () -> "columns " + view.listView().shownColumns());
+        hands.check(() -> view.views.listView().shownColumns().size() == 5, () -> "columns " + view.views.listView().shownColumns());
         hands.drag(() -> Hands.middle(row(hands, "Semestre")), () -> Hands.middle(row(hands, "Progresso")));
-        hands.check(() -> view.listView().shownColumns().get(2).startsWith("selection:"),
-                () -> "columns " + view.listView().shownColumns());
+        hands.check(() -> view.views.listView().shownColumns().get(2).startsWith("selection:"),
+                () -> "columns " + view.views.listView().shownColumns());
         hands.capture("fase6-lista-colunas.png");
         hands.key(KeyCode.ESCAPE);
         hands.capture("fase6-lista.png");
@@ -93,7 +93,7 @@ class ListAndFilterMouseTest {
         hands.pause(10);
         hands.check(() -> titles().size() == 3, () -> "filtered " + titles());
         hands.capture("fase6-filtro.png");
-        hands.then(() -> view.nameView("list", null));
+        hands.then(() -> view.views.nameView("list", null));
         hands.type("Em curso");
         hands.key(KeyCode.ENTER);
         hands.check(() -> hands.shows("Em curso"), () -> "the view was not saved");
@@ -113,7 +113,7 @@ class ListAndFilterMouseTest {
         hands.check(() -> hands.all(".calendar-entry").size() == 2, () -> "entries " + hands.all(".calendar-entry").size());
         hands.capture("fase6-calendario.png");
         hands.key(KeyCode.ESCAPE);
-        hands.check(() -> view.filterPanel() == null, () -> "Esc left the filter open");
+        hands.check(() -> view.views.filterPanel() == null, () -> "Esc left the filter open");
         hands.then(() -> view.showView("graph"));
         hands.pause(30);
         hands.click(() -> hands.find("Filtro"));
@@ -122,14 +122,14 @@ class ListAndFilterMouseTest {
         hands.pause(20);
         hands.capture("fase6-grafo.png");
         // Two saved views of the graph, each with its own layout.
-        hands.then(view::toggleFilter);
+        hands.then(view.views::toggleFilter);
         hands.pause(10);
         String[] first = new String[1];
         hands.then(() -> first[0] = view.graphView().currentLayout().name());
-        hands.then(() -> view.nameView("graph", null));
+        hands.then(() -> view.views.nameView("graph", null));
         hands.type("Outra");
         hands.key(KeyCode.ENTER);
-        hands.then(() -> view.chooseLayout(view.layoutsForTest().stream()
+        hands.then(() -> view.views.chooseLayout(view.layoutsForTest().stream()
                 .filter(l -> !l.name().equals(first[0])).toList().getLast()));
         hands.pause(20);
         hands.then(() -> paletteView("Grafo"));
@@ -142,7 +142,7 @@ class ListAndFilterMouseTest {
     /** Abrir visualização › name, from the palette (D-112). */
     private void paletteView(String name) {
         List<javafx.scene.control.MenuItem> items = new java.util.ArrayList<>();
-        ContextMenus.flatten(view.viewItems(), "", items);
+        ContextMenus.flatten(view.views.viewItems(), "", items);
         items.stream().filter(i -> i.getText().equals("Abrir visualização › " + name)).findFirst()
                 .orElseThrow(() -> new AssertionError("no view " + name)).fire();
     }
@@ -165,6 +165,6 @@ class ListAndFilterMouseTest {
     }
 
     private List<String> titles() {
-        return view.listView().shownRows().stream().map(ListRow::title).toList();
+        return view.views.listView().shownRows().stream().map(ListRow::title).toList();
     }
 }

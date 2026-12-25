@@ -283,7 +283,7 @@ final class ContextMenus {
         List<MenuItem> layouts = new ArrayList<>();
         Layout current = main.graphView().currentLayout();
         for (Layout layout : main.layouts()) {
-            layouts.add(Menus.choice(layout.name(), layout == current, () -> main.chooseLayout(layout)));
+            layouts.add(Menus.choice(layout.name(), layout == current, () -> main.views.chooseLayout(layout)));
         }
         List<MenuItem> decks = new ArrayList<>();
         for (var deck : main.decksOf(track)) {

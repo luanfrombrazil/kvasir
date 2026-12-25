@@ -74,11 +74,11 @@ class SavedViewsPaletteTest {
                     // With only one left, there is nothing to open or delete.
                     check(texts(view).stream().noneMatch(t -> t.startsWith("Excluir visualização")), "the last one can be deleted");
                     // The filter has no Salvar como visualização either.
-                    view.toggleFilter();
-                    check(view.filterPanel() != null && view.filterPanel().lookupAll(".button").stream()
+                    view.views.toggleFilter();
+                    check(view.views.filterPanel() != null && view.views.filterPanel().lookupAll(".button").stream()
                             .noneMatch(b -> b instanceof javafx.scene.control.Button button
                                     && "Salvar como visualização".equals(button.getText())), "the filter still saves views");
-                    view.toggleFilter();
+                    view.views.toggleFilter();
                     stage.close();
                     done.complete(null);
                 } catch (Throwable e) {
@@ -91,13 +91,13 @@ class SavedViewsPaletteTest {
 
     private static List<String> texts(MainView view) {
         List<MenuItem> items = new ArrayList<>();
-        ContextMenus.flatten(view.viewItems(), "", items);
+        ContextMenus.flatten(view.views.viewItems(), "", items);
         return items.stream().map(MenuItem::getText).toList();
     }
 
     private static void fire(MainView view, String text) {
         List<MenuItem> items = new ArrayList<>();
-        ContextMenus.flatten(view.viewItems(), "", items);
+        ContextMenus.flatten(view.views.viewItems(), "", items);
         items.stream().filter(i -> i.getText().equals(text)).findFirst()
                 .orElseThrow(() -> new AssertionError("no " + text)).fire();
     }

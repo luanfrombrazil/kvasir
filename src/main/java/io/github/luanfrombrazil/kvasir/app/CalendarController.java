@@ -57,7 +57,7 @@ final class CalendarController implements CalendarSource {
         if (main.editor == null) {
             return (track, card) -> true;
         }
-        Filter.Group filter = main.views(main.CALENDAR).current().filter();
+        Filter.Group filter = main.views.views(main.CALENDAR).current().filter();
         Track home = main.editor.track();
         return (track, card) -> FilterBridge.accepts(filter, home, track, card);
     }
@@ -69,7 +69,7 @@ final class CalendarController implements CalendarSource {
 
     @Override
     public List<CalendarSource.Undated> undated() {
-        return main.editor == null ? List.of() : CalendarBridge.undated(main.editor.track(), main.filtered(main.CALENDAR));
+        return main.editor == null ? List.of() : CalendarBridge.undated(main.editor.track(), main.views.filtered(main.CALENDAR));
     }
 
     @Override

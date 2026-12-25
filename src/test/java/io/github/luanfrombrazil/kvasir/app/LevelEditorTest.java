@@ -583,8 +583,8 @@ class LevelEditorTest {
         assertEquals(0, GraphSettingsWindow.level(0.5, 8, 0.5));
         assertEquals(100, GraphSettingsWindow.level(0.5, 8, 8));
         assertEquals(50, GraphSettingsWindow.level(0.05, 1.5, GraphSettingsWindow.value(0.05, 1.5, 50)));
-        assertEquals(1, MainView.eyeOpacity(10));
-        assertEquals(0, MainView.eyeOpacity(MainView.EYE_REACH + 1));
-        assertTrue(MainView.eyeOpacity(150) > MainView.eyeOpacity(250));
+        assertEquals(1, ViewsController.eyeOpacity(10));
+        assertEquals(0, ViewsController.eyeOpacity(ViewsController.EYE_REACH + 1));
+        assertTrue(ViewsController.eyeOpacity(150) > ViewsController.eyeOpacity(250));
     }
 }
