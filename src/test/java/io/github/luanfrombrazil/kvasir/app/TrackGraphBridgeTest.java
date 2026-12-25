@@ -47,6 +47,29 @@ class TrackGraphBridgeTest {
     }
 
     @Test
+    void aRepeatingDateCountsOnTheDayItComesNext() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        Card card = new Card("a", "Cálculo II", "t/calculo-ii.tex");
+        // A class every week since a month ago, and an exam that has passed.
+        card.properties().add(io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Aula", today.minusDays(28))
+                .withRecurrence("FREQ=WEEKLY"));
+        card.properties().add(io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Prova", today.minusDays(3)));
+
+        assertEquals(today, TrackGraphBridge.next(card, today).day());
+        assertEquals(today, TrackGraphBridge.due(card));
+        assertEquals("Aula · " + String.format("%02d/%02d", today.getDayOfMonth(), today.getMonthValue()),
+                TrackGraphBridge.nextDate(card));
+        Track track = new Track("t", "T", "#fff", "t");
+        assertEquals(today, ListBridge.row(track, card).cells().get(ListBridge.NEXT_DATE).order());
+
+        Card ended = new Card("b", "Física", "t/fisica.tex");
+        ended.properties().add(io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Aula", today.minusDays(28))
+                .withRecurrence("FREQ=WEEKLY;COUNT=3"));
+        assertEquals(null, TrackGraphBridge.next(ended, today));
+        assertEquals(today.minusDays(14), TrackGraphBridge.due(ended), "the last time it happened");
+    }
+
+    @Test
     void theFreeTextShowsOnItsOwnWithoutNameOrHeading() {
         Track track = new Track("t", "T", "#fff", "t");
         Card card = new Card("a", "Cálculo II", "t/calculo-ii.tex");

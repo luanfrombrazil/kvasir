@@ -5,7 +5,6 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.list.CardListView;
 import io.github.luanfrombrazil.kvasir.list.ListRow;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
-import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.property.ProgressProperty;
 import io.github.luanfrombrazil.kvasir.property.SelectionProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
@@ -75,12 +74,10 @@ final class ListBridge {
                     .ifPresent(option -> cells.put(SELECTION + selection.id(),
                             new ListRow.Cell(option.name(), selection.options().indexOf(option), null)));
         }
-        LocalDate today = LocalDate.now();
-        card.properties().stream().filter(DateProperty.class::isInstance).map(DateProperty.class::cast)
-                .filter(date -> !date.day().isBefore(today))
-                .min(java.util.Comparator.comparing(DateProperty::day))
-                .ifPresent(date -> cells.put(NEXT_DATE, new ListRow.Cell(TrackGraphBridge.nextDate(card), date.day(), null)
-                        .withIcon("calendar")));
+        TrackGraphBridge.Occurrence next = TrackGraphBridge.next(card, LocalDate.now());
+        if (next != null) {
+            cells.put(NEXT_DATE, new ListRow.Cell(TrackGraphBridge.nextDate(card), next.day(), null).withIcon("calendar"));
+        }
         var tasks = card.property(TasksProperty.class);
         if (card.property(ProgressProperty.class).isPresent()) {
             double progress = TrackGraphBridge.progress(track, card,

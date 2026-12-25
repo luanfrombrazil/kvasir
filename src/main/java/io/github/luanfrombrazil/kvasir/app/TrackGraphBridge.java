@@ -161,9 +161,9 @@ final class TrackGraphBridge {
         String type = shape(track, card).title();
         String state = card.property(StateProperty.class).flatMap(s -> track.option(s.optionId()))
                 .map(StateOption::name).orElse(null);
-        java.time.LocalDate due = due(card);
-        DateProperty deadline = due == null ? null : card.properties().stream().filter(DateProperty.class::isInstance)
-                .map(DateProperty.class::cast).filter(d -> d.day().equals(due)).findFirst().orElse(null);
+        Occurrence occurrence = dueOccurrence(card, java.time.LocalDate.now());
+        java.time.LocalDate due = occurrence == null ? null : occurrence.day();
+        DateProperty deadline = occurrence == null ? null : occurrence.date();
         String time = null;
         List<String> reminders = List.of();
         if (deadline != null) {
@@ -514,22 +514,55 @@ final class TrackGraphBridge {
 
     /** "Prova 1 · 28/11": the next date of the card itself, for the chip under the title; null for none. */
     static String nextDate(Card card) {
-        java.time.LocalDate today = java.time.LocalDate.now();
-        return card.properties().stream().filter(DateProperty.class::isInstance).map(DateProperty.class::cast)
-                .filter(date -> !date.day().isBefore(today))
-                .min(java.util.Comparator.comparing(DateProperty::day))
-                .map(date -> (date.name() == null || date.name().isBlank() ? "" : date.name() + " · ")
-                        + String.format("%02d/%02d", date.day().getDayOfMonth(), date.day().getMonthValue()))
-                .orElse(null);
+        Occurrence next = next(card, java.time.LocalDate.now());
+        return next == null ? null : (next.date().name() == null || next.date().name().isBlank() ? "" : next.date().name() + " · ")
+                + String.format("%02d/%02d", next.day().getDayOfMonth(), next.day().getMonthValue());
     }
 
     /** The next date of the card from today on or, when all have passed, the last one. */
     static java.time.LocalDate due(Card card) {
-        java.time.LocalDate today = java.time.LocalDate.now();
-        List<java.time.LocalDate> days = card.properties().stream().filter(DateProperty.class::isInstance)
-                .map(p -> ((DateProperty) p).day()).sorted().toList();
-        return days.stream().filter(day -> !day.isBefore(today)).findFirst()
-                .orElse(days.isEmpty() ? null : days.getLast());
+        Occurrence due = dueOccurrence(card, java.time.LocalDate.now());
+        return due == null ? null : due.day();
+    }
+
+    /** A date of the card and a day it happens: its own day, or one of the days a repeating date comes back. */
+    record Occurrence(DateProperty date, java.time.LocalDate day) {
+    }
+
+    /** The card's first date from that day on; a repeating date counts on the day it comes next. Null for none. */
+    static Occurrence next(Card card, java.time.LocalDate today) {
+        Occurrence best = null;
+        for (DateProperty date : dates(card)) {
+            java.time.LocalDate day = date.recurrence() == null ? date.day()
+                    : io.github.luanfrombrazil.kvasir.property.Recurrence.startsTouching(date, today, today.plusYears(2))
+                    .stream().filter(start -> !start.isBefore(today)).findFirst().orElse(null);
+            if (day != null && !day.isBefore(today) && (best == null || day.isBefore(best.day()))) {
+                best = new Occurrence(date, day);
+            }
+        }
+        return best;
+    }
+
+    /** The next date from that day on or, when all have passed, the last one that happened. */
+    private static Occurrence dueOccurrence(Card card, java.time.LocalDate today) {
+        Occurrence next = next(card, today);
+        if (next != null) {
+            return next;
+        }
+        Occurrence last = null;
+        for (DateProperty date : dates(card)) {
+            List<java.time.LocalDate> starts = date.recurrence() == null ? List.of()
+                    : io.github.luanfrombrazil.kvasir.property.Recurrence.startsTouching(date, date.day(), today);
+            java.time.LocalDate day = starts.isEmpty() ? date.day() : starts.getLast();
+            if (last == null || day.isAfter(last.day())) {
+                last = new Occurrence(date, day);
+            }
+        }
+        return last;
+    }
+
+    private static List<DateProperty> dates(Card card) {
+        return card.properties().stream().filter(DateProperty.class::isInstance).map(DateProperty.class::cast).toList();
     }
 
     static boolean isDone(Track track, Card card) {
