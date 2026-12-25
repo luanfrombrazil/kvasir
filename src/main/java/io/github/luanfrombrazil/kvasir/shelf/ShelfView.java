@@ -84,11 +84,13 @@ public final class ShelfView extends BorderPane {
      * @param linkedCards the titles of the cards linked to the file
      * @param published   "Cengage, 2013" or "NeurIPS 2017"; null when unknown
      * @param citation    the BibTeX of an article, or null
+     * @param language    "Português", "Inglês"; null when the file does not say
+     * @param added       the day the file came into the Biblioteca, or null
      */
     public record Book(String id, Kind kind, String title, String author, String format, String published, String year,
                        int pages, String trackName, Color trackColor, Color cover, String coverImage, double progress, int page,
                        boolean done, List<Mark> marks, String fileName, String where, List<String> linkedCards,
-                       String summary, String doi, String citation) {
+                       String summary, String doi, String citation, String language, java.time.LocalDate added) {
     }
 
     /** What the shelf asks the app to do. */
@@ -854,27 +856,6 @@ public final class ShelfView extends BorderPane {
         return Menus.menu(List.of(Menus.item("Abrir a pasta da biblioteca", host::openFolder)));
     }
 
-    /** The same choice in the panel, as three small buttons. */
-    private Node kindChoice(Book book) {
-        HBox row = new HBox(0);
-        row.getStyleClass().add("reader-segmented");
-        ToggleGroup group = new ToggleGroup();
-        for (Kind option : Kind.values()) {
-            javafx.scene.control.ToggleButton button = new javafx.scene.control.ToggleButton(singular(option));
-            button.setToggleGroup(group);
-            button.setSelected(option == book.kind());
-            button.setOnAction(e -> {
-                if (option != book.kind()) {
-                    host.classify(book.id(), option);
-                } else {
-                    button.setSelected(true);
-                }
-            });
-            row.getChildren().add(button);
-        }
-        return row;
-    }
-
     private static String singular(Kind kind) {
         return switch (kind) {
             case BOOK -> "Livro";
@@ -894,7 +875,7 @@ public final class ShelfView extends BorderPane {
         panel.getChildren().clear();
         Node cover = cover(book, 1);
         StackPane coverBox = new StackPane(cover);
-        coverBox.setPadding(new Insets(28, 0, 8, 0));
+        coverBox.setPadding(new Insets(0, 0, 8, 0));
         Label title = new Label(book.title());
         title.getStyleClass().add("shelf-panel-title");
         title.setWrapText(true);
@@ -910,10 +891,15 @@ public final class ShelfView extends BorderPane {
         heading.setPadding(new Insets(10, 0, 16, 0));
 
         VBox data = new VBox(6);
-        data.getChildren().add(row("Tipo", kindChoice(book)));
+        data.getChildren().add(row("Tipo", singular(book.kind())));
         data.getChildren().add(row("Formato", book.format()));
         if (book.pages() > 0) {
-            data.getChildren().add(row(book.kind() == Kind.SLIDES ? "Slides" : "Páginas", String.valueOf(book.pages())));
+            // An EPUB has no pages of its own: the number is an estimate.
+            data.getChildren().add(row(book.kind() == Kind.SLIDES ? "Slides" : "Páginas",
+                    ("EPUB".equals(book.format()) ? "≈ " : "") + book.pages()));
+        }
+        if (book.language() != null) {
+            data.getChildren().add(row("Idioma", book.language()));
         }
         // Only what the file says: the publisher when there is one, and the year on its own line.
         if (book.published() != null && !book.published().isBlank()) {
@@ -925,6 +911,9 @@ public final class ShelfView extends BorderPane {
         // A file in no track has no Trilha line at all.
         if (book.trackName() != null) {
             data.getChildren().add(row("Trilha", book.trackName()));
+        }
+        if (book.added() != null) {
+            data.getChildren().add(row("Adicionado em", book.added().format(ADDED)));
         }
         // Room between the data and the line of the reading below it.
         data.setPadding(new Insets(0, 0, 14, 0));
@@ -994,7 +983,33 @@ public final class ShelfView extends BorderPane {
         panelScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         panelScroll.getStyleClass().add("shelf-scroll");
         VBox.setVgrow(panelScroll, Priority.ALWAYS);
-        panel.getChildren().setAll(panelScroll);
+        panel.getChildren().setAll(panelTop(book), panelScroll);
+    }
+
+    private static final java.time.format.DateTimeFormatter ADDED = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    /** The top of the panel: the ⋯ menu, with the kind of the document (Livro, Slides or Artigo). */
+    private Node panelTop(Book book) {
+        Button more = new Button();
+        more.setGraphic(Icons.icon("more", 16));
+        more.getStyleClass().add("icon-button");
+        more.setTooltip(new Tooltip("Mais"));
+        more.setOnAction(e -> {
+            List<MenuItem> items = new ArrayList<>();
+            for (Kind option : Kind.values()) {
+                items.add(Menus.choice(singular(option), option == book.kind(), () -> {
+                    if (option != book.kind()) {
+                        host.classify(book.id(), option);
+                    }
+                }));
+            }
+            Menus.menu(items).show(more, javafx.geometry.Side.BOTTOM, 0, 4);
+        });
+        Pane space = new Pane();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        HBox top = new HBox(space, more);
+        top.setPadding(new Insets(12, 12, 0, 12));
+        return top;
     }
 
     private static Node row(String name, String value) {

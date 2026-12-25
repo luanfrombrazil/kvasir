@@ -10,12 +10,23 @@ import java.nio.file.Path;
  * @param author    null when unknown
  * @param publisher null when unknown
  * @param year      null when unknown
- * @param pages     0 when unknown (an EPUB has no pages; the reader counts its own)
+ * @param pages     0 when unknown; in an EPUB, which has no pages, an estimate from the length of its text
  * @param summary   the description of an article, or null
  * @param doi       null when the file does not say
+ * @param language  the code the file gives ("pt-BR", "en"), or null
+ * @param added     when the file came into the Biblioteca, in milliseconds, or 0 when unknown
  */
 public record LibraryItem(Path file, Kind kind, Format format, String title, String author, String publisher,
-                          String year, int pages, String summary, String doi) {
+                          String year, int pages, String summary, String doi, String language, long added) {
+
+    public LibraryItem(Path file, Kind kind, Format format, String title, String author, String publisher,
+                       String year, int pages, String summary, String doi) {
+        this(file, kind, format, title, author, publisher, year, pages, summary, doi, null, 0);
+    }
+
+    public LibraryItem withAdded(long when) {
+        return new LibraryItem(file, kind, format, title, author, publisher, year, pages, summary, doi, language, when);
+    }
 
     public enum Kind {
         BOOK("Livros"), SLIDES("Slides"), ARTICLE("Artigos");

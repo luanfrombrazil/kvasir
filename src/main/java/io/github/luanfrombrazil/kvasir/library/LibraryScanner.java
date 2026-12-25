@@ -36,6 +36,10 @@ import java.util.zip.ZipFile;
 public final class LibraryScanner {
 
     private static final Pattern DOI = Pattern.compile("10\\.\\d{4,9}/[^\\s\"<>]+");
+    /** Bumped when the cache keeps something new, so the files are read once more. */
+    private static final int CACHE_VERSION = 2;
+    /** About what fits on a printed page of a book, to give an EPUB a number of pages. */
+    private static final int LETTERS_PER_PAGE = 2000;
 
     /** The documents found, and the cache to keep for the next time. */
     public record Scan(List<LibraryItem> items, Map<String, Object> cache) {
@@ -63,17 +67,23 @@ public final class LibraryScanner {
             long size = Files.size(file);
             long modified = Files.getLastModifiedTime(file).toMillis();
             LibraryItem item = null;
-            if (cache != null && cache.get(key) instanceof Map<?, ?> entry
-                    && number(entry.get("size")) == size && number(entry.get("modified")) == modified) {
+            Map<?, ?> entry = cache != null && cache.get(key) instanceof Map<?, ?> map ? map : null;
+            if (entry != null && number(entry.get("size")) == size && number(entry.get("modified")) == modified
+                    && number(entry.get("v")) == CACHE_VERSION) {
                 item = fromData(file, entry);
             }
             if (item == null) {
                 item = read(file, kind(folder, file));
             }
+            // The day it came in stays when the file changes; the first time, the file's own creation.
+            long added = entry != null && number(entry.get("added")) > 0 ? number(entry.get("added")) : created(file);
+            item = item.withAdded(added);
             items.add(item);
             Map<String, Object> data = toData(item);
             data.put("size", size);
             data.put("modified", modified);
+            data.put("added", added);
+            data.put("v", CACHE_VERSION);
             kept.put(key, data);
         }
         items.sort(Comparator.comparing(i -> i.title().toLowerCase(Locale.ROOT)));
@@ -87,6 +97,14 @@ public final class LibraryScanner {
             return format == LibraryItem.Format.PDF ? readPdf(file, kind) : readEpub(file, kind);
         } catch (IOException | RuntimeException broken) {
             return new LibraryItem(file, kind, format, name(file), null, null, null, 0, null, null);
+        }
+    }
+
+    private static long created(Path file) {
+        try {
+            return Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class).creationTime().toMillis();
+        } catch (IOException unreadable) {
+            return 0;
         }
     }
 
@@ -132,7 +150,8 @@ public final class LibraryScanner {
                 title = name(file);
             }
             return new LibraryItem(file, kind, LibraryItem.Format.PDF, title, blankToNull(info.getAuthor()),
-                    null, year, document.getNumberOfPages(), subject, doi);
+                    null, year, document.getNumberOfPages(), subject, doi,
+                    blankToNull(document.getDocumentCatalog().getLanguage()), 0);
         }
     }
 
@@ -140,7 +159,8 @@ public final class LibraryScanner {
         try (ZipFile zip = new ZipFile(file.toFile())) {
             Document container = xml(zip, zip.getEntry("META-INF/container.xml"));
             Element rootfile = (Element) container.getElementsByTagNameNS("*", "rootfile").item(0);
-            Document opf = xml(zip, zip.getEntry(rootfile.getAttribute("full-path")));
+            String opfPath = rootfile.getAttribute("full-path");
+            Document opf = xml(zip, zip.getEntry(opfPath));
             String title = dc(opf, "title");
             String date = dc(opf, "date");
             String identifier = dc(opf, "identifier");
@@ -151,9 +171,47 @@ public final class LibraryScanner {
             }
             return new LibraryItem(file, kind, LibraryItem.Format.EPUB, title == null ? name(file) : title,
                     dc(opf, "creator"), dc(opf, "publisher"),
-                    date != null && date.length() >= 4 ? date.substring(0, 4) : null, 0,
-                    dc(opf, "description"), doi);
+                    date != null && date.length() >= 4 ? date.substring(0, 4) : null, pages(zip, opf, opfPath),
+                    dc(opf, "description"), doi, dc(opf, "language"), 0);
         }
+    }
+
+    /** The pages an EPUB would have in print: the letters of the text in its spine, by a page's worth. */
+    static int pages(ZipFile zip, Document opf, String opfPath) {
+        Map<String, String> hrefs = new HashMap<>();
+        NodeList items = opf.getElementsByTagNameNS("*", "item");
+        for (int i = 0; i < items.getLength(); i++) {
+            Element item = (Element) items.item(i);
+            hrefs.put(item.getAttribute("id"), item.getAttribute("href"));
+        }
+        int slash = opfPath.lastIndexOf('/');
+        String base = slash < 0 ? "" : opfPath.substring(0, slash + 1);
+        long letters = 0;
+        NodeList spine = opf.getElementsByTagNameNS("*", "itemref");
+        for (int i = 0; i < spine.getLength(); i++) {
+            String href = hrefs.get(((Element) spine.item(i)).getAttribute("idref"));
+            ZipEntry entry = href == null ? null : zip.getEntry(base + java.net.URLDecoder.decode(href,
+                    java.nio.charset.StandardCharsets.UTF_8));
+            if (entry == null) {
+                continue;
+            }
+            try (InputStream in = zip.getInputStream(entry)) {
+                letters += letters(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (IOException unreadable) {
+                // the other chapters still count
+            }
+        }
+        return letters == 0 ? 0 : (int) Math.max(1, Math.round((double) letters / LETTERS_PER_PAGE));
+    }
+
+    /** The letters a page of XHTML shows: no markup, no styles or scripts, spaces run together. */
+    static int letters(String xhtml) {
+        String text = xhtml.replaceAll("(?is)<(head|style|script)\\b.*?</\\1>", " ")
+                .replaceAll("(?s)<[^>]*>", " ")
+                .replaceAll("&[#a-zA-Z0-9]+;", "x")
+                .replaceAll("\\s+", " ")
+                .strip();
+        return text.length();
     }
 
     static Document xml(ZipFile zip, ZipEntry entry) throws IOException {
@@ -202,6 +260,7 @@ public final class LibraryScanner {
         data.put("pages", item.pages());
         putIfSet(data, "summary", item.summary());
         putIfSet(data, "doi", item.doi());
+        putIfSet(data, "language", item.language());
         return data;
     }
 
@@ -216,7 +275,8 @@ public final class LibraryScanner {
             return new LibraryItem(file, LibraryItem.Kind.valueOf(String.valueOf(data.get("kind"))),
                     LibraryItem.Format.valueOf(String.valueOf(data.get("format"))), String.valueOf(data.get("title")),
                     text(data.get("author")), text(data.get("publisher")), text(data.get("year")),
-                    (int) number(data.get("pages")), text(data.get("summary")), text(data.get("doi")));
+                    (int) number(data.get("pages")), text(data.get("summary")), text(data.get("doi")),
+                    text(data.get("language")), 0);
         } catch (RuntimeException old) {
             return null;
         }

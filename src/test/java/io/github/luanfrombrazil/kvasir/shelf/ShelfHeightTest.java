@@ -113,6 +113,6 @@ class ShelfHeightTest {
     private static ShelfView.Book book(String id, ShelfView.Kind kind, String title, double progress) {
         return new ShelfView.Book(id, kind, title, "Autor", "EPUB", null, "2026", 300, null, null,
                 Color.web("#455a64"), null, progress, 0, false, List.of(), title + ".epub", "Biblioteca",
-                List.of(), null, null, null);
+                List.of(), null, null, null, null, null);
     }
 }

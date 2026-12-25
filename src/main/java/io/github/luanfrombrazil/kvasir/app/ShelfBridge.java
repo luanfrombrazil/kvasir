@@ -87,7 +87,11 @@ final class ShelfBridge {
             }
             List<Linked> linked = linkedCards(item.file(), key, tracks, elements, location);
             Track track = linked.isEmpty() ? null : linked.getFirst().track();
-            int pages = item.pages() > 0 ? item.pages() : read.pages();
+            // An EPUB keeps the pages its reader counted, so "p. 12 de 300" counts in one way; until it is
+            // opened, the estimate from its text.
+            int pages = item.format() == LibraryItem.Format.EPUB
+                    ? (read.pages() > 0 ? read.pages() : item.pages())
+                    : item.pages() > 0 ? item.pages() : read.pages();
             double progress = read.done() ? 1 : read.progress() > 0 ? read.progress()
                     : pages > 0 && read.page() > 0 ? Math.min(1, (double) read.page() / pages) : 0;
             Path parent = library.relativize(item.file()).getParent();
@@ -98,7 +102,9 @@ final class ShelfBridge {
                     covers.containsKey(key) ? covers.get(key).toUri().toString() : null, progress, read.page(),
                     read.done(), read.marks(), item.file().getFileName().toString(), where,
                     linked.stream().map(l -> l.card().title()).distinct().toList(), item.summary(), item.doi(),
-                    kind == LibraryItem.Kind.ARTICLE ? bibtex(item) : null));
+                    kind == LibraryItem.Kind.ARTICLE ? bibtex(item) : null, language(item.language()),
+                    item.added() > 0 ? java.time.Instant.ofEpochMilli(item.added())
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null));
         }
         return books;
     }
@@ -114,6 +120,19 @@ final class ShelfBridge {
                         book.cover(), book.coverImage(), book.progress(), book.page() > 0 && book.pages() > 0 ? "p. " + book.page()
                         : Math.round(book.progress() * 100) + "%"))
                 .toList();
+    }
+
+    /** "pt-BR" becomes "Português", "en" "Inglês"; a code Java does not know stays as it is. */
+    static String language(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        java.util.Locale locale = java.util.Locale.forLanguageTag(code.strip().replace('_', '-'));
+        String name = locale.getDisplayLanguage(java.util.Locale.of("pt", "BR"));
+        if (name.isBlank() || name.equalsIgnoreCase(locale.getLanguage())) {
+            return code.strip();
+        }
+        return name.substring(0, 1).toUpperCase(java.util.Locale.of("pt", "BR")) + name.substring(1);
     }
 
     static Color cover(String title) {

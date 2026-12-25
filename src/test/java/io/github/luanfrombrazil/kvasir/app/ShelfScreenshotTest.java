@@ -302,7 +302,7 @@ class ShelfScreenshotTest {
                     <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
                       <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
                         <dc:title>%s</dc:title><dc:creator>%s</dc:creator>
-                        <dc:publisher>%s</dc:publisher><dc:date>%s-01-01</dc:date>
+                        <dc:publisher>%s</dc:publisher><dc:date>%s-01-01</dc:date><dc:language>pt-BR</dc:language>
                       </metadata>
                       <manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
                         <item id="cover" href="images/cover.png" media-type="image/png" properties="cover-image"/></manifest>
