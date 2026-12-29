@@ -49,6 +49,26 @@ class ShelfDataTest {
     }
 
     @Test
+    void aWorkWithNoFileIsAGhostBookWithItsCards() throws Exception {
+        try (io.github.luanfrombrazil.kvasir.vault.Vault vault = io.github.luanfrombrazil.kvasir.vault.Vault.open(library.resolve("acervo"))) {
+            var track = vault.createTrack("Cálculo");
+            var limits = vault.createCard(track, null, "Limites");
+            var series = vault.createCard(track, null, "Séries");
+            for (var card : java.util.List.of(limits, series)) {
+                var works = new io.github.luanfrombrazil.kvasir.property.BibliographyProperty();
+                works.add(new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(
+                        io.github.luanfrombrazil.kvasir.mcp.ProposedCard.OUTSIDE + "Cálculo", "Cálculo", "James Stewart", true));
+                card.properties().add(works);
+            }
+            var ghosts = ShelfBridge.missing(java.util.List.of(), vault.tracks());
+            assertEquals(1, ghosts.size());
+            assertTrue(ghosts.getFirst().ghost());
+            assertEquals("James Stewart", ghosts.getFirst().author());
+            assertEquals(java.util.List.of("Limites", "Séries"), ghosts.getFirst().linkedCards());
+        }
+    }
+
+    @Test
     void theLanguageIsShownByItsNameInPortuguese() {
         assertEquals("Português", ShelfBridge.language("pt-BR"));
         assertEquals("Inglês", ShelfBridge.language("en"));

@@ -106,7 +106,38 @@ final class ShelfBridge {
                     item.added() > 0 ? java.time.Instant.ofEpochMilli(item.added())
                             .atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null));
         }
+        books.addAll(missing(books, tracks));
         return books;
+    }
+
+    /**
+     * The works of the bibliographies that have no file in the Biblioteca (M-33), as the AI proposes
+     * a reference book the user does not have: one ghost each, with the cards that cite it.
+     */
+    static List<ShelfView.Book> missing(List<ShelfView.Book> present, List<Track> tracks) {
+        java.util.Set<String> have = new java.util.HashSet<>();
+        present.forEach(book -> have.add(book.id()));
+        Map<String, ShelfView.Book> ghosts = new java.util.LinkedHashMap<>();
+        for (Track track : tracks) {
+            for (Card card : CardTree.all(track.cards())) {
+                var works = card.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+                        .map(io.github.luanfrombrazil.kvasir.property.BibliographyProperty::works).orElse(List.of());
+                for (var work : works) {
+                    if (have.contains(work.key())) {
+                        continue;
+                    }
+                    ShelfView.Book before = ghosts.get(work.key());
+                    List<String> cards = new ArrayList<>(before == null ? List.of() : before.linkedCards());
+                    if (!cards.contains(card.title())) {
+                        cards.add(card.title());
+                    }
+                    ghosts.put(work.key(), ShelfView.Book.missing(work.key(), work.title(), work.author(),
+                            before == null ? track.name() : before.trackName(),
+                            before == null ? CalendarBridge.color(track) : before.trackColor(), cards));
+                }
+            }
+        }
+        return new ArrayList<>(ghosts.values());
     }
 
     /** Continuar lendo: the documents opened last that are not finished, latest first. */

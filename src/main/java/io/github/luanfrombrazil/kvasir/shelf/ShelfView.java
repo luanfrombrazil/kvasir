@@ -86,11 +86,28 @@ public final class ShelfView extends BorderPane {
      * @param citation    the BibTeX of an article, or null
      * @param language    "Português", "Inglês"; null when the file does not say
      * @param added       the day the file came into the Biblioteca, or null
+     * @param ghost       a book of a bibliography that is not in the Biblioteca (M-33): drawn teal, to get and add
      */
     public record Book(String id, Kind kind, String title, String author, String format, String published, String year,
                        int pages, String trackName, Color trackColor, Color cover, String coverImage, double progress, int page,
                        boolean done, List<Mark> marks, String fileName, String where, List<String> linkedCards,
-                       String summary, String doi, String citation, String language, java.time.LocalDate added) {
+                       String summary, String doi, String citation, String language, java.time.LocalDate added,
+                       boolean ghost) {
+
+        public Book(String id, Kind kind, String title, String author, String format, String published, String year,
+                    int pages, String trackName, Color trackColor, Color cover, String coverImage, double progress, int page,
+                    boolean done, List<Mark> marks, String fileName, String where, List<String> linkedCards,
+                    String summary, String doi, String citation, String language, java.time.LocalDate added) {
+            this(id, kind, title, author, format, published, year, pages, trackName, trackColor, cover, coverImage,
+                    progress, page, done, marks, fileName, where, linkedCards, summary, doi, citation, language, added, false);
+        }
+
+        /** A book of the bibliographies with no file in the Biblioteca. */
+        public static Book missing(String id, String title, String author, String trackName, Color trackColor,
+                                   List<String> linkedCards) {
+            return new Book(id, Kind.BOOK, title, author, "", null, null, 0, trackName, trackColor, Palette.PROPOSAL,
+                    null, 0, 0, false, List.of(), "", "", linkedCards, null, null, null, null, null, true);
+        }
     }
 
     /** What the shelf asks the app to do. */
@@ -572,6 +589,10 @@ public final class ShelfView extends BorderPane {
         Node cover = cover(book, 1);
         StackPane frame = new StackPane(cover);
         frame.getStyleClass().add("shelf-cover");
+        if (book.ghost()) {
+            cover.setOpacity(0.45);
+            frame.getStyleClass().add("shelf-cover-ghost");
+        }
         frame.pseudoClassStateChanged(ON, book.id().equals(selected));
         frames.put(book.id(), frame);
         frame.setAlignment(Pos.TOP_LEFT);
@@ -601,6 +622,11 @@ public final class ShelfView extends BorderPane {
         box.setPrefWidth(width + 10);
         box.setMaxWidth(width + 10);
         box.getStyleClass().add("shelf-item");
+        if (book.ghost()) {
+            box.getStyleClass().add("shelf-item-ghost");
+            box.setOnMouseClicked(e -> select(book.id()));
+            return box;
+        }
         box.setOnContextMenuRequested(e -> {
             select(book.id());
             coverMenu(book).show(box, e.getScreenX(), e.getScreenY());
@@ -892,7 +918,9 @@ public final class ShelfView extends BorderPane {
 
         VBox data = new VBox(6);
         data.getChildren().add(row("Tipo", singular(book.kind())));
-        data.getChildren().add(row("Formato", book.format()));
+        if (!book.ghost()) {
+            data.getChildren().add(row("Formato", book.format()));
+        }
         if (book.pages() > 0) {
             // An EPUB has no pages of its own: the number is an estimate.
             data.getChildren().add(row(book.kind() == Kind.SLIDES ? "Slides" : "Páginas",
@@ -917,6 +945,29 @@ public final class ShelfView extends BorderPane {
         }
         // Room between the data and the line of the reading below it.
         data.setPadding(new Insets(0, 0, 14, 0));
+        if (book.ghost()) {
+            Button add = new Button("Adicionar à Biblioteca");
+            add.getStyleClass().add("primary-button");
+            add.setMaxWidth(Double.MAX_VALUE);
+            add.setOnAction(e -> host.openFolder());
+            VBox ghost = new VBox(10, add);
+            ghost.setPadding(new Insets(18, 0, 18, 0));
+            ghost.getStyleClass().add("shelf-panel-section");
+            if (!book.linkedCards().isEmpty()) {
+                int n = book.linkedCards().size();
+                ghost.getChildren().add(fact("link", "Na bibliografia de " + n + (n == 1 ? " card" : " cards"),
+                        String.join(" · ", book.linkedCards()), null));
+            }
+            VBox inner = new VBox(coverBox, heading, data, ghost);
+            inner.setPadding(new Insets(0, 24, 24, 24));
+            ScrollPane panelScroll = new ScrollPane(inner);
+            panelScroll.setFitToWidth(true);
+            panelScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            panelScroll.getStyleClass().add("shelf-scroll");
+            VBox.setVgrow(panelScroll, Priority.ALWAYS);
+            panel.getChildren().setAll(panelScroll);
+            return;
+        }
 
         Region bar = new Region();
         Node progress = progress(book.progress(), 292);

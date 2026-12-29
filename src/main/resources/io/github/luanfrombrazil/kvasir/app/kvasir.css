@@ -4114,6 +4114,18 @@
     -fx-border-width: 0 0 0 3;
 }
 
+/* A book of a bibliography with no file in the Biblioteca (M-33) */
+.shelf-cover-ghost {
+    -fx-border-color: -sb-proposal;
+    -fx-border-style: segments(6, 4);
+    -fx-border-width: 1.5;
+    -fx-border-radius: 4;
+}
+
+.shelf-item-ghost .shelf-item-title {
+    -fx-text-fill: -sb-proposal;
+}
+
 /* The rows of the explorer of the cards the AI proposed (M-23) */
 .label.explorer-proposed {
     -fx-text-fill: -sb-proposal;
