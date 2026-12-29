@@ -99,6 +99,7 @@ public final class Palette {
     public static final Color LINK = color("-sb-link");
     public static final Color PROPOSAL = color("-sb-proposal");
     public static final Color PROPOSAL_TINT = color("-sb-proposal-tint");
+    public static final Color AI_LIVE = color("-sb-ai-live");
     public static final Color ERROR_TINT = color("-sb-error-tint");
     public static final Color TRACK = color("-sb-track");
     public static final Color WELL = color("-sb-well");

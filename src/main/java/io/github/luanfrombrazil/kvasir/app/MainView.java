@@ -372,6 +372,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     }
                 });
         io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(moduleBar);
+        ai.onRunningChanged(() -> moduleBar.setPulse(AI, ai.running() ? io.github.luanfrombrazil.kvasir.ui.Palette.AI_LIVE : null));
         day = new DayBridge(vault, dayHost(), java.time.LocalDateTime.now());
         getChildren().add(day.board());
         homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(home.homeActions());

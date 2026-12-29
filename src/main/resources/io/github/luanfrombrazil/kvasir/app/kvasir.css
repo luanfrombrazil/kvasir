@@ -114,6 +114,7 @@
     -sb-link: #8f7fd1;                          /* files and the dashed links to them */
     -sb-proposal: #2bb3a3;                      /* what the AI proposed (M-15), apart from the states */
     -sb-proposal-tint: rgba(43, 179, 163, 0.12);
+    -sb-ai-live: #f0882e;                       /* the ring that pulses around the robot while the MCP server is on */
     -sb-error-tint: rgba(229, 72, 77, 0.16);    /* a card that cannot be read */
     -sb-track: #3a3c41;                         /* the empty part of a bar, the edge of a pile */
     -sb-well: #232528;                          /* a hollow in a card, the far card of a pile */

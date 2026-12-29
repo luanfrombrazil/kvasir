@@ -66,6 +66,9 @@ final class AiBridge {
     private VaultAccess access;
     private McpServer server;
     private String failure;
+    /** Called when the server starts or stops: the robot on the bar pulses while it runs. */
+    private Runnable runningChanged = () -> {
+    };
 
     AiBridge(Vault vault, Host host, Executor app) {
         this.vault = vault;
@@ -101,6 +104,11 @@ final class AiBridge {
         } catch (IOException e) {
             host.problem("Não deu para ler as propostas da IA: " + e.getMessage());
         }
+    }
+
+    void onRunningChanged(Runnable listener) {
+        runningChanged = listener;
+        listener.run();
     }
 
     void onProposalsChanged(Runnable listener) {
@@ -255,12 +263,14 @@ final class AiBridge {
             failure = "Não deu para abrir a porta " + UserConfig.mcpPort() + ": " + e.getMessage();
             host.problem(failure);
         }
+        runningChanged.run();
     }
 
     void stop() {
         if (server != null) {
             server.close();
             server = null;
+            runningChanged.run();
         }
     }
 

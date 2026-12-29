@@ -95,6 +95,9 @@ public final class ModuleBar extends VBox {
     private final VBox bottom = new VBox();
     private final Host host;
     private final Map<String, Ring> rings = new HashMap<>();
+    /** The whole rings that pulse, fading and coming back, and their animations. */
+    private final Map<String, Color> pulses = new HashMap<>();
+    private final Map<String, javafx.animation.FadeTransition> pulsing = new HashMap<>();
     private String active;
     private boolean onRight;
     private boolean panelRight;
@@ -142,6 +145,41 @@ public final class ModuleBar extends VBox {
         if (buttons.containsKey(id) && (before != null || progress >= 0)) {
             paint(id, buttons.get(id));
         }
+    }
+
+    /** The cycle of a pulsing ring: from its color to almost clear and back. */
+    static final javafx.util.Duration PULSE = javafx.util.Duration.seconds(3);
+
+    /**
+     * A whole ring around the icon of a module that slowly fades and comes back, as long as
+     * something of the module is running (the MCP server); null takes it away.
+     */
+    public void setPulse(String id, Color color) {
+        Color before = color == null ? pulses.remove(id) : pulses.put(id, color);
+        if (buttons.containsKey(id) && !java.util.Objects.equals(before, color)) {
+            paint(id, buttons.get(id));
+        }
+    }
+
+    /** For tests: whether the module's ring pulses now. */
+    public boolean pulses(String id) {
+        javafx.animation.FadeTransition fade = pulsing.get(id);
+        return fade != null && fade.getStatus() == javafx.animation.Animation.Status.RUNNING;
+    }
+
+    private Node pulse(String id, Color color) {
+        Circle circle = new Circle(13, null);
+        circle.setStroke(color);
+        circle.setStrokeWidth(2);
+        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(PULSE.divide(2), circle);
+        fade.setFromValue(1);
+        fade.setToValue(0.15);
+        fade.setAutoReverse(true);
+        fade.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        fade.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+        pulsing.put(id, fade);
+        fade.play();
+        return circle;
     }
 
     private static Node[] ring(Ring ring) {
@@ -206,6 +244,8 @@ public final class ModuleBar extends VBox {
     }
 
     private void rebuild() {
+        pulsing.values().forEach(javafx.animation.FadeTransition::stop);
+        pulsing.clear();
         top.getChildren().clear();
         bottom.getChildren().clear();
         buttons.clear();
@@ -247,9 +287,17 @@ public final class ModuleBar extends VBox {
         mark.getStyleClass().add("module-mark");
         mark.setVisible(open);
         Ring ring = rings.get(id);
-        StackPane graphic = new StackPane(Icons.icon(module.icon(), ICON, open || ring != null ? ACTIVE : IDLE), mark);
+        Color pulse = pulses.get(id);
+        javafx.animation.FadeTransition old = pulsing.remove(id);
+        if (old != null) {
+            old.stop();
+        }
+        StackPane graphic = new StackPane(Icons.icon(module.icon(), ICON, open || ring != null || pulse != null ? ACTIVE : IDLE), mark);
         if (ring != null) {
             graphic.getChildren().addAll(0, List.of(ring(ring)));
+        }
+        if (pulse != null) {
+            graphic.getChildren().add(0, pulse(id, pulse));
         }
         StackPane.setAlignment(mark, onRight ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
         graphic.setMinSize(WIDTH, 40);
