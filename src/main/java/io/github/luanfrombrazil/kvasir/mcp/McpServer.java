@@ -242,7 +242,7 @@ public final class McpServer implements AutoCloseable {
     static final String INSTRUCTIONS = """
             Kvasir é um app de estudo: cada trilha (curso, disciplina) tem cards num grafo de dependências, \
             cada card tem uma nota .tex ou .md, propriedades (estado, datas, tarefas) e baralhos de flashcards. \
-            Você só vê as trilhas em que o usuário ligou "Compartilhar com IA"; a Biblioteca inteira pode ser lida. \
+            Você só vê as trilhas em que o usuário ligou "Disponível para agentes"; a Biblioteca inteira pode ser lida. \
             Nada que você muda é gravado direto: cada mudança vira uma proposta, desenhada no grafo do app como \
             um card fantasma, que o usuário aceita ou recusa uma a uma. Use list_tracks e get_track para \
             conhecer a estrutura antes de propor mudanças.""";

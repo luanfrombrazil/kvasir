@@ -277,7 +277,7 @@ final class AiBridge {
 
     /**
      * The switch, the address, the token (to show, copy and make again) and Conectar for Claude
-     * Code and Claude Desktop. Which tracks the AI sees is chosen on each track (Compartilhar com IA).
+     * Code and Claude Desktop. Which tracks the AI sees is chosen on each track (Disponível para agentes).
      */
     Node page(Path home) {
         Label state = new Label();

@@ -919,7 +919,7 @@ O acervo é um repositório git, e cada trilha é um repositório independente l
 
 ### 2.8 IA pelo MCP (M-1 a M-21, implementado em 17 e 18/12/2026)
 
-O app aberto é um servidor MCP só deste computador (127.0.0.1, porta 47213, com token), para o Claude Code e o Claude Desktop. A IA lê só as trilhas com **Compartilhar com IA** ligado (menu da trilha), as notas, o progresso de estudo, e a Biblioteca inteira só para leitura, com os grifos. Nunca há chat no app. **Configurações › IA (MCP)** liga o servidor (desligado por padrão), mostra o token e tem **Conectar** para os dois clientes. Detalhes em [estado-atual.md](estado-atual.md).
+O app aberto é um servidor MCP só deste computador (127.0.0.1, porta 47213, com token), para o Claude Code e o Claude Desktop. A IA lê só as trilhas com **Disponível para agentes** ligado (menu da trilha), as notas, o progresso de estudo, e a Biblioteca inteira só para leitura, com os grifos. Nunca há chat no app. **Configurações › IA (MCP)** liga o servidor (desligado por padrão), mostra o token e tem **Conectar** para os dois clientes. Detalhes em [estado-atual.md](estado-atual.md).
 
 Decisões de 18/12/2026, que substituem a barra de rascunho:
 
