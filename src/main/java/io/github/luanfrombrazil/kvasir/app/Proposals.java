@@ -10,6 +10,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
 import io.github.luanfrombrazil.kvasir.mcp.Draft;
+import io.github.luanfrombrazil.kvasir.mcp.ProposedCard;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 
@@ -50,6 +51,12 @@ final class Proposals {
      * @param level  the cards of this level, as they are
      */
     static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft) {
+        return overlay(data, track, parent, level, draft, TrackGraphBridge.Context.NONE);
+    }
+
+    /** @param context the thumbnails and the Biblioteca, so a ghost shows its videos and works as the card would */
+    static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
+                           TrackGraphBridge.Context context) {
         if (draft == null || draft.isEmpty()) {
             return new Overlay(data, Map.of(), Map.of());
         }
@@ -71,7 +78,8 @@ final class Proposals {
                     if (Objects.equals(track.id(), change.trackId()) && Objects.equals(owner, change.text("parent"))) {
                         String id = node(change.id());
                         nodes.add(new Node(id, null, null));
-                        cards.put(id, ghost(id, change));
+                        cards.put(id, TrackGraphBridge.proposed(track, ProposedCard.preview(draft, change),
+                                ProposedCard.note(change), level, context));
                         marks.put(id, new Proposal(change.id(), Proposal.Kind.NEW));
                         ids.add(id);
                     }
@@ -190,14 +198,6 @@ final class Proposals {
     private static boolean reaches(List<Edge> connections, String from, String to) {
         return Dag.reaches(from, to, (String id) -> connections.stream()
                 .filter(e -> e.source().equals(id)).map(Edge::target).toList());
-    }
-
-    /** A new card as the AI proposed it: its title and tasks, in the color of the proposals. */
-    private static CardData ghost(String id, Draft.Change change) {
-        List<CardData.Task> tasks = change.list("tasks").stream()
-                .map(task -> new CardData.Task(String.valueOf(task), false)).toList();
-        return new CardData(id, Objects.requireNonNullElse(change.text("title"), "(sem título)"),
-                Palette.PROPOSAL, 0, 0.3, tasks, List.of(), false, false, false, false, null);
     }
 
     /** The new version of a card that exists: the card as it is, with what the change sets. */

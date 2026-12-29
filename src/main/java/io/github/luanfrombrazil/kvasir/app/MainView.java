@@ -2050,7 +2050,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), notes::readNote, placedFiles(),
                 placedDecks(), media.graphContext);
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
-                ai == null ? null : ai.draft());
+                ai == null ? null : ai.draft(), media.graphContext);
         TrackGraphBridge.View data = proposals.view();
         graphView.setProposals(proposals.marks(), proposals.edges());
         if (fresh) {

@@ -60,6 +60,11 @@ public final class ProposedCard {
         };
     }
 
+    /** The note the proposal brings, or none: the text the ghost of a Nota shows. */
+    public static String note(Draft.Change change) {
+        return change.fields().get("note") instanceof String note ? note : "";
+    }
+
     /** How the type is called in the app, for the errors the AI reads. */
     static String name(CardShape shape) {
         return (shape == null ? CardShape.TOPIC : shape).title();
@@ -91,7 +96,12 @@ public final class ProposedCard {
     }
 
     private static Card preview(Draft draft, Draft.Change change, int depth) {
-        Card card = new Card(Draft.REFERENCE + change.id(), String.valueOf(change.fields().getOrDefault("title", "")), null);
+        String format = "md".equals(change.text("format")) ? ".md" : ".tex";
+        Card card = new Card(Draft.REFERENCE + change.id(), String.valueOf(change.fields().getOrDefault("title", "")),
+                "proposta" + format);
+        for (Object dependency : change.list("dependencies")) {
+            card.dependencies().add(String.valueOf(dependency));
+        }
         CardShape shape = shape(change);
         card.setShape(shape);
         properties(change, false).forEach(card.properties()::add);
@@ -101,11 +111,7 @@ public final class ProposedCard {
         if (depth < 8) {
             for (Draft.Change inner : draft.changes()) {
                 if (inner.kind() == Draft.Kind.CREATE_CARD && card.id().equals(inner.text("parent"))) {
-                    Card child = preview(draft, inner, depth + 1);
-                    for (Object dependency : inner.list("dependencies")) {
-                        child.dependencies().add(String.valueOf(dependency));
-                    }
-                    card.innerCards().add(child);
+                    card.innerCards().add(preview(draft, inner, depth + 1));
                 }
             }
         }

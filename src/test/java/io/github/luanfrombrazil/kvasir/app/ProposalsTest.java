@@ -106,6 +106,37 @@ class ProposalsTest {
     }
 
     @Test
+    void aGhostLooksLikeTheCardOfItsType() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Draft draft = new Draft();
+            Draft.Change module = Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(),
+                    fields("title", "Cálculo I", "shape", "container"));
+            draft.add(module);
+            draft.add(Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(),
+                    fields("title", "Limites", "parent", Draft.REFERENCE + module.id())));
+            Draft.Change video = Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(), fields("title", "Aula: Limites",
+                    "shape", "video", "videos", List.of("https://www.youtube.com/watch?v=dQw4w9WgXcQ")));
+            draft.add(video);
+            Draft.Change note = Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(), fields("title", "Formulário",
+                    "shape", "note", "color", "pink", "note", "sen² + cos² = 1"));
+            draft.add(note);
+
+            Proposals.Overlay overlay = Proposals.overlay(TrackGraphBridge.build(track, track.cards(), c -> ""),
+                    track, null, track.cards(), draft);
+            var cards = overlay.view().cards();
+            var moduleGhost = cards.get(Proposals.node(module.id()));
+            assertTrue(moduleGhost.look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Container,
+                    String.valueOf(moduleGhost.look()));
+            assertTrue(moduleGhost.hasInnerGraph());
+            assertEquals(Palette.PROPOSAL, moduleGhost.stateColor());
+            assertTrue(cards.get(Proposals.node(video.id())).look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Video);
+            assertTrue(cards.get(Proposals.node(note.id())).look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Note);
+            assertEquals(3, overlay.marks().size(), "the card inside the Módulo is in its inner graph");
+        }
+    }
+
+    @Test
     void searchingOrigemIaKeepsTheCardsTheAiMade() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");

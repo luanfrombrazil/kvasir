@@ -154,6 +154,17 @@ final class TrackGraphBridge {
         return names;
     }
 
+    /**
+     * The ghost of a proposed card (M-22): drawn as the real card of its type would be, with its
+     * properties and inner graph, in the color of the proposals.
+     */
+    static CardData proposed(Track track, Card card, String note, List<Card> level, Context context) {
+        CardData data = data(track, card, c -> note, level, context);
+        return new CardData(data.id(), data.title(), io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL,
+                data.progress(), data.weight(), data.tasks(), data.details(), data.hasInnerGraph(),
+                data.showsProgress(), false, false, data.look(), data.headline(), data.about());
+    }
+
     private static CardData data(Track track, Card card, Function<Card, String> noteText, List<Card> level,
                                  Context context) {
         List<CardData.Task> tasks = card.property(TasksProperty.class)
