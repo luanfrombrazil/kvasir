@@ -18,19 +18,25 @@ final class FocusClock extends Canvas {
 
     static final Color FOCUS = Palette.ACCENT;
     static final Color BREAK = Palette.BREAK;
+    /** The clock is drawn on a 200 by 200 grid, scaled to its size on screen. */
     private static final double SIZE = 200;
+    /** Its size on screen, in the scale of the app's other menus. */
+    static final double SHOWN = 136;
+    private static final double SCALE = SHOWN / SIZE;
     private static final double CENTER = SIZE / 2;
     private static final double EDGE = 92;
     private static final int TURN = 60;
 
     FocusClock() {
-        super(SIZE, SIZE);
+        super(SHOWN, SHOWN);
     }
 
     /** @param elapsed the minutes passed, or a negative number while the session is being built */
     void draw(List<Block> blocks, double elapsed) {
         GraphicsContext g = getGraphicsContext2D();
-        g.clearRect(0, 0, SIZE, SIZE);
+        g.clearRect(0, 0, SHOWN, SHOWN);
+        g.save();
+        g.scale(SCALE, SCALE);
         g.setFill(Palette.APP);
         g.fillOval(1, 1, SIZE - 2, SIZE - 2);
         g.setStroke(Palette.BORDER);
@@ -61,6 +67,7 @@ final class FocusClock extends Canvas {
         double inner = EDGE - (turns - 1) * pitch - 2;
         ticks(g, turns == 1 ? inner : inner - width);
         hand(g, Math.max(0, elapsed), inner);
+        g.restore();
     }
 
     private static void arc(GraphicsContext g, double from, double to, double radius, Color color, boolean ahead, boolean gap) {
@@ -82,10 +89,11 @@ final class FocusClock extends Canvas {
                     CENTER + Math.sin(angle) * in, CENTER - Math.cos(angle) * in);
         }
         g.setFill(Palette.TEXT_3);
-        g.setFont(Font.font("JetBrains Mono", 10));
+        // The numbers keep their size on screen, whatever the clock's.
+        g.setFont(Font.font("JetBrains Mono", 9 / SCALE));
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.CENTER);
-        double at = radius - 26;
+        double at = radius - 32;
         g.fillText("60", CENTER, CENTER - at);
         g.fillText("15", CENTER + at, CENTER);
         g.fillText("30", CENTER, CENTER + at);

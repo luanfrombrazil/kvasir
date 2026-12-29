@@ -22,6 +22,8 @@ import java.util.function.IntConsumer;
 final class FocusMenu extends HBox {
 
     private static final int STEP = 5;
+    /** The width of the column beside the clock. */
+    private static final double COLUMN = 176;
 
     /** Receives what the user does. */
     interface Host {
@@ -50,7 +52,7 @@ final class FocusMenu extends HBox {
     FocusMenu(Host host) {
         this.host = host;
         getStyleClass().add("focus-menu");
-        pause.setMinWidth(102);
+        pause.setMinWidth(84);
         pause.setOnAction(e -> host.pauseOrResume());
         held.setGraphic(Icons.icon("clock", 20));
     }
@@ -85,12 +87,12 @@ final class FocusMenu extends HBox {
         Button end = new Button("Encerrar");
         end.getStyleClass().add("quiet-button");
         end.setOnAction(e -> host.end());
-        HBox buttons = new HBox(16, pause, end);
+        HBox buttons = new HBox(12, pause, end);
         buttons.setAlignment(Pos.CENTER_LEFT);
-        VBox box = new VBox(12, head, left, held, buttons);
+        VBox box = new VBox(8, head, left, held, buttons);
         box.setAlignment(Pos.CENTER_LEFT);
-        box.setMinWidth(210);
-        box.setMaxWidth(210);
+        box.setMinWidth(COLUMN);
+        box.setMaxWidth(COLUMN);
         HBox.setMargin(box, new Insets(0, 12, 0, 0));
         return box;
     }
@@ -121,9 +123,9 @@ final class FocusMenu extends HBox {
             host.changed(settings.withTotal(number(minutes)));
             host.start();
         });
-        VBox setup = new VBox(14, label("Foco", "focus-title"), box, skip, start);
-        setup.setMinWidth(210);
-        setup.setMaxWidth(210);
+        VBox setup = new VBox(10, label("Foco", "focus-title"), box, skip, start);
+        setup.setMinWidth(COLUMN);
+        setup.setMaxWidth(COLUMN);
         getChildren().setAll(clock, setup);
         if (advanced) {
             getChildren().add(advancedColumn());
@@ -212,7 +214,7 @@ final class FocusMenu extends HBox {
     }
 
     private static double width(String text) {
-        return text.length() > 2 ? 84 : 62;
+        return text.length() > 2 ? 58 : 44;
     }
 
     private int number(TextField field) {
