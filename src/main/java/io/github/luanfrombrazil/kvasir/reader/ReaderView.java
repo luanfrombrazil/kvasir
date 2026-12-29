@@ -109,7 +109,7 @@ public final class ReaderView extends StackPane {
     private FindPanel findPanel;
     private final Button previousButton = new Button();
     private final Button nextButton = new Button();
-    private boolean theater = true;
+    private boolean theater;
     private double wheel;
     private boolean seeking;
 
@@ -278,6 +278,19 @@ public final class ReaderView extends StackPane {
      * In theater mode the book is centered on the whole window, not on the space left beside the
      * explorer: the page moves sideways by the difference.
      */
+    public boolean isTheater() {
+        return theater;
+    }
+
+    /** The color of the paper, which the interface around a light page takes in theater mode. */
+    public javafx.scene.paint.Color paper() {
+        return settings.theme().paper;
+    }
+
+    public boolean isLight() {
+        return settings.theme() != ReaderSettings.Theme.DARK;
+    }
+
     public void setCenteredOnWindow(boolean value) {
         centered = value;
         requestLayout();
@@ -546,7 +559,6 @@ public final class ReaderView extends StackPane {
             host.theater(theater);
             theaterButton.pseudoClassStateChanged(ON, theater);
         });
-        theaterButton.pseudoClassStateChanged(ON, true);
         Button fullButton = iconButton("maximize", "Tela cheia");
         fullButton.setOnAction(e -> host.fullScreen());
         HBox bar = new HBox(6, back, names, space, contentsButton, findButton, marksButton, bookmarkButton, aaButton, theaterButton, fullButton);

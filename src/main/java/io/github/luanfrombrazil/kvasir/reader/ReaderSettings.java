@@ -87,8 +87,8 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
     }
 
     public enum Margins {
-        NONE("Nenhuma", 0, Double.MAX_VALUE), NARROW("Estreitas", 0.05, 900), NORMAL("Normais", 0.13, 720),
-        WIDE("Largas", 0.21, 560);
+        NONE("Nenhuma", 0, Double.MAX_VALUE), NARROW("Estreitas", 0.025, 1200), NORMAL("Normais", 0.05, 900),
+        WIDE("Largas", 0.13, 720);
 
         final String label;
         /** The margin on each side, as a share of the room. */

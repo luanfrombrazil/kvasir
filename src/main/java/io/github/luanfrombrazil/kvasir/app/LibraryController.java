@@ -358,7 +358,6 @@ final class LibraryController {
                     "height".equals(entry.get("fit")) ? io.github.luanfrombrazil.kvasir.reader.Pages.Fit.HEIGHT
                             : "width".equals(entry.get("fit")) ? io.github.luanfrombrazil.kvasir.reader.Pages.Fit.WIDTH : null,
                     entry.get("turns") instanceof Number turns ? turns.intValue() : 0));
-            reader.setCenteredOnWindow(true);
         }
         main.notes.leaveNote();
         main.activeDoc = doc;
@@ -404,14 +403,17 @@ final class LibraryController {
                     readerSettings = settings;
                 }
                 main.saveSettings();
+                var reader = readers.get(id);
+                if (reader != null && main.workspaceCenter() == reader) {
+                    showTheater(reader);
+                }
             }
 
             @Override
             public void theater(boolean on) {
-                main.pseudoClassStateChanged(THEATER, on);
                 var reader = readers.get(id);
                 if (reader != null) {
-                    reader.setCenteredOnWindow(on);
+                    showTheater(reader);
                 }
             }
 
@@ -479,6 +481,22 @@ final class LibraryController {
     }
 
     static final javafx.css.PseudoClass THEATER = javafx.css.PseudoClass.getPseudoClass("theater");
+    static final javafx.css.PseudoClass THEATER_LIGHT = javafx.css.PseudoClass.getPseudoClass("theater-light");
+
+    /**
+     * Theater mode (D-86): around the book the interface goes almost black, or, on a light page,
+     * takes the color of the paper. Without a reader, both go away.
+     */
+    void showTheater(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+        boolean on = reader != null && reader.isTheater();
+        boolean light = on && reader.isLight();
+        main.pseudoClassStateChanged(THEATER, on);
+        main.pseudoClassStateChanged(THEATER_LIGHT, light);
+        main.setStyle(light ? "-sb-theater-paper: " + io.github.luanfrombrazil.kvasir.ui.Palette.rgba(reader.paper()) + ";" : "");
+        if (reader != null) {
+            reader.setCenteredOnWindow(on);
+        }
+    }
     boolean readerFullScreen;
     javafx.scene.Node fullScreenReader;
     javafx.scene.Node topBarNode;

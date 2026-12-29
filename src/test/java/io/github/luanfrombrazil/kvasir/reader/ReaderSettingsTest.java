@@ -14,7 +14,7 @@ class ReaderSettingsTest {
             double normal = ReaderSettings.Margins.NORMAL.columnFor(room);
             double wide = ReaderSettings.Margins.WIDE.columnFor(room);
             assertTrue(none > narrow && narrow > normal && normal > wide, "room " + room);
-            assertTrue(narrow - normal > 30 && normal - wide > 30, "room " + room);
+            assertTrue(narrow - normal > 15 && normal - wide > 30, "room " + room);
         }
     }
 }

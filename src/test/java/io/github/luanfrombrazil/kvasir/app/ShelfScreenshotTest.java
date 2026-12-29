@@ -108,7 +108,7 @@ class ShelfScreenshotTest {
                         view.layout();
                         write(scene.snapshot(null), folder.resolve("home-reading.png"));
 
-                        // The reader: the EPUB in theater mode, set in the LaTeX page style, one page at a time.
+                        // The reader: the EPUB, out of theater mode as it opens, set in the LaTeX page style, one page at a time.
                         view.library.openBook("Leituras/geb.epub");
                         if (!"book".equals(view.centerShows()) || view.library.reader("Leituras/geb.epub") == null) {
                             throw new AssertionError("Continuar leitura did not open the reader");
@@ -142,7 +142,7 @@ class ShelfScreenshotTest {
                             }
                         }
                         write(scene.snapshot(null), folder.resolve("reader-double.png"));
-                        // Without the explorer, and outside theater mode: the pages still fit.
+                        // Without the explorer, and then in theater mode: the pages still fit.
                         view.explorerPane.setExplorerCollapsed(true);
                         view.applyCss();
                         view.layout();

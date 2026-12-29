@@ -48,6 +48,8 @@
     -sb-close-hover: #c42b1c;                   /* the close button of the window, as in Windows 11 */
     -sb-close-pressed: #b22a1b;
     -sb-theater: #111214;                       /* around the reader in full screen */
+    -sb-theater-paper: #f7f5f0;                 /* around a light page in theater mode: the reader sets the paper's own */
+    -sb-theater-ink: #3a3a3a;                   /* the text and the icons of the reader's bars on it */
     -sb-ghost: rgba(53, 116, 240, 0.30);        /* an event being dragged in the calendar */
     -sb-block-edge-hover: rgba(255, 255, 255, 0.25);
     -sb-preview-light: #c9cbd0;                 /* the light theme as Aparência shows it */
@@ -1690,6 +1692,83 @@
 
 .app-frame:theater .document-tab:open {
     -fx-background-color: -sb-app;
+}
+
+/* On a light page the edges take the color of the paper, a little darker; under the mouse
+   the interface comes back as it is. */
+.app-frame:theater-light .module-bar,
+.app-frame:theater-light .explorer,
+.app-frame:theater-light .track-bar {
+    -fx-background-color: derive(-sb-theater-paper, -4%);
+    -fx-border-color: derive(-sb-theater-paper, -9%);
+}
+
+.app-frame:theater-light .module-bar > *,
+.app-frame:theater-light .explorer > *,
+.app-frame:theater-light .track-bar > * {
+    -fx-opacity: 0;
+}
+
+.app-frame:theater-light .module-bar:hover {
+    -fx-background-color: -sb-deep;
+}
+
+.app-frame:theater-light .explorer:hover {
+    -fx-background-color: -sb-panel;
+}
+
+.app-frame:theater-light .track-bar:hover {
+    -fx-background-color: -sb-deep;
+}
+
+.app-frame:theater-light .module-bar:hover > *,
+.app-frame:theater-light .explorer:hover > *,
+.app-frame:theater-light .track-bar:hover > * {
+    -fx-opacity: 1;
+}
+
+.app-frame:theater-light .document-tab:open {
+    -fx-background-color: -sb-theater-paper;
+}
+
+.app-frame:theater-light .reader-top {
+    -fx-background-color: derive(-sb-theater-paper, -4%);
+}
+
+.app-frame:theater-light .reader-bottom {
+    -fx-background-color: linear-gradient(to bottom, transparent, derive(-sb-theater-paper, -4%) 40%);
+}
+
+.app-frame:theater-light .reader-title,
+.app-frame:theater-light .reader-aa-button {
+    -fx-text-fill: -sb-theater-ink;
+}
+
+.app-frame:theater-light .reader-chapter,
+.app-frame:theater-light .reader-meta {
+    -fx-text-fill: derive(-sb-theater-ink, 45%);
+}
+
+.app-frame:theater-light .reader-top .icon SVGPath {
+    -fx-stroke: -sb-theater-ink;
+}
+
+.app-frame:theater-light .reader-icon:hover,
+.app-frame:theater-light .reader-aa-button:hover {
+    -fx-background-color: derive(-sb-theater-paper, -10%);
+}
+
+.app-frame:theater-light .reader-icon:on,
+.app-frame:theater-light .reader-aa-button:selected {
+    -fx-background-color: derive(-sb-theater-paper, -14%);
+}
+
+.app-frame:theater-light .reader-progress .track {
+    -fx-background-color: derive(-sb-theater-paper, -20%);
+}
+
+.app-frame:theater-light .reader-progress .thumb {
+    -fx-background-color: -sb-theater-ink;
 }
 
 /* Reader */

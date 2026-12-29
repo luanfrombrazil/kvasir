@@ -896,7 +896,7 @@ Cuidados:
 - **Tipos de documento** (decidido em 29/11/2026): chips **Tudo**, **Livros**, **Slides** e **Artigos**. Em Tudo, uma prateleira por tipo. Slides aparecem como miniaturas 16:9; artigos, pela primeira página. O painel de um artigo mostra o resumo, **Copiar citação** (BibTeX) e o DOI.
 
 **Leitor de livros (D-86).** Substitui o Kindle e o Google Play Books no computador. Abre como uma aba de documento.
-- **Modo teatro:** só o texto, numa coluna como um ebook; a interface em volta (barra de módulos, abas, explorador) fica quase preta. Os controles só aparecem ao clicar no meio da página: barra de cima (voltar, sumário, buscar, notas, marcador, ajustar e girar num PDF, Aa, modo teatro), barra de progresso com os capítulos e as setas de página.
+- **Modo teatro:** só o texto, numa coluna como um ebook; a interface em volta (barra de módulos, abas, explorador) fica quase preta, ou da cor do papel, um pouco mais escura, quando a página é clara (Claro ou Sépia); volta ao normal sob o mouse. O leitor abre fora do modo teatro; o botão da barra de cima liga e desliga. Os controles só aparecem ao clicar no meio da página: barra de cima (voltar, sumário, buscar, notas, marcador, ajustar e girar num PDF, Aa, modo teatro), barra de progresso com os capítulos e as setas de página.
 - **Gavetas:** uma gaveta à esquerda com as abas **Sumário**, **Marcações** e **Marcadores**; a busca abre num painel à direita.
 - **Painel Aa:** tema (claro, sépia, escuro), estilo da página, fonte, tamanho, espaçamento, margens, alinhamento e modo de leitura.
 - **Modos:** página única, página dupla (como folhas de papel com sombra e número, ou só o texto) e rolagem infinita, um texto contínuo em que os capítulos seguem um após o outro.

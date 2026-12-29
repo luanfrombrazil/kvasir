@@ -130,6 +130,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The document showing in the center, or null while a module shows. */
     Doc activeDoc;
     final BorderPane workspace = new BorderPane();
+
+    javafx.scene.Node workspaceCenter() {
+        return workspace.getCenter();
+    }
     final StackPane sidePanel = new StackPane();
     boolean sideCollapsed;
     boolean barOnRight;
@@ -1415,8 +1419,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             library.exitReaderFullScreen();
         }
         workspace.setCenter(node);
-        // Theater mode (D-86): around the book, the interface goes almost black.
-        pseudoClassStateChanged(library.THEATER, node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView);
+        // Theater mode (D-86): as the reader shown left it; it starts off.
+        library.showTheater(node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader ? reader : null);
         // The card editor belongs to the views of the track; the start page and the calendar stand alone.
         if (node == graphArea || node == kanbanView || node == listView) {
             if (workspace.getRight() == null) {
