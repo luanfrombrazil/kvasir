@@ -159,8 +159,14 @@ final class TrackGraphBridge {
      * properties and inner graph, in the color of the proposals.
      */
     static CardData proposed(Track track, Card card, String note, List<Card> level, Context context) {
+        return ghost(card.id(), track, card, note, level, context, io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL);
+    }
+
+    /** A ghost of the card under its own node id, in the color of who proposes it: the AI or the author (G-4). */
+    static CardData ghost(String id, Track track, Card card, String note, List<Card> level, Context context,
+                          javafx.scene.paint.Color color) {
         CardData data = data(track, card, c -> note, level, context);
-        return new CardData(data.id(), data.title(), io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL,
+        return new CardData(id, data.title(), color,
                 data.progress(), data.weight(), data.tasks(), data.details(), data.hasInnerGraph(),
                 data.showsProgress(), false, false, data.look(), data.headline(), data.about());
     }

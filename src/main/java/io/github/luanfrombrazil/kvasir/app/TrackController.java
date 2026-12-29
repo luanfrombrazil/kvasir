@@ -134,7 +134,12 @@ final class TrackController {
                 importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.unzip(choice.zip(), temporaryFolder()));
             } else {
                 main.status.setText("Clonando…");
-                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(choice.url(), temporaryFolder()));
+                // A track cloned from a repository is another person's: Baixar brings the author's news (G-4).
+                importTrackFrom(() -> {
+                    java.nio.file.Path cloned = io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(choice.url(), temporaryFolder());
+                    io.github.luanfrombrazil.kvasir.versions.VaultVersions.markFromAuthor(cloned);
+                    return cloned;
+                });
             }
         });
     }

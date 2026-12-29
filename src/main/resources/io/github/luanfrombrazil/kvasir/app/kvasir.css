@@ -114,6 +114,8 @@
     -sb-link: #8f7fd1;                          /* files and the dashed links to them */
     -sb-proposal: #2bb3a3;                      /* what the AI proposed (M-15), apart from the states */
     -sb-proposal-tint: rgba(43, 179, 163, 0.12);
+    -sb-author: #e8892b;                        /* the suggestions of a track's author (G-4) */
+    -sb-author-tint: rgba(232, 137, 43, 0.12);
     -sb-ai-live: #f0882e;                       /* the ring that pulses around the robot while the MCP server is on */
     -sb-error-tint: rgba(229, 72, 77, 0.16);    /* a card that cannot be read */
     -sb-track: #3a3c41;                         /* the empty part of a bar, the edge of a pile */
@@ -4196,4 +4198,45 @@
 
 .versions-file {
     -fx-text-fill: -sb-text;
+}
+
+/* Versões: conflicts, the author's suggestions and the versions of a track (G-1, G-2, G-4) */
+.label.versions-conflict-head {
+    -fx-text-fill: -sb-error-line;
+}
+.label.versions-author-head {
+    -fx-text-fill: -sb-author;
+}
+.versions-choice {
+    -fx-background-color: transparent;
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: -sb-text;
+    -fx-padding: 3 10 3 10;
+}
+.versions-choice:selected {
+    -fx-background-color: -sb-accent;
+    -fx-border-color: -sb-accent;
+    -fx-text-fill: -sb-on-color;
+}
+.author-accept, .author-refuse {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: -sb-author;
+    -fx-padding: 1 7 1 7;
+}
+.author-accept {
+    -fx-background-color: -sb-author;
+    -fx-text-fill: -sb-on-color;
+}
+.author-refuse {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sb-author;
+}
+.versions-version {
+    -fx-padding: 3 0 3 0;
+}
+.side-by-side-text {
+    -fx-font-family: monospace;
 }

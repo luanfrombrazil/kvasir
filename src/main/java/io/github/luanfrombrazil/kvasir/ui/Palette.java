@@ -99,6 +99,9 @@ public final class Palette {
     public static final Color LINK = color("-sb-link");
     public static final Color PROPOSAL = color("-sb-proposal");
     public static final Color PROPOSAL_TINT = color("-sb-proposal-tint");
+    /** The suggestions of the author of a track (G-4), orange where the AI is teal. */
+    public static final Color AUTHOR = color("-sb-author");
+    public static final Color AUTHOR_TINT = color("-sb-author-tint");
     public static final Color AI_LIVE = color("-sb-ai-live");
     public static final Color ERROR_TINT = color("-sb-error-tint");
     public static final Color TRACK = color("-sb-track");
