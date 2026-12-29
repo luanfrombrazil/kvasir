@@ -59,8 +59,9 @@ class AiMenuTest {
                 }
 
                 @Override
-                public void connect() {
+                public String connect() {
                     did.add("connect");
+                    return "Claude Code ✓ abra uma nova sessão";
                 }
 
                 @Override
@@ -113,6 +114,7 @@ class AiMenuTest {
                     menu.lookupAll(".button").stream().filter(n -> n instanceof Button b && "Conectar".equals(b.getText()))
                             .map(Button.class::cast).findFirst().orElseThrow().fire();
                     assertEquals(List.of("turn true", "Cálculo true", "connect"), did);
+                    assertTrue(menu.texts().contains("Claude Code ✓ abra uma nova sessão"), menu.texts().toString());
                     done.complete(null);
                 } catch (Throwable e) {
                     done.completeExceptionally(e);

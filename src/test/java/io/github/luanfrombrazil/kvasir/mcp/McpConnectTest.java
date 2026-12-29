@@ -75,4 +75,15 @@ class McpConnectTest {
         }
         assertEquals("{ quebrado", Files.readString(file));
     }
+
+    @Test
+    void npxIsFoundOnlyWhereThePathHasIt() throws Exception {
+        Path bin = Files.createDirectories(home.resolve("bin"));
+        Path empty = Files.createDirectories(home.resolve("empty"));
+        assertFalse(McpConnect.hasNpx(empty.toString(), "Linux"));
+        assertFalse(McpConnect.hasNpx(null, "Linux"));
+        Path npx = Files.writeString(bin.resolve("npx"), "#!/bin/sh\n");
+        npx.toFile().setExecutable(true);
+        assertTrue(McpConnect.hasNpx(empty + java.io.File.pathSeparator + bin, "Linux"));
+    }
 }

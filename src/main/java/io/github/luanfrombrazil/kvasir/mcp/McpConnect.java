@@ -70,6 +70,33 @@ public final class McpConnect {
         write(file, server);
     }
 
+    /**
+     * Whether npx is on the PATH, which Claude Desktop needs to reach the server: without it the
+     * entry would be written and Claude Desktop would fail to start it, without a word.
+     */
+    public static boolean hasNpx(String path, String os) {
+        if (path == null || path.isBlank()) {
+            return false;
+        }
+        boolean windows = os.toLowerCase(Locale.ROOT).contains("win");
+        for (String folder : path.split(java.io.File.pathSeparator)) {
+            if (folder.isBlank()) {
+                continue;
+            }
+            for (String name : windows ? List.of("npx.cmd", "npx.exe", "npx") : List.of("npx")) {
+                Path file = Path.of(folder, name);
+                if (Files.isRegularFile(file) && (windows || Files.isExecutable(file))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasNpx() {
+        return hasNpx(System.getenv("PATH"), System.getProperty("os.name"));
+    }
+
     /** Whether the file already names this server. */
     public static boolean connected(Path file) {
         try {

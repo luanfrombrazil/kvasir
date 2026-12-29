@@ -997,8 +997,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 }
 
                 @Override
-                public void connect() {
-                    ai.connectBoth(home);
+                public String connect() {
+                    return ai.connect(home, true, true);
                 }
 
                 @Override

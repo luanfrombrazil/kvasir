@@ -35,7 +35,8 @@ final class AiMenu extends VBox {
 
         String connected();
 
-        void connect();
+        /** Turns the server on, writes it into Claude Code and Claude Desktop, and says how it went. */
+        String connect();
 
         List<Track> tracks();
 
@@ -46,6 +47,8 @@ final class AiMenu extends VBox {
 
     private final Host host;
     private final Popup popup = new Popup();
+    /** What the last Conectar said, shown in place of the clients until the menu closes. */
+    private String said;
 
     AiMenu(Host host) {
         this.host = host;
@@ -60,6 +63,7 @@ final class AiMenu extends VBox {
             popup.hide();
             return;
         }
+        said = null;
         build();
         getStylesheets().setAll(button.getScene().getStylesheets());
         Bounds box = button.localToScreen(button.getBoundsInLocal());
@@ -82,10 +86,12 @@ final class AiMenu extends VBox {
 
         Button connect = new Button("Conectar");
         connect.setOnAction(e -> {
-            host.connect();
+            said = host.connect();
             build();
         });
-        HBox connectRow = row(label(host.connected(), "ai-menu-note"), connect);
+        Label clients = label(said != null ? said : host.connected(), "ai-menu-note");
+        clients.setWrapText(true);
+        HBox connectRow = row(clients, connect);
 
         VBox tracks = new VBox(6);
         for (Track track : host.tracks()) {

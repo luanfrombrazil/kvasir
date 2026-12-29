@@ -348,14 +348,22 @@ final class AiBridge {
 
         Label connected = new Label();
         connected.getStyleClass().add("settings-path");
-        Path code = McpConnect.claudeCodeFile(home);
-        Path desktop = McpConnect.claudeDesktopFile();
-        Runnable showConnected = () -> connected.setText(connected(home));
-        showConnected.run();
+        connected.setWrapText(true);
+        connected.setText(connected(home));
+        Runnable afterConnect = () -> {
+            on.setSelected(UserConfig.mcpOn());
+            showState.run();
+        };
         Button connectCode = new Button("Conectar ao Claude Code");
-        connectCode.setOnAction(e -> connect(() -> McpConnect.connectClaudeCode(code, url(), UserConfig.mcpToken()), showConnected));
+        connectCode.setOnAction(e -> {
+            connected.setText(connect(home, true, false));
+            afterConnect.run();
+        });
         Button connectDesktop = new Button("Conectar ao Claude Desktop");
-        connectDesktop.setOnAction(e -> connect(() -> McpConnect.connectClaudeDesktop(desktop, url(), UserConfig.mcpToken()), showConnected));
+        connectDesktop.setOnAction(e -> {
+            connected.setText(connect(home, false, true));
+            afterConnect.run();
+        });
         HBox connect = new HBox(8, connectCode, connectDesktop);
         connect.setAlignment(Pos.CENTER_RIGHT);
 
@@ -389,26 +397,43 @@ final class AiBridge {
                 + (McpConnect.connected(McpConnect.claudeDesktopFile()) ? "Claude Desktop ✓" : "Claude Desktop —");
     }
 
-    /** Conectar of the robot's menu: writes the server into Claude Code and Claude Desktop at once. */
-    void connectBoth(Path home) {
-        connect(() -> {
-            McpConnect.connectClaudeCode(McpConnect.claudeCodeFile(home), url(), UserConfig.mcpToken());
-            McpConnect.connectClaudeDesktop(McpConnect.claudeDesktopFile(), url(), UserConfig.mcpToken());
-        }, () -> {
-        });
+    /**
+     * Conectar, of Configurações and of the robot's menu: turns the server on (a client connected
+     * to a server that is off finds nothing), writes it into Claude Code and Claude Desktop, and
+     * says what happened, or what is still to do, in one line.
+     */
+    String connect(Path home, boolean code, boolean desktop) {
+        if (!running()) {
+            turn(true);
+        }
+        List<String> said = new java.util.ArrayList<>();
+        if (code) {
+            said.add(write("Claude Code", () -> McpConnect.connectClaudeCode(McpConnect.claudeCodeFile(home), url(),
+                    UserConfig.mcpToken()), "abra uma nova sessão"));
+        }
+        if (desktop) {
+            said.add(McpConnect.hasNpx()
+                    ? write("Claude Desktop", () -> McpConnect.connectClaudeDesktop(McpConnect.claudeDesktopFile(), url(),
+                    UserConfig.mcpToken()), "reinicie o app")
+                    : "Claude Desktop precisa do Node.js (npx)");
+        }
+        if (!running()) {
+            said.add(failure != null ? failure : "servidor desligado");
+        }
+        return String.join("   ", said);
+    }
+
+    private String write(String client, Writing writing, String next) {
+        try {
+            writing.run();
+            return client + " ✓ " + next;
+        } catch (IOException e) {
+            return client + ": " + e.getMessage();
+        }
     }
 
     private interface Writing {
         void run() throws IOException;
-    }
-
-    private void connect(Writing writing, Runnable after) {
-        try {
-            writing.run();
-        } catch (IOException e) {
-            host.problem("Não deu para conectar: " + e.getMessage());
-        }
-        after.run();
     }
 
     /** Runs on the app's thread, for the server's requests. */
