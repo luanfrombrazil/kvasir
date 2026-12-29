@@ -70,6 +70,23 @@ public final class UserConfig {
         put(GITHUB_TOKEN, token);
     }
 
+    private static final String THEME = "theme";
+    private static final String HIGH_CONTRAST = "highContrast";
+
+    /** The theme of the app, by its id (dark, light, sepia), or null for the default. */
+    public static String theme() {
+        return read().get(THEME) instanceof String id ? id : null;
+    }
+
+    public static boolean highContrast() {
+        return "true".equals(String.valueOf(read().get(HIGH_CONTRAST)));
+    }
+
+    public static void setTheme(String id, boolean highContrast) throws IOException {
+        put(THEME, id);
+        put(HIGH_CONTRAST, highContrast ? "true" : null);
+    }
+
     private static final String MCP_ON = "mcpOn";
     private static final String MCP_PORT = "mcpPort";
     private static final String MCP_TOKEN = "mcpToken";

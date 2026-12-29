@@ -206,7 +206,10 @@ class ShelfScreenshotTest {
                                     return;
                                 }
                                 waitFor(() -> view.library.shelfView().shownIds().size() == 8 && !view.library.libraryBusy(),
-                                        () -> done.complete(null), done);
+                                        () -> {
+                                            captureThemes(view, scene, folder, pdf);
+                                            done.complete(null);
+                                        }, done);
                             }, done);
                         }, done);
                         }, done);
@@ -216,6 +219,41 @@ class ShelfScreenshotTest {
                 }
             });
             done.get(60, TimeUnit.SECONDS);
+        }
+    }
+
+    /** The shelf and the reader in each theme, plain and in high contrast. */
+    private static void captureThemes(MainView view, Scene scene, Path folder,
+                                      io.github.luanfrombrazil.kvasir.reader.ReaderView reader) throws Exception {
+        var book = io.github.luanfrombrazil.kvasir.reader.ReaderSettings.DEFAULT;
+        try {
+            for (var theme : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
+                for (boolean contrast : new boolean[]{false, true}) {
+                    String name = theme.id + (contrast ? "-contrast" : "");
+                    io.github.luanfrombrazil.kvasir.ui.Themes.use(theme, contrast);
+                    view.showView("shelf");
+                    io.github.luanfrombrazil.kvasir.ui.Themes.showPage(scene, null);
+                    view.applyCss();
+                    view.layout();
+                    write(scene.snapshot(null), folder.resolve("theme-" + name + "-shelf.png"));
+                    view.setViewHidden("graph", false);
+                    view.showView("graph");
+                    view.applyCss();
+                    view.layout();
+                    view.graphView().drawNow();
+                    write(scene.snapshot(null), folder.resolve("theme-" + name + "-graph.png"));
+                    view.library.openBook("Leituras/geb.epub");
+                    var epub = view.library.reader("Leituras/geb.epub");
+                    epub.use(book.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.valueOf(theme.name())));
+                    epub.setControlsShown(true);
+                    view.applyCss();
+                    view.layout();
+                    write(scene.snapshot(null), folder.resolve("theme-" + name + "-reader.png"));
+                    epub.setControlsShown(false);
+                }
+            }
+        } finally {
+            io.github.luanfrombrazil.kvasir.ui.Themes.use(io.github.luanfrombrazil.kvasir.ui.Themes.Theme.DARK, false);
         }
     }
 

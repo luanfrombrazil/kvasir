@@ -78,7 +78,7 @@ final class ExpandedNote implements ExpandedForm {
     @Override
     public void paint(Pen pen, CardData card, Frame f) {
         Look.Note look = (Look.Note) card.look();
-        Color color = look.color() == null ? NotePainter.GREY : look.color();
+        Color color = look.color() == null ? io.github.luanfrombrazil.kvasir.ui.Palette.TEXT_2 : look.color();
         Color ink = look.color() == null ? Palette.TEXT : color;
         GraphicsContext g = pen.g();
         double e = f.e();

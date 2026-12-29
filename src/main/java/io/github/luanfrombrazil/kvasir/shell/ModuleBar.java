@@ -44,8 +44,6 @@ public final class ModuleBar extends VBox {
     /** The width of the bar, also what is left of the side when the explorer is collapsed. */
     public static final double WIDTH = 44;
     private static final double ICON = 18;
-    private static final Color IDLE = Palette.TEXT_3;
-    private static final Color ACTIVE = Palette.TEXT;
     private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
 
     /** What the app does with the bar: it never decides by itself what a module shows. */
@@ -254,7 +252,7 @@ public final class ModuleBar extends VBox {
             panelButton.setFocusTraversable(false);
             panelButton.setTooltip(new Tooltip("Expandir o painel lateral"));
             panelButton.setAccessibleText("Painel lateral");
-            StackPane graphic = new StackPane(Icons.icon("panel", ICON, IDLE));
+            StackPane graphic = new StackPane(Icons.icon("panel", ICON, Palette.TEXT_3));
             graphic.setMinSize(WIDTH, 40);
             graphic.setPrefSize(WIDTH, 40);
             graphic.setMaxSize(WIDTH, 40);
@@ -292,7 +290,7 @@ public final class ModuleBar extends VBox {
         if (old != null) {
             old.stop();
         }
-        StackPane graphic = new StackPane(Icons.icon(module.icon(), ICON, open || ring != null || pulse != null ? ACTIVE : IDLE), mark);
+        StackPane graphic = new StackPane(Icons.icon(module.icon(), ICON, open || ring != null || pulse != null ? Palette.TEXT : Palette.TEXT_3), mark);
         if (ring != null) {
             graphic.getChildren().addAll(0, List.of(ring(ring)));
         }
@@ -337,7 +335,7 @@ public final class ModuleBar extends VBox {
         check.setMinWidth(16);
         check.setPrefWidth(16);
         if (shown) {
-            check.getChildren().add(Icons.icon("check", 14, ACTIVE));
+            check.getChildren().add(Icons.icon("check", 14, Palette.TEXT));
         }
         Label name = new Label(module.name());
         Pane space = new Pane();

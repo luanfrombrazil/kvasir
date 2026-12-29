@@ -71,6 +71,11 @@ public class KvasirApp extends Application {
     public void start(Stage stage) {
         Log.toFile(io.github.luanfrombrazil.kvasir.config.UserConfig.file().getParent());
         io.github.luanfrombrazil.kvasir.ui.Fonts.load();
+        // The theme first: what is built after reads its colors.
+        io.github.luanfrombrazil.kvasir.ui.Themes.install();
+        io.github.luanfrombrazil.kvasir.ui.Themes.use(
+                io.github.luanfrombrazil.kvasir.ui.Themes.Theme.of(io.github.luanfrombrazil.kvasir.config.UserConfig.theme()),
+                io.github.luanfrombrazil.kvasir.config.UserConfig.highContrast());
         window = stage;
         // The app draws its own title bar (as VS Code and Obsidian do); WindowFrame moves,
         // resizes and snaps the window in its place.

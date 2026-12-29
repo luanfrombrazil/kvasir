@@ -17,7 +17,6 @@ import java.util.List;
 final class NotePainter implements ShapePainter {
 
     /** A note without a color. */
-    static final Color GREY = Palette.TEXT_2;
     private static final Color SHADOW = Palette.alpha(Palette.SHADE, 0.22);
     private static final double TAPE_LENGTH = 64;
     private static final double CORNER_TAPE_LENGTH = 46;
@@ -28,7 +27,7 @@ final class NotePainter implements ShapePainter {
     @Override
     public void paint(Pen pen, CardData card, Frame f) {
         Look.Note look = (Look.Note) card.look();
-        Color color = look.color() == null ? GREY : look.color();
+        Color color = look.color() == null ? Palette.TEXT_2 : look.color();
         GraphicsContext g = pen.g();
         double e = f.e();
         double x = f.x();
@@ -113,7 +112,7 @@ final class NotePainter implements ShapePainter {
     public boolean paintDot(Pen pen, CardData card, double x, double y, double radius, boolean selected) {
         Look.Note look = (Look.Note) card.look();
         GraphicsContext g = pen.g();
-        g.setFill(look.color() == null ? GREY : look.color());
+        g.setFill(look.color() == null ? Palette.TEXT_2 : look.color());
         g.fillRect(x - DOT / 2, y - DOT / 2, DOT, DOT);
         if (selected) {
             g.setStroke(Palette.ACCENT);

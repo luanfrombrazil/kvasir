@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  * The colors of the app, written once, in the {@code .root} block of kvasir.css: the style sheet
  * uses them as looked-up colors and what Java draws reads them from here. Each constant is the
  * variable of the same name ({@code TEXT_2} is {@code -sb-text-2}), so a color changed there
- * changes everywhere.
+ * changes everywhere. A theme is a block such as {@code .root.light} or {@code .root.dark.contrast}
+ * after it: {@link #use} reads the blocks of the theme in use, so the constants change with it.
  */
 public final class Palette {
 
@@ -29,100 +30,100 @@ public final class Palette {
     private static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)}");
     private static final Pattern VARIABLE = Pattern.compile("(-sb-[a-z0-9-]+)\\s*:\\s*([^;]+);");
     private static final Pattern REFERENCE = Pattern.compile("-sb-[a-z0-9-]+");
-    private static final Map<String, Color> COLORS = read();
+    private static Map<String, Color> COLORS = read(Set.of());
 
     // Backgrounds and surfaces
-    public static final Color APP = color("-sb-app");
-    public static final Color DEEP = color("-sb-deep");
-    public static final Color PANEL = color("-sb-panel");
-    public static final Color RAISED = color("-sb-raised");
-    public static final Color SELECTED = color("-sb-selected");
-    public static final Color COLUMN = color("-sb-column");
-    public static final Color HOVER = color("-sb-hover");
+    public static Color APP = color("-sb-app");
+    public static Color DEEP = color("-sb-deep");
+    public static Color PANEL = color("-sb-panel");
+    public static Color RAISED = color("-sb-raised");
+    public static Color SELECTED = color("-sb-selected");
+    public static Color COLUMN = color("-sb-column");
+    public static Color HOVER = color("-sb-hover");
 
     // Lines
-    public static final Color BORDER = color("-sb-border");
-    public static final Color GRID = color("-sb-grid");
+    public static Color BORDER = color("-sb-border");
+    public static Color GRID = color("-sb-grid");
 
     // Text
-    public static final Color TEXT = color("-sb-text");
-    public static final Color TEXT_2 = color("-sb-text-2");
-    public static final Color TEXT_3 = color("-sb-text-3");
+    public static Color TEXT = color("-sb-text");
+    public static Color TEXT_2 = color("-sb-text-2");
+    public static Color TEXT_3 = color("-sb-text-3");
 
     // Accent and the states of a card
-    public static final Color ACCENT = color("-sb-accent");
-    public static final Color BLOCKED = color("-sb-blocked");
-    public static final Color AVAILABLE = color("-sb-available");
-    public static final Color DOING = color("-sb-doing");
-    public static final Color DONE = color("-sb-done");
+    public static Color ACCENT = color("-sb-accent");
+    public static Color BLOCKED = color("-sb-blocked");
+    public static Color AVAILABLE = color("-sb-available");
+    public static Color DOING = color("-sb-doing");
+    public static Color DONE = color("-sb-done");
 
     // Light and shade
-    public static final Color SHADE = color("-sb-shade");
-    public static final Color VEIL = color("-sb-veil");
-    public static final Color ON_COLOR = color("-sb-on-color");
-    public static final Color KNOB = color("-sb-knob");
-    public static final Color HOVER_VEIL = color("-sb-hover-veil");
-    public static final Color ROW_HOVER = color("-sb-row-hover");
-    public static final Color SHADOW = color("-sb-shadow");
-    public static final Color SHADOW_SOFT = color("-sb-shadow-soft");
-    public static final Color SHADOW_STRONG = color("-sb-shadow-strong");
+    public static Color SHADE = color("-sb-shade");
+    public static Color VEIL = color("-sb-veil");
+    public static Color ON_COLOR = color("-sb-on-color");
+    public static Color KNOB = color("-sb-knob");
+    public static Color HOVER_VEIL = color("-sb-hover-veil");
+    public static Color ROW_HOVER = color("-sb-row-hover");
+    public static Color SHADOW = color("-sb-shadow");
+    public static Color SHADOW_SOFT = color("-sb-shadow-soft");
+    public static Color SHADOW_STRONG = color("-sb-shadow-strong");
 
     // Controls
-    public static final Color PREVIEW_LIGHT = color("-sb-preview-light");
-    public static final Color PREVIEW_LIGHT_PANEL = color("-sb-preview-light-panel");
+    public static Color PREVIEW_LIGHT = color("-sb-preview-light");
+    public static Color PREVIEW_LIGHT_PANEL = color("-sb-preview-light-panel");
 
     // Cards, boards, the calendar and focus
-    public static final Color NO_STATE = color("-sb-no-state");
-    public static final Color LOST_STATE = color("-sb-lost-state");
-    public static final Color KIND = color("-sb-kind");
-    public static final Color CALENDAR_FALLBACK = color("-sb-calendar-fallback");
-    public static final Color STAR = color("-sb-star");
-    public static final Color STAR_OFF = color("-sb-star-off");
-    public static final Color PLAY = color("-sb-play");
-    public static final Color BREAK = color("-sb-break");
+    public static Color NO_STATE = color("-sb-no-state");
+    public static Color LOST_STATE = color("-sb-lost-state");
+    public static Color KIND = color("-sb-kind");
+    public static Color CALENDAR_FALLBACK = color("-sb-calendar-fallback");
+    public static Color STAR = color("-sb-star");
+    public static Color STAR_OFF = color("-sb-star-off");
+    public static Color PLAY = color("-sb-play");
+    public static Color BREAK = color("-sb-break");
 
     // The editor of notes
-    public static final Color PAPER_DESK = color("-sb-paper-desk");
-    public static final Color SHEET = color("-sb-sheet");
+    public static Color PAPER_DESK = color("-sb-paper-desk");
+    public static Color SHEET = color("-sb-sheet");
 
     // The reader and the shelf
-    public static final Color ARTICLE_PAPER = color("-sb-article-paper");
-    public static final Color ARTICLE_TEXT = color("-sb-article-text");
-    public static final Color ARTICLE_RULE = color("-sb-article-rule");
-    public static final Color ARTICLE_ABSTRACT = color("-sb-article-abstract");
-    public static final Color READER_PAPER = color("-sb-reader-paper");
-    public static final Color TEXT_SELECTION = color("-sb-text-selection");
+    public static Color ARTICLE_PAPER = color("-sb-article-paper");
+    public static Color ARTICLE_TEXT = color("-sb-article-text");
+    public static Color ARTICLE_RULE = color("-sb-article-rule");
+    public static Color ARTICLE_ABSTRACT = color("-sb-article-abstract");
+    public static Color READER_PAPER = color("-sb-reader-paper");
+    public static Color TEXT_SELECTION = color("-sb-text-selection");
 
     // The graph
-    public static final Color EDGE = color("-sb-edge");
-    public static final Color EDGE_HIGHLIGHT = color("-sb-edge-highlight");
-    public static final Color LINK = color("-sb-link");
-    public static final Color PROPOSAL = color("-sb-proposal");
-    public static final Color PROPOSAL_TINT = color("-sb-proposal-tint");
+    public static Color EDGE = color("-sb-edge");
+    public static Color EDGE_HIGHLIGHT = color("-sb-edge-highlight");
+    public static Color LINK = color("-sb-link");
+    public static Color PROPOSAL = color("-sb-proposal");
+    public static Color PROPOSAL_TINT = color("-sb-proposal-tint");
     /** The suggestions of the author of a track (G-4), orange where the AI is teal. */
-    public static final Color AUTHOR = color("-sb-author");
-    public static final Color AUTHOR_TINT = color("-sb-author-tint");
-    public static final Color AI_LIVE = color("-sb-ai-live");
-    public static final Color ERROR_TINT = color("-sb-error-tint");
-    public static final Color TRACK = color("-sb-track");
-    public static final Color WELL = color("-sb-well");
-    public static final Color PILE = color("-sb-pile");
-    public static final Color TIP = color("-sb-tip");
-    public static final Color GRAPH_GRID = color("-sb-graph-grid");
-    public static final Color LATE = color("-sb-late");
-    public static final Color TODAY = color("-sb-today");
-    public static final Color STUB_SHADOW = color("-sb-stub-shadow");
-    public static final Color CRUMPLED = color("-sb-crumpled");
-    public static final Color CRUMPLED_LIGHT = color("-sb-crumpled-light");
-    public static final Color CRUMPLED_DARK = color("-sb-crumpled-dark");
-    public static final Color TAPE = color("-sb-tape");
-    public static final Color TAPE_EDGE = color("-sb-tape-edge");
-    public static final Color TOPIC_TEXT = color("-sb-topic-text");
-    public static final Color TERMINAL = color("-sb-terminal");
-    public static final Color TERMINAL_PROMPT = color("-sb-terminal-prompt");
-    public static final Color MEDIA_WELL = color("-sb-media-well");
-    public static final Color MEDIA_SHADE = color("-sb-media-shade");
-    public static final Color MEDIA_OVERLAY = color("-sb-media-overlay");
+    public static Color AUTHOR = color("-sb-author");
+    public static Color AUTHOR_TINT = color("-sb-author-tint");
+    public static Color AI_LIVE = color("-sb-ai-live");
+    public static Color ERROR_TINT = color("-sb-error-tint");
+    public static Color TRACK = color("-sb-track");
+    public static Color WELL = color("-sb-well");
+    public static Color PILE = color("-sb-pile");
+    public static Color TIP = color("-sb-tip");
+    public static Color GRAPH_GRID = color("-sb-graph-grid");
+    public static Color LATE = color("-sb-late");
+    public static Color TODAY = color("-sb-today");
+    public static Color STUB_SHADOW = color("-sb-stub-shadow");
+    public static Color CRUMPLED = color("-sb-crumpled");
+    public static Color CRUMPLED_LIGHT = color("-sb-crumpled-light");
+    public static Color CRUMPLED_DARK = color("-sb-crumpled-dark");
+    public static Color TAPE = color("-sb-tape");
+    public static Color TAPE_EDGE = color("-sb-tape-edge");
+    public static Color TOPIC_TEXT = color("-sb-topic-text");
+    public static Color TERMINAL = color("-sb-terminal");
+    public static Color TERMINAL_PROMPT = color("-sb-terminal-prompt");
+    public static Color MEDIA_WELL = color("-sb-media-well");
+    public static Color MEDIA_SHADE = color("-sb-media-shade");
+    public static Color MEDIA_OVERLAY = color("-sb-media-overlay");
 
     private Palette() {
     }
@@ -165,17 +166,39 @@ public final class Palette {
         return (int) Math.round(value * 255);
     }
 
+    /**
+     * Reads the colors again with the blocks of these classes of the root, such as {@code light}
+     * and {@code contrast}, and gives every constant its new color.
+     */
+    public static synchronized void use(Set<String> classes) {
+        COLORS = read(classes);
+        for (java.lang.reflect.Field field : Palette.class.getFields()) {
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) && field.getType() == Color.class) {
+                try {
+                    field.set(null, color("-sb-" + field.getName().toLowerCase(Locale.ROOT).replace('_', '-')));
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+    }
+
     /** Every variable of the {@code .root} blocks of kvasir.css, in the order written, with its color. */
     static Map<String, Color> colors() {
         return COLORS;
     }
 
-    private static Map<String, Color> read() {
+    private static Map<String, Color> read(Set<String> classes) {
+        return parse(stylesheet(), classes);
+    }
+
+    /** The text of kvasir.css. */
+    public static String stylesheet() {
         try (InputStream in = Palette.class.getResourceAsStream(STYLESHEET)) {
             if (in == null) {
                 throw new IllegalStateException(STYLESHEET + " is missing");
             }
-            return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -186,10 +209,19 @@ public final class Palette {
      * may name another, as {@code -sb-doing: -sb-accent;}. A later block wins, as in CSS.
      */
     static Map<String, Color> parse(String css) {
+        return parse(css, Set.of());
+    }
+
+    /**
+     * As {@link #parse(String)}, with also the blocks of the root with these classes: a block
+     * {@code .root.light.contrast} counts when both are in use. In the order written, as in CSS,
+     * where the block of more classes is written after.
+     */
+    public static Map<String, Color> parse(String css, Set<String> classes) {
         Map<String, String> values = new LinkedHashMap<>();
         Matcher rule = RULE.matcher(COMMENT.matcher(css).replaceAll(" "));
         while (rule.find()) {
-            if (rule.group(1).strip().equals(".root")) {
+            if (isRoot(rule.group(1), classes)) {
                 Matcher variable = VARIABLE.matcher(rule.group(2));
                 while (variable.find()) {
                     values.put(variable.group(1), variable.group(2).strip());
@@ -201,6 +233,24 @@ public final class Palette {
             colors.put(name, resolve(name, values, new HashSet<>()));
         }
         return Collections.unmodifiableMap(colors);
+    }
+
+    /** Whether one of the selectors of a rule is the root, alone or with classes all in use. */
+    private static boolean isRoot(String selectors, Set<String> classes) {
+        for (String selector : selectors.split(",")) {
+            String[] parts = selector.strip().split("\\.", -1);
+            if (parts.length < 2 || !parts[0].isEmpty() || !parts[1].equals("root")) {
+                continue;
+            }
+            boolean all = true;
+            for (int i = 2; i < parts.length; i++) {
+                all &= classes.contains(parts[i]);
+            }
+            if (all) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Color resolve(String name, Map<String, String> values, Set<String> seen) {

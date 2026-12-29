@@ -48,8 +48,6 @@
     -sb-close-hover: #c42b1c;                   /* the close button of the window, as in Windows 11 */
     -sb-close-pressed: #b22a1b;
     -sb-theater: #111214;                       /* around the reader in full screen */
-    -sb-theater-paper: #f7f5f0;                 /* around a light page in theater mode: the reader sets the paper's own */
-    -sb-theater-ink: #3a3a3a;                   /* the text and the icons of the reader's bars on it */
     -sb-ghost: rgba(53, 116, 240, 0.30);        /* an event being dragged in the calendar */
     -sb-block-edge-hover: rgba(255, 255, 255, 0.25);
     -sb-preview-light: #c9cbd0;                 /* the light theme as Aparência shows it */
@@ -151,6 +149,206 @@
     -fx-font-family: "Roboto";
     -fx-font-size: 13px;
     -fx-text-fill: -sb-text;
+}
+
+/*
+ * Themes. Each is a class of the root (Themes in ui): what a block does not give keeps the value
+ * of the dark theme above. Palette reads the blocks of the theme in use, in this order; the
+ * blocks of high contrast, with one class more, come after and win.
+ */
+.root.light,
+.root.sepia {
+    -sb-app: #f7f8fa;
+    -sb-deep: #eceef1;
+    -sb-panel: #ffffff;
+    -sb-raised: #ffffff;
+    -sb-selected: #d4e2fc;
+    -sb-border: #d0d3d9;
+    -sb-text: #1f2124;
+    -sb-text-2: #5a5e66;
+    -sb-text-3: #80848c;
+    -sb-column: #eff0f3;
+    -sb-hover: #e4e6ea;
+    -sb-grid: #e1e3e7;
+    -sb-hover-veil: rgba(0, 0, 0, 0.06);
+    -sb-row-hover: rgba(0, 0, 0, 0.04);
+    -sb-shadow: rgba(0, 0, 0, 0.18);
+    -sb-shadow-soft: rgba(0, 0, 0, 0.12);
+    -sb-shadow-knob: rgba(0, 0, 0, 0.25);
+    -sb-shadow-panel: rgba(0, 0, 0, 0.18);
+    -sb-shadow-strong: rgba(0, 0, 0, 0.25);
+    -sb-scrim: rgba(0, 0, 0, 0.25);
+    -sb-danger-surface: #fbe3e4;
+    -sb-border-hover: #b5b9c1;
+    -sb-key-edge: #c9ccd2;
+    -sb-prompt: #8a8e96;
+    -sb-notice: #ffffff;
+    -sb-theater: #e4e5e8;
+    -sb-block-edge-hover: rgba(0, 0, 0, 0.2);
+    -sb-star-off: #c3c6cc;
+    -sb-play: #5a5e66;
+    -sb-code-keyword: #b35a00;
+    -sb-code-structure: #0b7a72;
+    -sb-code-math: #2e7d32;
+    -sb-code-literal: #8e44ad;
+    -sb-code-link: #1f5fd1;
+    -sb-error-line: #f8d7d7;
+    -sb-reader-bar: rgba(247, 248, 250, 0.96);
+    -sb-reader-bar-clear: rgba(247, 248, 250, 0);
+    -sb-shelf-arrow: rgba(247, 248, 250, 0.9);
+    -sb-presenter-note: #3a3a3a;
+    -sb-edge-highlight: #3a3d42;
+    -sb-track: #d9dbe0;
+    -sb-well: #eceef1;
+    -sb-pile: #e4e6ea;
+    -sb-tip: #ffffff;
+    -sb-graph-grid: #9ca1ad;
+    -sb-late: #d0393e;
+    -sb-today: #b8860b;
+    -sb-stub-shadow: rgba(0, 0, 0, 0.12);
+    -sb-tape: rgba(120, 110, 80, 0.25);
+    -sb-tape-edge: rgba(120, 110, 80, 0.18);
+    -sb-topic-text: #2f6fe0;
+    -sb-terminal: #f0f1f3;
+    -sb-terminal-prompt: #2e8b57;
+}
+
+/* Sépia: the tone of the sepia page of the reader. */
+.root.sepia {
+    -sb-app: #f4ecd8;
+    -sb-deep: #e9dfc6;
+    -sb-panel: #f8f1e0;
+    -sb-raised: #fbf6ea;
+    -sb-selected: #e8d6a8;
+    -sb-border: #d4c6a3;
+    -sb-text: #3b2f20;
+    -sb-text-2: #6b5a42;
+    -sb-text-3: #8c7a5f;
+    -sb-column: #eee4cc;
+    -sb-hover: #e4d8bb;
+    -sb-grid: #e2d6ba;
+    -sb-border-hover: #b8a77f;
+    -sb-key-edge: #cdbf9c;
+    -sb-prompt: #8c7a5f;
+    -sb-notice: #fbf6ea;
+    -sb-theater: #e9dfc6;
+    -sb-star-off: #c4b48f;
+    -sb-play: #6b5a42;
+    -sb-danger-surface: #f3d9cf;
+    -sb-reader-bar: rgba(244, 236, 216, 0.96);
+    -sb-reader-bar-clear: rgba(244, 236, 216, 0);
+    -sb-shelf-arrow: rgba(244, 236, 216, 0.9);
+    -sb-edge-highlight: #3b2f20;
+    -sb-track: #dccfae;
+    -sb-well: #e9dfc6;
+    -sb-pile: #e4d8bb;
+    -sb-tip: #fbf6ea;
+    -sb-graph-grid: #a8977a;
+    -sb-terminal: #ece2c9;
+}
+
+/* High contrast, dark: black, white text, lines and the selection well marked (as IntelliJ's). */
+.root.dark.contrast {
+    -sb-app: #000000;
+    -sb-deep: #000000;
+    -sb-panel: #0a0a0a;
+    -sb-raised: #141414;
+    -sb-selected: #1f4fa8;
+    -sb-border: #b0b0b0;
+    -sb-text: #ffffff;
+    -sb-text-2: #e6e6e6;
+    -sb-text-3: #c8c8c8;
+    -sb-accent: #4c95ff;
+    -sb-column: #000000;
+    -sb-hover: #262626;
+    -sb-grid: #5a5a5a;
+    -sb-hover-veil: rgba(255, 255, 255, 0.16);
+    -sb-row-hover: rgba(255, 255, 255, 0.10);
+    -sb-border-hover: #ffffff;
+    -sb-key-edge: #6f6f6f;
+    -sb-prompt: #c8c8c8;
+    -sb-notice: #000000;
+    -sb-theater: #000000;
+    -sb-star-off: #8a8a8a;
+    -sb-play: #ffffff;
+    -sb-reader-bar: rgba(0, 0, 0, 0.96);
+    -sb-reader-bar-clear: rgba(0, 0, 0, 0);
+    -sb-shelf-arrow: rgba(0, 0, 0, 0.9);
+    -sb-edge-highlight: #ffffff;
+    -sb-track: #4a4a4a;
+    -sb-well: #0d0d0d;
+    -sb-pile: #141414;
+    -sb-tip: #000000;
+    -sb-graph-grid: #aaaaaa;
+    -sb-terminal: #000000;
+}
+
+/* High contrast, light: the same in white. */
+.root.light.contrast {
+    -sb-app: #ffffff;
+    -sb-deep: #ffffff;
+    -sb-panel: #ffffff;
+    -sb-raised: #ffffff;
+    -sb-selected: #c2d6ff;
+    -sb-border: #3c3c3c;
+    -sb-text: #000000;
+    -sb-text-2: #1a1a1a;
+    -sb-text-3: #3d3d3d;
+    -sb-accent: #0050d0;
+    -sb-column: #ffffff;
+    -sb-hover: #e6e6e6;
+    -sb-grid: #8a8a8a;
+    -sb-hover-veil: rgba(0, 0, 0, 0.12);
+    -sb-row-hover: rgba(0, 0, 0, 0.08);
+    -sb-border-hover: #000000;
+    -sb-key-edge: #3c3c3c;
+    -sb-prompt: #3d3d3d;
+    -sb-theater: #ffffff;
+    -sb-star-off: #7a7a7a;
+    -sb-play: #1a1a1a;
+    -sb-reader-bar: rgba(255, 255, 255, 0.97);
+    -sb-reader-bar-clear: rgba(255, 255, 255, 0);
+    -sb-shelf-arrow: rgba(255, 255, 255, 0.92);
+    -sb-edge-highlight: #000000;
+    -sb-track: #9a9a9a;
+    -sb-well: #f2f2f2;
+    -sb-pile: #ebebeb;
+    -sb-graph-grid: #555555;
+    -sb-terminal: #ffffff;
+}
+
+/* High contrast, sepia: dark brown on the paper. */
+.root.sepia.contrast {
+    -sb-app: #f6eedb;
+    -sb-deep: #f6eedb;
+    -sb-panel: #f9f3e4;
+    -sb-raised: #fcf8ee;
+    -sb-selected: #e3c98a;
+    -sb-border: #4a3b27;
+    -sb-text: #1e150a;
+    -sb-text-2: #2e2416;
+    -sb-text-3: #4a3b27;
+    -sb-accent: #0050d0;
+    -sb-column: #f6eedb;
+    -sb-hover: #e6d9b8;
+    -sb-grid: #8c7a5f;
+    -sb-hover-veil: rgba(0, 0, 0, 0.12);
+    -sb-row-hover: rgba(0, 0, 0, 0.08);
+    -sb-border-hover: #1e150a;
+    -sb-key-edge: #4a3b27;
+    -sb-prompt: #4a3b27;
+    -sb-theater: #f6eedb;
+    -sb-star-off: #7a6a52;
+    -sb-play: #2e2416;
+    -sb-reader-bar: rgba(246, 238, 219, 0.97);
+    -sb-reader-bar-clear: rgba(246, 238, 219, 0);
+    -sb-shelf-arrow: rgba(246, 238, 219, 0.92);
+    -sb-edge-highlight: #1e150a;
+    -sb-track: #a8977a;
+    -sb-well: #efe5cc;
+    -sb-pile: #e9dfc6;
+    -sb-graph-grid: #4a3b27;
+    -sb-terminal: #f6eedb;
 }
 
 /* Text */
@@ -1696,81 +1894,17 @@
     -fx-background-color: -sb-app;
 }
 
-/* On a light page the edges take the color of the paper, a little darker; under the mouse
-   the interface comes back as it is. */
-.app-frame:theater-light .module-bar,
-.app-frame:theater-light .explorer,
-.app-frame:theater-light .track-bar {
-    -fx-background-color: derive(-sb-theater-paper, -4%);
-    -fx-border-color: derive(-sb-theater-paper, -9%);
+/* The icons drawn in a color of the text follow the theme. */
+.icon-default {
+    -fx-stroke: -sb-text-2;
 }
 
-.app-frame:theater-light .module-bar > *,
-.app-frame:theater-light .explorer > *,
-.app-frame:theater-light .track-bar > * {
-    -fx-opacity: 0;
+.icon-text {
+    -fx-stroke: -sb-text;
 }
 
-.app-frame:theater-light .module-bar:hover {
-    -fx-background-color: -sb-deep;
-}
-
-.app-frame:theater-light .explorer:hover {
-    -fx-background-color: -sb-panel;
-}
-
-.app-frame:theater-light .track-bar:hover {
-    -fx-background-color: -sb-deep;
-}
-
-.app-frame:theater-light .module-bar:hover > *,
-.app-frame:theater-light .explorer:hover > *,
-.app-frame:theater-light .track-bar:hover > * {
-    -fx-opacity: 1;
-}
-
-.app-frame:theater-light .document-tab:open {
-    -fx-background-color: -sb-theater-paper;
-}
-
-.app-frame:theater-light .reader-top {
-    -fx-background-color: derive(-sb-theater-paper, -4%);
-}
-
-.app-frame:theater-light .reader-bottom {
-    -fx-background-color: linear-gradient(to bottom, transparent, derive(-sb-theater-paper, -4%) 40%);
-}
-
-.app-frame:theater-light .reader-title,
-.app-frame:theater-light .reader-aa-button {
-    -fx-text-fill: -sb-theater-ink;
-}
-
-.app-frame:theater-light .reader-chapter,
-.app-frame:theater-light .reader-meta {
-    -fx-text-fill: derive(-sb-theater-ink, 45%);
-}
-
-.app-frame:theater-light .reader-top .icon SVGPath {
-    -fx-stroke: -sb-theater-ink;
-}
-
-.app-frame:theater-light .reader-icon:hover,
-.app-frame:theater-light .reader-aa-button:hover {
-    -fx-background-color: derive(-sb-theater-paper, -10%);
-}
-
-.app-frame:theater-light .reader-icon:on,
-.app-frame:theater-light .reader-aa-button:selected {
-    -fx-background-color: derive(-sb-theater-paper, -14%);
-}
-
-.app-frame:theater-light .reader-progress .track {
-    -fx-background-color: derive(-sb-theater-paper, -20%);
-}
-
-.app-frame:theater-light .reader-progress .thumb {
-    -fx-background-color: -sb-theater-ink;
+.icon-faint {
+    -fx-stroke: -sb-text-3;
 }
 
 /* Reader */

@@ -64,7 +64,6 @@ final class DayBridge {
     /** A reminder in the calendar has this before its id, where a date has its card. */
     static final String REMINDER = "reminder:";
     private static final String REMINDERS = "reminders";
-    private static final Color REMINDER_COLOR = Palette.TEXT_2;
     private static final LocalTime MORNING = LocalTime.of(9, 0);
     private static final int POSTPONE = 10;
 
@@ -302,7 +301,7 @@ final class DayBridge {
 
     List<CalendarEntry> entries(LocalDate from, LocalDate to) {
         return reminders.stream().filter(r -> !r.at().toLocalDate().isBefore(from) && !r.at().toLocalDate().isAfter(to))
-                .map(r -> new CalendarEntry(REMINDER + r.uid(), r.uid(), REMINDERS, r.text(), REMINDER_COLOR,
+                .map(r -> new CalendarEntry(REMINDER + r.uid(), r.uid(), REMINDERS, r.text(), Palette.TEXT_2,
                         r.at().toLocalDate(), r.at().toLocalTime(), r.done(), r.at().toLocalDate())).toList();
     }
 

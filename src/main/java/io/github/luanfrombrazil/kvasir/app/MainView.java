@@ -298,6 +298,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             calendarView.setMode(CalendarView.Mode.WEEK);
         }
         graphView.setEditor(this);
+        // What Java draws takes the colors of a new theme at once.
+        io.github.luanfrombrazil.kvasir.ui.Themes.onChange(() -> {
+            graphView.drawNow();
+            refreshExplorerView();
+            refreshHome();
+        });
         kanbanView.setEditor(this);
         listView.setEditor(new io.github.luanfrombrazil.kvasir.list.ListEditor() {
             @Override

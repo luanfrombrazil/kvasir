@@ -200,6 +200,14 @@ public final class Icons {
             shape.setContent(path);
             shape.setFill(Color.TRANSPARENT);
             shape.setStroke(color);
+            // Drawn in a color of the text, the icon follows the theme when it changes.
+            if (color.equals(Palette.TEXT_2)) {
+                shape.getStyleClass().add("icon-default");
+            } else if (color.equals(Palette.TEXT)) {
+                shape.getStyleClass().add("icon-text");
+            } else if (color.equals(Palette.TEXT_3)) {
+                shape.getStyleClass().add("icon-faint");
+            }
             // A dot is a stroke of no length: with the thin line it would almost vanish.
             boolean dot = path.matches("(M[0-9.]+ [0-9.]+H[0-9.]+(01|0075))+");
             shape.setStrokeWidth((dot ? DOT : STROKE) * unit / size);

@@ -92,7 +92,7 @@ A página **Telas** do Figma é a versão atual (a página Ideias guarda só ide
 ## Estante e leitor
 
 - **Estante:** capas em grade com progresso e abinhas das marcações, ou em carrossel por trilha. O painel do livro mostra só dados, progresso e Continuar leitura (D-85).
-- **Leitor em modo teatro:** só o texto numa coluna, com a interface em volta quase preta, ou da cor do papel numa página clara; abre desligado; os controles aparecem com um clique no meio da página (D-86). Regras em [modelagem.md, 2.6 e 5.13](modelagem.md).
+- **Leitor em modo teatro:** só o texto numa coluna, com a interface em volta quase preta; abre desligado; a janela toma o tema da página; os controles aparecem com um clique no meio da página (D-86). Regras em [modelagem.md, 2.6 e 5.13](modelagem.md).
 
 ## Foco
 

@@ -13,6 +13,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -338,12 +339,35 @@ final class SettingsPages {
 
     // Aparência
 
-    /** The theme: only the dark one for now; light and system come later and are grey. */
-    static VBox appearancePage(List<Node> more) {
-        HBox themes = new HBox(14, swatch("Escuro", Palette.hex(Palette.APP), Palette.hex(Palette.PANEL), true),
-                swatch("Claro", Palette.hex(Palette.PREVIEW_LIGHT), Palette.hex(Palette.PREVIEW_LIGHT_PANEL), false),
-                swatch("Sistema", Palette.hex(Palette.APP), Palette.hex(Palette.PREVIEW_LIGHT), false));
-        VBox page = new VBox(0, row("Tema", themes));
+    /** The theme, picked from its picture, and high contrast for any of them. */
+    static VBox appearancePage(List<Node> more, Runnable changed) {
+        HBox themes = new HBox(14);
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            themes.getChildren().clear();
+            for (var theme : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
+                var colors = Palette.parse(Palette.stylesheet(),
+                        io.github.luanfrombrazil.kvasir.ui.Themes.classes(theme,
+                                io.github.luanfrombrazil.kvasir.ui.Themes.contrast()));
+                VBox box = swatch(theme.label, Palette.hex(colors.get("-sb-deep")), Palette.hex(colors.get("-sb-panel")),
+                        theme == io.github.luanfrombrazil.kvasir.ui.Themes.theme());
+                box.setOnMouseClicked(e -> {
+                    io.github.luanfrombrazil.kvasir.ui.Themes.use(theme, io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
+                    changed.run();
+                    fill[0].run();
+                });
+                themes.getChildren().add(box);
+            }
+        };
+        fill[0].run();
+        CheckBox contrast = new CheckBox();
+        contrast.setSelected(io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
+        contrast.setOnAction(e -> {
+            io.github.luanfrombrazil.kvasir.ui.Themes.use(io.github.luanfrombrazil.kvasir.ui.Themes.theme(), contrast.isSelected());
+            changed.run();
+            fill[0].run();
+        });
+        VBox page = new VBox(0, row("Tema", themes), row("Alto contraste", contrast));
         page.getChildren().addAll(more);
         return page;
     }
@@ -361,7 +385,7 @@ final class SettingsPages {
         picture.pseudoClassStateChanged(PseudoClass.getPseudoClass("selected"), chosen);
         Label label = new Label(name);
         VBox box = new VBox(6, picture, label);
-        box.setDisable(!chosen);
+        box.setCursor(javafx.scene.Cursor.HAND);
         return box;
     }
 

@@ -68,6 +68,53 @@ class PaletteTest {
     }
 
     @Test
+    void eachThemeIsTheColorsJavaFxGivesItsRoot() throws Exception {
+        try {
+            Platform.startup(() -> {
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            // started by another test
+        }
+        Platform.setImplicitExit(false);
+        for (Themes.Theme theme : Themes.Theme.values()) {
+            for (boolean contrast : new boolean[]{false, true}) {
+                var classes = Themes.classes(theme, contrast);
+                Map<String, Color> expected = Palette.parse(Palette.stylesheet(), classes);
+                CompletableFuture<Map<String, Object>> seen = new CompletableFuture<>();
+                Platform.runLater(() -> {
+                    try {
+                        Pane pane = new Pane();
+                        pane.getStyleClass().addAll(classes);
+                        Map<String, Region> regions = new LinkedHashMap<>();
+                        for (String variable : expected.keySet()) {
+                            Region region = new Region();
+                            region.setStyle("-fx-background-color: " + variable + ";");
+                            regions.put(variable, region);
+                            pane.getChildren().add(region);
+                        }
+                        Scene scene = new Scene(pane, 100, 100);
+                        scene.getStylesheets().add(Palette.class.getResource(Palette.STYLESHEET).toExternalForm());
+                        pane.applyCss();
+                        Map<String, Object> fills = new LinkedHashMap<>();
+                        regions.forEach((variable, region) -> fills.put(variable, region.getBackground() == null
+                                ? "none" : region.getBackground().getFills().getFirst().getFill()));
+                        seen.complete(fills);
+                    } catch (Throwable e) {
+                        seen.completeExceptionally(e);
+                    }
+                });
+                Map<String, Object> fills = seen.get(20, TimeUnit.SECONDS);
+                fills.forEach((variable, fill) -> assertEquals(expected.get(variable), fill, classes + " " + variable));
+            }
+        }
+        // Using a theme changes the constants, and the dark one gives them back.
+        Palette.use(Themes.classes(Themes.Theme.LIGHT, true));
+        assertEquals(Color.web("#000000"), Palette.TEXT);
+        Palette.use(java.util.Set.of());
+        assertEquals(Palette.color("-sb-text"), Palette.TEXT);
+    }
+
+    @Test
     void eachConstantIsTheVariableOfItsName() throws Exception {
         int constants = 0;
         for (Field field : Palette.class.getFields()) {

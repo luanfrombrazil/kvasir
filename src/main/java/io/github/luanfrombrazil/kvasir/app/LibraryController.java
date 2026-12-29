@@ -481,18 +481,17 @@ final class LibraryController {
     }
 
     static final javafx.css.PseudoClass THEATER = javafx.css.PseudoClass.getPseudoClass("theater");
-    static final javafx.css.PseudoClass THEATER_LIGHT = javafx.css.PseudoClass.getPseudoClass("theater-light");
 
     /**
-     * Theater mode (D-86): around the book the interface goes almost black, or, on a light page,
-     * takes the color of the paper. Without a reader, both go away.
+     * Theater mode (D-86): around the book the interface goes almost black. While a book is shown
+     * the window takes the theme of its page (Escuro, Claro or Sépia), in theater mode or not, so
+     * nothing changes color under the mouse. Without a reader, both go away.
      */
     void showTheater(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         boolean on = reader != null && reader.isTheater();
-        boolean light = on && reader.isLight();
         main.pseudoClassStateChanged(THEATER, on);
-        main.pseudoClassStateChanged(THEATER_LIGHT, light);
-        main.setStyle(light ? "-sb-theater-paper: " + io.github.luanfrombrazil.kvasir.ui.Palette.rgba(reader.paper()) + ";" : "");
+        io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null ? null
+                : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.of(reader.pageTheme()));
         if (reader != null) {
             reader.setCenteredOnWindow(on);
         }

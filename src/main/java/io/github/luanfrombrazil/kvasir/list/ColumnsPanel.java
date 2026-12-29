@@ -18,8 +18,6 @@ import java.util.function.Consumer;
 /** Propriedades visíveis: the columns of the list, each shown or hidden by a click and dragged into order. */
 final class ColumnsPanel extends VBox {
 
-    private static final Color FAINT = Palette.TEXT_3;
-
     private final List<CardListView.Column> order = new ArrayList<>();
     private final List<String> shown;
     private final Consumer<List<String>> changed;
@@ -49,8 +47,8 @@ final class ColumnsPanel extends VBox {
         Label name = new Label(column.name());
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
-        HBox row = new HBox(8, Icons.icon("handle", 14, FAINT), name, space,
-                Icons.icon(visible ? "eye" : "close", 14, visible ? Icons.DEFAULT : FAINT));
+        HBox row = new HBox(8, Icons.icon("handle", 14, Palette.TEXT_3), name, space,
+                Icons.icon(visible ? "eye" : "close", 14, visible ? Icons.DEFAULT : Palette.TEXT_3));
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("columns-row");
         if (!visible) {

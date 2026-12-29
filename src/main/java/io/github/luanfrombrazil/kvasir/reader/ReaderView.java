@@ -282,13 +282,9 @@ public final class ReaderView extends StackPane {
         return theater;
     }
 
-    /** The color of the paper, which the interface around a light page takes in theater mode. */
-    public javafx.scene.paint.Color paper() {
-        return settings.theme().paper;
-    }
-
-    public boolean isLight() {
-        return settings.theme() != ReaderSettings.Theme.DARK;
+    /** The theme of the page, which the window takes while it is shown: dark, light or sepia. */
+    public String pageTheme() {
+        return settings.theme().name().toLowerCase(java.util.Locale.ROOT);
     }
 
     public void setCenteredOnWindow(boolean value) {

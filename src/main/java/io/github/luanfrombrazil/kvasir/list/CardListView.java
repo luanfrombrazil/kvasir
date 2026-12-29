@@ -43,7 +43,6 @@ public final class CardListView extends StackPane {
     private static final double HEAD_HEIGHT = 40;
     private static final double ROW_HEIGHT = 41;
     private static final double BAR_WIDTH = 100;
-    private static final Color ACCENT = Palette.ACCENT;
     /** Titles and texts sort as they are read in Portuguese: Álgebra with the A, Cálculo before Circuitos. */
     private static final java.text.Collator WORDS = java.text.Collator.getInstance(java.util.Locale.of("pt", "BR"));
 
@@ -216,7 +215,7 @@ public final class CardListView extends StackPane {
     private void markSorted() {
         for (TableColumn<ListRow, ?> column : table.getColumns()) {
             boolean sorted = table.getSortOrder().contains(column);
-            column.setGraphic(sorted ? Icons.icon("sort", 14, ACCENT) : null);
+            column.setGraphic(sorted ? Icons.icon("sort", 14, Palette.ACCENT) : null);
         }
     }
 
