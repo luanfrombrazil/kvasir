@@ -150,6 +150,29 @@ class TrackGraphBridgeTest {
     }
 
     @Test
+    void aModuleNotStartedPreviewsTheStartOfTheChain() {
+        Track track = new Track("t", "T", "#fff", "t");
+        track.states().add(new io.github.luanfrombrazil.kvasir.track.StateOption(
+                "blocked", "Bloqueado", "#e5484d", io.github.luanfrombrazil.kvasir.track.StateOption.Category.BLOCKED));
+        Card course = new Card("a", "EDOs", "t/edos.tex");
+        Card first = new Card("b", "Primeira ordem", "t/edos/primeira.tex");
+        Card second = new Card("c", "Segunda ordem", "t/edos/segunda.tex");
+        Card series = new Card("d", "Séries", "t/edos/series.tex");
+        second.dependencies().add("b");
+        series.dependencies().add("c");
+        // Every one waits, as inside a blocked Módulo, and the middle of the chain comes first in the file.
+        for (Card c : List.of(second, series, first)) {
+            c.properties().add(new io.github.luanfrombrazil.kvasir.property.StateProperty("blocked"));
+            course.innerCards().add(c);
+        }
+        track.cards().add(course);
+
+        var binder = (Look.Container) TrackGraphBridge.build(track, track.cards(), c -> "").cards().get("a").look();
+
+        assertEquals(List.of("Primeira ordem"), binder.preview().stream().filter(Look.Dot::current).map(Look.Dot::title).toList());
+    }
+
+    @Test
     void theCardsOwnTypeCountsAndInnerCardsMakeAModule() {
         Track track = new Track("t", "T", "#fff", "t");
         Card own = new Card("a", "Ideia", "t/ideia.tex");
