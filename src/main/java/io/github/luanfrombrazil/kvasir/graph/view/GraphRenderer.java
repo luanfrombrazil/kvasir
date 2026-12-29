@@ -768,6 +768,12 @@ public final class GraphRenderer {
             sy = fromOpen && curved ? o.y - height(from) / 2 + ExpandedForms.size(from)[1] / 2 : o.y;
             ex = d.x - Node.WIDTH / 2;
             ey = toOpen && curved ? d.y - height(to) / 2 + ExpandedForms.size(to)[1] / 2 : d.y;
+            // A straight arrow stays level: it meets the side of an open card at the height of the other one.
+            if (!curved && toOpen && !fromOpen) {
+                ey = level(sy, d.y - height(to) / 2, ExpandedForms.size(to)[1]);
+            } else if (!curved && fromOpen && !toOpen) {
+                sy = level(ey, o.y - height(from) / 2, ExpandedForms.size(from)[1]);
+            }
         } else {
             double[] output = onBorder(o.x, o.y, d.x, d.y, t.heightOf(a.source()) / 2);
             double[] arrival = onBorder(d.x, d.y, o.x, o.y, t.heightOf(a.target()) / 2);
@@ -780,6 +786,12 @@ public final class GraphRenderer {
         double x2 = c.screenX(ex);
         return new double[]{x1, c.screenY(sy), x2, c.screenY(ey), curved ? 1 : 0,
                 Math.max(30 * c.scale(), (x2 - x1) / 2)};
+    }
+
+    /** The height y kept on the side of an open card, away from its rounded corners. */
+    private static double level(double y, double top, double height) {
+        double margin = Math.min(24, height / 2);
+        return Math.clamp(y, top + margin, top + height - margin);
     }
 
     private void drawArrow(GraphView t, GraphicsContext g, Camera c, Edge a,
