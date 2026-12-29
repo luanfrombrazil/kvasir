@@ -7,7 +7,24 @@ package io.github.luanfrombrazil.kvasir.graph.view;
  *
  * @param changeId the proposal the check accepts and the X refuses
  */
-public record Proposal(String changeId, Kind kind) {
+public record Proposal(String changeId, Kind kind, boolean author) {
+
+    /** A proposal of the AI, teal. */
+    public Proposal(String changeId, Kind kind) {
+        this(changeId, kind, false);
+    }
+
+    /** The id of a suggestion of the author of a track (G-4), drawn orange: its key after this. */
+    public static final String AUTHOR = "author:";
+
+    /** Teal for the AI, orange for the author of the track. */
+    public javafx.scene.paint.Color color() {
+        return author ? io.github.luanfrombrazil.kvasir.ui.Palette.AUTHOR : io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL;
+    }
+
+    public javafx.scene.paint.Color tint() {
+        return author ? io.github.luanfrombrazil.kvasir.ui.Palette.AUTHOR_TINT : io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL_TINT;
+    }
 
     public enum Kind { NEW, CHANGE, DELETE }
 

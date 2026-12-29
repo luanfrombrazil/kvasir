@@ -59,6 +59,23 @@ public final class VersionsView extends VBox {
         default String cardTitle(String trackId, String cardId) {
             return null;
         }
+
+        /** Lado a lado: the two versions of a conflict; the choice made there comes back to the screen. */
+        default void showSides(String name, List<VaultVersions.Sides> sides, java.util.function.Consumer<VaultVersions.Side> chosen) {
+        }
+
+        /** The author of a track brought news over cards the user changed: they wait as suggestions (G-4). */
+        default void suggested(String trackId, List<VaultVersions.Suggestion> suggestions) {
+        }
+
+        /** The suggestions of the author still waiting in a track. */
+        default List<VaultVersions.Suggestion> suggestions(String trackId) {
+            return List.of();
+        }
+
+        /** The check or the X of a suggestion of the author. */
+        default void answerSuggestion(String trackId, String key, boolean accept) {
+        }
     }
 
     /** A row of the screen: null id for the Acervo geral. */
@@ -74,6 +91,12 @@ public final class VersionsView extends VBox {
     private List<Row> shown = List.of();
     /** The rows whose files are open, by id ("" for the Acervo geral), kept across refreshes. */
     private final java.util.Set<String> open = new java.util.HashSet<>();
+    /** The rows whose versions are open, by track id. */
+    private final java.util.Set<String> historyOpen = new java.util.HashSet<>();
+    /** The conflicts a Baixar found in each track, until the user chooses (G-1). */
+    private final Map<String, List<VaultVersions.Conflict>> conflicts = new java.util.HashMap<>();
+    /** The sides chosen so far for each track's conflicts, by conflict key. */
+    private final Map<String, Map<String, VaultVersions.Side>> choices = new java.util.HashMap<>();
 
     public VersionsView(VaultVersions versions, Host host) {
         this.versions = versions;
@@ -86,7 +109,18 @@ public final class VersionsView extends VBox {
         bring.setOnAction(e -> host.importTrack());
         syncAll.getStyleClass().add("primary-button");
         syncAll.setOnAction(e -> work(null, () -> {
-            Map<String, String> failed = versions.syncAll(host.lines());
+            List<VaultVersions.Line> all = host.lines();
+            Map<String, String> failed = versions.syncAll(all, cardId -> titleIn(all, cardId), new VaultVersions.Listener() {
+                @Override
+                public void conflicts(VaultVersions.Line line, List<VaultVersions.Conflict> found) {
+                    Platform.runLater(() -> conflictsFound(line.id(), found));
+                }
+
+                @Override
+                public void suggested(VaultVersions.Line line, List<VaultVersions.Suggestion> suggestions) {
+                    Platform.runLater(() -> host.suggested(line.id(), suggestions));
+                }
+            });
             Platform.runLater(() -> {
                 host.lines().forEach(line -> host.changed(line.id()));
                 note.setText(failed.isEmpty() ? "" : "Não sincronizou: " + String.join("; ", failed.values()));
@@ -158,7 +192,230 @@ public final class VersionsView extends VBox {
         }
     }
 
+    /** The title of a card in any of the tracks. */
+    private String titleIn(List<VaultVersions.Line> lines, String cardId) {
+        for (VaultVersions.Line line : lines) {
+            String title = host.cardTitle(line.id(), cardId);
+            if (title != null) {
+                return title;
+            }
+        }
+        return null;
+    }
+
+    void conflictsFound(String trackId, List<VaultVersions.Conflict> found) {
+        conflicts.put(trackId, List.copyOf(found));
+        choices.put(trackId, new java.util.LinkedHashMap<>());
+        show(shown);
+    }
+
+    /** For tests: the conflicts waiting in a track. */
+    List<VaultVersions.Conflict> conflicts(String trackId) {
+        return conflicts.getOrDefault(trackId, List.of());
+    }
+
     private Node row(Row row) {
+        Node plain = plainRow(row);
+        if (row.id() == null) {
+            return plain;
+        }
+        VBox whole = plain instanceof VBox box ? box : new VBox(0, plain);
+        if (!(plain instanceof VBox)) {
+            plain.getStyleClass().remove("deck-row");
+            whole.getStyleClass().add("deck-row");
+        }
+        Node waiting = conflictsBox(row);
+        if (waiting != null) {
+            whole.getChildren().add(waiting);
+        }
+        Node suggested = suggestionsBox(row);
+        if (suggested != null) {
+            whole.getChildren().add(suggested);
+        }
+        whole.getChildren().add(historyBox(row));
+        return whole;
+    }
+
+    /** Em conflito: each card changed here and there, with the side to keep and Lado a lado. */
+    private Node conflictsBox(Row row) {
+        List<VaultVersions.Conflict> waiting = conflicts.getOrDefault(row.id(), List.of());
+        if (waiting.isEmpty()) {
+            return null;
+        }
+        Map<String, VaultVersions.Side> chosen = choices.computeIfAbsent(row.id(), id -> new java.util.LinkedHashMap<>());
+        VBox box = new VBox(4);
+        box.getStyleClass().add("versions-details");
+        box.setPadding(new Insets(0, 8, 12, 34));
+        Label head = new Label("Em conflito");
+        head.getStyleClass().addAll("versions-section", "versions-conflict-head");
+        box.getChildren().add(head);
+        for (VaultVersions.Conflict conflict : waiting) {
+            Label name = new Label(conflict.name());
+            name.getStyleClass().add("versions-file");
+            name.setMinWidth(0);
+            Pane space = new Pane();
+            HBox.setHgrow(space, Priority.ALWAYS);
+            javafx.scene.control.ToggleGroup group = new javafx.scene.control.ToggleGroup();
+            javafx.scene.control.ToggleButton mine = new javafx.scene.control.ToggleButton("Manter o meu");
+            javafx.scene.control.ToggleButton theirs = new javafx.scene.control.ToggleButton("Manter o de lá");
+            mine.setToggleGroup(group);
+            theirs.setToggleGroup(group);
+            mine.setSelected(chosen.get(conflict.key()) == VaultVersions.Side.MINE);
+            theirs.setSelected(chosen.get(conflict.key()) == VaultVersions.Side.THEIRS);
+            mine.getStyleClass().add("versions-choice");
+            theirs.getStyleClass().add("versions-choice");
+            mine.setOnAction(e -> choose(row, conflict, VaultVersions.Side.MINE));
+            theirs.setOnAction(e -> choose(row, conflict, VaultVersions.Side.THEIRS));
+            Button both = new Button("Lado a lado");
+            both.getStyleClass().add("versions-files");
+            both.setOnAction(e -> sideBySide(row, conflict));
+            HBox line = new HBox(8, name, space, mine, theirs, both);
+            line.setAlignment(Pos.CENTER_LEFT);
+            box.getChildren().add(line);
+        }
+        Button join = new Button("Juntar versões");
+        join.getStyleClass().addAll("primary-button", "versions-action");
+        join.setDisable(!chosen.keySet().containsAll(waiting.stream().map(VaultVersions.Conflict::key).toList()));
+        join.setOnAction(e -> {
+            VaultVersions.Line line = line(row.id());
+            Map<String, VaultVersions.Side> sides = Map.copyOf(chosen);
+            work(row.id(), () -> {
+                versions.resolve(line, sides, waiting);
+                Platform.runLater(() -> {
+                    conflicts.remove(row.id());
+                    choices.remove(row.id());
+                    host.changed(row.id());
+                });
+            });
+        });
+        HBox bottom = new HBox(join);
+        bottom.setAlignment(Pos.CENTER_RIGHT);
+        box.getChildren().add(bottom);
+        return box;
+    }
+
+    private void choose(Row row, VaultVersions.Conflict conflict, VaultVersions.Side side) {
+        choices.computeIfAbsent(row.id(), id -> new java.util.LinkedHashMap<>()).put(conflict.key(), side);
+        show(shown);
+    }
+
+    private void sideBySide(Row row, VaultVersions.Conflict conflict) {
+        VaultVersions.Line line = line(row.id());
+        Thread.ofVirtual().start(() -> {
+            try {
+                List<VaultVersions.Sides> sides = versions.sides(line, conflict);
+                Platform.runLater(() -> host.showSides(conflict.name(), sides, side -> choose(row, conflict, side)));
+            } catch (IOException e) {
+                Platform.runLater(() -> note.setText(e.getMessage()));
+            }
+        });
+    }
+
+    /** Sugestões do autor: what the author changed in cards the user changed too, with ✓ and ✕. */
+    private Node suggestionsBox(Row row) {
+        List<VaultVersions.Suggestion> waiting = host.suggestions(row.id());
+        if (waiting.isEmpty()) {
+            return null;
+        }
+        VBox box = new VBox(4);
+        box.getStyleClass().add("versions-details");
+        box.setPadding(new Insets(0, 8, 12, 34));
+        Label head = new Label("Sugestões do autor");
+        head.getStyleClass().addAll("versions-section", "versions-author-head");
+        box.getChildren().add(head);
+        for (VaultVersions.Suggestion suggestion : waiting) {
+            Label name = new Label(suggestion.name());
+            name.getStyleClass().add("versions-file");
+            Pane space = new Pane();
+            HBox.setHgrow(space, Priority.ALWAYS);
+            Button accept = new Button("✓");
+            accept.getStyleClass().add("author-accept");
+            accept.setOnAction(e -> {
+                host.answerSuggestion(row.id(), suggestion.key(), true);
+                show(shown);
+            });
+            Button refuse = new Button("✕");
+            refuse.getStyleClass().add("author-refuse");
+            refuse.setOnAction(e -> {
+                host.answerSuggestion(row.id(), suggestion.key(), false);
+                show(shown);
+            });
+            HBox line = new HBox(8, name, space, accept, refuse);
+            line.setAlignment(Pos.CENTER_LEFT);
+            box.getChildren().add(line);
+        }
+        return box;
+    }
+
+    /** Versões anteriores: the versions of the track, each with Voltar a esta versão (G-2). */
+    private Node historyBox(Row row) {
+        VBox box = new VBox(2);
+        box.getStyleClass().add("versions-details");
+        box.setPadding(new Insets(0, 8, 8, 34));
+        Button toggle = new Button(historyOpen.contains(row.id()) ? "Ocultar versões anteriores" : "Versões anteriores");
+        toggle.getStyleClass().add("versions-files");
+        VBox list = new VBox(2);
+        toggle.setOnAction(e -> {
+            if (!historyOpen.remove(row.id())) {
+                historyOpen.add(row.id());
+            }
+            show(shown);
+        });
+        box.getChildren().addAll(toggle, list);
+        if (historyOpen.contains(row.id())) {
+            VaultVersions.Line line = line(row.id());
+            Thread.ofVirtual().start(() -> {
+                List<VaultVersions.Version> found;
+                try {
+                    found = line == null ? List.of() : versions.history(line.folder(), 50);
+                } catch (IOException ex) {
+                    found = List.of();
+                }
+                List<VaultVersions.Version> history = found;
+                Platform.runLater(() -> fillHistory(list, row, line, history));
+            });
+        }
+        return box;
+    }
+
+    private void fillHistory(VBox list, Row row, VaultVersions.Line line, List<VaultVersions.Version> history) {
+        list.getChildren().clear();
+        for (int i = 0; i < history.size(); i++) {
+            VaultVersions.Version version = history.get(i);
+            Label when = new Label(version.when());
+            when.getStyleClass().add("versions-file");
+            when.setMinWidth(Label.USE_PREF_SIZE);
+            Label what = new Label(version.message());
+            what.getStyleClass().add("home-meta");
+            what.setMinWidth(0);
+            Label who = new Label(version.author());
+            who.getStyleClass().add("home-meta");
+            who.setMinWidth(Label.USE_PREF_SIZE);
+            Pane space = new Pane();
+            HBox.setHgrow(space, Priority.ALWAYS);
+            HBox entry = new HBox(10, when, what, space, who);
+            entry.setAlignment(Pos.CENTER_LEFT);
+            entry.getStyleClass().add("versions-version");
+            if (i > 0) {
+                // The line itself is the way back: a click opens Voltar a esta versão, no button on each line.
+                entry.getStyleClass().add("versions-version-old");
+                javafx.scene.control.MenuItem back = new javafx.scene.control.MenuItem("Voltar a esta versão");
+                back.setOnAction(e -> work(row.id(), () -> {
+                    versions.restore(line, version);
+                    Platform.runLater(() -> host.changed(row.id()));
+                }));
+                javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(back);
+                entry.setOnMouseClicked(e -> menu.show(entry, e.getScreenX(), e.getScreenY()));
+            }
+            list.getChildren().add(entry);
+        }
+    }
+
+    private VaultVersions.Line line(String trackId) {
+        return host.lines().stream().filter(l -> l.id().equals(trackId)).findFirst().orElse(null);
+    }
+
+    private Node plainRow(Row row) {
         Label name = new Label(row.name(), Icons.icon(row.id() == null ? "vault" : "git-branch", 16));
         name.getStyleClass().add("deck-name");
         name.setGraphicTextGap(10);
@@ -325,7 +582,20 @@ public final class VersionsView extends VBox {
                 }
             });
             case DOWNLOAD -> work(row.id(), () -> {
-                versions.download(folder);
+                if (line == null) {
+                    versions.download(folder);
+                } else if (versions.fromAuthor(folder)) {
+                    List<VaultVersions.Suggestion> suggestions = versions.downloadFromAuthor(line,
+                            cardId -> host.cardTitle(line.id(), cardId));
+                    Platform.runLater(() -> host.suggested(line.id(), suggestions));
+                } else {
+                    try {
+                        versions.download(line, cardId -> host.cardTitle(line.id(), cardId));
+                    } catch (VaultVersions.ConflictsFound found) {
+                        Platform.runLater(() -> conflictsFound(line.id(), found.conflicts()));
+                        throw found;
+                    }
+                }
                 Platform.runLater(() -> host.changed(row.id()));
             });
             case SEND -> work(row.id(), () -> versions.send(folder));

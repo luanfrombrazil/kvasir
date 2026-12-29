@@ -807,6 +807,14 @@ public final class Vault implements AutoCloseable {
      * moved to the vault's root under a free name. Refused when the vault already has that track or
      * one of its cards.
      */
+    /** A card as its .properties/cards file says, read from its text (as another version of it has it). */
+    public static Card cardOf(String yaml) {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) new org.snakeyaml.engine.v2.api.Load(
+                org.snakeyaml.engine.v2.api.LoadSettings.builder().build()).loadFromString(yaml);
+        return TrackYaml.card(data);
+    }
+
     public Track importTrack(Path folder) throws IOException {
         String id = trackId(folder);
         if (id == null) {

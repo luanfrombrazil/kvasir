@@ -438,6 +438,15 @@ public final class GraphView extends Region {
         return proposals;
     }
 
+    /** Teal for an arrow of the AI, orange for one of an author's suggestion. */
+    javafx.scene.paint.Color proposedColor(io.github.luanfrombrazil.kvasir.graph.Edge edge) {
+        Proposal source = proposals.get(edge.source());
+        Proposal target = proposals.get(edge.target());
+        boolean author = !proposedEdges.containsKey(edge) && (source != null && source.ghost() && source.author()
+                || target != null && target.ghost() && target.author());
+        return author ? io.github.luanfrombrazil.kvasir.ui.Palette.AUTHOR : io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL;
+    }
+
     /** Whether an arrow is drawn as proposed: teal and dashed (M-19). */
     boolean proposed(io.github.luanfrombrazil.kvasir.graph.Edge edge) {
         if (proposedEdges.containsKey(edge)) {

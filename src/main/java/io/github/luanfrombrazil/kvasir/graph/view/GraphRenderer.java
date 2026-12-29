@@ -164,7 +164,7 @@ public final class GraphRenderer {
         double cy = c.screenY(v.y);
         if (t.level == ZoomLevel.FARTHEST) {
             double r = dotRadius(card) + 3;
-            g.setStroke(Palette.PROPOSAL);
+            g.setStroke(proposal.color());
             g.setLineWidth(1.6);
             g.setLineDashes(3, 3);
             g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
@@ -179,9 +179,9 @@ public final class GraphRenderer {
         double corner = Math.max(3, 16 * e);
         g.save();
         if (proposal.ghost()) {
-            g.setFill(Palette.PROPOSAL_TINT);
+            g.setFill(proposal.tint());
             g.fillRoundRect(x, y, w, h, corner, corner);
-            g.setStroke(Palette.PROPOSAL);
+            g.setStroke(proposal.color());
             g.setLineWidth(1.8);
             g.setLineDashes(7, 5);
             g.strokeRoundRect(x, y, w, h, corner, corner);
@@ -195,7 +195,7 @@ public final class GraphRenderer {
             g.arcTo(x, y, x + w, y, corner / 2);
             g.closePath();
             g.clip();
-            g.setStroke(Palette.PROPOSAL);
+            g.setStroke(proposal.color());
             g.setGlobalAlpha(g.getGlobalAlpha() * 0.7);
             g.setLineWidth(Math.max(1, 2.2 * e));
             double step = Math.max(6, 12 * e);
@@ -205,13 +205,13 @@ public final class GraphRenderer {
         }
         g.restore();
         if (!proposal.ghost()) {
-            g.setStroke(Palette.PROPOSAL);
+            g.setStroke(proposal.color());
             g.setLineWidth(1.8);
             g.strokeRoundRect(x, y, w, h, corner, corner);
         }
         double r = Math.max(9, 11 * e);
-        drawAnswer(t, g, card.id(), x + w - r - 6 * e, y, r, true);
-        drawAnswer(t, g, card.id(), x + w - 3 * r - 12 * e, y, r, false);
+        drawAnswer(t, g, card.id(), x + w - r - 6 * e, y, r, true, proposal.color());
+        drawAnswer(t, g, card.id(), x + w - 3 * r - 12 * e, y, r, false, proposal.color());
     }
 
     /** The check and the X of each proposed arrow between two cards that exist, at its middle (M-19). */
@@ -229,20 +229,21 @@ public final class GraphRenderer {
             }
             double mx = c.screenX((o.x + d.x) / 2);
             double my = c.screenY((o.y + d.y) / 2);
-            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx + r + 2, my, r, true);
-            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx - r - 2, my, r, false);
+            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx + r + 2, my, r, true, Palette.PROPOSAL);
+            drawAnswer(t, g, Proposal.EDGE + entry.getValue(), mx - r - 2, my, r, false, Palette.PROPOSAL);
         }
     }
 
     /** One round button of a proposal: the check, teal, or the X, dark with a teal ring. */
-    private void drawAnswer(GraphView t, GraphicsContext g, String id, double cx, double cy, double r, boolean accept) {
+    private void drawAnswer(GraphView t, GraphicsContext g, String id, double cx, double cy, double r, boolean accept,
+                            javafx.scene.paint.Color color) {
         Control control = new Control(id, accept ? Control.Kind.ACCEPT : Control.Kind.REFUSE, -1,
                 cx - r, cy - r, 2 * r, 2 * r);
         controls.add(control);
         boolean hover = control.contains(t.mouseX, t.mouseY);
-        g.setFill(accept ? (hover ? Palette.PROPOSAL.brighter() : Palette.PROPOSAL) : (hover ? Palette.BORDER : Palette.PANEL));
+        g.setFill(accept ? (hover ? color.brighter() : color) : (hover ? Palette.BORDER : Palette.PANEL));
         g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-        g.setStroke(Palette.PROPOSAL);
+        g.setStroke(color);
         g.setLineWidth(1.5);
         g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
         g.setStroke(Palette.ON_COLOR);
@@ -637,7 +638,7 @@ public final class GraphRenderer {
             }
             g.setGlobalAlpha(opacity);
             boolean proposed = t.proposed(a);
-            Color color = proposed ? Palette.PROPOSAL : highlight ? Palette.EDGE_HIGHLIGHT : Palette.EDGE;
+            Color color = proposed ? t.proposedColor(a) : highlight ? Palette.EDGE_HIGHLIGHT : Palette.EDGE;
             g.setStroke(color);
             g.setFill(color);
             g.setLineWidth(highlight ? thickness + 0.8 : thickness);

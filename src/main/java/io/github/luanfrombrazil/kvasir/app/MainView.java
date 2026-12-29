@@ -949,6 +949,29 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         }
 
                         @Override
+                        public void suggested(String trackId,
+                                              List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Suggestion> suggestions) {
+                            attempt(() -> authorSuggestions().add(trackId, suggestions));
+                            afterDownload(trackId);
+                        }
+
+                        @Override
+                        public List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Suggestion> suggestions(String trackId) {
+                            return authorSuggestions().of(trackId);
+                        }
+
+                        @Override
+                        public void answerSuggestion(String trackId, String key, boolean accept) {
+                            MainView.this.answerSuggestion(trackId, key, accept);
+                        }
+
+                        @Override
+                        public void showSides(String name, List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Sides> sides,
+                                              java.util.function.Consumer<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Side> chosen) {
+                            new SideBySideDialog(window(), name, sides).showAndWait().ifPresent(chosen);
+                        }
+
+                        @Override
                         public String cardTitle(String trackId, String cardId) {
                             // Asked away from the window: a look at the cards, which only the window changes.
                             Track track = vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
@@ -1256,9 +1279,57 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return proposed;
     }
 
+    private AuthorSuggestions authorSuggestions;
+
+    /** The suggestions of the authors of the tracks of other people (G-4), in .kvasir/author. */
+    AuthorSuggestions authorSuggestions() {
+        if (authorSuggestions == null) {
+            authorSuggestions = new AuthorSuggestions(vault.root().resolve(".kvasir").resolve("author"));
+        }
+        return authorSuggestions;
+    }
+
+    /** The note of a card as a path inside its track's folder, or null. */
+    private String notePathInTrack(Card card) {
+        if (editor == null) {
+            return null;
+        }
+        java.nio.file.Path folder = vault.root().resolve(editor.track().folder());
+        java.nio.file.Path note = vault.notePath(card);
+        return note != null && note.startsWith(folder) ? folder.relativize(note).toString().replace('\\', '/') : null;
+    }
+
+    /** ✓ or ✕ of a suggestion of the author: ✓ puts the author's files in the track and reads it again. */
+    void answerSuggestion(String trackId, String key, boolean accept) {
+        Track track = vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
+        if (track == null) {
+            return;
+        }
+        attempt(() -> {
+            if (accept) {
+                authorSuggestions().accept(trackId, key, vault.root().resolve(track.folder()));
+                afterDownload(trackId);
+            } else {
+                authorSuggestions().remove(trackId, key);
+                if (editor != null && editor.track() == track) {
+                    showLevel(false);
+                }
+            }
+        });
+    }
+
     /** The check or the X of proposals in the graph (M-16 to M-20). */
     @Override
     public void proposalsAnswered(List<String> changeIds, boolean accept) {
+        List<String> authors = changeIds.stream().filter(id -> id.startsWith(io.github.luanfrombrazil.kvasir.graph.view.Proposal.AUTHOR)).toList();
+        if (!authors.isEmpty() && editor != null) {
+            String trackId = editor.track().id();
+            authors.forEach(id -> answerSuggestion(trackId, id.substring(io.github.luanfrombrazil.kvasir.graph.view.Proposal.AUTHOR.length()), accept));
+            changeIds = changeIds.stream().filter(id -> !authors.contains(id)).toList();
+            if (changeIds.isEmpty()) {
+                return;
+            }
+        }
         if (accept) {
             ai.accept(changeIds);
         } else {
@@ -2085,11 +2156,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 placedDecks(), media.graphContext);
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
                 ai == null ? null : ai.draft(), media.graphContext);
+        proposals = AuthorSuggestions.overlay(proposals, editor.track(), editor.level(),
+                authorSuggestions().of(editor.track().id()), this::notePathInTrack, media.graphContext);
         TrackGraphBridge.View data = proposals.view();
         graphView.setProposals(proposals.marks(), proposals.edges());
         if (ai != null) {
             java.util.Set<String> here = new java.util.LinkedHashSet<>(proposals.edges().values());
-            proposals.marks().values().forEach(mark -> here.add(mark.changeId()));
+            proposals.marks().values().stream().filter(mark -> !mark.author()).forEach(mark -> here.add(mark.changeId()));
             proposalsToast.show(here, editor.track(), ai.draft());
         }
         if (fresh) {

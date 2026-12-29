@@ -26,7 +26,7 @@ public final class VaultVersions {
     static final String BRANCH = "main";
     private static final String APP_FOLDER = ".kvasir";
     /** What never goes to git: the books, the cache, the copies of before a migration, the lock. */
-    static final List<String> IGNORED = List.of("library/", "cache/", "migrated-v1/", "lock", "library-cache.yaml");
+    static final List<String> IGNORED = List.of("library/", "cache/", "migrated-v1/", "lock", "library-cache.yaml", "author/");
 
     /** A track as the versions see it: its id, its name and its folder in the vault. */
     public record Line(String id, String name, Path folder, Map<String, String> notes) {
@@ -282,7 +282,17 @@ public final class VaultVersions {
         if (!Files.exists(line.folder().resolve(".git"))) {
             return new Status(0, 0, 0, 0, false, "Ainda sem versões");
         }
-        return status(line.folder(), line.notes(), false, fetch);
+        Status status = status(line.folder(), line.notes(), false, fetch);
+        try {
+            if (status.ahead() > 0 && fromAuthor(line.folder())) {
+                // The versions saved here stay here: the author's repository is not the user's to send to.
+                return new Status(status.cards(), status.files(), 0, status.behind(), status.remote(), status.problem(),
+                        status.unsaved(), List.of(), status.incoming());
+            }
+        } catch (IOException e) {
+            return status;
+        }
+        return status;
     }
 
     private Status status(Path folder, Map<String, String> notes, boolean vault, boolean fetch) {
@@ -459,6 +469,298 @@ public final class VaultVersions {
         }
     }
 
+    // Versions of a line, and going back to one (G-2)
+
+    /** One version of a line: its id, when and by whom it was saved, and what it says. */
+    public record Version(String id, String when, String author, String message) {
+    }
+
+    /** The versions of a repository, the newest first. */
+    public List<Version> history(Path folder, int max) throws IOException {
+        Git git = git(folder);
+        if (!hasCommits(git)) {
+            return List.of();
+        }
+        String output = git.check("log", "-n", Integer.toString(max), "--date=format:%d/%m/%Y %H:%M",
+                "--format=%H%x1f%ad%x1f%an%x1f%s");
+        List<Version> versions = new ArrayList<>();
+        for (String row : output.split("\n")) {
+            String[] parts = row.split("\u001f", -1);
+            if (parts.length == 4) {
+                versions.add(new Version(parts[0], parts[1], parts[2], parts[3]));
+            }
+        }
+        return versions;
+    }
+
+    /**
+     * Voltar a esta versão: the files of the track become those of that version, saved as a new
+     * version, so nothing of the history is lost and going back can be undone the same way.
+     */
+    public void restore(Line line, Version version) throws IOException {
+        Git git = git(line.folder());
+        onBranch(git);
+        if (status(line, false).changed()) {
+            throw new IOException("Salve uma versão antes de voltar a outra");
+        }
+        git.check("read-tree", "-u", "--reset", version.id());
+        if (hasStaged(git)) {
+            commit(git, "Volta à versão de " + version.when());
+        }
+        pointAt(line);
+    }
+
+    // Conflicts (G-1)
+
+    /** Which of the two a conflict keeps: the version of this computer, or the one from there. */
+    public enum Side { MINE, THEIRS }
+
+    /**
+     * A card (or another file) changed here and there in the same points: its files, by path.
+     *
+     * @param cardId the card, or null for another file
+     * @param name   what the screen calls it: the card's title, or the file's name
+     */
+    public record Conflict(String key, String cardId, String name, List<String> paths) {
+        public Conflict {
+            paths = List.copyOf(paths);
+        }
+    }
+
+    /** Baixar found conflicts: nothing changed, and these wait for the user's choice. */
+    public static final class ConflictsFound extends IOException {
+        private final List<Conflict> conflicts;
+
+        ConflictsFound(List<Conflict> conflicts) {
+            super(conflicts.size() == 1 ? "1 card em conflito" : conflicts.size() + " cards em conflito");
+            this.conflicts = List.copyOf(conflicts);
+        }
+
+        public List<Conflict> conflicts() {
+            return conflicts;
+        }
+    }
+
+    /** One file of a conflict as each side has it; null where that side deleted it. */
+    public record Sides(String path, String mine, String theirs) {
+    }
+
+    /** The two versions of the files of a conflict, for Lado a lado. */
+    public List<Sides> sides(Line line, Conflict conflict) throws IOException {
+        Git git = git(line.folder());
+        List<Sides> sides = new ArrayList<>();
+        for (String path : conflict.paths()) {
+            sides.add(new Sides(path, show(git, "HEAD", path), show(git, "@{u}", path)));
+        }
+        return sides;
+    }
+
+    private static String show(Git git, String version, String path) throws IOException {
+        Git.Result shown = git.run("show", version + ":" + path);
+        return shown.ok() ? shown.output() : null;
+    }
+
+    /**
+     * Joins the versions of there with these, each conflict as the user chose: every conflict must
+     * have a side. Saved as one version.
+     */
+    public void resolve(Line line, Map<String, Side> choices, List<Conflict> conflicts) throws IOException {
+        for (Conflict conflict : conflicts) {
+            if (!choices.containsKey(conflict.key())) {
+                throw new IOException("Escolha uma versão para " + conflict.name());
+            }
+        }
+        Git git = git(line.folder());
+        onBranch(git);
+        git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        try {
+            for (Conflict conflict : conflicts) {
+                Side side = choices.get(conflict.key());
+                for (String path : conflict.paths()) {
+                    take(git, line.folder(), path, side == Side.MINE ? "HEAD" : "MERGE_HEAD");
+                }
+            }
+            if (!git.run("diff", "--name-only", "--diff-filter=U").output().isBlank()) {
+                throw new IOException("Ainda há pontos em conflito");
+            }
+            git.check("add", "-A");
+            commit(git, "Junta as versões de lá: " + conflicts.size()
+                    + (conflicts.size() == 1 ? " conflito resolvido" : " conflitos resolvidos"));
+        } catch (IOException e) {
+            git.run("merge", "--abort");
+            throw e;
+        }
+        pointAt(line);
+    }
+
+    /** The file as that version has it, or gone when that version has none. */
+    private static void take(Git git, Path folder, String path, String version) throws IOException {
+        if (git.run("cat-file", "-e", version + ":" + path).ok()) {
+            git.check("checkout", version, "--", path);
+        } else {
+            git.run("rm", "-q", "-f", "--ignore-unmatch", "--", path);
+            Files.deleteIfExists(folder.resolve(path));
+        }
+    }
+
+    /** The conflicts of a join that stopped, by card: their files, named. */
+    private static List<Conflict> conflicts(Git git, Map<String, String> notes, java.util.function.Function<String, String> titles)
+            throws IOException {
+        Map<String, List<String>> byKey = new LinkedHashMap<>();
+        Map<String, String> cards = new LinkedHashMap<>();
+        for (String path : git.run("diff", "--name-only", "--diff-filter=U").output().split("\n")) {
+            String file = unquote(path.strip());
+            if (file.isEmpty()) {
+                continue;
+            }
+            String card = cardOf(file, notes);
+            String key = card != null ? card : file;
+            byKey.computeIfAbsent(key, k -> new ArrayList<>()).add(file);
+            if (card != null) {
+                cards.put(key, card);
+            }
+        }
+        List<Conflict> found = new ArrayList<>();
+        for (Map.Entry<String, List<String>> entry : byKey.entrySet()) {
+            String card = cards.get(entry.getKey());
+            String title = card == null ? null : titles.apply(card);
+            String file = entry.getValue().getFirst();
+            String name = title != null ? title : file.substring(file.lastIndexOf('/') + 1);
+            found.add(new Conflict(entry.getKey(), card, name, entry.getValue()));
+        }
+        return found;
+    }
+
+    /**
+     * Baixar of a track: as {@link #download(Path)}, but when the same card changed here and there
+     * nothing changes and the conflicts come in {@link ConflictsFound}, to be chosen one by one. A
+     * track of another person brings the author's news instead, with {@link #fromAuthor}.
+     *
+     * @param titles the title of a card by its id, or null
+     */
+    public void download(Line line, java.util.function.Function<String, String> titles) throws IOException {
+        Git git = git(line.folder());
+        onBranch(git);
+        if (Files.exists(gitDir(line.folder()).resolve("shallow"))) {
+            git.run("fetch", "-q", "--unshallow", "origin");
+        }
+        if (git.run("pull", "-q", "--no-rebase", "--ff-only").ok()) {
+            return;
+        }
+        git.run("fetch", "-q", "origin");
+        Git.Result joined = git.run("merge", "-q", "--no-edit", "@{u}");
+        if (joined.ok()) {
+            pointAt(line);
+            return;
+        }
+        List<Conflict> found = conflicts(git, line.notes(), titles);
+        git.run("merge", "--abort");
+        if (found.isEmpty()) {
+            throw new IOException("Não foi possível juntar as versões: " + joined.lastLine());
+        }
+        throw new ConflictsFound(found);
+    }
+
+    // A track of another person (G-4)
+
+    /** The mark, in the track's own git config (never sent), of a track brought from another person. */
+    private static final String AUTHOR_KEY = "kvasir.author";
+
+    /** Marks a track imported from another person's repository: its news come as the author's. */
+    public static void markFromAuthor(Path folder) throws IOException {
+        new Git(folder, null).check("config", AUTHOR_KEY, "true");
+    }
+
+    public boolean fromAuthor(Path folder) throws IOException {
+        return Files.exists(folder.resolve(".git")) && "true".equals(git(folder).run("config", "--get", AUTHOR_KEY).output().strip());
+    }
+
+    /**
+     * A suggestion of the author: a card the user changed and the author changed too, kept as the
+     * user has it; its files as the author has them, null where the author deleted one.
+     */
+    public record Suggestion(String key, String cardId, String name, Map<String, String> files) {
+        public Suggestion {
+            files = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(files));
+        }
+    }
+
+    /**
+     * Baixar of a track of another person: what the user did not touch comes as the author has it;
+     * a card the user changed stays as it is, and the author's version comes back as a suggestion.
+     */
+    public List<Suggestion> downloadFromAuthor(Line line, java.util.function.Function<String, String> titles) throws IOException {
+        Git git = git(line.folder());
+        onBranch(git);
+        // Importar trilha clones only the last version: what the author and the user share needs the rest.
+        if (Files.exists(gitDir(line.folder()).resolve("shallow"))) {
+            git.run("fetch", "-q", "--unshallow", "origin");
+        }
+        git.check("fetch", "-q", "origin");
+        if (!git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
+            return List.of();
+        }
+        String base = git.check("merge-base", "HEAD", "@{u}").strip();
+        if (git.check("rev-parse", "@{u}").strip().equals(base)) {
+            return List.of();
+        }
+        if (git.check("rev-parse", "HEAD").strip().equals(base)) {
+            git.check("merge", "-q", "--ff-only", "@{u}");
+            pointAt(line);
+            return List.of();
+        }
+        Set<String> mine = new HashSet<>();
+        for (String path : git.check("diff", "--name-only", base, "HEAD").split("\n")) {
+            String file = unquote(path.strip());
+            if (!file.isEmpty()) {
+                String card = cardOf(file, line.notes());
+                mine.add(card != null ? card : file);
+            }
+        }
+        Map<String, Map<String, String>> kept = new LinkedHashMap<>();
+        Map<String, String> cardOfKey = new LinkedHashMap<>();
+        for (String path : git.check("diff", "--name-only", base, "@{u}").split("\n")) {
+            String file = unquote(path.strip());
+            if (file.isEmpty()) {
+                continue;
+            }
+            String card = cardOf(file, line.notes());
+            String key = card != null ? card : file;
+            if (mine.contains(key)) {
+                kept.computeIfAbsent(key, k -> new LinkedHashMap<>()).put(file, show(git, "@{u}", file));
+                if (card != null) {
+                    cardOfKey.put(key, card);
+                }
+            }
+        }
+        git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        try {
+            for (Map<String, String> files : kept.values()) {
+                for (String file : files.keySet()) {
+                    take(git, line.folder(), file, "HEAD");
+                }
+            }
+            if (!git.run("diff", "--name-only", "--diff-filter=U").output().isBlank()) {
+                throw new IOException("Não foi possível juntar as novidades do autor");
+            }
+            git.check("add", "-A");
+            commit(git, "Novidades do autor");
+        } catch (IOException e) {
+            git.run("merge", "--abort");
+            throw e;
+        }
+        pointAt(line);
+        List<Suggestion> suggestions = new ArrayList<>();
+        for (Map.Entry<String, Map<String, String>> entry : kept.entrySet()) {
+            String card = cardOfKey.get(entry.getKey());
+            String title = card == null ? null : titles.apply(card);
+            String file = entry.getValue().keySet().iterator().next();
+            suggestions.add(new Suggestion(entry.getKey(), card, title != null ? title : file.substring(file.lastIndexOf('/') + 1),
+                    entry.getValue()));
+        }
+        return suggestions;
+    }
+
     /** Baixar: brings the versions from there; when both sides changed, the two are joined. */
     public void download(Path folder) throws IOException {
         Git git = git(folder);
@@ -562,6 +864,20 @@ public final class VaultVersions {
      * and sends what is here. A track with no place to send to only saves. Gives what failed.
      */
     public Map<String, String> syncAll(List<Line> lines) {
+        return syncAll(lines, id -> null, new Listener() {
+        });
+    }
+
+    /** What Sincronizar tudo found on the way: conflicts to choose, and the suggestions of an author. */
+    public interface Listener {
+        default void conflicts(Line line, List<Conflict> conflicts) {
+        }
+
+        default void suggested(Line line, List<Suggestion> suggestions) {
+        }
+    }
+
+    public Map<String, String> syncAll(List<Line> lines, java.util.function.Function<String, String> titles, Listener listener) {
         Map<String, String> failed = new LinkedHashMap<>();
         for (Line line : lines) {
             try {
@@ -569,7 +885,10 @@ public final class VaultVersions {
                 if (status.changed()) {
                     save(line);
                 }
-                sync(line.folder());
+                syncLine(line, titles, listener);
+            } catch (ConflictsFound e) {
+                listener.conflicts(line, e.conflicts());
+                failed.put(line.id(), line.name() + ": " + e.getMessage());
             } catch (IOException e) {
                 failed.put(line.id(), e.getMessage());
             }
@@ -588,6 +907,33 @@ public final class VaultVersions {
             failed.put("", e.getMessage());
         }
         return failed;
+    }
+
+    /** As sync, for a track: its conflicts are kept apart, and an author's news come as suggestions. */
+    private void syncLine(Line line, java.util.function.Function<String, String> titles, Listener listener) throws IOException {
+        Git git = git(line.folder());
+        if (remoteUrl(git) == null) {
+            return;
+        }
+        git.run("fetch", "-q", "origin");
+        if (git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
+            if (count(git, "HEAD..@{u}") > 0) {
+                if (fromAuthor(line.folder())) {
+                    List<Suggestion> suggestions = downloadFromAuthor(line, titles);
+                    if (!suggestions.isEmpty()) {
+                        listener.suggested(line, suggestions);
+                    }
+                    // A track of another person is only brought: it has no place of the user's to send to.
+                    return;
+                }
+                download(line, titles);
+            }
+            if (count(git, "@{u}..HEAD") > 0 && !fromAuthor(line.folder())) {
+                send(line.folder());
+            }
+        } else if (!fromAuthor(line.folder())) {
+            send(line.folder());
+        }
     }
 
     private void sync(Path folder) throws IOException {
