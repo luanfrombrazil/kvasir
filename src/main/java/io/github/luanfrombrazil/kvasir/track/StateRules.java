@@ -33,8 +33,42 @@ public final class StateRules {
      */
     public static List<Change> reevaluate(Track track, Card chosenByUser) {
         List<Change> changes = new ArrayList<>();
+        finishModules(track, track.cards(), chosenByUser, changes);
         applyBlocking(track, track.cards(), false, chosenByUser, changes);
         return changes;
+    }
+
+    /**
+     * A card with inner cards is finished when every inner card is Done and its own tasks, if it
+     * has any, are all checked: the progress of a Módulo counts both. Inner Módulos are settled
+     * first, so a finished one counts for its parent. Like the tasks, this never reopens a card.
+     */
+    private static void finishModules(Track track, List<Card> level, Card chosenByUser, List<Change> changes) {
+        Map<String, Card> byId = new HashMap<>();
+        level.forEach(card -> byId.put(card.id(), card));
+        for (Card card : level) {
+            if (card.innerCards().isEmpty()) {
+                continue;
+            }
+            finishModules(track, card.innerCards(), chosenByUser, changes);
+            if (card == chosenByUser) {
+                continue;
+            }
+            card.property(StateProperty.class).ifPresent(state -> {
+                Category category = categoryOf(track, state);
+                boolean innerDone = card.innerCards().stream().allMatch(inner -> inner.property(StateProperty.class)
+                        .map(s -> categoryOf(track, s) == Category.DONE).orElse(false));
+                boolean tasksDone = card.property(TasksProperty.class)
+                        .map(tasks -> tasks.doneCount() == tasks.tasks().size()).orElse(true);
+                boolean free = category != Category.BLOCKED || !hasPendingDependency(track, card, byId);
+                if (innerDone && tasksDone && free && (category == Category.AVAILABLE
+                        || category == Category.IN_PROGRESS || category == Category.BLOCKED)) {
+                    if (moveTo(track, card, state, Category.DONE, changes)) {
+                        state.setPreviousOptionId(null);
+                    }
+                }
+            });
+        }
     }
 
     /**

@@ -202,6 +202,39 @@ class TrackRulesTest {
     }
 
     @Test
+    void moduleWithEveryInnerCardDoneIsDone() {
+        Card module = card("m", "studying");
+        Card a = new Card("a", "a", "a.tex");
+        a.properties().add(new StateProperty("done"));
+        Card b = new Card("b", "b", "b.tex");
+        b.properties().add(new StateProperty("done"));
+        module.innerCards().add(a);
+        module.innerCards().add(b);
+        Card next = card("n", "blocked");
+        next.dependencies().add("m");
+        StateRules.reevaluate(track);
+        assertEquals("done", state(module));
+        assertEquals("available", state(next));
+    }
+
+    @Test
+    void moduleWithAnInnerCardPendingIsNotDone() {
+        Card module = card("m", "studying");
+        Card a = new Card("a", "a", "a.tex");
+        a.properties().add(new StateProperty("done"));
+        Card b = new Card("b", "b", "b.tex");
+        b.properties().add(new StateProperty("studying"));
+        module.innerCards().add(a);
+        module.innerCards().add(b);
+        StateRules.reevaluate(track);
+        assertEquals("studying", state(module));
+        withTasks(module, false);
+        b.property(StateProperty.class).orElseThrow().setOptionId("done");
+        StateRules.reevaluate(track);
+        assertEquals("studying", state(module));
+    }
+
+    @Test
     void deletedOptionLeavesTheCardAlone() {
         card("a", "available");
         Card b = card("b", "gone");
