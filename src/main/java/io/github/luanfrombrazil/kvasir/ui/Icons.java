@@ -153,6 +153,10 @@ public final class Icons {
 
     /** Icons of the module bar that Figma draws on an 18 by 18 grid, kept in its numbers. */
     private static final Map<String, List<String>> PATHS_18 = Map.ofEntries(
+            Map.entry("bot", List.of(
+                    "M4.5 6H13.5C14.3284 6 15 6.67157 15 7.5V13.5C15 14.3284 14.3284 15 13.5 15H4.5C3.67157 15 3 14.3284 3 13.5V7.5C3 6.67157 3.67157 6 4.5 6Z",
+                    "M9 6V3", "M9 2.25H9.0075", "M6.75 9.75V11.25", "M11.25 9.75V11.25",
+                    "M1.5 10.5H3", "M15 10.5H16.5")),
             Map.entry("tomato", List.of(
                     "M4.5 5.7C2.7 6.45 1.5 7.95 1.5 10.2C1.5 13.5 4.725 15.75 8.25 15.75C8.625 15.75 8.775 15.525 9 15.375C9.225 15.525 9.375 15.75 9.75 15.75C13.275 15.75 16.5 13.5 16.5 10.2C16.5 7.95 15.3 6.45 13.5 5.7",
                     "M3.9 10.05C3.975 11.7 4.875 12.9 6.45 13.5",

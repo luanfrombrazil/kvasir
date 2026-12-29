@@ -284,19 +284,9 @@ final class AiBridge {
         state.getStyleClass().add("settings-path");
         CheckBox on = new CheckBox();
         on.setSelected(UserConfig.mcpOn());
-        Runnable showState = () -> state.setText(running() ? "Ligado em " + url()
-                : failure != null ? failure : "Desligado");
+        Runnable showState = () -> state.setText(state());
         on.setOnAction(e -> {
-            try {
-                UserConfig.setMcpOn(on.isSelected());
-            } catch (IOException failed) {
-                host.problem("Não deu para guardar: " + failed.getMessage());
-            }
-            if (on.isSelected()) {
-                start();
-            } else {
-                stop();
-            }
+            turn(on.isSelected());
             showState.run();
         });
         showState.run();
@@ -360,9 +350,7 @@ final class AiBridge {
         connected.getStyleClass().add("settings-path");
         Path code = McpConnect.claudeCodeFile(home);
         Path desktop = McpConnect.claudeDesktopFile();
-        Runnable showConnected = () -> connected.setText(
-                (McpConnect.connected(code) ? "Claude Code ✓" : "Claude Code —") + "   "
-                        + (McpConnect.connected(desktop) ? "Claude Desktop ✓" : "Claude Desktop —"));
+        Runnable showConnected = () -> connected.setText(connected(home));
         showConnected.run();
         Button connectCode = new Button("Conectar ao Claude Code");
         connectCode.setOnAction(e -> connect(() -> McpConnect.connectClaudeCode(code, url(), UserConfig.mcpToken()), showConnected));
@@ -374,6 +362,40 @@ final class AiBridge {
         return new VBox(0, SettingsPages.row("Servidor MCP", new HBox(8, state, on)),
                 SettingsPages.row("Porta", port), SettingsPages.row("Token", tokenRow),
                 SettingsPages.row("Conectar", connect), SettingsPages.row("", connected));
+    }
+
+    /** The line under the switch: where the server listens, why it could not, or Desligado. */
+    String state() {
+        return running() ? "Ligado em " + url() : failure != null ? failure : "Desligado";
+    }
+
+    /** The switch of the server, kept for the next time the app opens. */
+    void turn(boolean on) {
+        try {
+            UserConfig.setMcpOn(on);
+        } catch (IOException failed) {
+            host.problem("Não deu para guardar: " + failed.getMessage());
+        }
+        if (on) {
+            start();
+        } else {
+            stop();
+        }
+    }
+
+    /** Which of Claude Code and Claude Desktop know the server. */
+    String connected(Path home) {
+        return (McpConnect.connected(McpConnect.claudeCodeFile(home)) ? "Claude Code ✓" : "Claude Code —") + "   "
+                + (McpConnect.connected(McpConnect.claudeDesktopFile()) ? "Claude Desktop ✓" : "Claude Desktop —");
+    }
+
+    /** Conectar of the robot's menu: writes the server into Claude Code and Claude Desktop at once. */
+    void connectBoth(Path home) {
+        connect(() -> {
+            McpConnect.connectClaudeCode(McpConnect.claudeCodeFile(home), url(), UserConfig.mcpToken());
+            McpConnect.connectClaudeDesktop(McpConnect.claudeDesktopFile(), url(), UserConfig.mcpToken());
+        }, () -> {
+        });
     }
 
     private interface Writing {

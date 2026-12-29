@@ -749,6 +749,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     static final String SETTINGS = "settings";
     private static final String VAULT = "vault";
     private static final String FOCUS = "focus";
+    static final String AI = "ai";
     static final String SHELF = "shelf";
     static final String DECK = "deck";
     private static final String VERSIONS = "versions";
@@ -780,6 +781,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                             () -> versionsView().refresh(true)),
                     AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(FOCUS, "Foco", "tomato", null, action, true),
                             () -> moduleBar.withButton(FOCUS, button -> day.focus().open(button, barOnRight))),
+                    AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(AI, "IA", "bot", null, action, true),
+                            () -> moduleBar.withButton(AI, button -> aiMenu().open(button, barOnRight))),
                     AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(VAULT, "Acervo", "vault", null, action, true),
                             this::vaultMenu),
                     AppModule.action(new io.github.luanfrombrazil.kvasir.shell.BarModule(SETTINGS, "Configurações", "sliders", null, action, true),
@@ -965,6 +968,57 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     // The AI (MCP, M-1 to M-12)
 
     AiBridge ai;
+
+    private AiMenu aiMenu;
+
+    /** The menu of the robot on the bar: the server, Conectar, the tracks and the proposals. */
+    AiMenu aiMenu() {
+        if (aiMenu == null) {
+            java.nio.file.Path home = java.nio.file.Path.of(System.getProperty("user.home"));
+            aiMenu = new AiMenu(new AiMenu.Host() {
+                @Override
+                public boolean running() {
+                    return ai.running();
+                }
+
+                @Override
+                public String state() {
+                    return ai.state();
+                }
+
+                @Override
+                public void turn(boolean on) {
+                    ai.turn(on);
+                }
+
+                @Override
+                public String connected() {
+                    return ai.connected(home);
+                }
+
+                @Override
+                public void connect() {
+                    ai.connectBoth(home);
+                }
+
+                @Override
+                public List<Track> tracks() {
+                    return vault.tracks();
+                }
+
+                @Override
+                public void setAiVisible(Track track, boolean visible) {
+                    MainView.this.setAiVisible(track, visible);
+                }
+
+                @Override
+                public List<io.github.luanfrombrazil.kvasir.mcp.Draft.Change> proposals() {
+                    return ai.draft().changes();
+                }
+            });
+        }
+        return aiMenu;
+    }
 
     /** Disponível para agentes, in the menu of a track (M-3). */
     void setAiVisible(Track track, boolean visible) {

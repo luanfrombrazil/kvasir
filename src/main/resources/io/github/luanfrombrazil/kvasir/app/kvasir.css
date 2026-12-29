@@ -2904,6 +2904,42 @@
     -fx-graphic-text-gap: 8;
 }
 
+/* IA: the menu of the robot, beside the tomato's. */
+.ai-menu {
+    -fx-background-color: -sb-raised;
+    -fx-background-radius: 8;
+    -fx-border-color: -sb-border;
+    -fx-border-radius: 8;
+    -fx-padding: 16 20 16 20;
+    -fx-spacing: 10;
+    -fx-min-width: 300;
+    -fx-max-width: 300;
+    -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
+}
+
+.ai-menu .label.ai-menu-title {
+    -fx-font-family: "Roboto Medium";
+    -fx-font-size: 14px;
+}
+
+.ai-menu .label.ai-menu-note,
+.ai-menu .label.ai-menu-proposal {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sb-text-3;
+}
+
+.ai-menu .label.ai-menu-count {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sb-proposal;
+}
+
+.ai-menu .ai-menu-separator {
+    -fx-min-height: 1;
+    -fx-max-height: 1;
+    -fx-background-color: -sb-border;
+}
+
 .focus-box {
     -fx-background-color: -sb-app;
     -fx-background-radius: 6;
