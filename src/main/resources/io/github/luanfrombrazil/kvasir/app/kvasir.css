@@ -4235,7 +4235,14 @@
     -fx-text-fill: -sb-author;
 }
 .versions-version {
-    -fx-padding: 3 0 3 0;
+    -fx-padding: 3 6 3 6;
+    -fx-background-radius: 6;
+}
+.versions-version-old {
+    -fx-cursor: hand;
+}
+.versions-version-old:hover {
+    -fx-background-color: -sb-border;
 }
 .side-by-side-text {
     -fx-font-family: monospace;

@@ -394,17 +394,19 @@ public final class VersionsView extends VBox {
             Pane space = new Pane();
             HBox.setHgrow(space, Priority.ALWAYS);
             HBox entry = new HBox(10, when, what, space, who);
+            entry.setAlignment(Pos.CENTER_LEFT);
+            entry.getStyleClass().add("versions-version");
             if (i > 0) {
-                Button back = new Button("Voltar a esta versão");
-                back.getStyleClass().add("versions-files");
+                // The line itself is the way back: a click opens Voltar a esta versão, no button on each line.
+                entry.getStyleClass().add("versions-version-old");
+                javafx.scene.control.MenuItem back = new javafx.scene.control.MenuItem("Voltar a esta versão");
                 back.setOnAction(e -> work(row.id(), () -> {
                     versions.restore(line, version);
                     Platform.runLater(() -> host.changed(row.id()));
                 }));
-                entry.getChildren().add(back);
+                javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(back);
+                entry.setOnMouseClicked(e -> menu.show(entry, e.getScreenX(), e.getScreenY()));
             }
-            entry.setAlignment(Pos.CENTER_LEFT);
-            entry.getStyleClass().add("versions-version");
             list.getChildren().add(entry);
         }
     }
