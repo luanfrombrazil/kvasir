@@ -126,6 +126,7 @@ final class ContextMenus {
         items.add(Menus.item("Renomear", Shortcuts.RENAME, () -> main.graphView().rename(id)));
         items.add(Menus.disabled(Menus.item("Duplicar", Shortcuts.DUPLICATE, () -> duplicate(List.of(id))), inner));
         items.add(Menus.item("Copiar referência", () -> MainView.copyText(reference(card))));
+        items.add(Menus.item("Exportar card", () -> exportCards(List.of(card))));
         items.add(Menus.line());
         items.add(Menus.sub("Selecionar", List.of(
                 Menus.item("Pré-requisitos", () -> select(prerequisites(card, false))),
@@ -156,6 +157,7 @@ final class ContextMenus {
         items.add(Menus.item("Agrupar num Módulo novo", () -> group(cards)));
         items.add(Menus.item("Recortar", Shortcuts.CUT, () -> cut(ids)));
         items.add(Menus.item("Duplicar", Shortcuts.DUPLICATE, () -> duplicate(ids)));
+        items.add(Menus.item("Exportar " + cards.size() + " cards", () -> exportCards(cards)));
         items.add(Menus.line());
         items.add(Menus.item("Excluir " + cards.size() + " cards", Shortcuts.DELETE, () -> main.deleteSelected(ids)));
         return items;
@@ -295,6 +297,7 @@ final class ContextMenus {
         items.add(Menus.sub("Novo", fresh));
         items.add(Menus.sub("Adicionar", List.of(deckMenu)));
         items.add(Menus.disabled(Menus.item("Colar", Shortcuts.PASTE, this::paste), cut.isEmpty()));
+        items.add(Menus.item("Importar cards", this::importCards));
         items.add(Menus.line());
         items.add(Menus.sub("Disposição", layouts));
         items.add(Menus.sub("Exibição", List.of(
@@ -558,6 +561,40 @@ final class ContextMenus {
         });
         if (!copies.isEmpty()) {
             main.graphView().setSelection(copies);
+        }
+    }
+
+    /** Exportar cards (G-6): the cards, a Módulo with its inner graph, in a .zip for another person. */
+    void exportCards(List<Card> cards) {
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        String name = cards.size() == 1 ? cards.getFirst().title() : cards.size() + " cards";
+        chooser.setInitialFileName(io.github.luanfrombrazil.kvasir.vault.Slug.of(name)
+                + io.github.luanfrombrazil.kvasir.vault.CardPackage.EXTENSION);
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Cards", "*.zip"));
+        java.io.File file = chooser.showSaveDialog(main.window());
+        if (file != null) {
+            main.attempt(() -> io.github.luanfrombrazil.kvasir.vault.CardPackage.export(main.vault, cards, file.toPath()));
+        }
+    }
+
+    /** Importar cards: the cards of a .zip of Exportar cards come into the level open now. */
+    void importCards() {
+        LevelEditor editor = main.levelEditor();
+        if (editor == null) {
+            return;
+        }
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Cards", "*.zip"));
+        java.io.File file = chooser.showOpenDialog(main.window());
+        if (file == null) {
+            return;
+        }
+        List<String> made = new ArrayList<>();
+        main.edit(() -> editor.importCards(io.github.luanfrombrazil.kvasir.vault.CardPackage.read(file.toPath()))
+                .forEach(card -> made.add(card.id())));
+        if (!made.isEmpty()) {
+            main.explorerPane.rebuildExplorer();
+            main.graphView().setSelection(made);
         }
     }
 

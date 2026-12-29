@@ -215,6 +215,37 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     }
 
     /**
+     * Importar cards (G-6): the cards of a .zip of Exportar cards come into this level, a Módulo
+     * with its inner graph; undone, they go away again.
+     *
+     * @return the cards made in this level
+     */
+    public List<Card> importCards(List<io.github.luanfrombrazil.kvasir.vault.CardPackage.Entry> entries) throws IOException {
+        Card owner = parent;
+        List<Card> made = new ArrayList<>();
+        perform(new Edit(
+                () -> {
+                    made.clear();
+                    made.addAll(io.github.luanfrombrazil.kvasir.vault.CardPackage.bring(vault, track, owner, entries));
+                },
+                () -> {
+                    for (Card card : made) {
+                        deleteTree(owner, card);
+                    }
+                },
+                snapshot(), null));
+        return List.copyOf(made);
+    }
+
+    /** A card brought in goes away with its inner graph, the cards inside first. */
+    private void deleteTree(Card owner, Card card) throws IOException {
+        for (Card inner : List.copyOf(card.innerCards())) {
+            deleteTree(card, inner);
+        }
+        vault.deleteCard(track, owner, card);
+    }
+
+    /**
      * Recortar and Colar: a card of this level goes into the inner graph of another card of the
      * track, or to its root. Its connections stay behind and the chain is relinked (D-51).
      *
