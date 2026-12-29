@@ -2,14 +2,11 @@ package io.github.luanfrombrazil.kvasir.focus;
 
 import io.github.luanfrombrazil.kvasir.focus.FocusSettings.Block;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
-import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.text.Font;
-import javafx.scene.text.TextAlignment;
 
 import java.util.List;
 
@@ -21,7 +18,7 @@ final class FocusClock extends Canvas {
     /** The clock is drawn on a 200 by 200 grid, scaled to its size on screen. */
     private static final double SIZE = 200;
     /** Its size on screen, in the scale of the app's other menus. */
-    static final double SHOWN = 136;
+    static final double SHOWN = 116;
     private static final double SCALE = SHOWN / SIZE;
     private static final double CENTER = SIZE / 2;
     private static final double EDGE = 92;
@@ -84,20 +81,10 @@ final class FocusClock extends Canvas {
             double out = radius - 4;
             double in = radius - (big ? 14 : 9);
             g.setStroke(big ? Palette.TEXT : Palette.TEXT_3);
-            g.setLineWidth(big ? 1.5 : 1);
+            g.setLineWidth(big ? 2.4 : 1.6);
             g.strokeLine(CENTER + Math.sin(angle) * out, CENTER - Math.cos(angle) * out,
                     CENTER + Math.sin(angle) * in, CENTER - Math.cos(angle) * in);
         }
-        g.setFill(Palette.TEXT_3);
-        // The numbers keep their size on screen, whatever the clock's.
-        g.setFont(Font.font("JetBrains Mono", 9 / SCALE));
-        g.setTextAlign(TextAlignment.CENTER);
-        g.setTextBaseline(VPos.CENTER);
-        double at = radius - 32;
-        g.fillText("60", CENTER, CENTER - at);
-        g.fillText("15", CENTER + at, CENTER);
-        g.fillText("30", CENTER, CENTER + at);
-        g.fillText("45", CENTER - at, CENTER);
     }
 
     private static void hand(GraphicsContext g, double minutes, double radius) {

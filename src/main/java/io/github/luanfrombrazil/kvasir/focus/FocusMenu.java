@@ -23,7 +23,7 @@ final class FocusMenu extends HBox {
 
     private static final int STEP = 5;
     /** The width of the column beside the clock. */
-    private static final double COLUMN = 176;
+    private static final double COLUMN = 156;
 
     /** Receives what the user does. */
     interface Host {
@@ -52,7 +52,7 @@ final class FocusMenu extends HBox {
     FocusMenu(Host host) {
         this.host = host;
         getStyleClass().add("focus-menu");
-        pause.setMinWidth(84);
+        pause.setMinWidth(76);
         pause.setOnAction(e -> host.pauseOrResume());
         held.setGraphic(Icons.icon("clock", 20));
     }
@@ -89,7 +89,7 @@ final class FocusMenu extends HBox {
         end.setOnAction(e -> host.end());
         HBox buttons = new HBox(12, pause, end);
         buttons.setAlignment(Pos.CENTER_LEFT);
-        VBox box = new VBox(8, head, left, held, buttons);
+        VBox box = new VBox(6, head, left, held, buttons);
         box.setAlignment(Pos.CENTER_LEFT);
         box.setMinWidth(COLUMN);
         box.setMaxWidth(COLUMN);
@@ -123,7 +123,7 @@ final class FocusMenu extends HBox {
             host.changed(settings.withTotal(number(minutes)));
             host.start();
         });
-        VBox setup = new VBox(10, label("Foco", "focus-title"), box, skip, start);
+        VBox setup = new VBox(8, label("Foco", "focus-title"), box, skip, start);
         setup.setMinWidth(COLUMN);
         setup.setMaxWidth(COLUMN);
         getChildren().setAll(clock, setup);
@@ -206,7 +206,7 @@ final class FocusMenu extends HBox {
 
     private static Button arrow(String icon, String name, Runnable action) {
         Button button = new Button();
-        button.setGraphic(Icons.icon(icon, 16));
+        button.setGraphic(Icons.icon(icon, 13));
         button.setAccessibleText(name);
         button.setFocusTraversable(false);
         button.setOnAction(e -> action.run());
@@ -214,7 +214,7 @@ final class FocusMenu extends HBox {
     }
 
     private static double width(String text) {
-        return text.length() > 2 ? 58 : 44;
+        return text.length() > 2 ? 50 : 38;
     }
 
     private int number(TextField field) {

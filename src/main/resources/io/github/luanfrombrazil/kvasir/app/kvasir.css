@@ -2879,13 +2879,13 @@
     -fx-background-radius: 8;
     -fx-border-color: -sb-border;
     -fx-border-radius: 8;
-    -fx-padding: 14 8 14 14;
-    -fx-spacing: 16;
+    -fx-padding: 12 8 12 12;
+    -fx-spacing: 12;
     -fx-effect: dropshadow(gaussian, -sb-shadow, 18, 0, 0, 4);
 }
 
 .focus-menu .button {
-    -fx-padding: 5 10 5 10;
+    -fx-padding: 4 8 4 8;
 }
 
 .focus-menu .label.focus-title {
@@ -2901,7 +2901,7 @@
 
 .focus-menu .label.focus-left {
     -fx-font-family: "JetBrains Mono";
-    -fx-font-size: 28px;
+    -fx-font-size: 24px;
 }
 
 .focus-menu .label.focus-held {
@@ -2950,16 +2950,16 @@
     -fx-background-radius: 6;
     -fx-border-color: -sb-border;
     -fx-border-radius: 6;
-    -fx-min-height: 38;
-    -fx-max-height: 38;
+    -fx-min-height: 32;
+    -fx-max-height: 32;
 }
 
 .focus-box .text-field.focus-minutes {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-font-family: "Roboto Medium";
-    -fx-font-size: 20px;
-    -fx-padding: 0 0 0 10;
+    -fx-font-size: 17px;
+    -fx-padding: 0 0 0 8;
 }
 
 .focus-arrows {
@@ -2969,9 +2969,9 @@
 .focus-arrows .button {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-min-width: 28;
-    -fx-min-height: 18;
-    -fx-max-height: 18;
+    -fx-min-width: 24;
+    -fx-min-height: 15;
+    -fx-max-height: 15;
     -fx-padding: 0;
 }
 
