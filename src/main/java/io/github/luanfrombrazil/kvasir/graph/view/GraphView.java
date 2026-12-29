@@ -235,6 +235,12 @@ public final class GraphView extends Region {
             positions = layout.compute(graph);
         }
         positions.forEach((id, p) -> visuals.put(id, new Visual(p)));
+        // A Módulo still open, as when coming back from its inner graph, gets its room at once.
+        makeRoom();
+        visuals.values().forEach(v -> {
+            v.x = v.targetX;
+            v.y = v.targetY;
+        });
         frameTargets();
         camera.jumpToTarget();
         frameAfterLayout = getWidth() == 0;
