@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
+import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.json.Json;
 
 import java.util.ArrayList;
@@ -11,8 +13,9 @@ import java.util.function.Function;
 
 /**
  * The tools of the MCP server: reading the visible tracks, the notes, the study and the
- * Biblioteca, and proposing changes, all of which go into the draft (M-2 to M-11). The prompts
- * (ready recipes) are left out until they are decided.
+ * Biblioteca, and proposing changes, all of which go into the draft (M-2 to M-11). A card is
+ * proposed by the tool of its type, with only the fields the type shows (M-28). The descriptions
+ * are those of McpTexts, which the user may change (M-37).
  */
 public final class McpTools {
 
@@ -53,16 +56,27 @@ public final class McpTools {
         return item;
     }
 
-    private record Tool(String name, String title, String description, Map<String, Object> schema, boolean readOnly,
+    private record Tool(String name, String title, Map<String, Object> schema, boolean readOnly,
                         Function<Args, Result> run) {
     }
 
     private final McpAccess access;
+    private final McpTexts texts;
     private final Map<String, Tool> tools = new LinkedHashMap<>();
 
     public McpTools(McpAccess access) {
+        this(access, McpTexts.defaults());
+    }
+
+    public McpTools(McpAccess access, McpTexts texts) {
         this.access = access;
+        this.texts = texts;
         define();
+    }
+
+    /** What the AI reads: the instructions, the descriptions and the recipes, as the user left them. */
+    public McpTexts texts() {
+        return texts;
     }
 
     /** The definitions for tools/list, always in the same order. */
@@ -72,7 +86,7 @@ public final class McpTools {
             Map<String, Object> definition = new LinkedHashMap<>();
             definition.put("name", tool.name());
             definition.put("title", tool.title());
-            definition.put("description", tool.description());
+            definition.put("description", texts.tool(tool.name()));
             definition.put("inputSchema", tool.schema());
             Map<String, Object> annotations = new LinkedHashMap<>();
             annotations.put("readOnlyHint", tool.readOnly());
@@ -198,107 +212,172 @@ public final class McpTools {
             "front", string("Frente (ou o texto com as lacunas)"),
             "back", string("Verso ou resposta")), "front");
 
+    private static final Map<String, Object> WORK = object(props(
+            "path", string("Caminho dado por list_library, quando o livro está na Biblioteca"),
+            "title", string("Título do livro; obrigatório quando ele não está na Biblioteca"),
+            "author", string("Autor"),
+            "main", props("type", "boolean", "description", "Se é o livro principal do card")));
+
+    /** The fields every type has, besides its own. */
+    private static Map<String, Object> common(Object... own) {
+        Map<String, Object> properties = props(
+                "track_id", string("Id da trilha"),
+                "title", string("Título"),
+                "parent_card_id", string("Módulo cujo grafo recebe o card (ou draft:<id>); sem ele, a raiz da trilha"),
+                "dependencies", strings("Ids dos cards (ou draft:<id>) que vêm antes deste"));
+        properties.putAll(props(own));
+        properties.put("text", string("Texto livre do card"));
+        return properties;
+    }
+
+    private static Object[] study(boolean tasks) {
+        List<Object> pairs = new ArrayList<>(List.of(
+                "state", string("Id ou nome do estado"),
+                "dates", items(DATE, "Datas, como o período ou a entrega")));
+        if (tasks) {
+            pairs.addAll(List.of("tasks", strings("Tarefas: passos de estudo e subtópicos pequenos")));
+        }
+        pairs.addAll(List.of(
+                "bibliography", items(WORK, "Livros de referência"),
+                "videos", strings("Links de vídeos do YouTube")));
+        return pairs.toArray();
+    }
+
+    private static final Map<String, Object> NOTE = string(
+            "Texto da nota: o corpo LaTeX (entre \\begin{document} e \\end{document}) ou o Markdown");
+    private static final Map<String, Object> NOTE_FORMAT = props("type", "string", "enum", List.of("tex", "md"),
+            "description", "Formato da nota; padrão o da trilha");
+
+    private static final String[] CARD_KEYS = {"title", "parent_card_id", "dependencies", "text", "state", "dates",
+            "tasks", "bibliography", "videos", "note", "note_format", "color", "repository_url"};
+
     private void define() {
-        add("list_tracks", "Trilhas", "As trilhas que o usuário liberou para a IA (\"Disponível para agentes\"), com id, nome e número de cards.",
-                object(props()), true, a -> Result.data(access.tracks()));
-        add("get_track", "Trilha", "Uma trilha: estados, seleções e a árvore dos cards, com estado, forma, dependências e cards internos.",
-                object(props("track_id", string("Id da trilha")), "track_id"), true,
+        add("list_tracks", "Trilhas", object(props()), true, a -> Result.data(access.tracks()));
+        add("get_track", "Trilha", object(props("track_id", string("Id da trilha")), "track_id"), true,
                 a -> Result.data(access.track(a.text("track_id"))));
-        add("get_card", "Card", "Um card: título, propriedades (estado, datas, tarefas…), dependências, links, cards internos e o texto da nota.",
-                object(props("card_id", string("Id do card")), "card_id"), true,
+        add("get_card", "Card", object(props("card_id", string("Id do card")), "card_id"), true,
                 a -> Result.data(access.card(a.text("card_id"))));
-        add("read_note", "Nota", "O texto inteiro da nota de um card (.tex ou .md).",
-                object(props("card_id", string("Id do card")), "card_id"), true,
+        add("read_note", "Nota", object(props("card_id", string("Id do card")), "card_id"), true,
                 a -> Result.text(access.note(a.text("card_id"))));
-        add("search", "Buscar", "Busca cards pelo título e pelo texto da nota nas trilhas visíveis.",
-                object(props("query", string("Palavras"), "track_id", string("Só nesta trilha")), "query"), true,
+        add("search", "Buscar", object(props("query", string("Palavras"), "track_id", string("Só nesta trilha")), "query"), true,
                 a -> Result.data(access.search(a.text("query"), a.optional("track_id"))));
-        add("get_study_progress", "Progresso de estudo", "O estudo de uma trilha: estados dos cards, datas, histórico de revisão dos flashcards, sessões de foco (pomodoro) e respostas do questionário de foco.",
-                object(props("track_id", string("Id da trilha")), "track_id"), true,
+        add("get_study_progress", "Progresso de estudo", object(props("track_id", string("Id da trilha")), "track_id"), true,
                 a -> Result.data(access.progress(a.text("track_id"))));
-        add("list_library", "Biblioteca", "Os livros, PDFs, slides e artigos da Biblioteca (somente leitura).",
-                object(props()), true, a -> Result.data(access.library()));
-        add("read_library_document", "Ler documento", "O texto de um documento da Biblioteca: páginas de um PDF ou capítulos de um EPUB, de first a last (começando em 1; no máximo 40 de uma vez).",
-                object(props("path", string("Caminho dado por list_library"), "first", integer("Primeira página ou capítulo"),
-                        "last", integer("Última página ou capítulo")), "path"), true,
+        add("list_library", "Biblioteca", object(props()), true, a -> Result.data(access.library()));
+        add("read_library_document", "Ler documento",
+                object(props("path", string("Caminho dado por list_library"), "first", integer("Primeira página ou capítulo, a partir de 1"),
+                        "last", integer("Última página ou capítulo; no máximo 40 de uma vez")), "path"), true,
                 a -> {
                     int first = a.number("first", 1, 1, Integer.MAX_VALUE);
                     int last = a.number("last", first + 9, first, first + 39);
                     return Result.text(access.libraryText(a.text("path"), first, last));
                 });
-        add("get_highlights", "Grifos", "Os grifos e as anotações do usuário nos documentos da Biblioteca.",
-                object(props("path", string("Só deste documento"))), true,
+        add("get_highlights", "Grifos", object(props("path", string("Só deste documento"))), true,
                 a -> Result.data(access.highlights(a.optional("path"))));
 
-        add("propose_card", "Propor card", "Propõe um card novo numa trilha, com nota, estado, forma, dependências, datas e tarefas. Aparece no grafo como card fantasma; o usuário aceita ou recusa no app. Devolve o id da mudança: use \"draft:<id>\" como pai ou dependência de outros cards propostos.",
-                object(props("track_id", string("Id da trilha"),
-                        "title", string("Título"),
-                        "parent_card_id", string("Card cujo grafo interno recebe o novo (ou draft:<id>); sem ele, a raiz da trilha"),
-                        "note_format", props("type", "string", "enum", List.of("tex", "md"), "description", "Formato da nota; padrão tex"),
-                        "note", string("Texto da nota: o corpo LaTeX (entre \\begin{document} e \\end{document}) ou o Markdown"),
-                        "state", string("Id ou nome do estado"),
-                        "shape", props("type", "string", "enum", List.of("container", "topic", "task", "note", "video", "project"),
-                                "description", "Tipo do card: container (Módulo), topic (Assunto), task (Atividade), note (Nota), video, project"),
-                        "dependencies", strings("Ids dos cards (ou draft:<id>) de que este depende"),
-                        "dates", items(DATE, "Datas"),
-                        "tasks", strings("Tarefas")), "track_id", "title"), false,
-                a -> propose(Draft.Kind.CREATE_CARD, a.text("track_id"), a, "title", "parent_card_id", "note_format",
-                        "note", "state", "shape", "dependencies", "dates", "tasks"));
-        add("propose_card_change", "Propor mudança de card", "Propõe mudar o título, o estado, as dependências, as datas ou as tarefas de um card. Aparece como uma cópia fantasma ao lado do card.",
+        // One tool for each type (M-28)
+        add("propose_module", "Propor Módulo", object(common(study(true)), "track_id", "title"), false,
+                a -> proposeCard(CardShape.CONTAINER, a));
+        add("propose_video", "Propor Vídeo", object(common(join(
+                new Object[]{"video_url", string("Link do vídeo no YouTube")}, study(false))), "track_id", "video_url"), false,
+                a -> proposeCard(CardShape.VIDEO, a));
+        add("propose_topic", "Propor Assunto", object(common(join(study(true),
+                new Object[]{"note", NOTE, "note_format", NOTE_FORMAT})), "track_id", "title"), false,
+                a -> proposeCard(CardShape.TOPIC, a));
+        add("propose_activity", "Propor Atividade", object(common(join(study(true),
+                new Object[]{"note", NOTE, "note_format", NOTE_FORMAT})), "track_id", "title"), false,
+                a -> proposeCard(CardShape.TASK, a));
+        add("propose_note_card", "Propor Nota", object(common(
+                "note", string("Texto da nota"),
+                "color", props("type", "string", "enum", java.util.Arrays.stream(NoteColor.values()).map(NoteColor::key).toList(),
+                        "description", "Cor")), "track_id", "title", "note"), false,
+                a -> proposeCard(CardShape.NOTE, a));
+        add("propose_project", "Propor Projeto", object(common(
+                "repository_url", string("Link do repositório no GitHub"),
+                "tasks", strings("Tarefas do projeto")), "track_id", "repository_url"), false,
+                a -> proposeCard(CardShape.PROJECT, a));
+
+        add("propose_card_change", "Propor mudança de card",
                 object(props("card_id", string("Id do card"),
                         "title", string("Novo título"),
                         "state", string("Id ou nome do novo estado"),
                         "add_dependencies", strings("Dependências a acrescentar"),
                         "remove_dependencies", strings("Dependências a tirar"),
                         "add_dates", items(DATE, "Datas a acrescentar"),
-                        "add_tasks", strings("Tarefas a acrescentar")), "card_id"), false,
+                        "add_tasks", strings("Tarefas a acrescentar"),
+                        "add_bibliography", items(WORK, "Livros a acrescentar à bibliografia"),
+                        "add_videos", strings("Links de vídeos a acrescentar"),
+                        "text", string("Um texto livre a acrescentar ao card")), "card_id"), false,
                 a -> propose(Draft.Kind.UPDATE_CARD, null, a, "card_id", "title", "state", "add_dependencies",
-                        "remove_dependencies", "add_dates", "add_tasks"));
-        add("propose_note", "Propor nota", "Propõe o texto inteiro da nota de um card (ou de um card proposto, draft:<id>). Num .tex, só o corpo do documento. Fica como proposta até o usuário aceitar; use compile_note para ver se compila.",
-                object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Texto inteiro da nota")), "card_id", "text"), false,
+                        "remove_dependencies", "add_dates", "add_tasks", "add_bibliography", "add_videos", "text"));
+        add("propose_note", "Propor nota",
+                object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Texto inteiro da nota; num .tex, só o corpo do documento")), "card_id", "text"), false,
                 a -> {
                     Map<String, Object> fields = new LinkedHashMap<>();
                     fields.put("card", a.text("card_id"));
                     fields.put("text", a.raw("text"));
                     return proposed(access.propose(Draft.Change.of(Draft.Kind.WRITE_NOTE, null, fields)));
                 });
-        add("propose_delete_card", "Propor exclusão de card", "Propõe excluir um card e a sua nota. O card aparece hachurado até o usuário aceitar ou recusar.",
+        add("propose_delete_card", "Propor exclusão de card",
                 object(props("card_id", string("Id do card")), "card_id"), false,
                 a -> propose(Draft.Kind.DELETE_CARD, null, a, "card_id"));
-        add("propose_state", "Propor estado", "Propõe um estado novo numa trilha. Como os estados feitos pelo usuário, conta como em andamento.",
+        add("propose_state", "Propor estado",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome"),
                         "color", string("Cor, #RRGGBB")), "track_id", "name"), false,
                 a -> propose(Draft.Kind.CREATE_STATE, a.text("track_id"), a, "name", "color"));
-        add("propose_deck", "Propor baralho", "Propõe um baralho de flashcards numa trilha, ligado a cards. Aceitar o baralho aceita todos os seus flashcards.",
+        add("propose_deck", "Propor baralho",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome do baralho"),
                         "card_ids", strings("Cards ligados ao baralho (ou draft:<id>)"),
                         "flashcards", items(FLASHCARD, "Os flashcards")), "track_id", "name", "flashcards"), false,
                 a -> propose(Draft.Kind.CREATE_DECK, a.text("track_id"), a, "name", "card_ids", "flashcards"));
-        add("propose_flashcards", "Propor flashcards", "Propõe flashcards novos num baralho que já existe. Cada um aparece na página do baralho para aceitar ou recusar.",
+        add("propose_flashcards", "Propor flashcards",
                 object(props("deck_id", string("Id do baralho"),
                         "flashcards", items(FLASHCARD, "Os flashcards")), "deck_id", "flashcards"), false,
                 a -> propose(Draft.Kind.ADD_FLASHCARDS, null, a, "deck_id", "flashcards"));
-        add("propose_delete_deck", "Propor exclusão de baralho", "Propõe excluir um baralho. Fica como proposta até o usuário aceitar ou recusar.",
+        add("propose_delete_deck", "Propor exclusão de baralho",
                 object(props("deck_id", string("Id do baralho")), "deck_id"), false,
                 a -> propose(Draft.Kind.DELETE_DECK, null, a, "deck_id"));
-        add("get_draft", "Rascunho", "As propostas que esperam o usuário aceitar ou recusar.",
-                object(props()), true, a -> Result.data(access.draft()));
-        add("withdraw_proposal", "Retirar proposta", "Retira uma proposta (e as que dependem dela), ou todas sem change_id.",
-                object(props("change_id", string("Id da mudança"))), false,
+        add("get_draft", "Rascunho", object(props()), true, a -> Result.data(access.draft()));
+        add("withdraw_proposal", "Retirar proposta",
+                object(props("change_id", string("Id da mudança; sem ele, todas"))), false,
                 a -> {
                     access.withdraw(a.optional("change_id"));
                     return Result.text("Retirada.");
                 });
-        add("compile_note", "Compilar nota", "Compila um .tex à parte dos arquivos reais: a nota proposta para o card, ou a nota do card, ou o text dado. Devolve os erros e as primeiras páginas do PDF como imagens.",
+        add("compile_note", "Compilar nota",
                 object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Corpo LaTeX a compilar em vez da nota"),
                         "max_pages", integer("Quantas páginas devolver como imagem (1 a 6; padrão 2)")), "card_id"), true,
                 a -> compiled(access.compile(a.text("card_id"), a.has("text") ? a.raw("text") : null,
                         a.number("max_pages", 2, 1, 6))));
     }
 
-    private void add(String name, String title, String description, Map<String, Object> schema, boolean readOnly,
+    private static Object[] join(Object[] first, Object[] second) {
+        Object[] all = java.util.Arrays.copyOf(first, first.length + second.length);
+        System.arraycopy(second, 0, all, first.length, second.length);
+        return all;
+    }
+
+    /** A new card of that type: the link of a Vídeo is its first video. */
+    private Result proposeCard(CardShape shape, Args a) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("shape", shape.key());
+        for (String key : CARD_KEYS) {
+            if (a.has(key)) {
+                fields.put(field(key), a.values.get(key));
+            }
+        }
+        if (shape == CardShape.VIDEO) {
+            List<Object> videos = new ArrayList<>();
+            videos.add(a.text("video_url"));
+            a.list("videos").stream().filter(v -> !String.valueOf(v).strip().equals(a.text("video_url"))).forEach(videos::add);
+            fields.put("videos", videos);
+        }
+        return proposed(access.propose(Draft.Change.of(Draft.Kind.CREATE_CARD, a.text("track_id"), fields)));
+    }
+
+    private void add(String name, String title, Map<String, Object> schema, boolean readOnly,
                      Function<Args, Result> run) {
-        tools.put(name, new Tool(name, title, description, schema, readOnly, run));
+        tools.put(name, new Tool(name, title, schema, readOnly, run));
     }
 
     /** The arguments, under the names the draft keeps (without "_id"), as the change's fields. */
@@ -326,6 +405,9 @@ public final class McpTools {
             case "remove_dependencies" -> "removeDependencies";
             case "add_dates" -> "addDates";
             case "add_tasks" -> "addTasks";
+            case "add_videos" -> "addVideos";
+            case "add_bibliography" -> "addBibliography";
+            case "repository_url" -> "repository";
             default -> key;
         };
     }

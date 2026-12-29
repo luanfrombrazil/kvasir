@@ -131,6 +131,44 @@ class DraftApplierTest {
     private String trackId;
 
     @Test
+    void aCardOfEachTypeGetsItsVideosWorksTextAndRepository() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card limits = vault.createCard(track, null, "Limites");
+            Draft draft = new Draft();
+            draft.add(Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(), fields("title", "Vídeo", "shape", "video",
+                    "videoTitle", true, "videos", List.of("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+                    "bibliography", List.of(Map.of("key", ProposedCard.OUTSIDE + "Cálculo", "title", "Cálculo", "author", "Stewart", "main", true)),
+                    "text", "Capítulo 2")));
+            draft.add(Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(), fields("title", "kvasir", "shape", "project",
+                    "repository", "https://github.com/luanfrombrazil/kvasir", "tasks", List.of("Ler o README"))));
+            draft.add(Draft.Change.of(Draft.Kind.CREATE_CARD, track.id(), fields("title", "Aviso", "shape", "note",
+                    "color", "pink", "note", "Prova dia 10")));
+            draft.add(Draft.Change.of(Draft.Kind.UPDATE_CARD, track.id(), fields("card", limits.id(),
+                    "addVideos", List.of("https://youtu.be/dQw4w9WgXcQ"), "text", "Revisar")));
+
+            DraftApplier.Outcome outcome = new DraftApplier(vault, deckStore, editors(vault)).acceptAll(draft);
+            assertTrue(outcome.problems().isEmpty(), outcome.problems().toString());
+
+            Card video = track.cards().stream().filter(c -> c.shape() == CardShape.VIDEO).findFirst().orElseThrow();
+            assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                    video.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElseThrow().videos().getFirst().url());
+            var work = video.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class).orElseThrow().works().getFirst();
+            assertEquals("Cálculo", work.title());
+            assertTrue(work.main());
+            assertEquals("Capítulo 2", video.property(io.github.luanfrombrazil.kvasir.property.TextProperty.class).orElseThrow().value());
+            Card project = track.cards().stream().filter(c -> c.shape() == CardShape.PROJECT).findFirst().orElseThrow();
+            assertEquals("https://github.com/luanfrombrazil/kvasir",
+                    project.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class).orElseThrow().repository().url());
+            Card note = track.cards().stream().filter(c -> c.shape() == CardShape.NOTE).findFirst().orElseThrow();
+            assertEquals(io.github.luanfrombrazil.kvasir.card.NoteColor.PINK, note.noteColor());
+            assertTrue(limits.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).isPresent());
+            assertTrue(outcome.media().containsAll(List.of(video.id(), project.id(), limits.id())));
+            assertEquals(java.util.Set.of(video.id()), outcome.videoTitles());
+        }
+    }
+
+    @Test
     void oneUndoTakesBackWhatOneAcceptanceDidAndTheOpenLevelStays() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");

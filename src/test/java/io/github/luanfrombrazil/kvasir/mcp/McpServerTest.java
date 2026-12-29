@@ -158,7 +158,7 @@ class McpServerTest {
         List<Map<String, Object>> tools = (List<Map<String, Object>>) ((Map<String, Object>) call("tools/list", Map.of())
                 .get("result")).get("tools");
         List<Object> names = tools.stream().map(t -> t.get("name")).toList();
-        assertTrue(names.containsAll(List.of("list_tracks", "get_card", "propose_card", "compile_note", "get_highlights")), names.toString());
+        assertTrue(names.containsAll(List.of("list_tracks", "get_card", "propose_topic", "propose_video", "compile_note", "get_highlights")), names.toString());
 
         String tracks = text(tool("list_tracks", Map.of()));
         assertTrue(tracks.contains("Cálculo"), tracks);
@@ -185,7 +185,7 @@ class McpServerTest {
         Map<String, Object> message = ((List<Map<String, Object>>) got.get("messages")).getFirst();
         assertEquals("user", message.get("role"));
         String text = String.valueOf(((Map<String, Object>) message.get("content")).get("text"));
-        assertTrue(text.contains("Séries de Taylor") && text.contains("propose_card") && !text.contains("{"), text);
+        assertTrue(text.contains("Séries de Taylor") && !text.contains("Trilha que recebe") && !text.contains("{"), text);
         Map<String, Object> missing = call("prompts/get", Map.of("name", "replanejar-erros", "arguments", Map.of()));
         assertTrue(missing.containsKey("error"), missing.toString());
         Map<String, Object> init = (Map<String, Object>) call("initialize", Map.of("protocolVersion", "2025-06-18",
@@ -196,8 +196,8 @@ class McpServerTest {
     @Test
     @SuppressWarnings("unchecked")
     void proposalsGoToTheDraftOnly() throws Exception {
-        Map<String, Object> made = tool("propose_card", Map.of("track_id", seen.id(), "title", "Derivadas",
-                "dependencies", List.of(limits.id()), "note", "A derivada.", "state", "Disponível"));
+        Map<String, Object> made = tool("propose_module", Map.of("track_id", seen.id(), "title", "Derivadas",
+                "dependencies", List.of(limits.id()), "state", "Disponível"));
         assertEquals(false, made.get("isError"), text(made));
         Map<String, Object> structured = (Map<String, Object>) made.get("structuredContent");
         String reference = (String) structured.get("reference");
@@ -205,10 +205,10 @@ class McpServerTest {
         // Nothing in the vault yet.
         assertEquals(1, seen.cards().size());
 
-        Map<String, Object> inner = tool("propose_card", Map.of("track_id", seen.id(), "title", "Regra da cadeia",
-                "parent_card_id", reference));
+        Map<String, Object> inner = tool("propose_topic", Map.of("track_id", seen.id(), "title", "Regra da cadeia",
+                "parent_card_id", reference, "note", "A regra."));
         assertEquals(false, inner.get("isError"), text(inner));
-        Map<String, Object> hiddenCard = tool("propose_card", Map.of("track_id", hidden.id(), "title", "Não"));
+        Map<String, Object> hiddenCard = tool("propose_topic", Map.of("track_id", hidden.id(), "title", "Não"));
         assertEquals(true, hiddenCard.get("isError"));
 
         String draft = text(tool("get_draft", Map.of()));
@@ -223,5 +223,44 @@ class McpServerTest {
         Draft reread = Draft.of(vault.readData(VaultAccess.DRAFT_DATA));
         assertEquals(1, reread.changes().size());
         assertTrue(reread.changes().getFirst().deletion());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void eachTypeTakesOnlyTheFieldsItShows() throws Exception {
+        Map<String, Object> video = tool("propose_video", Map.of("track_id", seen.id(),
+                "video_url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "tasks", List.of("Assistir")));
+        assertEquals(true, video.get("isError"), text(video));
+        assertTrue(text(video).contains("Vídeo"), text(video));
+        Map<String, Object> notVideo = tool("propose_video", Map.of("track_id", seen.id(), "video_url", "https://example.com/x"));
+        assertEquals(true, notVideo.get("isError"));
+        Map<String, Object> lesson = tool("propose_video", Map.of("track_id", seen.id(),
+                "video_url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assertEquals(false, lesson.get("isError"), text(lesson));
+        Draft.Change made = access.currentDraft().changes().getLast();
+        assertEquals("video", made.text("shape"));
+        assertEquals(List.of("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), made.list("videos"));
+        assertEquals(true, made.fields().get("videoTitle"));
+
+        Map<String, Object> project = tool("propose_project", Map.of("track_id", seen.id(),
+                "repository_url", "https://github.com/luanfrombrazil/kvasir/", "tasks", List.of("Ler o README")));
+        assertEquals(false, project.get("isError"), text(project));
+        Draft.Change repo = access.currentDraft().changes().getLast();
+        assertEquals("kvasir", repo.text("title"));
+        assertEquals("https://github.com/luanfrombrazil/kvasir", repo.text("repository"));
+        assertEquals(true, tool("propose_project", Map.of("track_id", seen.id(), "repository_url", "https://github.com/luanfrombrazil/kvasir",
+                "state", "Disponível")).get("isError"));
+
+        Map<String, Object> topic = tool("propose_topic", Map.of("track_id", seen.id(), "title", "Derivadas",
+                "bibliography", List.of(Map.of("title", "Cálculo, vol. 1", "author", "James Stewart", "main", true))));
+        assertEquals(false, topic.get("isError"), text(topic));
+        Map<String, Object> work = (Map<String, Object>) access.currentDraft().changes().getLast().list("bibliography").getFirst();
+        assertEquals(ProposedCard.OUTSIDE + "Cálculo, vol. 1", work.get("key"));
+        assertEquals(true, tool("propose_topic", Map.of("track_id", seen.id(), "title", "X",
+                "parent_card_id", limits.id())).get("isError"));
+        assertEquals(true, tool("propose_note_card", Map.of("track_id", seen.id(), "title", "Aviso", "note", "Prova",
+                "color", "roxo")).get("isError"));
+        assertEquals(true, tool("propose_card_change", Map.of("card_id", limits.id(),
+                "add_videos", List.of("nada"))).get("isError"));
     }
 }

@@ -172,14 +172,14 @@ public final class McpServer implements AutoCloseable {
                 }
                 case "prompts/list" -> {
                     Map<String, Object> list = complete(new LinkedHashMap<>());
-                    list.put("prompts", McpPrompts.list());
+                    list.put("prompts", tools.texts().promptList());
                     yield list;
                 }
                 case "prompts/get" -> {
                     Map<?, ?> arguments = params.get("arguments") instanceof Map<?, ?> a ? a : Map.of();
                     Map<String, Object> prompt;
                     try {
-                        prompt = params.get("name") instanceof String name ? McpPrompts.get(name, arguments) : null;
+                        prompt = params.get("name") instanceof String name ? tools.texts().prompt(name, arguments) : null;
                     } catch (McpException e) {
                         throw new Problem(-32602, e.getMessage());
                     }
@@ -215,7 +215,7 @@ public final class McpServer implements AutoCloseable {
         result.put("protocolVersion", chosen);
         result.put("capabilities", Map.of("tools", Map.of("listChanged", false), "prompts", Map.of("listChanged", false)));
         result.put("serverInfo", info());
-        result.put("instructions", INSTRUCTIONS);
+        result.put("instructions", tools.texts().instructions());
         return result;
     }
 
@@ -223,7 +223,7 @@ public final class McpServer implements AutoCloseable {
         Map<String, Object> result = complete(new LinkedHashMap<>());
         result.put("supportedVersions", VERSIONS);
         result.put("capabilities", Map.of("tools", Map.of(), "prompts", Map.of()));
-        result.put("instructions", INSTRUCTIONS);
+        result.put("instructions", tools.texts().instructions());
         result.put("ttlMs", 3_600_000);
         result.put("cacheScope", "public");
         result.put("_meta", Map.of("io.modelcontextprotocol/serverInfo", info()));
@@ -237,15 +237,6 @@ public final class McpServer implements AutoCloseable {
         info.put("version", serverVersion);
         return info;
     }
-
-    /** What the AI is told about the app: how to read, and that every change is a draft (M-2). */
-    static final String INSTRUCTIONS = """
-            Kvasir é um app de estudo: cada trilha (curso, disciplina) tem cards num grafo de dependências, \
-            cada card tem uma nota .tex ou .md, propriedades (estado, datas, tarefas) e baralhos de flashcards. \
-            Você só vê as trilhas em que o usuário ligou "Disponível para agentes"; a Biblioteca inteira pode ser lida. \
-            Nada que você muda é gravado direto: cada mudança vira uma proposta, desenhada no grafo do app como \
-            um card fantasma, que o usuário aceita ou recusa uma a uma. Use list_tracks e get_track para \
-            conhecer a estrutura antes de propor mudanças.""";
 
     private static Map<String, Object> complete(Map<String, Object> result) {
         result.put("resultType", "complete");

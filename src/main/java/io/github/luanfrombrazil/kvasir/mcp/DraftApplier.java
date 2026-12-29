@@ -2,12 +2,18 @@ package io.github.luanfrombrazil.kvasir.mcp;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
+import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
+import io.github.luanfrombrazil.kvasir.property.Property;
+import io.github.luanfrombrazil.kvasir.property.PropertyKind;
+import io.github.luanfrombrazil.kvasir.property.TextProperty;
+import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -77,6 +83,13 @@ public final class DraftApplier {
 
         void addTask(Card card, String text) throws IOException;
 
+        /** Changes the card's property of that kind, which the card gains when it has none. */
+        <P extends Property> void add(Card card, PropertyKind<P> kind, java.util.function.Consumer<P> change) throws IOException;
+
+        void addProperty(Card card, Property property) throws IOException;
+
+        void setNoteColor(Card card, NoteColor color) throws IOException;
+
         boolean deleteCard(String id) throws IOException;
     }
 
@@ -85,8 +98,12 @@ public final class DraftApplier {
         Editor of(Track track) throws IOException;
     }
 
-    /** What accepting did: the tracks it changed and what it could not do. */
-    public record Outcome(Set<String> tracks, List<String> problems, boolean decks) {
+    /**
+     * What accepting did: the tracks it changed and what it could not do, and the cards whose
+     * videos or repository the app still has to fetch, with the Vídeos that take their video's title.
+     */
+    public record Outcome(Set<String> tracks, List<String> problems, boolean decks, Set<String> media,
+                          Set<String> videoTitles) {
     }
 
     private static final String DEFAULT_STATE_COLOR = "#8e4ec6";
@@ -96,6 +113,8 @@ public final class DraftApplier {
     private final Editors editors;
     /** The editors of the acceptance under way, each holding its edits together. */
     private final Set<Editor> together = new LinkedHashSet<>();
+    private final Set<String> media = new LinkedHashSet<>();
+    private final Set<String> videoTitles = new LinkedHashSet<>();
 
     public DraftApplier(Vault vault, Decks decks, Editors editors) {
         this.vault = vault;
@@ -112,13 +131,15 @@ public final class DraftApplier {
         Set<String> tracks = new LinkedHashSet<>();
         List<String> problems = new ArrayList<>();
         boolean[] touchedDecks = {false};
+        media.clear();
+        videoTitles.clear();
         try {
             body.run(tracks, problems, touchedDecks);
         } finally {
             together.forEach(Editor::endTogether);
             together.clear();
         }
-        return new Outcome(tracks, problems, touchedDecks[0]);
+        return new Outcome(tracks, problems, touchedDecks[0], Set.copyOf(media), Set.copyOf(videoTitles));
     }
 
     /** Accepts every change, in the order the AI proposed them. */
@@ -225,6 +246,14 @@ public final class DraftApplier {
                         editor.addDate(card, date);
                     }
                     addTasks(editor, card, change.list("addTasks"));
+                    addVideos(editor, card, change.list("addVideos"));
+                    if (!change.list("addVideos").isEmpty()) {
+                        media.add(card.id());
+                    }
+                    addWorks(editor, card, ProposedCard.works(change.list("addBibliography")));
+                    if (change.text("text") != null) {
+                        editor.addProperty(card, new TextProperty(ProposedCard.TEXT, change.text("text")));
+                    }
                 });
                 yield null;
             }
@@ -326,8 +355,26 @@ public final class DraftApplier {
                 editor.addDate(card, date);
             }
             addTasks(editor, card, change.list("tasks"));
+            // The rest as the card editor adds it: the videos and works join those of the card.
+            for (Property property : ProposedCard.properties(change, true)) {
+                switch (property) {
+                    case VideosProperty videos -> addVideos(editor, card,
+                            videos.videos().stream().map(v -> (Object) v.url()).toList());
+                    case BibliographyProperty works -> addWorks(editor, card, works.works());
+                    default -> editor.addProperty(card, property);
+                }
+            }
+            if (change.text("color") != null) {
+                editor.setNoteColor(card, NoteColor.fromKey(change.text("color")));
+            }
         });
         Card card = made[0];
+        if (!change.list("videos").isEmpty() || change.text("repository") != null) {
+            media.add(card.id());
+        }
+        if (Boolean.TRUE.equals(change.fields().get("videoTitle"))) {
+            videoTitles.add(card.id());
+        }
         if (change.fields().get("note") instanceof String note && !note.isBlank()) {
             writeNote(track, card, note);
         }
@@ -368,7 +415,7 @@ public final class DraftApplier {
     public Outcome acceptFlashcard(Draft draft, String changeId, int index) throws IOException {
         Draft.Change change = draft.find(changeId);
         if (change == null || change.kind() != Draft.Kind.ADD_FLASHCARDS || index < 0 || index >= change.list("flashcards").size()) {
-            return new Outcome(Set.of(), List.of(), false);
+            return new Outcome(Set.of(), List.of(), false, Set.of(), Set.of());
         }
         List<String> problems = new ArrayList<>();
         try {
@@ -376,10 +423,10 @@ public final class DraftApplier {
         } catch (McpException e) {
             problems.add(change.describe() + ": " + e.getMessage());
             draft.remove(changeId, false);
-            return new Outcome(Set.of(), problems, true);
+            return new Outcome(Set.of(), problems, true, Set.of(), Set.of());
         }
         refuseFlashcard(draft, changeId, index);
-        return new Outcome(Set.of(), problems, true);
+        return new Outcome(Set.of(), problems, true, Set.of(), Set.of());
     }
 
     /** One proposed flashcard refused: it leaves the change, and the change goes when it is empty. */
@@ -433,7 +480,19 @@ public final class DraftApplier {
         }
     }
 
-    private static List<DateProperty> dates(List<Object> dates) {
+    private static void addVideos(Editor editor, Card card, List<Object> urls) throws IOException {
+        for (Object url : urls) {
+            editor.add(card, PropertyKind.VIDEOS, p -> p.add(String.valueOf(url).strip()));
+        }
+    }
+
+    private static void addWorks(Editor editor, Card card, List<BibliographyProperty.Work> works) throws IOException {
+        if (!works.isEmpty()) {
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> works.forEach(p::add));
+        }
+    }
+
+    static List<DateProperty> dates(List<Object> dates) {
         List<DateProperty> read = new ArrayList<>();
         for (Object item : dates) {
             if (!(item instanceof Map<?, ?> map)) {
@@ -497,7 +556,10 @@ public final class DraftApplier {
         switch (change.kind()) {
             case CREATE_CARD -> {
                 fields.put("title", "Título");
-                fields.put("note", "Nota");
+                if (ProposedCard.fields(ProposedCard.shape(change)).contains(ProposedCard.Field.NOTE)) {
+                    fields.put("note", "Nota");
+                }
+                fields.put("text", "Texto");
             }
             case UPDATE_CARD -> fields.put("title", "Novo título");
             case WRITE_NOTE -> fields.put("text", "Nota");

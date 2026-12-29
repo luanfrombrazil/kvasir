@@ -98,6 +98,28 @@ public final class UserConfig {
         put(MCP_PORT, port == DEFAULT_MCP_PORT ? null : Integer.toString(port));
     }
 
+    private static final String MCP_TEXTS = "mcpTexts";
+
+    /** The user's own instructions, descriptions of the tools and recipes of the MCP server (M-37). */
+    public static Map<String, Object> mcpTexts() {
+        Object kept = read().get(MCP_TEXTS);
+        Map<String, Object> texts = new LinkedHashMap<>();
+        if (kept instanceof Map<?, ?> map) {
+            map.forEach((k, v) -> texts.put(String.valueOf(k), v));
+        }
+        return texts;
+    }
+
+    public static synchronized void setMcpTexts(Map<String, Object> texts) throws IOException {
+        Map<String, Object> data = read();
+        if (texts == null || texts.isEmpty()) {
+            data.remove(MCP_TEXTS);
+        } else {
+            data.put(MCP_TEXTS, texts);
+        }
+        YamlFiles.write(file(), data);
+    }
+
     /** The password the clients send, made once at random and kept here, out of the vault. */
     public static String mcpToken() throws IOException {
         Object kept = read().get(MCP_TOKEN);

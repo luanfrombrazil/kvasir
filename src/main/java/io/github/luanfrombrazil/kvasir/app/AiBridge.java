@@ -52,6 +52,9 @@ final class AiBridge {
         /** An accepted change edited these tracks, or the decks: the app shows them again. */
         void tracksChanged(java.util.Set<String> trackIds, boolean decks);
 
+        /** Accepted cards with videos or a repository to fetch; the Vídeos named take their video's title. */
+        void mediaAdded(java.util.Set<String> cardIds, java.util.Set<String> videoTitles);
+
         void problem(String text);
 
         Window window();
@@ -180,6 +183,9 @@ final class AiBridge {
         }
         saved();
         host.tracksChanged(outcome.tracks(), outcome.decks());
+        if (!outcome.media().isEmpty()) {
+            host.mediaAdded(outcome.media(), outcome.videoTitles());
+        }
         if (!outcome.problems().isEmpty()) {
             host.problem(String.join("\n", outcome.problems()));
         }
@@ -255,7 +261,7 @@ final class AiBridge {
             return;
         }
         try {
-            McpServer started = new McpServer(new McpTools(access), UserConfig.mcpToken(), version());
+            McpServer started = new McpServer(new McpTools(access, texts()), UserConfig.mcpToken(), version());
             started.start(UserConfig.mcpPort());
             server = started;
             failure = null;
@@ -264,6 +270,25 @@ final class AiBridge {
             host.problem(failure);
         }
         runningChanged.run();
+    }
+
+    /** What the AI reads, as the user left it in user.yaml: read again at each request. */
+    static io.github.luanfrombrazil.kvasir.mcp.McpTexts texts() {
+        return new io.github.luanfrombrazil.kvasir.mcp.McpTexts(new io.github.luanfrombrazil.kvasir.mcp.McpTexts.Store() {
+            @Override
+            public Map<String, Object> read() {
+                return UserConfig.mcpTexts();
+            }
+
+            @Override
+            public void write(Map<String, Object> data) {
+                try {
+                    UserConfig.setMcpTexts(data);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        });
     }
 
     void stop() {

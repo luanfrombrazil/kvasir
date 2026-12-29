@@ -1,7 +1,9 @@
 package io.github.luanfrombrazil.kvasir.mcp;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
+import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
@@ -9,12 +11,14 @@ import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteFormat;
 import io.github.luanfrombrazil.kvasir.note.TectonicCompiler;
+import io.github.luanfrombrazil.kvasir.project.GitHub;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.reader.EpubBook;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.video.YouTube;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
@@ -438,6 +442,9 @@ public final class VaultAccess implements McpAccess {
                     if (!track.id().equals(parentTrack)) {
                         throw new McpException("O card pai não é da trilha " + track.id());
                     }
+                    if (shapeOf(parent) != CardShape.CONTAINER) {
+                        throw new McpException("Só um Módulo tem cards dentro dele");
+                    }
                 }
                 if (change.text("state") != null) {
                     checked = checked.with("state", stateOf(track, change.text("state")).id());
@@ -449,6 +456,7 @@ public final class VaultAccess implements McpAccess {
                 for (Object dependency : change.list("dependencies")) {
                     known(String.valueOf(dependency));
                 }
+                checked = typed(checked, ProposedCard.shape(change), true);
             }
             case UPDATE_CARD, WRITE_NOTE, DELETE_CARD -> {
                 String card = change.text("card");
@@ -460,6 +468,9 @@ public final class VaultAccess implements McpAccess {
                 checked = checked.with("cardTitle", titleOf(card));
                 if (change.kind() == Draft.Kind.UPDATE_CARD && change.text("state") != null) {
                     checked = checked.with("state", stateOf(visibleTrack(trackId), change.text("state")).id());
+                }
+                if (change.kind() == Draft.Kind.UPDATE_CARD) {
+                    checked = typed(checked, shapeOf(card), false);
                 }
                 if (change.kind() == Draft.Kind.DELETE_CARD) {
                     if (card.startsWith(Draft.REFERENCE)) {
@@ -507,6 +518,102 @@ public final class VaultAccess implements McpAccess {
             }
         }
         return checked;
+    }
+
+    /**
+     * The fields of a card of that type (M-28): only those the type shows, links that are of a
+     * video or a repository, and works of the Biblioteca by their path, or by title for a book
+     * the user does not have yet (M-33).
+     */
+    private Draft.Change typed(Draft.Change change, CardShape shape, boolean creating) {
+        Draft.Change checked = change;
+        for (String key : change.fields().keySet()) {
+            ProposedCard.Field field = ProposedCard.field(key);
+            if (field != null && !ProposedCard.fields(shape).contains(field)) {
+                throw new McpException("Um card " + ProposedCard.name(shape) + " não tem " + key
+                        + "; use a ferramenta do tipo certo");
+            }
+        }
+        if (creating && shape != CardShape.VIDEO && shape != CardShape.PROJECT && change.text("title") == null) {
+            throw new McpException("Falta o título");
+        }
+        for (String key : List.of("videos", "addVideos")) {
+            for (Object url : change.list(key)) {
+                if (!YouTube.isVideo(String.valueOf(url))) {
+                    throw new McpException("Não é um vídeo do YouTube: " + url);
+                }
+            }
+        }
+        if (creating && shape == CardShape.VIDEO) {
+            if (change.list("videos").isEmpty()) {
+                throw new McpException("Falta o link do vídeo");
+            }
+            if (change.text("title") == null) {
+                // The title of the video comes once its data arrives, as for a Vídeo made from a link.
+                checked = checked.with("title", "Vídeo").with("videoTitle", true);
+            }
+        }
+        if (creating && shape == CardShape.PROJECT) {
+            String repository = change.text("repository");
+            if (repository == null || !GitHub.isRepository(repository)) {
+                throw new McpException("Falta o link de um repositório do GitHub");
+            }
+            checked = checked.with("repository", GitHub.canonical(repository));
+            if (change.text("title") == null) {
+                checked = checked.with("title", GitHub.repository(repository).orElseThrow()[1]);
+            }
+        }
+        if (change.text("color") != null && NoteColor.fromKey(change.text("color")) == null) {
+            throw new McpException("Cor desconhecida: " + change.text("color"));
+        }
+        for (String key : List.of("bibliography", "addBibliography")) {
+            if (change.fields().containsKey(key)) {
+                checked = checked.with(key, works(change.list(key)));
+            }
+        }
+        return checked;
+    }
+
+    /** The works as the card keeps them: the key is the path in the Biblioteca, or a ghost's. */
+    private List<Object> works(List<Object> items) {
+        List<Object> works = new ArrayList<>();
+        for (Object item : items) {
+            if (!(item instanceof Map<?, ?> map)) {
+                throw new McpException("Cada livro da bibliografia é um objeto com path ou title");
+            }
+            String path = map.get("path") instanceof String p && !p.isBlank() ? p.strip() : null;
+            String title = map.get("title") instanceof String t && !t.isBlank() ? t.strip() : null;
+            String author = map.get("author") instanceof String a && !a.isBlank() ? a.strip() : null;
+            Map<String, Object> work = new LinkedHashMap<>();
+            if (path != null) {
+                LibraryItem book = libraryItem(path);
+                work.put("key", path);
+                work.put("title", title != null ? title : book.title() != null ? book.title() : path);
+                author = author != null ? author : book.author();
+            } else if (title != null) {
+                work.put("key", ProposedCard.OUTSIDE + title);
+                work.put("title", title);
+            } else {
+                throw new McpException("Um livro da bibliografia precisa de path (da Biblioteca) ou de title");
+            }
+            if (author != null && !author.isBlank()) {
+                work.put("author", author);
+            }
+            if (Boolean.TRUE.equals(map.get("main"))) {
+                work.put("main", true);
+            }
+            works.add(work);
+        }
+        return works;
+    }
+
+    /** The type of a card, real or proposed. */
+    private CardShape shapeOf(String cardId) {
+        if (cardId.startsWith(Draft.REFERENCE)) {
+            return ProposedCard.shape(draft.find(cardId.substring(Draft.REFERENCE.length())));
+        }
+        CardShape shape = visibleCard(cardId).card().shape();
+        return shape == null ? CardShape.TOPIC : shape;
     }
 
     /** A state of the track by its id or name, or one the draft will create. */

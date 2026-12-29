@@ -1168,6 +1168,23 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
 
             @Override
+            public void mediaAdded(java.util.Set<String> cardIds, java.util.Set<String> videoTitles) {
+                for (String id : cardIds) {
+                    locate(id).ifPresent(found -> {
+                        if (videoTitles.contains(id)) {
+                            titleFromVideo.add(id);
+                        }
+                        if (found.card().property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).isPresent()) {
+                            media.fetchVideos(found.card());
+                        }
+                        if (found.card().property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class).isPresent()) {
+                            media.fetchRepository(found.card());
+                        }
+                    });
+                }
+            }
+
+            @Override
             public void problem(String text) {
                 status.setText(text);
             }
