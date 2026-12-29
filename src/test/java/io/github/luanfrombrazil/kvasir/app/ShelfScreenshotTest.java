@@ -244,7 +244,7 @@ class ShelfScreenshotTest {
                     write(scene.snapshot(null), folder.resolve("theme-" + name + "-graph.png"));
                     view.library.openBook("Leituras/geb.epub");
                     var epub = view.library.reader("Leituras/geb.epub");
-                    epub.use(book.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.valueOf(theme.name())));
+                    epub.use(book.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.valueOf(theme == io.github.luanfrombrazil.kvasir.ui.Themes.Theme.SEPIA ? "SEPIA" : theme.dark ? "DARK" : "LIGHT")));
                     epub.setControlsShown(true);
                     view.applyCss();
                     view.layout();

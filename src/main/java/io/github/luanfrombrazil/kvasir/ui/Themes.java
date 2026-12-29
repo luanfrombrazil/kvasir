@@ -12,7 +12,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * The theme of the app: Escuro, Claro or Sépia, each also in high contrast. Each is a class of
+ * The theme of the app: Escuro, Claro, Sépia, Catppuccin (Latte and Mocha) or Gruvbox, each also
+ * in high contrast. Each is a class of
  * the root of every window ({@code dark}, {@code light}, {@code sepia}, and {@code contrast}),
  * whose block in kvasir.css gives the colors their values; {@link Palette} reads the same blocks
  * for what Java draws. A window may show the theme of a page instead: the reader with a light
@@ -21,14 +22,19 @@ import java.util.WeakHashMap;
 public final class Themes {
 
     public enum Theme {
-        DARK("dark", "Escuro"), LIGHT("light", "Claro"), SEPIA("sepia", "Sépia");
+        DARK("dark", "Escuro", true), LIGHT("light", "Claro", false), SEPIA("sepia", "Sépia", false),
+        CATPPUCCIN_LATTE("catppuccin-latte", "Catppuccin Latte", false),
+        CATPPUCCIN_MOCHA("catppuccin-mocha", "Catppuccin Mocha", true), GRUVBOX("gruvbox", "Gruvbox", true);
 
         public final String id;
         public final String label;
+        /** Whether it is a dark theme, as a dark page of the reader is. */
+        public final boolean dark;
 
-        Theme(String id, String label) {
+        Theme(String id, String label, boolean dark) {
             this.id = id;
             this.label = label;
+            this.dark = dark;
         }
 
         public static Theme of(Object id) {
@@ -113,6 +119,18 @@ public final class Themes {
             pages.put(scene, page);
         }
         apply(scene);
+    }
+
+    /**
+     * The theme a window shows for a page of the reader (dark, light or sepia): the app's own when
+     * it is of the same kind, so a Catppuccin Mocha app keeps its colors around a dark page.
+     */
+    public static Theme forPage(String page) {
+        return switch (page) {
+            case "dark" -> theme.dark ? theme : Theme.DARK;
+            case "light" -> !theme.dark && theme != Theme.SEPIA ? theme : Theme.LIGHT;
+            default -> Theme.SEPIA;
+        };
     }
 
     /** The theme the scene shows now. */

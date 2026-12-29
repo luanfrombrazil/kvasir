@@ -491,7 +491,7 @@ final class LibraryController {
         boolean on = reader != null && reader.isTheater();
         main.pseudoClassStateChanged(THEATER, on);
         io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null ? null
-                : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.of(reader.pageTheme()));
+                : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
         if (reader != null) {
             reader.setCenteredOnWindow(on);
         }

@@ -341,7 +341,8 @@ final class SettingsPages {
 
     /** The theme, picked from its picture, and high contrast for any of them. */
     static VBox appearancePage(List<Node> more, Runnable changed) {
-        HBox themes = new HBox(14);
+        FlowPane themes = new FlowPane(14, 14);
+        themes.setPrefWrapLength(420);
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             themes.getChildren().clear();

@@ -351,6 +351,290 @@
     -sb-terminal: #f6eedb;
 }
 
+/* Catppuccin Latte, the light one. */
+.root.catppuccin-latte {
+    -sb-app: #eff1f5;
+    -sb-deep: #e6e9ef;
+    -sb-panel: #f4f5f8;
+    -sb-raised: #ffffff;
+    -sb-column: #e9ecf1;
+    -sb-selected: #c9d6f7;
+    -sb-border: #bcc0cc;
+    -sb-border-hover: #9ca0b0;
+    -sb-grid: #dce0e8;
+    -sb-hover: #dce0e8;
+    -sb-text: #4c4f69;
+    -sb-text-2: #5c5f77;
+    -sb-text-3: #7c7f93;
+    -sb-accent: #1e66f5;
+    -sb-accent-hover: #3d7bf6;
+    -sb-blocked: #d20f39;
+    -sb-available: #df8e1d;
+    -sb-doing: #1e66f5;
+    -sb-done: #40a02b;
+    -sb-on-color: #ffffff;
+    -sb-on-color-dim: rgba(255, 255, 255, 0.85);
+    -sb-hover-veil: rgba(0, 0, 0, 0.06);
+    -sb-row-hover: rgba(0, 0, 0, 0.04);
+    -sb-prompt: #7c7f93;
+    -sb-notice: #ffffff;
+    -sb-theater: #dce0e8;
+    -sb-star-off: #acb0be;
+    -sb-play: #5c5f77;
+    -sb-key-edge: #bcc0cc;
+    -sb-danger-surface: #f6d6dc;
+    -sb-code-keyword: #fe640b;
+    -sb-code-structure: #179299;
+    -sb-code-math: #40a02b;
+    -sb-code-literal: #8839ef;
+    -sb-code-link: #1e66f5;
+    -sb-error-line: #f5d3d9;
+    -sb-reader-bar: rgba(239, 241, 245, 0.96);
+    -sb-reader-bar-clear: rgba(239, 241, 245, 0);
+    -sb-shelf-arrow: rgba(239, 241, 245, 0.9);
+    -sb-edge-highlight: #4c4f69;
+    -sb-track: #ccd0da;
+    -sb-well: #e6e9ef;
+    -sb-pile: #e9ecf1;
+    -sb-tip: #dce0e8;
+    -sb-graph-grid: #9ca0b0;
+    -sb-late: #d20f39;
+    -sb-today: #df8e1d;
+    -sb-link: #8839ef;
+    -sb-topic-text: #1e66f5;
+    -sb-terminal: #e6e9ef;
+    -sb-terminal-prompt: #40a02b;
+    -sb-calendar-fallback: #1e66f5;
+    -sb-star: #df8e1d;
+    -sb-break: #40a02b;
+    -sb-proposal: #179299;
+    -sb-author: #fe640b;
+    -sb-ai-live: #fe640b;
+    -sb-shadow: rgba(0, 0, 0, 0.18);
+    -sb-shadow-soft: rgba(0, 0, 0, 0.12);
+    -sb-shadow-knob: rgba(0, 0, 0, 0.25);
+    -sb-shadow-panel: rgba(0, 0, 0, 0.18);
+    -sb-shadow-strong: rgba(0, 0, 0, 0.25);
+    -sb-scrim: rgba(0, 0, 0, 0.25);
+    -sb-block-edge-hover: rgba(0, 0, 0, 0.2);
+    -sb-presenter-note: #4c4f69;
+    -sb-stub-shadow: rgba(0, 0, 0, 0.12);
+    -sb-tape: rgba(120, 110, 80, 0.25);
+    -sb-tape-edge: rgba(120, 110, 80, 0.18);
+}
+
+/* Catppuccin Mocha, the dark one. */
+.root.catppuccin-mocha {
+    -sb-app: #1e1e2e;
+    -sb-deep: #181825;
+    -sb-panel: #232336;
+    -sb-raised: #313244;
+    -sb-column: #1b1b29;
+    -sb-selected: #3b3f6b;
+    -sb-border: #45475a;
+    -sb-border-hover: #585b70;
+    -sb-grid: #313244;
+    -sb-hover: #313244;
+    -sb-text: #cdd6f4;
+    -sb-text-2: #a6adc8;
+    -sb-text-3: #7f849c;
+    -sb-accent: #89b4fa;
+    -sb-accent-hover: #a3c4fb;
+    -sb-blocked: #f38ba8;
+    -sb-available: #f9e2af;
+    -sb-doing: #89b4fa;
+    -sb-done: #a6e3a1;
+    -sb-on-color: #11111b;
+    -sb-on-color-dim: rgba(17, 17, 27, 0.85);
+    -sb-hover-veil: rgba(255, 255, 255, 0.08);
+    -sb-row-hover: rgba(255, 255, 255, 0.05);
+    -sb-prompt: #7f849c;
+    -sb-notice: #313244;
+    -sb-theater: #11111b;
+    -sb-star-off: #585b70;
+    -sb-play: #a6adc8;
+    -sb-key-edge: #45475a;
+    -sb-danger-surface: #3e2a35;
+    -sb-code-keyword: #fab387;
+    -sb-code-structure: #94e2d5;
+    -sb-code-math: #a6e3a1;
+    -sb-code-literal: #cba6f7;
+    -sb-code-link: #89b4fa;
+    -sb-error-line: #4a2a36;
+    -sb-reader-bar: rgba(30, 30, 46, 0.96);
+    -sb-reader-bar-clear: rgba(30, 30, 46, 0);
+    -sb-shelf-arrow: rgba(30, 30, 46, 0.9);
+    -sb-edge-highlight: #cdd6f4;
+    -sb-track: #45475a;
+    -sb-well: #181825;
+    -sb-pile: #1b1b29;
+    -sb-tip: #11111b;
+    -sb-graph-grid: #6c7086;
+    -sb-late: #f38ba8;
+    -sb-today: #f9e2af;
+    -sb-link: #cba6f7;
+    -sb-topic-text: #89b4fa;
+    -sb-terminal: #181825;
+    -sb-terminal-prompt: #a6e3a1;
+    -sb-calendar-fallback: #89b4fa;
+    -sb-star: #f9e2af;
+    -sb-break: #a6e3a1;
+    -sb-proposal: #94e2d5;
+    -sb-author: #fab387;
+    -sb-ai-live: #fab387;
+}
+
+/* Gruvbox, dark. */
+.root.gruvbox {
+    -sb-app: #282828;
+    -sb-deep: #1d2021;
+    -sb-panel: #32302f;
+    -sb-raised: #3c3836;
+    -sb-column: #242424;
+    -sb-selected: #504945;
+    -sb-border: #504945;
+    -sb-border-hover: #665c54;
+    -sb-grid: #3c3836;
+    -sb-hover: #3c3836;
+    -sb-text: #ebdbb2;
+    -sb-text-2: #bdae93;
+    -sb-text-3: #928374;
+    -sb-accent: #83a598;
+    -sb-accent-hover: #9bb6ab;
+    -sb-blocked: #fb4934;
+    -sb-available: #fabd2f;
+    -sb-doing: #83a598;
+    -sb-done: #b8bb26;
+    -sb-on-color: #1d2021;
+    -sb-on-color-dim: rgba(29, 32, 33, 0.85);
+    -sb-hover-veil: rgba(255, 255, 255, 0.08);
+    -sb-row-hover: rgba(255, 255, 255, 0.05);
+    -sb-prompt: #928374;
+    -sb-notice: #3c3836;
+    -sb-theater: #1d2021;
+    -sb-star-off: #665c54;
+    -sb-play: #bdae93;
+    -sb-key-edge: #504945;
+    -sb-danger-surface: #432a26;
+    -sb-code-keyword: #fe8019;
+    -sb-code-structure: #8ec07c;
+    -sb-code-math: #b8bb26;
+    -sb-code-literal: #d3869b;
+    -sb-code-link: #83a598;
+    -sb-error-line: #4a2a26;
+    -sb-reader-bar: rgba(40, 40, 40, 0.96);
+    -sb-reader-bar-clear: rgba(40, 40, 40, 0);
+    -sb-shelf-arrow: rgba(40, 40, 40, 0.9);
+    -sb-edge-highlight: #ebdbb2;
+    -sb-track: #504945;
+    -sb-well: #1d2021;
+    -sb-pile: #242424;
+    -sb-tip: #1d2021;
+    -sb-graph-grid: #7c6f64;
+    -sb-late: #fb4934;
+    -sb-today: #fabd2f;
+    -sb-link: #d3869b;
+    -sb-topic-text: #83a598;
+    -sb-terminal: #1d2021;
+    -sb-terminal-prompt: #b8bb26;
+    -sb-calendar-fallback: #83a598;
+    -sb-star: #fabd2f;
+    -sb-break: #b8bb26;
+    -sb-proposal: #8ec07c;
+    -sb-author: #fe8019;
+    -sb-ai-live: #fe8019;
+}
+
+/* Catppuccin Latte in high contrast. */
+.root.catppuccin-latte.contrast {
+    -sb-app: #ffffff;
+    -sb-deep: #ffffff;
+    -sb-panel: #ffffff;
+    -sb-raised: #ffffff;
+    -sb-column: #ffffff;
+    -sb-theater: #ffffff;
+    -sb-notice: #ffffff;
+    -sb-tip: #ffffff;
+    -sb-terminal: #ffffff;
+    -sb-well: #ffffff;
+    -sb-text: #11111b;
+    -sb-text-2: #11111b;
+    -sb-text-3: #5c5f77;
+    -sb-prompt: #5c5f77;
+    -sb-border: #4c4f69;
+    -sb-border-hover: #11111b;
+    -sb-key-edge: #4c4f69;
+    -sb-grid: #7c7f93;
+    -sb-graph-grid: #5c5f77;
+    -sb-hover-veil: rgba(0, 0, 0, 0.12);
+    -sb-row-hover: rgba(0, 0, 0, 0.08);
+    -sb-reader-bar: rgba(255, 255, 255, 0.97);
+    -sb-reader-bar-clear: rgba(255, 255, 255, 0);
+    -sb-shelf-arrow: rgba(255, 255, 255, 0.92);
+    -sb-edge-highlight: #11111b;
+    -sb-track: #7c7f93;
+}
+
+/* Catppuccin Mocha in high contrast. */
+.root.catppuccin-mocha.contrast {
+    -sb-app: #11111b;
+    -sb-deep: #11111b;
+    -sb-panel: #11111b;
+    -sb-raised: #11111b;
+    -sb-column: #11111b;
+    -sb-theater: #11111b;
+    -sb-notice: #11111b;
+    -sb-tip: #11111b;
+    -sb-terminal: #11111b;
+    -sb-well: #11111b;
+    -sb-text: #ffffff;
+    -sb-text-2: #ffffff;
+    -sb-text-3: #a6adc8;
+    -sb-prompt: #a6adc8;
+    -sb-border: #bac2de;
+    -sb-border-hover: #ffffff;
+    -sb-key-edge: #bac2de;
+    -sb-grid: #7f849c;
+    -sb-graph-grid: #a6adc8;
+    -sb-hover-veil: rgba(255, 255, 255, 0.16);
+    -sb-row-hover: rgba(255, 255, 255, 0.1);
+    -sb-reader-bar: rgba(17, 17, 27, 0.97);
+    -sb-reader-bar-clear: rgba(17, 17, 27, 0);
+    -sb-shelf-arrow: rgba(17, 17, 27, 0.92);
+    -sb-edge-highlight: #ffffff;
+    -sb-track: #7f849c;
+}
+
+/* Gruvbox in high contrast. */
+.root.gruvbox.contrast {
+    -sb-app: #1d2021;
+    -sb-deep: #1d2021;
+    -sb-panel: #1d2021;
+    -sb-raised: #1d2021;
+    -sb-column: #1d2021;
+    -sb-theater: #1d2021;
+    -sb-notice: #1d2021;
+    -sb-tip: #1d2021;
+    -sb-terminal: #1d2021;
+    -sb-well: #1d2021;
+    -sb-text: #fbf1c7;
+    -sb-text-2: #fbf1c7;
+    -sb-text-3: #bdae93;
+    -sb-prompt: #bdae93;
+    -sb-border: #d5c4a1;
+    -sb-border-hover: #fbf1c7;
+    -sb-key-edge: #d5c4a1;
+    -sb-grid: #928374;
+    -sb-graph-grid: #bdae93;
+    -sb-hover-veil: rgba(255, 255, 255, 0.16);
+    -sb-row-hover: rgba(255, 255, 255, 0.1);
+    -sb-reader-bar: rgba(29, 32, 33, 0.97);
+    -sb-reader-bar-clear: rgba(29, 32, 33, 0);
+    -sb-shelf-arrow: rgba(29, 32, 33, 0.92);
+    -sb-edge-highlight: #fbf1c7;
+    -sb-track: #928374;
+}
+
 /* Text */
 .label {
     -fx-text-fill: -sb-text;
