@@ -692,6 +692,10 @@ public final class VaultVersions {
     public List<Suggestion> downloadFromAuthor(Line line, java.util.function.Function<String, String> titles) throws IOException {
         Git git = git(line.folder());
         onBranch(git);
+        // Importar trilha clones only the last version: what the author and the user share needs the rest.
+        if (Files.exists(gitDir(line.folder()).resolve("shallow"))) {
+            git.run("fetch", "-q", "--unshallow", "origin");
+        }
         git.check("fetch", "-q", "origin");
         if (!git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
             return List.of();

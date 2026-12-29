@@ -147,4 +147,35 @@ class VersionsHistoryConflictTest {
                 "the user's versions of an author's track are not sent");
         assertNull(versions.history(track, 1).getFirst().message().equals("Novidades do autor") ? null : "x");
     }
+
+    @Test
+    void aShallowCloneOfTheAuthorGetsItsNewsToo() throws IOException {
+        Path remote = temp.resolve("autor.git");
+        git(temp, "init", "-q", "--bare", "--initial-branch=main", remote.toString());
+        Path author = temp.resolve("autor");
+        git(temp, "clone", "-q", remote.toUri().toString(), author.toString());
+        Files.writeString(author.resolve("limites.md"), "# Limites\n");
+        Files.writeString(author.resolve("series.md"), "# Séries\n");
+        git(author, "add", "-A");
+        git(author, "-c", "user.name=A", "-c", "user.email=a@x", "commit", "-q", "-m", "1");
+        Files.writeString(author.resolve("series.md"), "# Séries\n\n2");
+        git(author, "-c", "user.name=A", "-c", "user.email=a@x", "commit", "-q", "-am", "2");
+        git(author, "push", "-q", "origin", "HEAD:main");
+
+        Path mine = temp.resolve("minha");
+        git(temp, "clone", "-q", "--depth", "1", remote.toUri().toString(), mine.toString());
+        VaultVersions.markFromAuthor(mine);
+        VaultVersions versions = versions(mine);
+        Files.writeString(mine.resolve("limites.md"), "# Limites\n\nminha");
+        versions.save(line(mine));
+        Files.writeString(author.resolve("limites.md"), "# Limites\n\ndo autor");
+        Files.writeString(author.resolve("series.md"), "# Séries\n\n3");
+        git(author, "-c", "user.name=A", "-c", "user.email=a@x", "commit", "-q", "-am", "3");
+        git(author, "push", "-q");
+
+        List<VaultVersions.Suggestion> suggestions = versions.downloadFromAuthor(line(mine), id -> null);
+        assertEquals("# Limites\n\nminha", Files.readString(mine.resolve("limites.md")));
+        assertEquals("# Séries\n\n3", Files.readString(mine.resolve("series.md")));
+        assertEquals(List.of("c1"), suggestions.stream().map(VaultVersions.Suggestion::cardId).toList());
+    }
 }
