@@ -127,6 +127,29 @@ class TrackGraphBridgeTest {
     }
 
     @Test
+    void aFinishedModulePreviewsTheLastCardOfTheChain() {
+        Track track = new Track("t", "T", "#fff", "t");
+        track.states().add(new io.github.luanfrombrazil.kvasir.track.StateOption(
+                "done", "Concluído", "#3a8f5c", io.github.luanfrombrazil.kvasir.track.StateOption.Category.DONE));
+        Card course = new Card("a", "Cálculo II", "t/calculo-ii.tex");
+        Card limits = new Card("b", "Limites", "t/calculo-ii/limites.tex");
+        Card derivatives = new Card("c", "Derivadas", "t/calculo-ii/derivadas.tex");
+        Card integrals = new Card("d", "Integrais", "t/calculo-ii/integrais.tex");
+        derivatives.dependencies().add("b");
+        integrals.dependencies().add("c");
+        // In the file the last one of the chain comes first.
+        for (Card c : List.of(integrals, limits, derivatives)) {
+            c.properties().add(new io.github.luanfrombrazil.kvasir.property.StateProperty("done"));
+            course.innerCards().add(c);
+        }
+        track.cards().add(course);
+
+        var binder = (Look.Container) TrackGraphBridge.build(track, track.cards(), c -> "").cards().get("a").look();
+
+        assertEquals(List.of("Integrais"), binder.preview().stream().filter(Look.Dot::current).map(Look.Dot::title).toList());
+    }
+
+    @Test
     void theCardsOwnTypeCountsAndInnerCardsMakeAModule() {
         Track track = new Track("t", "T", "#fff", "t");
         Card own = new Card("a", "Ideia", "t/ideia.tex");

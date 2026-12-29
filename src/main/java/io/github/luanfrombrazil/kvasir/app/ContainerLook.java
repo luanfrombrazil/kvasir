@@ -54,7 +54,8 @@ final class ContainerLook {
 
     /**
      * Where the work inside a Módulo is now: the first card in progress, along the chain; else the
-     * first one that can be done; null when every one is done or blocked.
+     * first one that can be done; when every one is done, the last one along the chain, where the
+     * work ended; null when the rest are blocked.
      */
     private static Card current(Track track, java.util.Collection<Card> cards, Map<String, Integer> columns,
                                 Map<String, Card> inner) {
@@ -71,6 +72,16 @@ final class ContainerLook {
             if (order < bestRank) {
                 bestRank = order;
                 best = c;
+            }
+        }
+        if (best == null && !cards.isEmpty() && cards.stream().allMatch(c -> TrackGraphBridge.isDone(track, c))) {
+            int lastColumn = -1;
+            for (Card c : cards) {
+                int column = Connections.column(c, inner, columns);
+                if (column >= lastColumn) {
+                    lastColumn = column;
+                    best = c;
+                }
             }
         }
         return best;
