@@ -404,7 +404,8 @@ final class AiBridge {
 
         return new VBox(0, SettingsPages.row("Servidor MCP", new HBox(8, state, on)),
                 SettingsPages.row("Porta", port), SettingsPages.row("Token", tokenRow),
-                SettingsPages.row("Conectar", connect), SettingsPages.row("", connected));
+                SettingsPages.row("Conectar", connect), SettingsPages.row("", connected),
+                new McpTextsPage(texts()).build());
     }
 
     /** The line under the switch: where the server listens, why it could not, or Desligado. */

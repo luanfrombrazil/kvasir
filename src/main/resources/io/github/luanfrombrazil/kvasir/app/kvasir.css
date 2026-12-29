@@ -2221,6 +2221,16 @@
     -fx-text-fill: -sb-blocked;
 }
 
+/* Configurações › IA (MCP): what the AI reads, as the user writes it (M-37). */
+.mcp-text {
+    -fx-font-family: "JetBrains Mono", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.mcp-text-buttons {
+    -fx-padding: 0 0 10 0;
+}
+
 .settings-group-head {
     -fx-padding: 6 0 2 0;
 }
