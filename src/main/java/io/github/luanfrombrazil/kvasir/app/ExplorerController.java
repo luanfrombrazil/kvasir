@@ -62,7 +62,8 @@ final class ExplorerController {
             // Right click on a card or a track: its menu (menus de contexto, 2.1 and 2.2).
             cell.setOnContextMenuRequested(e -> {
                 MainView.Entry entry = cell.getItem();
-                if (entry == null || entry.track() == null) {
+                if (entry == null || entry.track() == null || proposed(entry)) {
+                    e.consume();
                     return;
                 }
                 if (entry.card() == null && entry.track() == main.vault.inbox()) {
@@ -88,7 +89,7 @@ final class ExplorerController {
         main.explorer.setOnMouseClicked(e -> {
             TreeItem<MainView.Entry> item = main.explorer.getSelectionModel().getSelectedItem();
             if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY && e.getClickCount() == 2 && item != null
-                    && item.getValue() != null && item.getValue().card() != null) {
+                    && item.getValue() != null && item.getValue().card() != null && !proposed(item.getValue())) {
                 MainView.Entry entry = item.getValue();
                 main.reveal(entry);
                 main.notes.closeNoteEditor();
@@ -111,7 +112,7 @@ final class ExplorerController {
                     List<String> ids = new ArrayList<>();
                     for (TreeItem<MainView.Entry> item : List.copyOf(main.explorer.getSelectionModel().getSelectedItems())) {
                         if (item != null && item.getValue() != null && item.getValue().card() != null
-                                && main.cardIn(item.getValue().card().id()) != null) {
+                                && !proposed(item.getValue()) && main.cardIn(item.getValue().card().id()) != null) {
                             ids.add(item.getValue().card().id());
                         }
                     }
@@ -176,7 +177,7 @@ final class ExplorerController {
     private void dragBetweenTracks(TreeCell<MainView.Entry> cell) {
         cell.setOnDragDetected(e -> {
             MainView.Entry entry = cell.getItem();
-            if (entry == null || entry.card() == null) {
+            if (entry == null || entry.card() == null || proposed(entry)) {
                 return;
             }
             javafx.scene.input.Dragboard board = cell.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
@@ -298,6 +299,9 @@ final class ExplorerController {
 
     /** One row of the explorer: the icon of what it is, the name and, for a track, how many cards it has. */
     private javafx.scene.Node explorerRow(MainView.Entry entry) {
+        if (proposed(entry)) {
+            return proposedRow(entry);
+        }
         Label name = new Label(entry.label());
         name.setMinWidth(0);
         name.setMaxWidth(Double.MAX_VALUE);
@@ -405,6 +409,56 @@ final class ExplorerController {
                 into.getChildren().add(item);
             }
         }
+        addProposed(into, track, parent == null ? null : parent.id(), search);
+    }
+
+    /** The cards the AI proposed at this level, after the real ones, with the cards proposed inside them (M-23). */
+    private void addProposed(TreeItem<MainView.Entry> into, Track track, String parentId, String search) {
+        if (main.ai == null) {
+            return;
+        }
+        io.github.luanfrombrazil.kvasir.mcp.Draft draft = main.ai.draft();
+        for (io.github.luanfrombrazil.kvasir.mcp.Draft.Change change : draft.changes()) {
+            if (change.kind() != io.github.luanfrombrazil.kvasir.mcp.Draft.Kind.CREATE_CARD || !track.id().equals(change.trackId())
+                    || !java.util.Objects.equals(parentId, change.text("parent"))) {
+                continue;
+            }
+            Card preview = io.github.luanfrombrazil.kvasir.mcp.ProposedCard.preview(draft, change);
+            TreeItem<MainView.Entry> item = new TreeItem<>(new MainView.Entry(track, preview, null));
+            item.setExpanded(true);
+            addProposed(item, track, preview.id(), search);
+            if (search.isEmpty() || !item.getChildren().isEmpty()
+                    || preview.title().toLowerCase(java.util.Locale.ROOT).contains(search)) {
+                into.getChildren().add(item);
+            }
+        }
+    }
+
+    /** Whether the row is of a card the AI proposed, not yet accepted. */
+    static boolean proposed(MainView.Entry entry) {
+        return entry != null && entry.card() != null && entry.card().id().startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE);
+    }
+
+    /** The row of a proposed card: teal, with the check and the X of its ghost. */
+    private javafx.scene.Node proposedRow(MainView.Entry entry) {
+        Label name = new Label(entry.label());
+        name.getStyleClass().add("explorer-proposed");
+        name.setMinWidth(0);
+        name.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(name, Priority.ALWAYS);
+        String changeId = entry.card().id().substring(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE.length());
+        Button accept = new Button("✓");
+        accept.getStyleClass().add("proposal-accept");
+        accept.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        accept.setOnAction(e -> main.ai.accept(List.of(changeId)));
+        Button refuse = new Button("✕");
+        refuse.getStyleClass().add("proposal-refuse");
+        refuse.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        refuse.setOnAction(e -> main.ai.refuse(List.of(changeId)));
+        HBox row = new HBox(8, io.github.luanfrombrazil.kvasir.ui.Icons.icon("square", 14,
+                io.github.luanfrombrazil.kvasir.ui.Palette.PROPOSAL), name, accept, refuse);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return row;
     }
 
     private boolean collectPath(List<Card> level, Card target) {

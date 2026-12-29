@@ -969,6 +969,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     // The AI (MCP, M-1 to M-12)
 
     AiBridge ai;
+    /** Aceitar tudo and Recusar tudo over a graph with proposals (M-24). */
+    final ProposalsToast proposalsToast = new ProposalsToast(graphArea, new ProposalsToast.Actions() {
+        @Override
+        public void accept(List<String> changeIds) {
+            ai.accept(changeIds);
+        }
+
+        @Override
+        public void refuse(List<String> changeIds) {
+            ai.refuse(changeIds);
+        }
+    });
 
     private AiMenu aiMenu;
 
@@ -1207,6 +1219,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The AI proposed, or the user answered a proposal: the graph and the deck page draw them again. */
     private void proposalsChanged() {
         aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
+        if (explorerPane != null) {
+            explorerPane.rebuildExplorer();
+        }
         if (editor != null) {
             showLevel(false);
         } else {
@@ -2037,6 +2052,21 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 showLevel(false);
                 return;
             }
+            if (ExplorerController.proposed(entry)) {
+                // A proposed card is a ghost in the graph of its parent: shown there, if that is a real card.
+                var change = ai.draft().find(entry.card().id().substring(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE.length()));
+                String parentId = change == null ? null : change.text("parent");
+                if (parentId != null && parentId.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)) {
+                    return;
+                }
+                Card parent = parentId == null ? null : locate(parentId).map(Located::card).orElse(null);
+                if (editor.parent() != parent) {
+                    editor.open(parent);
+                    showLevel(true);
+                }
+                graphView.focusCard(entry.card().id());
+                return;
+            }
             if (editor.parent() != entry.parent()) {
                 editor.open(entry.parent());
                 showLevel(true);
@@ -2053,6 +2083,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 ai == null ? null : ai.draft(), media.graphContext);
         TrackGraphBridge.View data = proposals.view();
         graphView.setProposals(proposals.marks(), proposals.edges());
+        if (ai != null) {
+            java.util.Set<String> here = new java.util.LinkedHashSet<>(proposals.edges().values());
+            proposals.marks().values().forEach(mark -> here.add(mark.changeId()));
+            proposalsToast.show(here, editor.track(), ai.draft());
+        }
         if (fresh) {
             composer.stop();
             graphView.show(data.graph(), data.cards(), fileNotes());

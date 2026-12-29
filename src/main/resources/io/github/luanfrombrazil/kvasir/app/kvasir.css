@@ -4114,6 +4114,31 @@
     -fx-border-width: 0 0 0 3;
 }
 
+/* The rows of the explorer of the cards the AI proposed (M-23) */
+.label.explorer-proposed {
+    -fx-text-fill: -sb-proposal;
+}
+
+.explorer .proposal-accept,
+.explorer .proposal-refuse {
+    -fx-padding: 0 6 0 6;
+    -fx-font-size: 11px;
+}
+
+/* The notice over a graph with proposals (M-24) */
+.proposals-toast {
+    -fx-border-color: -sb-proposal;
+}
+
+.label.proposals-count {
+    -fx-text-fill: -sb-proposal;
+    -fx-padding: 0 4 0 0;
+}
+
+.proposals-scope {
+    -fx-padding: 2 8 2 8;
+}
+
 .proposal-accept {
     -fx-background-color: -sb-proposal;
     -fx-text-fill: -sb-on-color;
