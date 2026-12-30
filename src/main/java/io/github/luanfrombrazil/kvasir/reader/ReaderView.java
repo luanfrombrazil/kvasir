@@ -270,11 +270,6 @@ public final class ReaderView extends StackPane {
         return view;
     }
 
-    /** For tests and the app: whether the controls are showing. */
-    public boolean controlsShown() {
-        return controls.isVisible();
-    }
-
     public void setControlsShown(boolean shown) {
         if (shown == controls.isVisible()) {
             return;
@@ -666,18 +661,9 @@ public final class ReaderView extends StackPane {
         return pages.where();
     }
 
-    public double progressValue() {
-        return pages.progress();
-    }
-
     /** Lets go of the file: called when the tab closes. */
     public void close() {
         pages.close();
-    }
-
-    public void showContents() {
-        setControlsShown(true);
-        openDrawer(ReaderDrawer.Tab.CONTENTS);
     }
 
     public void showAa() {

@@ -22,6 +22,10 @@ public final class OnlineBooks implements BookSource {
 
     @Override
     public List<Reference> find(String query) throws IOException {
+        // Nothing to look for: no trip to the network.
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
         Matcher doi = DOI.matcher(query);
         if (doi.find()) {
             String json = get("https://api.crossref.org/works/" + encode(doi.group()));

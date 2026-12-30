@@ -90,6 +90,14 @@ public final class McpServer implements AutoCloseable {
             }
             byte[] bytes = exchange.getRequestBody().readNBytes(MAX_BODY + 1);
             if (bytes.length > MAX_BODY) {
+                // The rest is read and dropped (up to a bound), so the client, still sending, gets the
+                // answer instead of a closed connection.
+                java.io.InputStream rest = exchange.getRequestBody();
+                long dropped = 0;
+                byte[] buffer = new byte[64 * 1024];
+                for (int read; dropped < 8L * MAX_BODY && (read = rest.read(buffer)) > 0; ) {
+                    dropped += read;
+                }
                 send(exchange, 413, error(null, -32600, "Pedido grande demais"));
                 return;
             }

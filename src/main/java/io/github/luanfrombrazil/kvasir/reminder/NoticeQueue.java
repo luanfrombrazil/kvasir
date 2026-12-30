@@ -52,7 +52,13 @@ public final class NoticeQueue {
             waiting.addAll(source.between(last, now));
             last = now;
         }
-        postponed.removeIf(due -> !due.at().isAfter(now) && waiting.add(due));
+        for (Due due : List.copyOf(postponed)) {
+            if (!due.at().isAfter(now)) {
+                postponed.remove(due);
+                firstAt.remove(due);
+                waiting.add(due);
+            }
+        }
         if (silent) {
             return List.of();
         }
@@ -63,8 +69,13 @@ public final class NoticeQueue {
 
     /** The same notice again, later. */
     public void postpone(Due due, LocalDateTime to) {
-        postponed.add(due.at(to));
+        Due later = due.at(to);
+        postponed.add(later);
+        // When it first came: a notice postponed past the closing of the app comes again when it opens.
+        firstAt.put(later, firstAt.getOrDefault(due, due.at()));
     }
+
+    private final java.util.Map<Due, LocalDateTime> firstAt = new java.util.HashMap<>();
 
     public int held() {
         return waiting.size();
@@ -72,7 +83,9 @@ public final class NoticeQueue {
 
     /** Where to go on from the next time the app opens; what was still held comes again. */
     public LocalDateTime checked() {
-        return waiting.stream().map(Due::at).min(Comparator.naturalOrder())
+        return java.util.stream.Stream.concat(waiting.stream().map(Due::at),
+                        postponed.stream().map(due -> firstAt.getOrDefault(due, due.at())).filter(at -> !at.isAfter(last)))
+                .min(Comparator.naturalOrder())
                 .map(first -> first.minusSeconds(1)).orElse(last);
     }
 }

@@ -35,11 +35,6 @@ final class MediaController {
     private final io.github.luanfrombrazil.kvasir.project.RepositoryFetcher repositoryFetcher =
             new io.github.luanfrombrazil.kvasir.project.RepositoryFetcher(repositorySource);
 
-    /** For tests: where the data of the repositories comes from, instead of the network. */
-    static void useRepositorySource(io.github.luanfrombrazil.kvasir.project.RepositorySource source) {
-        repositorySource = source;
-    }
-
     private void fetchAllRepositories(List<Card> cards) {
         for (Card card : CardTree.all(cards)) {
             fetchRepository(card);

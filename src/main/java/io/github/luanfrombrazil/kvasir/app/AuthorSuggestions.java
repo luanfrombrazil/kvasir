@@ -59,6 +59,8 @@ final class AuthorSuggestions {
             }
             return found;
         } catch (IOException | RuntimeException e) {
+            // Not quietly: the suggestions would vanish with nothing said.
+            io.github.luanfrombrazil.kvasir.log.Log.error("Sugestões do autor não lidas", e);
             return List.of();
         }
     }
@@ -158,6 +160,7 @@ final class AuthorSuggestions {
                 try {
                     theirs = Vault.cardOf(yaml);
                 } catch (RuntimeException unreadable) {
+                    io.github.luanfrombrazil.kvasir.log.Log.error("Sugestão do autor não lida: " + suggestion.key(), unreadable);
                     theirs = card;
                 }
             }

@@ -445,6 +445,13 @@ public final class Vault implements AutoCloseable {
             return;
         }
         String oldBase = baseName(card);
+        // Checked before anything moves: a note renamed halfway would lose its inner graph's folder.
+        if (Files.exists(root.resolve(newRelative))) {
+            throw new IOException("Já existe uma nota chamada " + newBase);
+        }
+        if (Files.isDirectory(root.resolve(withoutExtension(oldRelative))) && Files.exists(root.resolve(withoutExtension(newRelative)))) {
+            throw new IOException("Já existe uma pasta chamada " + newBase + " ao lado da nota");
+        }
         Files.move(root.resolve(oldRelative), root.resolve(newRelative));
         card.setNotePath(newRelative);
 

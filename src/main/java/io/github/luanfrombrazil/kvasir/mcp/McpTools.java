@@ -44,9 +44,6 @@ public final class McpTools {
             return data;
         }
 
-        public String firstText() {
-            return content.isEmpty() ? "" : String.valueOf(content.getFirst().get("text"));
-        }
     }
 
     private static Map<String, Object> textItem(String text) {
@@ -55,6 +52,9 @@ public final class McpTools {
         item.put("text", text);
         return item;
     }
+
+    /** The longest title or name a proposal may have. */
+    static final int MAX_TITLE = 300;
 
     private record Tool(String name, String title, Map<String, Object> schema, boolean readOnly,
                         Function<Args, Result> run) {
@@ -122,6 +122,12 @@ public final class McpTools {
                     if (value == null || value instanceof String text && text.isBlank()) {
                         return Result.failure("Falta o argumento " + key);
                     }
+                }
+            }
+            // A title or a name is a line, not a text: past this it would break the cards and the bars.
+            for (String key : List.of("title", "name")) {
+                if (given.get(key) instanceof String line && line.strip().length() > MAX_TITLE) {
+                    return Result.failure("O argumento " + key + " passa de " + MAX_TITLE + " caracteres");
                 }
             }
             // A list given as one text (tasks: "a, b") would be dropped quietly.

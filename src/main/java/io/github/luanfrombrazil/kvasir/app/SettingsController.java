@@ -737,12 +737,6 @@ final class SettingsController {
         return GraphSettingsWindow.pane(main.layouts, main.parameters, main::onLayoutSetting, main::onViewSetting, wheel);
     }
 
-    private static Node labeled(String text, Node control) {
-        Label label = new Label(text);
-        label.getStyleClass().add("label-text");
-        return new VBox(6, label, control);
-    }
-
     /** Flashcards: the scheduler, the limits of a day, the steps, the intervals, the order, the leeches and the keys. */
     private Node flashcardsPage() {
         var settings = main.flashcardSettings;

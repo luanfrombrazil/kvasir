@@ -73,11 +73,6 @@ public final class VideosProperty implements Property {
         videos.set(index, videos.get(index).withWatched(watched));
     }
 
-    /** Whether there are videos and every one is watched. */
-    public boolean allWatched() {
-        return !videos.isEmpty() && videos.stream().allMatch(Video::watched);
-    }
-
     /** A pasted link; the data comes later. */
     public void add(String url) {
         videos.add(new Video(url.strip()));

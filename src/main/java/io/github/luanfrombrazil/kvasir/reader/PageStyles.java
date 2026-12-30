@@ -34,16 +34,8 @@ public final class PageStyles {
             return new Look(value, titles, dropCap, colored, ornament);
         }
 
-        public Look withTitles(String value) {
-            return new Look(body, value, dropCap, colored, ornament);
-        }
-
         public Look withDropCap(int value) {
             return new Look(body, titles, value, colored, ornament);
-        }
-
-        public Look withColored(boolean value) {
-            return new Look(body, titles, dropCap, value, ornament);
         }
 
         public Look withOrnament(boolean value) {

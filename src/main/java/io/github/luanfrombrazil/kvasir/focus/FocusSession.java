@@ -103,7 +103,12 @@ public final class FocusSession {
 
     /** The minutes of the whole session that have passed. */
     public double elapsedMinutes() {
-        return blocks.stream().limit(index).mapToInt(Block::minutes).sum() + inBlock.toMillis() / 60_000.0;
+        // Ended, the clock stays at the length of the session, however long it ran past it.
+        if (over()) {
+            return blocks.stream().mapToInt(Block::minutes).sum();
+        }
+        return blocks.stream().limit(index).mapToInt(Block::minutes).sum()
+                + Math.min(inBlock.toMillis(), length().toMillis()) / 60_000.0;
     }
 
     /** "Foco 2 de 4", or the name of the break. */

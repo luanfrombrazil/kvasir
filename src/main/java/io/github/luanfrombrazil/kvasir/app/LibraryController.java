@@ -512,10 +512,6 @@ final class LibraryController {
         };
     }
 
-    /**
-     * While a book is shown the window takes the theme of its page (the app's own, Escuro, Claro or
-     * Sépia), so nothing changes color under the mouse. Without a reader, the app's theme comes back.
-     */
     /** The reader the Flashbang! is asking about now, or null. */
     private io.github.luanfrombrazil.kvasir.reader.ReaderView warning;
 
@@ -523,15 +519,15 @@ final class LibraryController {
     private final java.util.Set<io.github.luanfrombrazil.kvasir.reader.ReaderView> flashAllowed =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
-    /**
-     * Whether the reader would show a light page all at once in a dark window: the transition
-     * off and the user asked to be warned in Aparência.
-     */
     /** Whether the Flashbang! asks: only for a book being put on screen, light in a dark window, not let yet. */
     static boolean warns(boolean shown, boolean flashes, boolean allowed) {
         return shown && flashes && !allowed;
     }
 
+    /**
+     * Whether the reader would show a light page all at once in a dark window: the transition
+     * off and the user asked to be warned in Aparência.
+     */
     private boolean flashes(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         var scene = main.getScene();
         if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
@@ -542,13 +538,13 @@ final class LibraryController {
         return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
     }
 
-    /**
-     * Flashbang!: the page stays covered in the color of the window while the user chooses to
-     * open it so, or with the page in the colors of the app (the App page of the reader).
-     */
     /** A book shown while another one's Flashbang! was open. */
     private io.github.luanfrombrazil.kvasir.reader.ReaderView waitingWarning;
 
+    /**
+     * Flashbang!: the page stays covered in the color of the window while the user chooses to
+     * open it so, or with the page in a dark one (the App page when the app is dark).
+     */
     private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         if (warning != null) {
             // Another book is asking: this one asks once that answer is given, if still shown.
@@ -592,7 +588,9 @@ final class LibraryController {
     }
 
     /**
-     * The window takes the page's theme; a book being shown (opened, its tab chosen, the Estante
+     * While a book is shown the window takes the theme of its page (the app's own, Escuro, Claro or
+     * Sépia), so nothing changes color under the mouse; without a reader, the app's theme comes back.
+     * A book being shown (opened, its tab chosen, the Estante
      * come back to it) may first ask the Flashbang!. A change of the page in the Aa panel, or of
      * the app's theme, never asks.
      *

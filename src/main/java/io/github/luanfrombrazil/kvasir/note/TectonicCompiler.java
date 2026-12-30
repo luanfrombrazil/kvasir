@@ -241,6 +241,9 @@ public final class TectonicCompiler {
             Matcher position = TEX_LINE.matcher(line);
             Matcher other = GENERAL_ERROR.matcher(line);
             if (tex.matches()) {
+                if (pending != null) {
+                    general.add(new Problem(0, explained(pending)));
+                }
                 pending = tex.group(1);
             } else if (position.matches() && pending != null) {
                 withLine.add(new Problem(Integer.parseInt(position.group(1)), pending));
@@ -249,7 +252,19 @@ public final class TectonicCompiler {
                 general.add(new Problem(0, other.group(1)));
             }
         }
+        // An error TeX gives no line for, such as the end of the file reached inside braces: not lost.
+        if (pending != null) {
+            general.addFirst(new Problem(0, explained(pending)));
+        }
         withLine.addAll(general);
         return withLine;
+    }
+
+    /** What some errors without a line mean, said with them. */
+    private static String explained(String error) {
+        if (error.startsWith("File ended while scanning") || error.startsWith("Emergency stop")) {
+            return error + " (uma chave { ou um ambiente \\begin ficou sem fechar)";
+        }
+        return error;
     }
 }

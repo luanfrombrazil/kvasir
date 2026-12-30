@@ -21,6 +21,17 @@ public final class YouTubeSource implements VideoSource {
         } catch (IOException ignored) {
             // the date and the length are a bonus: the video keeps its title and channel without them
         }
+        // The page comes now and then without them (another variant of it): asked once more.
+        if (YouTube.publishedIn(page) == null || YouTube.durationIn(page) == null) {
+            try {
+                String again = new String(get(YouTube.pageUrl(url)), StandardCharsets.UTF_8);
+                if (YouTube.publishedIn(again) != null || YouTube.durationIn(again) != null) {
+                    page = again;
+                }
+            } catch (IOException ignored) {
+                // as it was
+            }
+        }
         try {
             Info info = YouTube.fromOEmbed(json, YouTube.publishedIn(page));
             return new Info(info.title(), info.channel(), info.published(), info.thumbnailUrl(), YouTube.durationIn(page));

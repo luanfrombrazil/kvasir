@@ -107,10 +107,6 @@ final class ForceSimulation implements LayoutRun {
         return true;
     }
 
-    public void reheat() {
-        alpha = Math.max(alpha, 0.6);
-    }
-
     @Override
     public Map<String, Point> positions() {
         Map<String, Point> output = new HashMap<>();

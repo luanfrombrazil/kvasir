@@ -343,12 +343,6 @@ final class DatesSection implements PropertySection {
         return rows;
     }
 
-    private static String repeatName(String rule) {
-        io.github.luanfrombrazil.kvasir.property.RecurrenceRule parsed =
-                io.github.luanfrombrazil.kvasir.property.RecurrenceRule.parse(rule);
-        return parsed == null ? rule : parsed.describe();
-    }
-
     /** "14:00", "14h", "9:30" or "9"; null when it is not a time. */
     static java.time.LocalTime parseTime(String text) {
         String clean = text.strip().toLowerCase(java.util.Locale.ROOT).replace('h', ':');

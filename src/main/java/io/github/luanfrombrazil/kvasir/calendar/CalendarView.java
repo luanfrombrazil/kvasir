@@ -134,10 +134,6 @@ public final class CalendarView extends BorderPane {
         refresh();
     }
 
-    public LocalDate shownDay() {
-        return shown;
-    }
-
     /** Draws everything again from the source. */
     public void refresh() {
         if (source == null) {

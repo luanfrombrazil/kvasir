@@ -81,8 +81,4 @@ public record CardData(String id, String title, Color stateColor, double progres
         return (int) tasks.stream().filter(Task::done).count();
     }
 
-    public CardData withLook(Look newLook) {
-        return new CardData(id, title, stateColor, progress, weight, tasks, details, hasInnerGraph, showsProgress,
-                inError, isFile, newLook, headline, about);
-    }
 }
