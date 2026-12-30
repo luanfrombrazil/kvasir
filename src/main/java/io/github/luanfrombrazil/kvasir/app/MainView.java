@@ -129,6 +129,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     final List<Doc> docs = new ArrayList<>();
     /** The document showing in the center, or null while a module shows. */
     Doc activeDoc;
+    /** The book read last, until the user goes back to the shelf: the Estante opens it again. */
+    Doc lastReading;
     final BorderPane workspace = new BorderPane();
 
     javafx.scene.Node workspaceCenter() {
@@ -827,7 +829,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     void openModule(io.github.luanfrombrazil.kvasir.shell.BarModule module) {
         switch (module.kind()) {
-            case VIEW -> showView(module.id());
+            case VIEW -> {
+                // The Estante, left for another module while a book was open, comes back to that book.
+                if (SHELF.equals(module.id()) && lastReading != null && docs.contains(lastReading)
+                        && activeDoc != lastReading) {
+                    showDoc(lastReading);
+                } else {
+                    if (SHELF.equals(module.id())) {
+                        lastReading = null;
+                    }
+                    showView(module.id());
+                }
+            }
             case PANEL -> togglePanel(module.id());
             case ACTION -> AppModule.find(appModules(), module.id()).ifPresent(found -> found.opened().run());
         }
@@ -1606,6 +1619,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         if (doc.reading()) {
+            lastReading = doc;
             library.showReader(doc);
             return;
         }

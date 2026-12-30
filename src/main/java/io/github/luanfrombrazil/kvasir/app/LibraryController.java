@@ -409,6 +409,7 @@ final class LibraryController {
         return new io.github.luanfrombrazil.kvasir.reader.ReaderView.Host() {
             @Override
             public void back() {
+                main.lastReading = null;
                 main.showView(main.SHELF);
             }
 
