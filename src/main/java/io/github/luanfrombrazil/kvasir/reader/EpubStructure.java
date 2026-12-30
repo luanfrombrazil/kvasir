@@ -124,6 +124,12 @@ final class EpubStructure {
             }
             Element element = raw.element();
             Role role;
+            if (inMatter(element)) {
+                // The table of contents or the imprint of the book: its first title, and lines.
+                roles[i] = titled ? null : Role.CHAPTER;
+                titled = true;
+                continue;
+            }
             if (raw.level() > 0) {
                 // A file that starts in the middle of a chapter has only its sections.
                 int rank = raw.level() - top + (started && !titled && top > 1 ? 1 : 0);
@@ -243,6 +249,21 @@ final class EpubStructure {
             alone = isAlone(e);
         }
         return null;
+    }
+
+    /**
+     * Whether the block is in the table of contents or the imprint ({@code epub:type} "toc",
+     * "imprint", "copyright-page"…), where the entries are often set as headings and the lines
+     * as centered titles.
+     */
+    private static boolean inMatter(Element element) {
+        for (Node node = element; node instanceof Element e; node = node.getParentNode()) {
+            if (types(e).matches(".* (toc|doc-toc|landmarks|page-list|imprint|copyright-page|colophon|doc-colophon"
+                    + "|imprimatur|errata|doc-errata) .*")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String types(Element element) {

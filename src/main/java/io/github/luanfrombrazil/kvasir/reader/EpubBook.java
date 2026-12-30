@@ -148,7 +148,8 @@ public final class EpubBook {
     private static final Pattern UNNUMBERED = Pattern.compile(
             "(?:pref[aá]cio|pr[oó]logo|ep[ií]logo|posf[aá]cio|introdu|apresenta|agradec|sum[aá]rio|[ií]ndice|gloss|refer[eê]nc"
                     + "|bibliog|notas|sobre |cr[eé]ditos|capa|folha de rosto|dedicat|ap[eê]ndice|anexo|preface|prologue|epilogue"
-                    + "|foreword|introduction|acknowledg|contents|index|notes|about |copyright|cover|dedication|appendix).*",
+                    + "|foreword|introduction|acknowledg|contents|index|notes|about |copyright|cover|dedication|appendix"
+                    + "|ficha t[eé]cnica|colof[aã]o|colophon|imprint|direitos|table of contents).*",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** The number a label carries, "3" of "Capítulo 3" or "3.4", or "". */
@@ -210,7 +211,7 @@ public final class EpubBook {
         List<EpubStructure.Raw> raws = new ArrayList<>();
         NodeList bodies = page.getElementsByTagNameNS("*", "body");
         if (bodies.getLength() > 0) {
-            collect(bodies.item(0), raws);
+            collect(bodies.item(0), raws, styles);
         }
         List<EpubTable> tables = EpubTable.find(raws, styles);
         return new Page(EpubStructure.name(raws, styles, labels, EpubTable.roles(tables, raws)), tables);
@@ -253,7 +254,7 @@ public final class EpubBook {
      * are gathered into one paragraph, which only ends where a block starts (a paragraph, a div,
      * a heading, a list item) or at two line breaks in a row. A block with blocks inside is split into them.
      */
-    private static void collect(Node node, List<EpubStructure.Raw> into) {
+    private static void collect(Node node, List<EpubStructure.Raw> into, EpubStyles styles) {
         StringBuilder paragraph = new StringBuilder();
         boolean afterBreak = false;
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
@@ -289,10 +290,14 @@ public final class EpubBook {
                 flush(child, name.charAt(1) - '0', paragraph, into);
             } else if (PARAGRAPHS.contains(name) || BLOCKS.contains(name) || hasBlocks(child)) {
                 flush(node, 0, paragraph, into);
-                collect(child, into);
+                collect(child, into, styles);
             } else {
                 // An inline element: its text joins the paragraph, with the spaces around it as written.
                 boolean first = paragraph.toString().isBlank();
+                if (first && smallCapitals(child, node, styles)) {
+                    paragraph.append(sentenceCase(child.getTextContent()));
+                    continue;
+                }
                 inline(child, paragraph);
                 if (first && isNumber(child)) {
                     paragraph.append(BREAK);
@@ -320,6 +325,31 @@ public final class EpubBook {
             }
             first &= child.getTextContent().isBlank();
         }
+    }
+
+    /**
+     * Whether an element opens its paragraph with words typed in capitals and set smaller, as
+     * small capitals are faked ("<small>TODOS OS MORALISTAS</small> em que..."). The reader sets
+     * the text in one size, so these words would read as shouting.
+     */
+    private static boolean smallCapitals(Node node, Node parent, EpubStyles styles) {
+        String text = node.getTextContent().strip();
+        if (!text.matches(".*\\p{L}{2}.*\\s.*\\p{L}{2}.*") || !text.equals(text.toUpperCase(java.util.Locale.ROOT))
+                || !(node instanceof Element element) || !(parent instanceof Element around)) {
+            return false;
+        }
+        return nameOf(element).equals("small") || styles.size(element) < styles.size(around) * 0.9;
+    }
+
+    /** "TODOS OS MORALISTAS " as "Todos os moralistas ", spaces kept. */
+    private static String sentenceCase(String text) {
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < lower.length(); i++) {
+            if (Character.isLetter(lower.charAt(i))) {
+                return lower.substring(0, i) + Character.toUpperCase(lower.charAt(i)) + lower.substring(i + 1);
+            }
+        }
+        return lower;
     }
 
     private static boolean isNumber(Node node) {
