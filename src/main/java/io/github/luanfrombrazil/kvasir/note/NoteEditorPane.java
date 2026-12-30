@@ -477,6 +477,16 @@ public final class NoteEditorPane extends BorderPane {
         reading.getStyleClass().add("icon-button");
         reading.setTooltip(new javafx.scene.control.Tooltip("Só leitura"));
         reading.setOnAction(e -> setReading(reading.isSelected()));
+        // The paper beside the code can be put away, to see only the note.
+        ToggleButton paperButton = new ToggleButton();
+        paperButton.setGraphic(Icons.icon("panel", 16));
+        paperButton.getStyleClass().add("icon-button");
+        paperButton.setTooltip(new javafx.scene.control.Tooltip("Mostrar o PDF ao lado"));
+        paperButton.setSelected(true);
+        paperButton.setOnAction(e -> {
+            paperHidden = !paperButton.isSelected();
+            arrange();
+        });
 
         // As in the screens: a tab with the file's name, then a toolbar over the code.
         Label fileName = new Label(texFile.get().getFileName().toString(), Icons.icon("file", 14));
@@ -525,7 +535,7 @@ public final class NoteEditorPane extends BorderPane {
         Pane toolSpace = new Pane();
         HBox.setHgrow(toolSpace, Priority.ALWAYS);
         HBox tools = new HBox(2, undo, redo, divider(), headings, bold, italic, divider(), inlineMath, displayMath,
-                divider(), list, table, link, figure, cite, toolSpace, reading, compileButton);
+                divider(), list, table, link, figure, cite, toolSpace, paperButton, reading, compileButton);
         if (markdown) {
             // As a .tex (D-80): the text saves itself, the paper changes with Compilar or Ctrl S.
             // Citations are written by hand, as [@key].
@@ -587,15 +597,21 @@ public final class NoteEditorPane extends BorderPane {
     /** Whether a compiled PDF shows; until then the editor takes the whole width. */
     private boolean hasPdf;
     private boolean reading;
+    /** The paper put away with its button: the code takes the whole width. */
+    private boolean paperHidden;
 
     /** For tests: whether the paper of the PDF is beside the editor or alone. */
     boolean paperShown() {
         return split.getItems().contains(paper);
     }
 
-    /** Reading shows the paper alone; else the editor, with the paper beside it once there is a PDF. */
+    /**
+     * Reading shows the paper alone; else the editor, with the paper beside it once there is a PDF
+     * and it was not put away.
+     */
     private void arrange() {
-        boolean withPaper = reading || hasPdf;
+        boolean beside = hasPdf && !paperHidden;
+        boolean withPaper = reading || beside;
         Pane home = withPaper ? paper : editorSide;
         if (status.getParent() != home) {
             ((Pane) status.getParent()).getChildren().remove(status);
@@ -603,7 +619,7 @@ public final class NoteEditorPane extends BorderPane {
             StackPane.setAlignment(status, withPaper ? Pos.TOP_LEFT : Pos.BOTTOM_RIGHT);
             StackPane.setMargin(status, withPaper ? new Insets(16, 0, 0, 24) : new Insets(0, 24, 36, 0));
         }
-        List<javafx.scene.Node> items = reading ? List.of(paper) : hasPdf ? List.of(editorSide, paper) : List.of(editorSide);
+        List<javafx.scene.Node> items = reading ? List.of(paper) : beside ? List.of(editorSide, paper) : List.of(editorSide);
         if (!split.getItems().equals(items)) {
             split.getItems().setAll(items);
         }

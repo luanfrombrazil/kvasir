@@ -2497,14 +2497,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     javafx.application.Platform.runLater(() -> opened.showLine(line + 1));
                 }
             });
-            workspace.setRight(NotePaper.markdown(html, () -> notes.openNoteEditor(card)));
+            workspace.setRight(NotePaper.markdown(html, () -> notes.openNoteEditor(card), () -> workspace.setRight(null)));
             return;
         }
         if (card == null || !Files.exists(vault.pdfPath(card))) {
             workspace.setRight(null);
             return;
         }
-        NotePaper paper = new NotePaper(vault.pdfPath(card), () -> notes.openNoteEditor(card));
+        NotePaper paper = new NotePaper(vault.pdfPath(card), () -> notes.openNoteEditor(card), () -> workspace.setRight(null));
         paper.setOnPoint((page, x, y) -> {
             notes.openNoteEditor(card);
             if (noteEditor != null) {

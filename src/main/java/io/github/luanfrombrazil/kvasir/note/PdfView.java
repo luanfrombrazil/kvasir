@@ -220,6 +220,18 @@ public final class PdfView extends BorderPane {
         }
     }
 
+    /**
+     * Takes the zoom and the save out of their place over the pages, for whoever shows the PDF to
+     * put them in its own bar; the pages then start higher.
+     */
+    public javafx.scene.Node detachToolbar() {
+        if (toolbar.getParent() instanceof StackPane layers) {
+            layers.getChildren().remove(toolbar);
+            pages.setPadding(new Insets(24));
+        }
+        return toolbar;
+    }
+
     public void setToolbarVisible(boolean visible) {
         toolbar.setVisible(visible);
         toolbar.setManaged(visible);
