@@ -17,4 +17,21 @@ class ReaderSettingsTest {
             assertTrue(narrow - normal > 15 && normal - wide > 30, "room " + room);
         }
     }
+
+    /** Under every theme of the app, each page keeps its ink far from its paper, and the Escuro stays dark. */
+    @Test
+    void eachPageIsReadUnderEveryThemeOfTheApp() {
+        try {
+            for (var app : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
+                io.github.luanfrombrazil.kvasir.ui.Themes.use(app, false);
+                for (ReaderSettings.Theme page : ReaderSettings.Theme.values()) {
+                    double gap = Math.abs(page.paper().getBrightness() - page.ink.getBrightness());
+                    assertTrue(gap > 0.45, app + " " + page + " " + gap);
+                }
+                assertTrue(ReaderSettings.Theme.DARK.paper().getBrightness() < 0.4, app.label);
+            }
+        } finally {
+            io.github.luanfrombrazil.kvasir.ui.Themes.use(io.github.luanfrombrazil.kvasir.ui.Themes.Theme.DARK, false);
+        }
+    }
 }

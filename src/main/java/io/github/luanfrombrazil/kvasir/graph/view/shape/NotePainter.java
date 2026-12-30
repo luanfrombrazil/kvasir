@@ -17,7 +17,6 @@ import java.util.List;
 final class NotePainter implements ShapePainter {
 
     /** A note without a color. */
-    private static final Color SHADOW = Palette.alpha(Palette.SHADE, 0.22);
     private static final double TAPE_LENGTH = 64;
     private static final double CORNER_TAPE_LENGTH = 46;
     private static final double TAPE_WIDTH = 17;
@@ -37,7 +36,7 @@ final class NotePainter implements ShapePainter {
         double corner = f.px(2, 1);
 
         // A soft shadow below and to the right only, so the glass stays clear.
-        g.setFill(SHADOW);
+        g.setFill(Palette.alpha(Palette.SHADE, 0.22));
         g.fillRect(x + 3 * e, y + h, w - 1 * e, 3 * e);
         g.fillRect(x + w, y + 3 * e, 3 * e, h);
         g.setFill(new LinearGradient(x, y, x + w, y + h, false, CycleMethod.NO_CYCLE,

@@ -249,6 +249,16 @@ class ShelfScreenshotTest {
                     view.applyCss();
                     view.layout();
                     write(scene.snapshot(null), folder.resolve("theme-" + name + "-reader.png"));
+                    if (!contrast) {
+                        // Each page under this theme of the app: its paper, its ink and the window around it.
+                        for (var page : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.values()) {
+                            epub.use(book.with(page));
+                            view.applyCss();
+                            view.layout();
+                            write(scene.snapshot(null), folder.resolve("theme-" + name + "-page-"
+                                    + page.name().toLowerCase(java.util.Locale.ROOT) + ".png"));
+                        }
+                    }
                     epub.setControlsShown(false);
                 }
             }

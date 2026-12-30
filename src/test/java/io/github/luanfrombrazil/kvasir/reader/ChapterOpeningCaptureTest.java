@@ -52,7 +52,7 @@ class ChapterOpeningCaptureTest {
                     for (ReaderSettings.Style style : ReaderSettings.Style.values()) {
                         ReaderSettings settings = ReaderSettings.DEFAULT.with(ReaderSettings.Theme.SEPIA).with(style)
                                 .with(ReaderSettings.Mode.DOUBLE);
-                        String color = settings.theme().paper.toString().substring(2, 8);
+                        String color = settings.theme().paper().toString().substring(2, 8);
                         root.setStyle("-fx-background-color: #" + color + ";");
                         pages.apply(settings);
                         pages.go(new Pages.Position(Integer.getInteger(place, 0), 0));

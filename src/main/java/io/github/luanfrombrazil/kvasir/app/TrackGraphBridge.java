@@ -31,9 +31,6 @@ import java.util.function.Function;
 /** Turns one level of a track into what the graph view shows. The graph never sees a Card. */
 final class TrackGraphBridge {
 
-    private static final Color NO_STATE = Palette.NO_STATE;
-    private static final Color FILE_COLOR = Palette.LINK;
-    private static final Color ERROR = Palette.LOST_STATE;
     private static final double FULL_WEIGHT = 8;
 
     record View(Graph graph, Map<String, CardData> cards) {
@@ -112,7 +109,7 @@ final class TrackGraphBridge {
         for (PlacedFile file : files) {
             double[] point = file.point();
             nodes.add(new Node(file.id(), null, point == null ? null : new Point(point[0], point[1])));
-            cards.put(file.id(), new CardData(file.id(), file.name(), FILE_COLOR, 0, 0.3, List.of(), List.of(),
+            cards.put(file.id(), new CardData(file.id(), file.name(), Palette.LINK, 0, 0.3, List.of(), List.of(),
                     false, false, !file.exists(), true, new Look.File(Look.File.extensionOf(file.name()), file.thumbnail())));
         }
         for (PlacedDeck deck : decks) {
@@ -540,8 +537,8 @@ final class TrackGraphBridge {
 
     static Color color(Track track, Card card) {
         return card.property(StateProperty.class)
-                .map(state -> track.option(state.optionId()).map(o -> Color.web(o.color())).orElse(ERROR))
-                .orElse(NO_STATE);
+                .map(state -> track.option(state.optionId()).map(o -> Color.web(o.color())).orElse(Palette.LOST_STATE))
+                .orElse(Palette.NO_STATE);
     }
 
     /** Finished tasks plus finished inner cards. Zero for a card without the progress property. */

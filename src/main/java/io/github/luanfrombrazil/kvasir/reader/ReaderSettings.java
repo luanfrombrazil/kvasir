@@ -21,16 +21,31 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
 
     public enum Theme {
         LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
-        DARK("Escuro", Palette.hex(Palette.APP), "#d9d7d2");
+        DARK("Escuro", null, "#d9d7d2");
+
+        /** The background of the Escuro, the app's own Escuro, whatever theme the app is in. */
+        private static final Color ESCURO = Palette.parse(Palette.stylesheet(), java.util.Set.of()).get("-sb-app");
 
         final String label;
-        final Color paper;
+        private final Color paper;
         final Color ink;
 
         Theme(String label, String paper, String ink) {
             this.label = label;
-            this.paper = Color.web(paper);
+            this.paper = paper == null ? null : Color.web(paper);
             this.ink = Color.web(ink);
+        }
+
+        /**
+         * The color of the page. The Escuro is the background of the app when the app is in a
+         * dark theme, as the window keeps that theme around it, and the Escuro's own otherwise:
+         * never the background of a light theme, under which its light ink would not be read.
+         */
+        public Color paper() {
+            if (paper != null) {
+                return paper;
+            }
+            return io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark() ? Palette.APP : ESCURO;
         }
     }
 

@@ -26,8 +26,6 @@ final class VideoPainter implements ShapePainter {
     /** The bar under the thumbnail: two lines of title and one of channel. */
     static final double BAR = 62;
 
-    private static final Color SHADE_DONE = Palette.alpha(Palette.APP, 0.55);
-    private static final Color BUTTON_HOVER = Palette.alpha(Palette.SHADE, 0.8);
     private static final double STATE = 4;
     private static final double MARGIN = 12;
 
@@ -65,7 +63,7 @@ final class VideoPainter implements ShapePainter {
         }
         topRounded(x, y, w, thumb, r).fill(g);
         if (picture != null) {
-            g.setFill(look.done() ? SHADE_DONE : Palette.MEDIA_SHADE);
+            g.setFill(look.done() ? Palette.alpha(Palette.APP, 0.55) : Palette.MEDIA_SHADE);
             topRounded(x, y, w, thumb, r).fill(g);
         }
 
@@ -142,7 +140,7 @@ final class VideoPainter implements ShapePainter {
         boolean hovered = look.link() != null
                 && f.control(Control.Kind.PLAY, -1, x - radius, y - radius, 2 * radius, 2 * radius);
         GraphicsContext g = pen.g();
-        g.setFill(hovered ? BUTTON_HOVER : Palette.MEDIA_OVERLAY);
+        g.setFill(hovered ? Palette.alpha(Palette.SHADE, 0.8) : Palette.MEDIA_OVERLAY);
         g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
         triangle(g, x, y, radius * 0.5, Palette.ON_COLOR);
     }
@@ -156,7 +154,7 @@ final class VideoPainter implements ShapePainter {
         double size = 10 * e;
         double width = pen.textWidth(length, size, true, 200 * e) + 8 * e;
         GraphicsContext g = pen.g();
-        g.setFill(BUTTON_HOVER);
+        g.setFill(Palette.alpha(Palette.SHADE, 0.8));
         g.fillRoundRect(right - width, middle - 7 * e, width, 14 * e, 6 * e, 6 * e);
         pen.centered(length, right - width / 2, middle, size, true, Palette.ON_COLOR);
     }
@@ -165,7 +163,7 @@ final class VideoPainter implements ShapePainter {
         double target = Math.max(16, 2 * radius + 6 * f.e());
         boolean hovered = f.control(Control.Kind.DONE, -1, x - target / 2, y - target / 2, target, target);
         GraphicsContext g = pen.g();
-        g.setFill(done ? Palette.DONE : hovered ? BUTTON_HOVER : Palette.MEDIA_OVERLAY);
+        g.setFill(done ? Palette.DONE : hovered ? Palette.alpha(Palette.SHADE, 0.8) : Palette.MEDIA_OVERLAY);
         g.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
         if (!done) {
             g.setStroke(Palette.ON_COLOR);

@@ -943,7 +943,7 @@ public final class ReaderView extends StackPane {
             VBox swatch = new VBox(0, sample, name);
             swatch.setPadding(new Insets(6, 10, 6, 10));
             swatch.setPrefWidth(84);
-            swatch.setStyle("-fx-background-color: " + Palette.rgba(theme.paper) + "; -fx-background-radius: 4;");
+            swatch.setStyle("-fx-background-color: " + Palette.rgba(theme.paper()) + "; -fx-background-radius: 4;");
             swatch.getStyleClass().add("reader-theme");
             swatch.pseudoClassStateChanged(ON, theme == settings.theme());
             swatch.setOnMouseClicked(e -> change(settings.with(theme)));
@@ -1076,7 +1076,7 @@ public final class ReaderView extends StackPane {
     }
 
     private void paintPaper() {
-        paper.setStyle("-fx-background-color: " + Palette.rgba(settings.theme().paper) + ";");
+        paper.setStyle("-fx-background-color: " + Palette.rgba(settings.theme().paper()) + ";");
         pseudoClassStateChanged(PseudoClass.getPseudoClass("light"), settings.theme() != ReaderSettings.Theme.DARK);
     }
 

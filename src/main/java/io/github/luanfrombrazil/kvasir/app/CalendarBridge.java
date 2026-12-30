@@ -24,7 +24,6 @@ import java.util.function.BiPredicate;
 /** Turns the dates of every track into the entries of the calendar. The calendar never sees a Card. */
 final class CalendarBridge {
 
-    private static final Color FALLBACK = Palette.CALENDAR_FALLBACK;
     private static final String CANCELLED = "CANCELLED";
 
     private CalendarBridge() {
@@ -124,7 +123,7 @@ final class CalendarBridge {
         try {
             return Color.web(track.color());
         } catch (RuntimeException e) {
-            return FALLBACK;
+            return Palette.CALENDAR_FALLBACK;
         }
     }
 

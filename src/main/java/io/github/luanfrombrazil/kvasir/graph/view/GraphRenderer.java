@@ -30,7 +30,6 @@ import java.util.Map;
 public final class GraphRenderer {
 
     /** The faint light around a card, on the dark of the space. */
-    private static final Color HALO = Palette.alpha(Palette.VEIL, 0.05);
     private static final double NOTE_WIDTH = 150;
     private static final double NOTE_HEIGHT = 40;
 
@@ -1025,7 +1024,7 @@ public final class GraphRenderer {
             return;
         }
         if (renderLevel != ZoomLevel.FAR) {
-            g.setFill(HALO);
+            g.setFill(Palette.alpha(Palette.VEIL, 0.05));
             double corner = Math.max(3, 16 * e);
             g.fillRoundRect(x - 2, y - 2, w + 4, h + 4, corner + 3, corner + 3);
         }
