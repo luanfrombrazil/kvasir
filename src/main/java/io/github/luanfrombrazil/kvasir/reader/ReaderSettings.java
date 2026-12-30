@@ -22,7 +22,7 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
     public enum Theme {
         /** The colors of the theme of the app, whichever it is: the window stays as it is around it. */
         APP("App", null, null),
-        LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
+        LIGHT("Claro", "#ffffff", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
         DARK("Escuro", null, "#d9d7d2");
 
         /** The background of the Escuro, the app's own Escuro, whatever theme the app is in. */
