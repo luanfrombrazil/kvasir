@@ -5274,11 +5274,10 @@
     -fx-background-radius: 4 4 0 0;
 }
 
+/* The thickness of a Módulo: the layers behind take the color of the outline, one thick card. */
 .kanban-card-behind {
-    -fx-background-color: -sb-panel;
+    -fx-background-color: -sb-border;
     -fx-background-radius: 6;
-    -fx-border-color: -sb-border;
-    -fx-border-radius: 6;
 }
 
 /* The hours of the week and "dia todo", small and mono as in the Figma */

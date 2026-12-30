@@ -12,7 +12,7 @@ import javafx.scene.text.TextAlignment;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Disciplina: a binder with a tab in the state's color, a pile behind and the inner graph as dots. */
+/** Disciplina: a binder with a tab in the state's color, thick as a pile, and the inner graph as dots. */
 final class ContainerPainter implements ShapePainter {
 
     private static final double TAB_WIDTH = 86;
@@ -31,16 +31,12 @@ final class ContainerPainter implements ShapePainter {
         double h = f.h();
         double corner = f.px(16, 3);
 
-        // The pile: two cards behind, 4 and 8 units down and to the right.
+        // The thickness: two layers behind, 4 and 8 units down and to the right, in the color of
+        // the outline, so the Módulo reads as one thick card and not as a pile of three.
         for (int layer = 2; layer >= 1; layer--) {
             double shift = 4 * layer * e;
-            g.setFill(layer == 2 ? Palette.WELL : Palette.PILE);
+            g.setFill(Palette.BORDER);
             g.fillRoundRect(x + shift, y + shift, w, h, corner, corner);
-            if (f.level() != ZoomLevel.FAR) {
-                g.setStroke(Palette.TRACK);
-                g.setLineWidth(1);
-                g.strokeRoundRect(x + shift, y + shift, w, h, corner, corner);
-            }
         }
         // The tab rises from behind the card; its lower part is covered by the body.
         double tabHeight = TAB_HEIGHT * e;
