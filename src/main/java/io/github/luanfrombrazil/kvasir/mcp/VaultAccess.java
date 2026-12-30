@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
+import io.github.luanfrombrazil.kvasir.dag.Dag;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
@@ -33,9 +34,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -464,6 +463,8 @@ public final class VaultAccess implements McpAccess {
                 for (Object dependency : change.list("dependencies")) {
                     known(String.valueOf(dependency));
                 }
+                // A proposed card edited by the user (M-8) may now be depended on by other proposals.
+                refuseCycles(change, track.id(), Draft.REFERENCE + change.id(), change.list("dependencies"), List.of());
                 checked = typed(checked, ProposedCard.shape(change), true);
             }
             case UPDATE_CARD, WRITE_NOTE, DELETE_CARD -> {
@@ -479,7 +480,7 @@ public final class VaultAccess implements McpAccess {
                 }
                 if (change.kind() == Draft.Kind.UPDATE_CARD) {
                     checked = typed(checked, shapeOf(card), false);
-                    refuseCycles(change, card);
+                    refuseCycles(change, trackId, card, change.list("addDependencies"), change.list("removeDependencies"));
                 }
                 if (change.kind() == Draft.Kind.DELETE_CARD) {
                     if (card.startsWith(Draft.REFERENCE)) {
@@ -824,51 +825,55 @@ public final class VaultAccess implements McpAccess {
     /**
      * A dependency that would close a cycle is refused now, as the docs say, not only when the
      * draft is accepted: the AI hears it and the user never sees a proposal that cannot be applied.
-     * The dependencies already proposed in the draft count too.
+     * The cards and dependencies already proposed in the draft count too.
      */
-    private void refuseCycles(Draft.Change change, String cardId) {
-        List<Object> added = change.list("addDependencies");
-        if (added.isEmpty() || cardId.startsWith(Draft.REFERENCE)) {
+    private void refuseCycles(Draft.Change change, String trackId, String cardId, List<Object> added, List<Object> removed) {
+        if (added.isEmpty()) {
             return;
         }
-        Found found = visibleCard(cardId);
-        List<Card> level = found.parent() == null ? found.track().cards() : found.parent().innerCards();
-        Map<String, Set<String>> needs = new HashMap<>();
-        for (Card each : level) {
-            needs.put(each.id(), new HashSet<>(each.dependencies()));
-        }
-        for (Draft.Change pending : draft.changes()) {
-            if (pending.kind() == Draft.Kind.UPDATE_CARD && needs.containsKey(pending.text("card"))
-                    && !pending.id().equals(change.id())) {
-                Set<String> of = needs.get(pending.text("card"));
-                pending.list("removeDependencies").forEach(id -> of.remove(String.valueOf(id)));
-                pending.list("addDependencies").forEach(id -> of.add(String.valueOf(id)));
-            }
-        }
-        change.list("removeDependencies").forEach(id -> needs.get(cardId).remove(String.valueOf(id)));
+        Map<String, Set<String>> needs = dependenciesWithDraft(trackId, change);
+        Set<String> own = needs.computeIfAbsent(cardId, id -> new HashSet<>());
+        removed.forEach(id -> own.remove(String.valueOf(id)));
         for (Object dependency : added) {
             String prerequisite = String.valueOf(dependency);
             if (prerequisite.equals(cardId)) {
                 throw new McpException("Um card não pode depender de si mesmo");
             }
-            if (!needs.containsKey(prerequisite)) {
-                continue;
+            if (Dag.reaches(prerequisite, cardId, id -> needs.getOrDefault(id, Set.of()))) {
+                String before = titleOf(prerequisite);
+                String after = cardId.equals(Draft.REFERENCE + change.id()) ? change.text("title") : titleOf(cardId);
+                throw new McpException("Depender de " + before + " faria um ciclo: " + before
+                        + " já depende, direta ou indiretamente, de " + after);
             }
-            // The card would be reached again from the one it is to depend on.
-            Deque<String> pendingIds = new ArrayDeque<>(List.of(prerequisite));
-            Set<String> seen = new HashSet<>();
-            while (!pendingIds.isEmpty()) {
-                String at = pendingIds.pop();
-                if (at.equals(cardId)) {
-                    throw new McpException("Depender de " + titleOf(prerequisite) + " faria um ciclo: "
-                            + titleOf(prerequisite) + " já depende, direta ou indiretamente, de " + titleOf(cardId));
-                }
-                if (seen.add(at)) {
-                    pendingIds.addAll(needs.getOrDefault(at, Set.of()));
-                }
-            }
-            needs.get(cardId).add(prerequisite);
+            own.add(prerequisite);
         }
+    }
+
+    /**
+     * What each card of the track depends on as the draft would leave it: its cards, the cards
+     * proposed in it (by their draft: names) and the dependencies proposed for both. The change
+     * being checked is left out, since it may be an edit of one already in the draft (M-8).
+     */
+    private Map<String, Set<String>> dependenciesWithDraft(String trackId, Draft.Change checked) {
+        Map<String, Set<String>> needs = new HashMap<>();
+        for (Card card : CardTree.all(visibleTrack(trackId).cards())) {
+            needs.put(card.id(), new HashSet<>(card.dependencies()));
+        }
+        List<Draft.Change> others = draft.changes().stream().filter(c -> !c.id().equals(checked.id())).toList();
+        for (Draft.Change proposed : others) {
+            if (proposed.kind() == Draft.Kind.CREATE_CARD && trackId.equals(proposed.trackId())) {
+                Set<String> of = needs.computeIfAbsent(Draft.REFERENCE + proposed.id(), id -> new HashSet<>());
+                proposed.list("dependencies").forEach(id -> of.add(String.valueOf(id)));
+            }
+        }
+        for (Draft.Change pending : others) {
+            Set<String> of = pending.kind() == Draft.Kind.UPDATE_CARD ? needs.get(pending.text("card")) : null;
+            if (of != null) {
+                pending.list("removeDependencies").forEach(id -> of.remove(String.valueOf(id)));
+                pending.list("addDependencies").forEach(id -> of.add(String.valueOf(id)));
+            }
+        }
+        return needs;
     }
 
     private Found visibleCard(String cardId) {
