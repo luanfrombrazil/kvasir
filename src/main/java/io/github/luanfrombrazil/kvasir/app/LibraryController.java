@@ -303,10 +303,10 @@ final class LibraryController {
         if (!open && flashes()) {
             // A light page all at once in a dark window: open it so, or with the page dark too.
             io.github.luanfrombrazil.kvasir.ui.AppDialog dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
-                    main.getScene().getWindow(), "Livro claro");
-            dialog.text("Este livro abre com a página clara.");
-            dialog.button("light", "Abrir assim", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
-            dialog.button("dark", "Abrir no escuro", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
+                    main.getScene().getWindow(), "Flashbang!");
+            dialog.text("Esse livro está com tema claro. Deseja abrir assim mesmo?");
+            dialog.button("light", "Abrir", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
+            dialog.button("dark", "Modo Escuro", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
             dialog.show(answer -> {
                 if (answer == null) {
                     return;
