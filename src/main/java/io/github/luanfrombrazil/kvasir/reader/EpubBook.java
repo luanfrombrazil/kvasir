@@ -299,6 +299,11 @@ public final class EpubBook {
                     appendSmallCapitals(child.getTextContent(), paragraph);
                     continue;
                 }
+                String raised = script(child);
+                if (raised != null) {
+                    paragraph.append(raised);
+                    continue;
+                }
                 inline(child, paragraph);
                 if (first && isNumber(child)) {
                     paragraph.append(BREAK);
@@ -316,6 +321,8 @@ public final class EpubBook {
                 into.append(child.getTextContent());
             } else if (child.getNodeType() == Node.ELEMENT_NODE && nameOf(child).equals("br")) {
                 into.append(BREAK);
+            } else if (child.getNodeType() == Node.ELEMENT_NODE && script(child) != null) {
+                into.append(script(child));
             } else if (child.getNodeType() == Node.ELEMENT_NODE) {
                 inline(child, into);
                 if (first && isNumber(child)) {
@@ -326,6 +333,36 @@ public final class EpubBook {
             }
             first &= child.getTextContent().isBlank();
         }
+    }
+
+    private static final String DIGITS = "0123456789+-=()n";
+    private static final String SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ";
+    private static final String SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₙ";
+
+    /**
+     * The text of a sup or a sub in the raised or lowered characters of Unicode, as the reader
+     * sets the text in one size: the call of a note ("TERROR³⁴"), a power, an index. Null when it
+     * is not one, or holds a character with no such form (it is then read as written).
+     */
+    private static String script(Node node) {
+        String name = nameOf(node);
+        if (!name.equals("sup") && !name.equals("sub")) {
+            return null;
+        }
+        String text = node.getTextContent().strip();
+        if (text.isEmpty()) {
+            return null;
+        }
+        String forms = name.equals("sup") ? SUPERSCRIPTS : SUBSCRIPTS;
+        StringBuilder out = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            int at = DIGITS.indexOf(c);
+            if (at < 0) {
+                return null;
+            }
+            out.append(forms.charAt(at));
+        }
+        return out.toString();
     }
 
     /**

@@ -80,7 +80,7 @@ final class ListBridge {
                     .ifPresent(option -> cells.put(SELECTION + selection.id(),
                             new ListRow.Cell(option.name(), selection.options().indexOf(option), null)));
         }
-        TrackGraphBridge.Occurrence next = TrackGraphBridge.next(card, LocalDate.now());
+        TrackGraphBridge.Occurrence next = TrackGraphBridge.next(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
         if (next != null) {
             cells.put(NEXT_DATE, new ListRow.Cell(TrackGraphBridge.nextDate(card), next.day(), null).withIcon("calendar"));
         }

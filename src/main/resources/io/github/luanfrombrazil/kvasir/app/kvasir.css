@@ -1762,8 +1762,9 @@
     -fx-padding: 0 0 0 24;
 }
 
+/* Under the mouse the shortcut takes the color of the item's text: on the selection, the softer one fell short. */
 .menu-item:focused .accelerator-text {
-    -fx-text-fill: -sb-text-2;
+    -fx-text-fill: -sb-text;
 }
 
 .context-menu .menu .right-container .arrow {

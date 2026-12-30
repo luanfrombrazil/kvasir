@@ -551,7 +551,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The note of today in the Diário, made the first time it is asked for. */
     void openTodayNote() {
         attempt(() -> {
-            Card note = vault.diaryNote(java.time.LocalDate.now());
+            Card note = vault.diaryNote(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
             explorerPane.rebuildExplorer();
             home.openCardNote(note.id());
         });
@@ -2431,7 +2431,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private List<TrackGraphBridge.PlacedDeck> placedDecks() {
         String parent = editor.parent() == null ? null : editor.parent().id();
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.time.LocalDate today = now.atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate();
         List<TrackGraphBridge.PlacedDeck> placed = new ArrayList<>();
         for (var deck : decksOf(editor.track())) {
             var where = deck.placementIn(parent);

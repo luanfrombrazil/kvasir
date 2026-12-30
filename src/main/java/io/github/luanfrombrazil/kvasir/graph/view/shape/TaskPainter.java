@@ -124,8 +124,8 @@ final class TaskPainter implements ShapePainter {
         // The countdown, as in the screens; no task count on the ticket.
         // Done, the stamp on the torn stub says it.
         if (!look.done() && look.due() != null) {
-            long days = ChronoUnit.DAYS.between(LocalDate.now(), look.due());
-            chip(pen, countdown(look.due(), LocalDate.now()), left, y + h - 16 * e, e,
+            long days = ChronoUnit.DAYS.between(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today(), look.due());
+            chip(pen, countdown(look.due(), io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today()), left, y + h - 16 * e, e,
                     days < 0 ? Palette.LATE : days == 0 ? Palette.TODAY : card.stateColor());
         }
     }

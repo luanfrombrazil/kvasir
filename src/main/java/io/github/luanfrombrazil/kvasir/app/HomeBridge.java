@@ -115,8 +115,8 @@ final class HomeBridge {
         if (gone.toMinutes() < 60) {
             return "há " + gone.toMinutes() + " min";
         }
-        LocalDate day = LocalDate.ofInstant(when, ZoneId.systemDefault());
-        LocalDate today = LocalDate.ofInstant(now, ZoneId.systemDefault());
+        LocalDate day = LocalDate.ofInstant(when, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        LocalDate today = LocalDate.ofInstant(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
         if (day.equals(today)) {
             return "há " + gone.toHours() + " h";
         }

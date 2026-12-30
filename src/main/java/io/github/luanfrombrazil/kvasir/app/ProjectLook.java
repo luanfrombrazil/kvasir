@@ -85,7 +85,7 @@ final class ProjectLook {
         if (days < 30) {
             return "há " + days + " dias";
         }
-        java.time.LocalDate day = then.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.time.LocalDate day = then.atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate();
         return String.format("%02d/%02d/%d", day.getDayOfMonth(), day.getMonthValue(), day.getYear());
     }
 }

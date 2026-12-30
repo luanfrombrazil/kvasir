@@ -69,7 +69,7 @@ final class ExpandedActivity implements ExpandedForm {
 
     /** The deadline passed and it was not done (D-110). */
     static boolean overdue(Look.Task look) {
-        return !look.done() && look.due() != null && look.due().isBefore(LocalDate.now());
+        return !look.done() && look.due() != null && look.due().isBefore(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
     }
 
     /** A block of the right column: its title and its lines. */
@@ -172,8 +172,8 @@ final class ExpandedActivity implements ExpandedForm {
             if (about != null && about.time() != null) {
                 pen.centered(about.time(), cx, y + 124 * e, 11 * e, false, Palette.TEXT_2);
             }
-            long days = ChronoUnit.DAYS.between(LocalDate.now(), due);
-            String countdown = TaskPainter.countdown(due, LocalDate.now());
+            long days = ChronoUnit.DAYS.between(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today(), due);
+            String countdown = TaskPainter.countdown(due, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
             double chipW = pen.textWidth(countdown, 11 * e, false, 200 * e) + 27 * e;
             TaskPainter.chip(pen, countdown, cx - chipW / 2, y + 170 * e, e,
                     days < 0 ? Palette.LATE : days == 0 ? Palette.TODAY : state);
@@ -393,7 +393,7 @@ final class ExpandedActivity implements ExpandedForm {
         f.control(Control.Kind.TITLE, -1, titleX - 4 * e, titleY - 12 * e,
                 Math.min(titleRoom, pen.textWidth(card.title(), 16 * e, true, titleRoom)) + 8 * e, 24 * e);
         Sheet.buttons(pen, f, right + 4 * e, titleY, Palette.TEXT_2);
-        String where = late ? lateFor(due, LocalDate.now()) : where(card.about());
+        String where = late ? lateFor(due, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today()) : where(card.about());
         if (where != null) {
             pen.text(where, titleX, titleY + 20 * e, titleRoom, 11.5 * e, false, late ? green : Palette.TEXT_2);
         }

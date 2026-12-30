@@ -74,6 +74,14 @@ public record CalendarSettings(DayOfWeek firstDay, boolean weekends, int workSta
         return zone.isEmpty() ? ZoneId.systemDefault() : ZoneId.of(zone);
     }
 
+    /**
+     * The time zone of the whole app: the calendar's when one is chosen, the system's otherwise.
+     * Today, late, the study day of the flashcards: all of them follow it, so they agree.
+     */
+    public static ZoneId appZone() {
+        return current.zoneId();
+    }
+
     /** Now, in the time zone of the calendar. */
     public static LocalDateTime now() {
         return LocalDateTime.now(current.zoneId());

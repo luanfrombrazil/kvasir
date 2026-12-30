@@ -200,7 +200,7 @@ final class DeckController {
     /** Draws the Flashcards module again (5.11): every deck whose track is still there. */
     void show() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
+        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
         Map<String, Track> tracks = new java.util.HashMap<>();
         host.vault().tracks().forEach(t -> tracks.put(t.id(), t));
         List<DeckListView.Row> rows = new ArrayList<>();
@@ -223,7 +223,7 @@ final class DeckController {
                 closeDeck();
             } else {
                 deckPage.show(open, open.today(now, today, host.settings().newPerDay(),
-                        host.settings().reviewsPerDay()), now, java.time.ZoneId.systemDefault());
+                        host.settings().reviewsPerDay()), now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
                 deckPage.setProposed(host.proposed(open));
             }
         }
@@ -236,8 +236,8 @@ final class DeckController {
             return;
         }
         java.time.Instant now = java.time.Instant.now();
-        deckPage.show(deck, deck.today(now, host.settings().studyDay(now, java.time.ZoneId.systemDefault()),
-                host.settings().newPerDay(), host.settings().reviewsPerDay()), now, java.time.ZoneId.systemDefault());
+        deckPage.show(deck, deck.today(now, host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()),
+                host.settings().newPerDay(), host.settings().reviewsPerDay()), now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
         deckArea.getChildren().setAll(deckPage);
         host.showModule();
     }
@@ -398,7 +398,7 @@ final class DeckController {
 
     boolean anyDue(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
+        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
         return deckIds.stream().map(this::deck).filter(java.util.Objects::nonNull).anyMatch(d -> d.today(now, today,
                 host.settings().newPerDay(), host.settings().reviewsPerDay()).total() > 0);
     }
@@ -711,7 +711,7 @@ final class DeckController {
     /** Estudar: the line of today of these decks, in the place of the list or the page. */
     void startStudy(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.ZoneId zone = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone();
         java.time.LocalDate today = host.settings().studyDay(now, zone);
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
@@ -877,7 +877,7 @@ final class DeckController {
     private void showStudyEnd() {
         saveDeckNow();
         java.time.Instant now = java.time.Instant.now();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.ZoneId zone = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone();
         java.time.LocalDate tomorrow = host.settings().studyDay(now, zone).plusDays(1);
         java.time.Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(zone)
                 .plusHours(host.settings().dayStartHour()).toInstant().minusSeconds(1);
@@ -902,7 +902,7 @@ final class DeckController {
     /** The first deck, in the order of the list, with something due today. */
     private String nextDueDeck() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
+        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
         return decks.stream().filter(d -> trackIds.contains(d.track()))

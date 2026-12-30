@@ -1291,7 +1291,7 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
             if (!done) {
                 state.setDoneOn(null);
             } else if (before == null) {
-                state.setDoneOn(java.time.LocalDate.now());
+                state.setDoneOn(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
             } else {
                 state.setDoneOn(before == java.time.LocalDate.MIN ? null : before);
             }

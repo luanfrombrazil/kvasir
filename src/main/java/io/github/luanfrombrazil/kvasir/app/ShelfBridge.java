@@ -104,7 +104,7 @@ final class ShelfBridge {
                     linked.stream().map(l -> l.card().title()).distinct().toList(), item.summary(), item.doi(),
                     kind == LibraryItem.Kind.ARTICLE ? bibtex(item) : null, language(item.language()),
                     item.added() > 0 ? java.time.Instant.ofEpochMilli(item.added())
-                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null));
+                            .atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate() : null));
         }
         books.addAll(missing(books, tracks));
         return books;

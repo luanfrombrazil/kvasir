@@ -163,7 +163,7 @@ public final class ExplorerView extends ScrollPane {
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, Priority.ALWAYS);
         Label kind = meta(item.kind(), KIND);
-        Label modified = meta(item.modified() == null ? "" : WHEN.format(item.modified().atZone(ZoneId.systemDefault())), MODIFIED);
+        Label modified = meta(item.modified() == null ? "" : WHEN.format(item.modified().atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone())), MODIFIED);
         modified.getStyleClass().add("explorer-mono");
         Label size = meta(item.size() == null ? "" : size(item.size()), SIZE);
         size.getStyleClass().add("explorer-mono");

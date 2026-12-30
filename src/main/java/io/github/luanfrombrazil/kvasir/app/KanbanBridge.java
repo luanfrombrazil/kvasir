@@ -168,7 +168,7 @@ final class KanbanBridge {
         int done = card.property(TasksProperty.class).map(TasksProperty::doneCount).orElse(0);
         return new KanbanCard(card.id(), card.title(), TrackGraphBridge.color(track, card), typeName(track, card),
                 TrackGraphBridge.progress(track, card, total, done), card.property(ProgressProperty.class).isPresent(),
-                done, total, TrackGraphBridge.inError(track, card, noteText), nextDate(card, java.time.LocalDate.now()),
+                done, total, TrackGraphBridge.inError(track, card, noteText), nextDate(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today()),
                 TrackGraphBridge.shape(track, card) == io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER,
                 io.github.luanfrombrazil.kvasir.card.CardShape.icon(TrackGraphBridge.shape(track, card)));
     }

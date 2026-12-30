@@ -178,7 +178,7 @@ final class TrackGraphBridge {
                 Math.min(1, (card.properties().size() + card.dependencies().size()) / FULL_WEIGHT),
                 tasks, details(track, card, context), !card.innerCards().isEmpty(),
                 card.property(ProgressProperty.class).isPresent(), inError(track, card, noteText), false,
-                look(track, card, context), tasks.isEmpty() ? headline(card, isDone(track, card), java.time.LocalDate.now()) : null,
+                look(track, card, context), tasks.isEmpty() ? headline(card, isDone(track, card), io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today()) : null,
                 about(track, card, noteText, level));
     }
 
@@ -192,7 +192,7 @@ final class TrackGraphBridge {
         String type = shape(track, card).title();
         String state = card.property(StateProperty.class).flatMap(s -> track.option(s.optionId()))
                 .map(StateOption::name).orElse(null);
-        Occurrence occurrence = dueOccurrence(card, java.time.LocalDate.now());
+        Occurrence occurrence = dueOccurrence(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
         java.time.LocalDate due = occurrence == null ? null : occurrence.day();
         DateProperty deadline = occurrence == null ? null : occurrence.date();
         String time = null;
@@ -400,14 +400,14 @@ final class TrackGraphBridge {
 
     /** "Prova 1 · 28/11": the next date of the card itself, for the chip under the title; null for none. */
     static String nextDate(Card card) {
-        Occurrence next = next(card, java.time.LocalDate.now());
+        Occurrence next = next(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
         return next == null ? null : (next.date().name() == null || next.date().name().isBlank() ? "" : next.date().name() + " · ")
                 + String.format("%02d/%02d", next.day().getDayOfMonth(), next.day().getMonthValue());
     }
 
     /** The next date of the card from today on or, when all have passed, the last one. */
     static java.time.LocalDate due(Card card) {
-        Occurrence due = dueOccurrence(card, java.time.LocalDate.now());
+        Occurrence due = dueOccurrence(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
         return due == null ? null : due.day();
     }
 

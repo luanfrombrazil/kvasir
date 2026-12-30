@@ -45,7 +45,7 @@ final class MediaController {
     void fetchRepository(Card card) {
         var repository = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class)
                 .map(io.github.luanfrombrazil.kvasir.property.RepositoryProperty::repository).orElse(null);
-        if (repository == null || java.time.LocalDate.now().toString().equals(repository.fetched())) {
+        if (repository == null || io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today().toString().equals(repository.fetched())) {
             return;
         }
         repositoryFetcher.complete(repository.url()).thenAccept(found -> found.ifPresent(learned ->
