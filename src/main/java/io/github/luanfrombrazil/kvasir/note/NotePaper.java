@@ -18,7 +18,7 @@ import java.nio.file.Path;
 /**
  * The note as paper at the right of the graph: a strip peeking in the corner, which "<" opens
  * beside the graph. Open, its left edge is dragged to make it wider or narrower; dragged thin
- * enough, it goes back to peeking.
+ * enough, or with ">", it goes back to peeking; × closes it.
  */
 public final class NotePaper extends BorderPane {
 
@@ -29,19 +29,23 @@ public final class NotePaper extends BorderPane {
     /** The PDF of a .tex, or null when the paper is the HTML of a .md. */
     private final PdfView pdf;
     private final Button toggle = new Button("<");
+    private final Button collapse = new Button(">");
     private final Button action;
     private final Region edge = new Region();
     private boolean open;
     private double openWidth = OPEN_WIDTH;
 
-    /** @param pdfFile the last compiled PDF */
-    public NotePaper(Path pdfFile, Runnable onEdit) {
-        this(pdfFile, new Button("Editar"), onEdit, null);
+    /**
+     * @param pdfFile the last compiled PDF
+     * @param onClose what × does, or null for no ×
+     */
+    public NotePaper(Path pdfFile, Runnable onEdit, Runnable onClose) {
+        this(pdfFile, new Button("Editar"), onEdit, onClose);
     }
 
     /** The paper of a .md note, its HTML made from the text (4.5). */
-    public static NotePaper markdown(MarkdownPaper paper, Runnable onEdit) {
-        return new NotePaper(null, paper, new Button("Editar"), onEdit, null);
+    public static NotePaper markdown(MarkdownPaper paper, Runnable onEdit, Runnable onClose) {
+        return new NotePaper(null, paper, new Button("Editar"), onEdit, onClose);
     }
 
     /** A PDF of the graph: the button opens it outside the app, maximize opens it in the reader, × closes the paper. */
@@ -73,9 +77,11 @@ public final class NotePaper extends BorderPane {
         action.setOnAction(e -> onAction.run());
         toggle.setOnAction(e -> setOpen(true));
         toggle.setTooltip(new Tooltip("Abrir ao lado"));
+        collapse.setOnAction(e -> setOpen(false));
+        collapse.setTooltip(new Tooltip("Recolher"));
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
-        HBox bar = new HBox(6, toggle, action, space);
+        HBox bar = new HBox(6, toggle, collapse, action, space);
         if (onClose != null) {
             Button close = new Button();
             close.setGraphic(Icons.icon("close", 14));
@@ -119,8 +125,9 @@ public final class NotePaper extends BorderPane {
 
     private void setOpen(boolean value) {
         open = value;
-        // "<" only on the strip; open, the paper is narrowed by its edge.
+        // "<" only on the strip; open, ">" takes it back there, and its edge narrows it.
         show(toggle, !open);
+        show(collapse, open);
         show(action, open);
         show(edge, open);
         setLeft(open ? edge : null);

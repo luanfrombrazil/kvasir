@@ -40,6 +40,20 @@ class NoPdfYetTest {
                 if (!compiled.paperShown()) {
                     throw new AssertionError("a note with its PDF does not show the paper");
                 }
+                // The button of the paper puts it away, for only the note, and brings it back.
+                compiled.applyCss();
+                var paperButton = (javafx.scene.control.ToggleButton) compiled.lookupAll(".icon-button").stream()
+                        .filter(node -> node instanceof javafx.scene.control.ToggleButton toggle && toggle.getTooltip() != null
+                                && toggle.getTooltip().getText().equals("Mostrar o PDF ao lado"))
+                        .findFirst().orElseThrow();
+                paperButton.fire();
+                if (compiled.paperShown()) {
+                    throw new AssertionError("the button did not put the paper away");
+                }
+                paperButton.fire();
+                if (!compiled.paperShown()) {
+                    throw new AssertionError("the button did not bring the paper back");
+                }
                 done.complete(null);
             } catch (Throwable e) {
                 done.completeExceptionally(e);
