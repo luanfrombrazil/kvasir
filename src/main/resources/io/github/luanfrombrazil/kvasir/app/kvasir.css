@@ -3586,6 +3586,16 @@
     -fx-border-color: -sb-text;
 }
 
+/* The paper beside the graph: one line on its left, from the top to the bottom. */
+.note-paper {
+    -fx-border-color: -sb-border;
+    -fx-border-width: 0 0 0 1;
+}
+
+.note-paper-bar {
+    -fx-background-color: -sb-app;
+}
+
 .paper-edge {
     -fx-background-color: transparent;
 }

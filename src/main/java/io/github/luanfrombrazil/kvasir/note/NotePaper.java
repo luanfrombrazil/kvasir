@@ -92,8 +92,17 @@ public final class NotePaper extends BorderPane {
         }
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(6));
-        bar.getStyleClass().add("panel");
-        setTop(bar);
+        // The zoom and the save of the PDF go in the middle of this bar, not in a row of their own.
+        javafx.scene.layout.StackPane top = new javafx.scene.layout.StackPane(bar);
+        if (pdf != null) {
+            Node tools = pdf.detachToolbar();
+            top.getChildren().add(tools);
+            javafx.scene.layout.StackPane.setAlignment(tools, Pos.CENTER);
+        }
+        top.getStyleClass().add("note-paper-bar");
+        setTop(top);
+        // The line on its left runs the whole height, past the bar.
+        getStyleClass().add("note-paper");
         setCenter(pdf != null ? pdf : content);
         edge.getStyleClass().add("paper-edge");
         edge.setPrefWidth(6);
