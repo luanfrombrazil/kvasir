@@ -20,7 +20,8 @@ public final class Focus {
         /** The ring around the tomato, from 0 to 1; a negative number takes it away. */
         void ring(double progress, Color color);
 
-        void sound();
+        /** A block began: a focus block, or a break (also the end of the session). */
+        void sound(boolean focus);
 
         /** A focus block stopped: the notices that waited can be shown. */
         void released();
@@ -147,7 +148,7 @@ public final class Focus {
         boolean wasFocus = session.focusing();
         if (session.tick(now)) {
             if (settings.sound()) {
-                host.sound();
+                host.sound(!session.over() && session.focusing());
             }
             if (session.over()) {
                 finish();

@@ -29,7 +29,7 @@ class SettingsGroupsTest {
         assertEquals(List.of("Kvasir", "Trilha", "Módulos"),
                 SettingsWindow.GROUPS.stream().map(SettingsWindow.Group::title).toList());
         assertEquals(List.of(SettingsWindow.GENERAL, SettingsWindow.EDITOR, SettingsWindow.ACTIONS,
-                SettingsWindow.APPEARANCE, SettingsWindow.GIT, SettingsWindow.AI), SettingsWindow.APP.categories());
+                SettingsWindow.APPEARANCE, SettingsWindow.NOTICES, SettingsWindow.GIT, SettingsWindow.AI), SettingsWindow.APP.categories());
         assertEquals(List.of(SettingsWindow.STATES, SettingsWindow.NOTE, SettingsWindow.DEFAULT_VIEW),
                 SettingsWindow.TRACK.categories());
         assertEquals(List.of(SettingsWindow.LIBRARY, SettingsWindow.GRAPH, SettingsWindow.CALENDAR,

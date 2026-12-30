@@ -65,7 +65,6 @@ final class DayBridge {
     static final String REMINDER = "reminder:";
     private static final String REMINDERS = "reminders";
     private static final LocalTime MORNING = LocalTime.of(9, 0);
-    private static final int POSTPONE = 10;
 
     private final Vault vault;
     private final Host host;
@@ -100,8 +99,10 @@ final class DayBridge {
             }
 
             @Override
-            public void sound() {
-                desk.sound();
+            public void sound(boolean focusing) {
+                io.github.luanfrombrazil.kvasir.desk.Sounds.play(focusing
+                        ? io.github.luanfrombrazil.kvasir.desk.NoticeSettings.Sound.FOCUS
+                        : io.github.luanfrombrazil.kvasir.desk.NoticeSettings.Sound.BREAK, desk);
             }
 
             @Override
@@ -134,13 +135,19 @@ final class DayBridge {
         return board;
     }
 
+    /** The desk the sounds fall back to. */
+    Desk desk() {
+        return desk;
+    }
+
     void setDesk(Desk desk) {
         this.desk = desk;
     }
 
     /** Once a second. */
     void tick(LocalDateTime now) {
-        showDue(queue.tick(now, focus.silent()));
+        showDue(queue.tick(now, focus.silent()
+                && io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current().holdInFocus()));
         focus.tick(now);
     }
 
@@ -211,13 +218,19 @@ final class DayBridge {
     }
 
     private void showDue(List<Due> list) {
+        var settings = io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current();
+        int postpone = settings.postpone();
         for (Due due : list) {
+            if (!settings.enabled()) {
+                // Turned off in Configurações: the notice passes without showing.
+                continue;
+            }
             String key = due.uid();
             Runnable open = due.cardId() != null ? () -> host.openCard(due.cardId()) : () -> openReminder(due.uid());
             NoticeBoard.Action first = due.cardId() != null ? new NoticeBoard.Action("Abrir card", open)
                     : new NoticeBoard.Action("Concluir", () -> change(due.uid(), r -> r.withDone(true)));
-            NoticeBoard.Action later = new NoticeBoard.Action("Adiar " + POSTPONE + " min", () -> {
-                LocalDateTime to = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now().plusMinutes(POSTPONE);
+            NoticeBoard.Action later = new NoticeBoard.Action("Adiar " + AlarmText.span(postpone), () -> {
+                LocalDateTime to = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now().plusMinutes(postpone);
                 if (due.cardId() != null) {
                     queue.postpone(due, to);
                 } else {
@@ -247,9 +260,14 @@ final class DayBridge {
 
     /** In the corner of the window, and as a notification of the system when the window is not being used. */
     private void notice(NoticeBoard.Notice notice, Runnable open) {
-        board.show(notice);
+        var settings = io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current();
+        board.show(notice, settings.closeAfter());
         board.toFront();
-        if (!host.windowFocused()) {
+        if (settings.noticeSound()) {
+            io.github.luanfrombrazil.kvasir.desk.Sounds.play(io.github.luanfrombrazil.kvasir.desk.NoticeSettings.Sound.NOTICE,
+                    desk);
+        }
+        if (settings.system() && !host.windowFocused()) {
             desk.notice(notice.title(), notice.place() + " · " + notice.detail(), () -> {
                 host.showWindow();
                 board.remove(notice.key());

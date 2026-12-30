@@ -36,6 +36,7 @@ final class SettingsWindow {
     static final String FLASHCARDS = "Flashcards";
     static final String FOCUS = "Foco";
     static final String GIT = "Git";
+    static final String NOTICES = "Notificações";
     static final String LIBRARY = "Biblioteca";
     static final String APPEARANCE = "Aparência";
     static final String AI = "IA (MCP)";
@@ -44,7 +45,7 @@ final class SettingsWindow {
     record Group(String title, List<String> categories) {
     }
 
-    static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, APPEARANCE, GIT, AI));
+    static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, APPEARANCE, NOTICES, GIT, AI));
     static final Group TRACK = new Group("Trilha", List.of(STATES, NOTE, DEFAULT_VIEW));
     static final Group MODULE = new Group("Módulos", List.of(LIBRARY, GRAPH, CALENDAR, FLASHCARDS, FOCUS));
     static final List<Group> GROUPS = List.of(APP, TRACK, MODULE);
@@ -146,7 +147,7 @@ final class SettingsWindow {
             Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "command"),
             Map.entry(NOTE, "note"), Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
             Map.entry(FOCUS, "tomato"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
-            Map.entry(GIT, "git-branch"), Map.entry(AI, "bulb"));
+            Map.entry(GIT, "git-branch"), Map.entry(NOTICES, "alert"), Map.entry(AI, "bulb"));
 
     /** Shows the window at that category, or brings it to the front there when it is open. */
     void show(String category) {

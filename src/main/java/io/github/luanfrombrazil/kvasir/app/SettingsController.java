@@ -57,6 +57,7 @@ final class SettingsController {
                     shortcutsPage()));
             pages.put(SettingsWindow.DEFAULT_VIEW, () -> trackPage(this::viewPage));
             pages.put(SettingsWindow.GIT, this::gitPage);
+            pages.put(SettingsWindow.NOTICES, this::noticesPage);
             pages.put(SettingsWindow.FOCUS, this::focusPage);
             pages.put(SettingsWindow.GRAPH, this::graphPage);
             pages.put(SettingsWindow.CALENDAR, this::calendarPage);
@@ -442,6 +443,81 @@ final class SettingsController {
                 }))),
                 SettingsPages.heading("Perguntas"), focus.questionsEditor(rebuild));
         return page;
+    }
+
+    /** Notificações: whether and how the notices come, and the sound of a notice, a break and a focus block. */
+    private Node noticesPage() {
+        var n = io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current();
+        java.util.function.Consumer<java.util.function.UnaryOperator<io.github.luanfrombrazil.kvasir.desk.NoticeSettings>> keep =
+                change -> {
+                    io.github.luanfrombrazil.kvasir.desk.NoticeSettings.set(change.apply(
+                            io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current()));
+                    main.saveSettings();
+                };
+        javafx.scene.control.Slider volume = new javafx.scene.control.Slider(0, 100, n.volume());
+        volume.setPrefWidth(180);
+        volume.valueChangingProperty().addListener((o, was, changing) -> {
+            if (!changing) {
+                keep.accept(s -> s.withVolume((int) Math.round(volume.getValue())));
+            }
+        });
+        volume.setOnMouseReleased(e -> keep.accept(s -> s.withVolume((int) Math.round(volume.getValue()))));
+        VBox sounds = new VBox(0);
+        for (var sound : io.github.luanfrombrazil.kvasir.desk.NoticeSettings.Sound.values()) {
+            sounds.getChildren().add(SettingsPages.row(switch (sound) {
+                case NOTICE -> "Aviso";
+                case BREAK -> "Pausa";
+                case FOCUS -> "Foco";
+            }, soundChooser(sound, keep)));
+        }
+        return new VBox(14, new VBox(0,
+                SettingsPages.row("Avisos de datas e lembretes", flag(n.enabled(),
+                        v -> keep.accept(s -> s.withFlags(v, s.system(), s.holdInFocus(), s.noticeSound())))),
+                SettingsPages.row("Notificação do sistema", flag(n.system(),
+                        v -> keep.accept(s -> s.withFlags(s.enabled(), v, s.holdInFocus(), s.noticeSound())))),
+                SettingsPages.row("Segurar durante o foco", flag(n.holdInFocus(),
+                        v -> keep.accept(s -> s.withFlags(s.enabled(), s.system(), v, s.noticeSound())))),
+                SettingsPages.row("Som no aviso", flag(n.noticeSound(),
+                        v -> keep.accept(s -> s.withFlags(s.enabled(), s.system(), s.holdInFocus(), v)))),
+                SettingsPages.row("Adiar (min)", spinner(1, 24 * 60, n.postpone(), 5,
+                        v -> keep.accept(s -> s.withTimes(v, s.closeAfter())))),
+                SettingsPages.row("Fechar sozinho depois de (s)", spinner(0, 600, n.closeAfter(), 5,
+                        v -> keep.accept(s -> s.withTimes(s.postpone(), v))))),
+                SettingsPages.heading("Sons"), new VBox(0, SettingsPages.row("Volume", volume)), sounds);
+    }
+
+    /** The file of a sound, to choose, hear and take away; none is the beep of the system. */
+    private Node soundChooser(io.github.luanfrombrazil.kvasir.desk.NoticeSettings.Sound sound,
+                              java.util.function.Consumer<java.util.function.UnaryOperator<io.github.luanfrombrazil.kvasir.desk.NoticeSettings>> keep) {
+        String file = io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current().file(sound);
+        Label name = new Label(file.isEmpty() ? "Padrão" : java.nio.file.Path.of(file).getFileName().toString());
+        name.getStyleClass().add("settings-path");
+        name.setTextOverrun(javafx.scene.control.OverrunStyle.LEADING_ELLIPSIS);
+        name.setMinWidth(0);
+        name.setMaxWidth(220);
+        Button choose = new Button("Escolher…");
+        choose.setOnAction(e -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Som");
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Som",
+                    "*.wav", "*.mp3", "*.aiff", "*.aif", "*.m4a"));
+            java.io.File chosen = chooser.showOpenDialog(choose.getScene().getWindow());
+            if (chosen != null) {
+                keep.accept(s -> s.withFile(sound, chosen.getAbsolutePath()));
+                settingsWindow.refresh();
+            }
+        });
+        Button test = new Button("Ouvir");
+        test.setOnAction(e -> io.github.luanfrombrazil.kvasir.desk.Sounds.play(sound, main.day().desk()));
+        Button reset = new Button("Padrão");
+        reset.setDisable(file.isEmpty());
+        reset.setOnAction(e -> {
+            keep.accept(s -> s.withFile(sound, ""));
+            settingsWindow.refresh();
+        });
+        HBox box = new HBox(8, name, choose, test, reset);
+        box.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        return box;
     }
 
     /** A number to type or step, kept as soon as it changes. */

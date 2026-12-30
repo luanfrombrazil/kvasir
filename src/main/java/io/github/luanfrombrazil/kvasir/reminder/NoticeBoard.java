@@ -44,6 +44,11 @@ public final class NoticeBoard extends VBox {
     }
 
     public void show(Notice notice) {
+        show(notice, 0);
+    }
+
+    /** @param closeAfter the seconds until it goes away by itself; 0 keeps it until it is closed */
+    public void show(Notice notice, int closeAfter) {
         remove(notice.key());
         Label place = new Label("Kvasir · " + notice.place());
         place.getStyleClass().add("notice-place");
@@ -84,6 +89,11 @@ public final class NoticeBoard extends VBox {
         getChildren().add(box);
         if (getChildren().size() > MOST) {
             getChildren().removeFirst();
+        }
+        if (closeAfter > 0) {
+            javafx.animation.PauseTransition wait = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(closeAfter));
+            wait.setOnFinished(e -> getChildren().remove(box));
+            wait.play();
         }
     }
 

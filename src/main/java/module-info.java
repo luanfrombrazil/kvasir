@@ -1,6 +1,7 @@
 module io.github.luanfrombrazil.kvasir {
     requires javafx.controls;
     requires javafx.web;
+    requires javafx.media;
     requires org.commonmark;
     requires org.commonmark.ext.gfm.tables;
     requires org.commonmark.ext.gfm.strikethrough;
