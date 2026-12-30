@@ -60,7 +60,7 @@ public final class Git {
 
     public Result run(List<String> arguments) throws IOException {
         List<String> command = new ArrayList<>();
-        command.add(OperatingSystem.current().executable("git"));
+        command.add(GitSettings.current().executable(OperatingSystem.current().executable("git")));
         // Paths with accents come as they are, and never in quotes with octal escapes.
         command.add("-c");
         command.add("core.quotepath=false");
@@ -75,9 +75,12 @@ public final class Git {
         environment.put("GIT_CONFIG_KEY_" + count, "protocol.file.allow");
         environment.put("GIT_CONFIG_VALUE_" + count++, "always");
         if (token != null) {
+            // GitHub takes the token as x-access-token; GitLab as oauth2; Gitea takes any name.
+            GitSettings settings = GitSettings.current();
+            String user = settings.github() ? "x-access-token" : "oauth2";
             String basic = java.util.Base64.getEncoder()
-                    .encodeToString(("x-access-token:" + token).getBytes(StandardCharsets.UTF_8));
-            environment.put("GIT_CONFIG_KEY_" + count, "http.https://github.com/.extraheader");
+                    .encodeToString((user + ":" + token).getBytes(StandardCharsets.UTF_8));
+            environment.put("GIT_CONFIG_KEY_" + count, "http." + settings.host() + "/.extraheader");
             environment.put("GIT_CONFIG_VALUE_" + count++, "Authorization: Basic " + basic);
         }
         environment.put("GIT_CONFIG_COUNT", Integer.toString(count));
@@ -85,7 +88,8 @@ public final class Git {
         try {
             process = builder.start();
         } catch (IOException noGit) {
-            throw new IOException("O git não foi encontrado");
+            throw new IOException(GitSettings.current().executable().isEmpty() ? "O git não foi encontrado"
+                    : "O git não foi encontrado em " + GitSettings.current().executable());
         }
         process.getOutputStream().close();
         CompletableFuture<byte[]> said = CompletableFuture.supplyAsync(() -> {

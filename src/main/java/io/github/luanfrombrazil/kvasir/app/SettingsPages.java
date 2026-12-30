@@ -80,7 +80,7 @@ final class SettingsPages {
         field.getStyleClass().add("github-token");
         Label result = new Label();
         result.getStyleClass().add("settings-path");
-        Button test = new Button("Testar");
+        Button test = new Button("Testar conexão");
         Button remove = new Button("Remover");
         remove.setDisable(kept == null);
         Runnable keep = () -> {
@@ -131,7 +131,7 @@ final class SettingsPages {
         });
         HBox controls = new HBox(8, result, field, test, remove);
         controls.setAlignment(Pos.CENTER_RIGHT);
-        return row("Token do GitHub", controls);
+        return row("Token de acesso", controls);
     }
 
     /** A row of buttons of which one is on, as ".md | .tex" in the screens. */

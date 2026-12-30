@@ -28,6 +28,7 @@ final class GlobalSettings {
     private static final String VIM = "vim";
     private static final String CALENDAR = "calendar";
     private static final String NOTICES = "notices";
+    private static final String GIT = "git";
 
     private GlobalSettings() {
     }
@@ -47,6 +48,8 @@ final class GlobalSettings {
                 io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.fromData(saved.get(CALENDAR)));
         io.github.luanfrombrazil.kvasir.desk.NoticeSettings.set(
                 io.github.luanfrombrazil.kvasir.desk.NoticeSettings.fromData(saved.get(NOTICES)));
+        io.github.luanfrombrazil.kvasir.versions.GitSettings.set(
+                io.github.luanfrombrazil.kvasir.versions.GitSettings.fromData(saved.get(GIT)));
     }
 
     /** Puts what each module has now into the settings to be saved. */
@@ -62,5 +65,6 @@ final class GlobalSettings {
         settings.put(VIM, NoteEditorPane.vimOn());
         settings.put(CALENDAR, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current().toData());
         settings.put(NOTICES, io.github.luanfrombrazil.kvasir.desk.NoticeSettings.current().toData());
+        settings.put(GIT, io.github.luanfrombrazil.kvasir.versions.GitSettings.current().toData());
     }
 }

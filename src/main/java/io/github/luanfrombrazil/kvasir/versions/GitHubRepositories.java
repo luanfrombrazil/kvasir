@@ -25,6 +25,9 @@ public final class GitHubRepositories {
 
     /** Creates the repository and gives its https link, to publish to. */
     public String create(String token, String name, boolean privateRepository) throws IOException {
+        if (!GitSettings.current().github()) {
+            throw new IOException("O app só cria o repositório no GitHub; crie no servidor e cole o link");
+        }
         if (token == null || token.isBlank()) {
             throw new IOException("Sem token do GitHub em Configurações");
         }

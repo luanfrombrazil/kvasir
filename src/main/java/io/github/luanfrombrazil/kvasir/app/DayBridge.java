@@ -276,6 +276,12 @@ final class DayBridge {
         }
     }
 
+    /** A notice of the app itself, such as the news of the authors, with one button. */
+    void appNotice(String key, String place, String title, String detail, String action, Runnable open) {
+        notice(new NoticeBoard.Notice(key, place, title, detail, null, List.of(new NoticeBoard.Action(action, open))),
+                open);
+    }
+
     // Loose reminders
 
     void createReminder(String text, LocalDate day, LocalTime time) {

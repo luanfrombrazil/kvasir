@@ -26,12 +26,10 @@ class SettingsGroupsTest {
 
     @Test
     void theCategoriesComeInThreeGroups() {
-        assertEquals(List.of("Kvasir", "Trilha", "Módulos"),
+        assertEquals(List.of("Kvasir", "Módulos"),
                 SettingsWindow.GROUPS.stream().map(SettingsWindow.Group::title).toList());
-        assertEquals(List.of(SettingsWindow.GENERAL, SettingsWindow.EDITOR, SettingsWindow.ACTIONS,
+        assertEquals(List.of(SettingsWindow.GENERAL, SettingsWindow.TRACK_PAGE, SettingsWindow.EDITOR, SettingsWindow.ACTIONS,
                 SettingsWindow.APPEARANCE, SettingsWindow.NOTICES, SettingsWindow.GIT, SettingsWindow.AI), SettingsWindow.APP.categories());
-        assertEquals(List.of(SettingsWindow.STATES, SettingsWindow.DEFAULT_VIEW),
-                SettingsWindow.TRACK.categories());
         assertEquals(List.of(SettingsWindow.LIBRARY, SettingsWindow.GRAPH, SettingsWindow.CALENDAR,
                 SettingsWindow.FLASHCARDS, SettingsWindow.FOCUS), SettingsWindow.MODULE.categories());
         assertEquals(SettingsWindow.CATEGORIES.size(), new HashSet<>(SettingsWindow.CATEGORIES).size(), "no category twice");
@@ -54,16 +52,14 @@ class SettingsGroupsTest {
                     pages.put(category, () -> new Label(category));
                 }
                 Set<String> off = new HashSet<>(Set.of(SettingsWindow.GRAPH));
-                SettingsWindow window = new SettingsWindow(null, List.of(), pages, c -> !off.contains(c),
-                        () -> new ComboBox<String>());
+                SettingsWindow window = new SettingsWindow(null, List.of(), pages, c -> !off.contains(c));
                 window.select(SettingsWindow.NOTE);
-                assertEquals(List.of("Kvasir", "Trilha", "Módulos"), window.groupTitles());
+                assertEquals(List.of("Kvasir", "Módulos"), window.groupTitles());
                 assertEquals(SettingsWindow.NOTE, window.selected());
                 javafx.scene.Parent root = window.scene().getRoot();
                 root.applyCss();
                 root.layout();
-                assertNotNull(root.lookup(".settings-track-choice"), "the trilha to choose, in the group Trilha");
-                assertEquals(3, root.lookupAll(".settings-categories").size());
+                assertEquals(2, root.lookupAll(".settings-categories").size());
                 assertFalse(window.listed().contains(SettingsWindow.GRAPH));
                 window.select(SettingsWindow.GRAPH);
                 assertEquals(SettingsWindow.GENERAL, window.selected(), "a page not listed falls to the first");

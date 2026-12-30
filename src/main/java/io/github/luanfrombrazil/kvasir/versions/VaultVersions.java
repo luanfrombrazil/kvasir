@@ -418,7 +418,7 @@ public final class VaultVersions {
         onBranch(track);
         track.check("add", "-A");
         if (hasStaged(track)) {
-            commit(track, message(status(line, false)));
+            commit(track, message(line.name(), status(line, false)));
         }
         pointAt(line);
     }
@@ -430,7 +430,7 @@ public final class VaultVersions {
         forgetGoneTracks();
         git.check("add", "-A");
         if (hasStaged(git)) {
-            commit(git, message(vaultStatus(false)));
+            commit(git, message("Acervo geral", vaultStatus(false)));
         }
     }
 
@@ -980,6 +980,57 @@ public final class VaultVersions {
         return dot;
     }
 
+    /** The link of the repository of the vault or of a track, or null when it has none or is no repository. */
+    public String remote(Path folder) {
+        if (!Files.exists(folder.resolve(".git"))) {
+            return null;
+        }
+        try {
+            return remoteUrl(git(folder));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The repository of the vault or of a track, as Configurações sets it: the link it sends to and
+     * downloads from, sending nothing; an empty link takes it away. A track's link also goes into
+     * the vault's, as Publicar does.
+     */
+    public void setRemote(Path folder, String url) throws IOException {
+        String link = url == null ? "" : url.strip();
+        if (link.startsWith("-")) {
+            throw new IOException("Link de repositório inválido");
+        }
+        if (!Files.exists(folder.resolve(".git"))) {
+            throw new IOException("Sem versões ainda: comece a guardar versões em Versões");
+        }
+        Git git = git(folder);
+        if (link.isEmpty()) {
+            if (remoteUrl(git) != null) {
+                git.check("remote", "remove", "origin");
+            }
+            return;
+        }
+        if (remoteUrl(git) == null) {
+            git.check("remote", "add", "origin", link);
+        } else {
+            git.check("remote", "set-url", "origin", link);
+        }
+        if (!folder.equals(root) && started() && registered(folder)) {
+            Git vault = git(root);
+            String key = submoduleKey(name(folder));
+            if (key != null) {
+                vault.check("config", "-f", ".gitmodules", key + ".url", link);
+                vault.run("submodule", "sync", "-q", "--", name(folder));
+                vault.check("add", "--", ".gitmodules");
+                if (hasStaged(vault)) {
+                    commit(vault, "Repositório de " + name(folder), false, ".gitmodules");
+                }
+            }
+        }
+    }
+
     static String remoteUrl(Git git) throws IOException {
         Git.Result url = git.run("remote", "get-url", "origin");
         return url.ok() && !url.output().isBlank() ? url.output().strip() : null;
@@ -1023,12 +1074,20 @@ public final class VaultVersions {
     /** The author of the versions: git's own, or the note's author of Configurações, or Kvasir. */
     private List<String> identity(Git git) throws IOException {
         List<String> options = new ArrayList<>();
-        if (git.run("config", "user.name").output().isBlank()) {
+        GitSettings settings = GitSettings.current();
+        // The name and e-mail of Configurações › Git come before git's own.
+        if (!settings.name().isEmpty()) {
+            options.add("-c");
+            options.add("user.name=" + settings.name());
+        } else if (git.run("config", "user.name").output().isBlank()) {
             String name = author.get();
             options.add("-c");
             options.add("user.name=" + (name == null || name.isBlank() ? "Kvasir" : name.strip()));
         }
-        if (git.run("config", "user.email").output().isBlank()) {
+        if (!settings.email().isEmpty()) {
+            options.add("-c");
+            options.add("user.email=" + settings.email());
+        } else if (git.run("config", "user.email").output().isBlank()) {
             options.add("-c");
             options.add("user.email=kvasir@localhost");
         }
@@ -1037,10 +1096,37 @@ public final class VaultVersions {
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /** "Versão de 17/12/2026 05:50: 5 cards alterados". */
+    /** "Versão de 17/12/2026 05:50: 5 cards alterados", or the message of Configurações › Git. */
     static String message(Status status) {
+        return message(null, status);
+    }
+
+    static String message(String track, Status status) {
         String what = status.problem() == null && status.changed()
-                ? ": " + new Status(status.cards(), status.files(), 0, 0, true, null).text() : "";
-        return "Versão de " + LocalDateTime.now().format(WHEN) + what;
+                ? new Status(status.cards(), status.files(), 0, 0, true, null).text() : "";
+        return GitSettings.current().message(track, what, LocalDateTime.now());
+    }
+
+    /**
+     * Ao abrir o app: the tracks of other people whose authors have news, by name, with how many
+     * versions; it only looks (fetch), and downloads nothing.
+     */
+    public Map<String, Integer> authorNews(List<Line> lines) {
+        Map<String, Integer> news = new java.util.LinkedHashMap<>();
+        for (Line line : lines) {
+            try {
+                if (Files.isDirectory(line.folder().resolve(".git")) || Files.isRegularFile(line.folder().resolve(".git"))) {
+                    if (fromAuthor(line.folder())) {
+                        Status status = status(line.folder(), line.notes(), false, true);
+                        if (status.behind() > 0) {
+                            news.put(line.name(), status.behind());
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                // A track that cannot be looked at is left out.
+            }
+        }
+        return news;
     }
 }

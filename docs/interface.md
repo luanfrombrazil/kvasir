@@ -50,10 +50,11 @@ Quando não há nada aberto no centro aparece o **Início B**: os atalhos **Nova
 
 ## Configurações
 
-Uma janela própria, com as categorias à esquerda em três grupos (reorganizada em 30/12/2026):
+Uma janela própria, com as categorias à esquerda em dois grupos (reorganizada em 30/12/2026):
 
-- **Kvasir:** Geral (pasta do acervo, o que fazer ao adicionar arquivos, cards internos no explorador e a seção **Exibição**, com os módulos da barra ligados e desligados), Editor (Autor padrão, Modo Vim, Sugestões de cards e o compilador LaTeX, que depende da máquina), Ações e atalhos (o duplo clique e o Enter de cada tipo, depois as teclas), Aparência, Notificações, Git (só o token do GitHub, para não aparecer ao abrir as configurações) e IA (MCP).
-- **Trilha**, com a trilha escolhida embaixo do título: Estados, seleções e nota (os estados e as seleções, e embaixo o formato da nota e o preâmbulo, as únicas opções de LaTeX que valem por trilha) e Visualização (disposição, fundo, conexões e links do grafo daquela trilha; muda na hora se ela estiver aberta).
+- **Kvasir:** Geral (pasta do acervo, o que fazer ao adicionar arquivos, cards internos no explorador e a seção **Exibição**, com os módulos da barra ligados e desligados), Trilha, Editor (Autor padrão, Modo Vim, Sugestões de cards e o compilador LaTeX, que depende da máquina), Ações e atalhos (o duplo clique e o Enter de cada tipo, depois as teclas), Aparência, Notificações, Git e IA (MCP).
+- **Trilha** é uma página só, com a trilha escolhida no topo dela: Estados e seleções, Nota (formato da nota e preâmbulo, as únicas opções de LaTeX que valem por trilha), Visualização (disposição, fundo, conexões e links do grafo daquela trilha; muda na hora se ela estiver aberta) e Repositório (o link da trilha, o mesmo da página Git).
+- **Git:** Identidade (nome e e-mail das versões; vazio usa o git da máquina), Conta (servidor, vazio para o GitHub ou o endereço de um GitLab ou Gitea, e o token de acesso com Testar conexão; o app só cria repositório no GitHub), Versões (ver novidades dos autores ao abrir o app, sem baixar nada, num aviso com Ver; mensagem padrão com `{data}`, `{trilha}` e `{mudanças}`, e sem `{mudanças}` o que mudou vem depois de dois-pontos; executável do git) e Repositórios (o link do Acervo geral e de cada trilha, que Salvar grava sem enviar nada; vazio tira).
 - **Módulos**, cada página só com o módulo ligado: Biblioteca, Grafo, Calendário, Flashcards e Foco.
 
 As Propriedades órfãs saíram das configurações.
@@ -67,7 +68,7 @@ As Propriedades órfãs saíram das configurações.
 
 Uma página do grupo Módulos, que só aparece com o grafo ligado. Na ordem: **Setas** (espessura), **Roda do mouse** (mover na horizontal, na vertical e zoom) e, fechado, **Avançado**, com os ajustes de cada disposição que vieram do laboratório (23/12/2026). Os valores e o que cada um faz estão em [grafo-e-conexoes.md, "Ajustes do grafo"](grafo-e-conexoes.md).
 
-- **Quatro grupos, em duas colunas:** Setas (espessura), Por dependência e Radial à esquerda; Por forças à direita. O zoom semântico não tem ajuste: as trocas são fixas (07/12/2026). O fundo não tem controles aqui: o tipo de fundo fica em Trilha › Visualização, e o desenho da grade é fixo. O resfriamento e o raio magnético do card solto são fixos e não aparecem.
+- **Quatro grupos, em duas colunas:** Setas (espessura), Por dependência e Radial à esquerda; Por forças à direita. O zoom semântico não tem ajuste: as trocas são fixas (07/12/2026). O fundo não tem controles aqui: o tipo de fundo fica em Trilha, na seção Visualização, e o desenho da grade é fixo. O resfriamento e o raio magnético do card solto são fixos e não aparecem.
 - **Cada ajuste é uma linha** com o nome, um controle deslizante e o valor ao lado, que também aceita digitar. Sem texto de ajuda na tela.
 - **Prévia ao vivo:** um grafo pequeno abaixo dos controles, com o fundo, se rearruma enquanto o controle desliza. A prévia mostra a disposição do grupo que está sendo mexido. Na tela do Figma ela está em Por forças, com as conexões retas.
 - **Restaurar padrões** no rodapé volta todos os valores ao padrão.

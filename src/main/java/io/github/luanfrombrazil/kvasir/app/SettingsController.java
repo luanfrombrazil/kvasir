@@ -47,16 +47,19 @@ final class SettingsController {
         if (settingsWindow == null) {
             Map<String, java.util.function.Supplier<Node>> pages = new java.util.LinkedHashMap<>();
             pages.put(SettingsWindow.GENERAL, this::generalPage);
-            // Estados e seleções and Nota are one page: the states and selections, then the note's format and preamble.
-            pages.put(SettingsWindow.STATES, () -> trackPage(t -> new VBox(14, statesPage(t),
-                    SettingsPages.heading("Nota"), latexPage(t))));
+            // One page for the trilha chosen at its top: states and selections, note, display, repository.
+            pages.put(SettingsWindow.TRACK_PAGE, () -> trackPage(t -> new VBox(14,
+                    SettingsPages.row("Trilha", trackChoice()),
+                    SettingsPages.heading("Estados e seleções"), statesPage(t),
+                    SettingsPages.heading("Nota"), latexPage(t),
+                    SettingsPages.heading("Visualização"), viewPage(t),
+                    SettingsPages.heading("Repositório"), repositoryRow(t.name(), main.vault.root().resolve(t.folder())))));
             // Editor and LaTeX are one page: what the main.editor does, then how the notes compile.
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
                     SettingsPages.latexPage(main::saveSettings)));
             // Ações and Atalhos are one page: what the double click and Enter do, then the keys.
             pages.put(SettingsWindow.ACTIONS, () -> new VBox(14, actionsPage(), SettingsPages.heading("Atalhos"),
                     shortcutsPage()));
-            pages.put(SettingsWindow.DEFAULT_VIEW, () -> trackPage(this::viewPage));
             pages.put(SettingsWindow.GIT, this::gitPage);
             pages.put(SettingsWindow.NOTICES, this::noticesPage);
             pages.put(SettingsWindow.FOCUS, this::focusPage);
@@ -67,7 +70,7 @@ final class SettingsController {
             pages.put(SettingsWindow.AI, () -> main.ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
             settingsWindow = new SettingsWindow(main.getScene().getWindow(), main.getScene().getStylesheets(), pages,
-                    this::settingsShown, this::trackChoice);
+                    this::settingsShown);
         }
         settingsWindow.show(category);
     }
@@ -217,15 +220,132 @@ final class SettingsController {
                 SettingsPages.heading("Exibição"), modulesList());
     }
 
-    /** Git: the token of GitHub, on a page of its own so it is not on screen when the settings open. */
+    private io.github.luanfrombrazil.kvasir.versions.VaultVersions versions() {
+        return new io.github.luanfrombrazil.kvasir.versions.VaultVersions(vault.root(),
+                io.github.luanfrombrazil.kvasir.config.UserConfig::githubTokenOrEnvironment, NoteDocument::author);
+    }
+
+    /**
+     * Git: who signs the versions, the account (server and token, on this page so it is not on
+     * screen when the settings open), the news of the authors at the start, the message of a
+     * version, the git to run, and the repository of the vault and of each trilha.
+     */
     private Node gitPage() {
-        return new VBox(0, SettingsPages.githubToken(token -> {
+        var g = io.github.luanfrombrazil.kvasir.versions.GitSettings.current();
+        java.util.function.Consumer<java.util.function.UnaryOperator<io.github.luanfrombrazil.kvasir.versions.GitSettings>> keep =
+                change -> {
+                    io.github.luanfrombrazil.kvasir.versions.GitSettings.set(change.apply(
+                            io.github.luanfrombrazil.kvasir.versions.GitSettings.current()));
+                    main.saveSettings();
+                };
+        TextField name = kept(g.name(), "Do git da máquina", text -> keep.accept(s -> s.withIdentity(text, s.email())));
+        TextField email = kept(g.email(), "Do git da máquina", text -> keep.accept(s -> s.withIdentity(s.name(), text)));
+        TextField server = kept(g.server(), "GitHub", text -> keep.accept(s -> s.withServer(text)));
+        TextField message = kept(g.message(), io.github.luanfrombrazil.kvasir.versions.GitSettings.DEFAULT_MESSAGE,
+                text -> keep.accept(s -> s.withMessage(text)));
+        message.setPrefColumnCount(24);
+        TextField executable = kept(g.executable(), "Encontrar sozinho", text -> keep.accept(s -> s.withExecutable(text)));
+        Button pick = new Button("Escolher…");
+        pick.setOnAction(e -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Executável do git");
+            java.io.File chosen = chooser.showOpenDialog(pick.getScene().getWindow());
+            if (chosen != null) {
+                executable.setText(chosen.getAbsolutePath());
+                keep.accept(s -> s.withExecutable(chosen.getAbsolutePath()));
+            }
+        });
+        Label found = new Label(io.github.luanfrombrazil.kvasir.versions.Git.available() ? "✓" : "não encontrado");
+        found.getStyleClass().add("settings-path");
+        executable.focusedProperty().addListener((o, was, now) -> {
+            if (!now) {
+                found.setText(io.github.luanfrombrazil.kvasir.versions.Git.available() ? "✓" : "não encontrado");
+            }
+        });
+        HBox executableRow = new HBox(8, found, executable, pick);
+        executableRow.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        HBox token = SettingsPages.githubToken(secret -> {
             try {
-                return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(token);
+                var now = io.github.luanfrombrazil.kvasir.versions.GitSettings.current();
+                return now.github() ? new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(secret)
+                        : io.github.luanfrombrazil.kvasir.versions.GitServers.check(now.server(), secret);
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-        }));
+        });
+        VBox repositories = new VBox(0, repositoryRow("Acervo geral", vault.root()));
+        for (Track track : vault.tracks()) {
+            repositories.getChildren().add(repositoryRow(track.name(), vault.root().resolve(track.folder())));
+        }
+        return new VBox(14,
+                SettingsPages.heading("Identidade"), new VBox(0, SettingsPages.row("Nome", name),
+                        SettingsPages.row("E-mail", email)),
+                SettingsPages.heading("Conta"), new VBox(0, SettingsPages.row("Servidor", server), token),
+                SettingsPages.heading("Versões"), new VBox(0,
+                        SettingsPages.row("Ver novidades dos autores ao abrir", flag(g.checkOnOpen(),
+                                v -> keep.accept(s -> s.withCheckOnOpen(v)))),
+                        SettingsPages.row("Mensagem padrão", message),
+                        SettingsPages.row("Executável do git", executableRow)),
+                SettingsPages.heading("Repositórios"), repositories);
+    }
+
+    /** A text field kept when Enter is pressed or it is left. */
+    private static TextField kept(String value, String prompt, java.util.function.Consumer<String> changed) {
+        TextField field = new TextField(value);
+        field.setPromptText(prompt);
+        field.setPrefColumnCount(18);
+        String[] last = {value};
+        Runnable keep = () -> {
+            String now = field.getText() == null ? "" : field.getText().strip();
+            if (!now.equals(last[0])) {
+                last[0] = now;
+                changed.accept(now);
+            }
+        };
+        field.setOnAction(e -> keep.run());
+        field.focusedProperty().addListener((o, was, focused) -> {
+            if (!focused) {
+                keep.run();
+            }
+        });
+        return field;
+    }
+
+    /**
+     * The repository of the vault or of a trilha: the link it sends to and downloads from, kept
+     * with Salvar; empty takes it away. Without versions yet there is nothing to set.
+     */
+    private Node repositoryRow(String name, java.nio.file.Path folder) {
+        var versions = versions();
+        if (!java.nio.file.Files.exists(folder.resolve(".git"))) {
+            Label none = new Label("Sem versões");
+            none.getStyleClass().add("settings-path");
+            return SettingsPages.row(name, none);
+        }
+        String link = versions.remote(folder);
+        TextField field = new TextField(link == null ? "" : link);
+        field.setPromptText("https://…");
+        field.setPrefColumnCount(28);
+        Label result = new Label();
+        result.getStyleClass().add("settings-path");
+        Button save = new Button("Salvar");
+        save.setDisable(true);
+        field.textProperty().addListener((o, was, now) -> save.setDisable(now.strip().equals(
+                java.util.Objects.requireNonNullElse(versions.remote(folder), ""))));
+        Runnable keep = () -> {
+            try {
+                versions.setRemote(folder, field.getText());
+                result.setText("✓");
+                save.setDisable(true);
+            } catch (java.io.IOException e) {
+                result.setText(e.getMessage());
+            }
+        };
+        save.setOnAction(e -> keep.run());
+        field.setOnAction(e -> keep.run());
+        HBox box = new HBox(8, result, field, save);
+        box.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        return SettingsPages.row(name, box);
     }
 
     /** After a change made in Configurações: the open level and the explorer show it. */

@@ -1345,7 +1345,34 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** The tracks as the versions see them, with the note of each card inside the track's folder. */
-    private List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> versionLines() {
+    /**
+     * Ao abrir o app (Configurações › Git): looks, away from the window, whether the authors of the
+     * tracks of other people have news, and says so in a notice; nothing is downloaded.
+     */
+    void checkAuthorNews() {
+        if (!io.github.luanfrombrazil.kvasir.versions.GitSettings.current().checkOnOpen()
+                || !java.nio.file.Files.exists(vault.root().resolve(".git"))) {
+            return;
+        }
+        List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> lines = versionLines();
+        var versions = new io.github.luanfrombrazil.kvasir.versions.VaultVersions(vault.root(),
+                io.github.luanfrombrazil.kvasir.config.UserConfig::githubTokenOrEnvironment,
+                io.github.luanfrombrazil.kvasir.note.NoteDocument::author);
+        Thread.ofVirtual().start(() -> {
+            if (!io.github.luanfrombrazil.kvasir.versions.Git.available()) {
+                return;
+            }
+            Map<String, Integer> news = versions.authorNews(lines);
+            if (news.isEmpty()) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> day.appNotice("author-news", "Versões",
+                    news.size() == 1 ? "Novidades do autor" : "Novidades dos autores",
+                    String.join(", ", news.keySet()), "Ver", () -> showView(VERSIONS)));
+        });
+    }
+
+    List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> versionLines() {
         List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> lines = new ArrayList<>();
         for (Track track : vault.tracks()) {
             java.nio.file.Path folder = vault.root().resolve(track.folder());
@@ -1936,7 +1963,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
     }
 
-    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Trilha › Estados, seleções e nota. */
+    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Trilha. */
     void editPreamble(Track track) {
         openSettings(SettingsWindow.NOTE, track);
     }

@@ -163,6 +163,7 @@ public class KvasirApp extends Application {
         if (tray != null) {
             mainView.day().setDesk(tray);
         }
+        mainView.checkAuthorNews();
         if (keys == null) {
             keys = WindowsKeys.listen(Shortcuts.of(Shortcuts.CAPTURE), this::capture, this::captureTaken);
             if (keys != null) {

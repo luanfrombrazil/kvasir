@@ -26,12 +26,14 @@ import java.util.function.Supplier;
 final class SettingsWindow {
 
     static final String GENERAL = "Geral";
-    static final String STATES = "Estados, seleções e nota";
+    /** One page for the trilha chosen in it: states, selections, note, display and repository (30/12/2026). */
+    static final String TRACK_PAGE = "Trilha";
+    static final String STATES = TRACK_PAGE;
     static final String EDITOR = "Editor";
     /** The note's format and preamble are on the page of the states (30/12/2026). */
     static final String NOTE = STATES;
     static final String ACTIONS = "Ações e atalhos";
-    static final String DEFAULT_VIEW = "Visualização";
+    static final String DEFAULT_VIEW = TRACK_PAGE;
     static final String GRAPH = "Grafo";
     static final String CALENDAR = "Calendário";
     static final String FLASHCARDS = "Flashcards";
@@ -46,10 +48,9 @@ final class SettingsWindow {
     record Group(String title, List<String> categories) {
     }
 
-    static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, APPEARANCE, NOTICES, GIT, AI));
-    static final Group TRACK = new Group("Trilha", List.of(STATES, DEFAULT_VIEW));
+    static final Group APP = new Group("Kvasir", List.of(GENERAL, TRACK_PAGE, EDITOR, ACTIONS, APPEARANCE, NOTICES, GIT, AI));
     static final Group MODULE = new Group("Módulos", List.of(LIBRARY, GRAPH, CALENDAR, FLASHCARDS, FOCUS));
-    static final List<Group> GROUPS = List.of(APP, TRACK, MODULE);
+    static final List<Group> GROUPS = List.of(APP, MODULE);
 
     /** The categories, in the order of the groups. */
     static final List<String> CATEGORIES = GROUPS.stream().flatMap(g -> g.categories().stream()).toList();
@@ -63,19 +64,16 @@ final class SettingsWindow {
     private final ScrollPane content = new ScrollPane();
     private final Map<String, Supplier<Node>> pages;
     private final Predicate<String> shown;
-    private final Supplier<Node> trackChoice;
     private String selected;
 
     /**
      * @param pages       what each category shows, by its name; a category without a page is left out
      * @param shown       whether a category is in the list now (the page of a module hidden is not)
-     * @param trackChoice the trilha the group Trilha is about, to choose under its title; null for none
      */
     SettingsWindow(Window owner, List<String> stylesheets, Map<String, Supplier<Node>> pages,
-                   Predicate<String> shown, Supplier<Node> trackChoice) {
+                   Predicate<String> shown) {
         this.pages = new LinkedHashMap<>(pages);
         this.shown = shown;
-        this.trackChoice = trackChoice;
         groups.getStyleClass().add("settings-groups");
         ScrollPane sideScroll = new ScrollPane(groups);
         sideScroll.setFitToWidth(true);
@@ -146,7 +144,7 @@ final class SettingsWindow {
     /** The icon of each category (Figma, Telas, Configurações). */
     private static final Map<String, String> ICONS = Map.ofEntries(Map.entry(GENERAL, "sliders"),
             Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "command"),
-Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
+Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
             Map.entry(FOCUS, "tomato"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
             Map.entry(GIT, "git-branch"), Map.entry(NOTICES, "alert"), Map.entry(AI, "bulb"));
 
@@ -200,7 +198,7 @@ Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "
         return selected;
     }
 
-    /** The groups on the left: each title, the trilha to choose in its group, and the categories. */
+    /** The groups on the left: each title, then its categories. */
     private void buildGroups() {
         groups.getChildren().clear();
         lists.clear();
@@ -214,14 +212,6 @@ Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "
             title.getStyleClass().add("settings-group-title");
             title.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("first"), groups.getChildren().isEmpty());
             groups.getChildren().add(title);
-            if (group == TRACK && trackChoice != null) {
-                Node choice = trackChoice.get();
-                if (choice != null) {
-                    javafx.scene.layout.HBox box = new javafx.scene.layout.HBox(choice);
-                    box.getStyleClass().add("settings-track-choice");
-                    groups.getChildren().add(box);
-                }
-            }
             groups.getChildren().add(list(items));
         }
     }
