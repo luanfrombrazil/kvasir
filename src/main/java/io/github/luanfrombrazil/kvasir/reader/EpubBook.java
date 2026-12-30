@@ -148,7 +148,8 @@ public final class EpubBook {
     private static final Pattern UNNUMBERED = Pattern.compile(
             "(?:pref[aá]cio|pr[oó]logo|ep[ií]logo|posf[aá]cio|introdu|apresenta|agradec|sum[aá]rio|[ií]ndice|gloss|refer[eê]nc"
                     + "|bibliog|notas|sobre |cr[eé]ditos|capa|folha de rosto|dedicat|ap[eê]ndice|anexo|preface|prologue|epilogue"
-                    + "|foreword|introduction|acknowledg|contents|index|notes|about |copyright|cover|dedication|appendix).*",
+                    + "|foreword|introduction|acknowledg|contents|index|notes|about |copyright|cover|dedication|appendix"
+                    + "|ficha t[eé]cnica|colof[aã]o|colophon|imprint|direitos|table of contents).*",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** The number a label carries, "3" of "Capítulo 3" or "3.4", or "". */
@@ -210,7 +211,7 @@ public final class EpubBook {
         List<EpubStructure.Raw> raws = new ArrayList<>();
         NodeList bodies = page.getElementsByTagNameNS("*", "body");
         if (bodies.getLength() > 0) {
-            collect(bodies.item(0), raws);
+            collect(bodies.item(0), raws, styles);
         }
         List<EpubTable> tables = EpubTable.find(raws, styles);
         return new Page(EpubStructure.name(raws, styles, labels, EpubTable.roles(tables, raws)), tables);
@@ -253,7 +254,7 @@ public final class EpubBook {
      * are gathered into one paragraph, which only ends where a block starts (a paragraph, a div,
      * a heading, a list item) or at two line breaks in a row. A block with blocks inside is split into them.
      */
-    private static void collect(Node node, List<EpubStructure.Raw> into) {
+    private static void collect(Node node, List<EpubStructure.Raw> into, EpubStyles styles) {
         StringBuilder paragraph = new StringBuilder();
         boolean afterBreak = false;
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
@@ -289,10 +290,15 @@ public final class EpubBook {
                 flush(child, name.charAt(1) - '0', paragraph, into);
             } else if (PARAGRAPHS.contains(name) || BLOCKS.contains(name) || hasBlocks(child)) {
                 flush(node, 0, paragraph, into);
-                collect(child, into);
+                collect(child, into, styles);
             } else {
                 // An inline element: its text joins the paragraph, with the spaces around it as written.
                 boolean first = paragraph.toString().isBlank();
+                boolean glued = !paragraph.isEmpty() && Character.isLetter(paragraph.charAt(paragraph.length() - 1));
+                if (smallCapitals(child, node, styles, glued)) {
+                    appendSmallCapitals(child.getTextContent(), paragraph);
+                    continue;
+                }
                 inline(child, paragraph);
                 if (first && isNumber(child)) {
                     paragraph.append(BREAK);
@@ -320,6 +326,49 @@ public final class EpubBook {
             }
             first &= child.getTextContent().isBlank();
         }
+    }
+
+    /**
+     * Whether an element holds words typed in capitals and set smaller, as small capitals are
+     * faked ("<small>TODOS OS MORALISTAS</small> em que..."). The reader sets the text in one
+     * size, so these words would read as shouting. A single word counts only when glued to the
+     * letter before it ("c<small>ONSAGRADO</small>"); alone it is an acronym or a sign.
+     */
+    private static boolean smallCapitals(Node node, Node parent, EpubStyles styles, boolean glued) {
+        String text = node.getTextContent().strip();
+        String words = glued ? ".*\\p{L}{2}.*" : ".*\\p{L}{2}.*\\s.*\\p{L}{2}.*";
+        if (!text.matches(words) || !text.equals(text.toUpperCase(java.util.Locale.ROOT))
+                || !(node instanceof Element element) || !(parent instanceof Element around)) {
+            return false;
+        }
+        return nameOf(element).equals("small") || styles.size(element) < styles.size(around) * 0.9;
+    }
+
+    /**
+     * Adds small capitals to the paragraph as a sentence would be written: a capital where a
+     * sentence starts and lowercase after it. A letter glued in front of them is the capital of
+     * the first word, which some books lost in the conversion ("c<small>ONSAGRADO</small>").
+     */
+    private static void appendSmallCapitals(String text, StringBuilder paragraph) {
+        StringBuilder lower = new StringBuilder(text.toLowerCase(java.util.Locale.ROOT));
+        int end = paragraph.length();
+        if (end > 0 && Character.isLetter(paragraph.charAt(end - 1))) {
+            paragraph.setCharAt(end - 1, Character.toUpperCase(paragraph.charAt(end - 1)));
+        } else {
+            String before = paragraph.toString().strip();
+            boolean starts = before.isEmpty() || before.matches("(?s).*[.!?:—–\"“]$");
+            for (int i = 0; starts && i < lower.length(); i++) {
+                if (Character.isLetter(lower.charAt(i))) {
+                    lower.setCharAt(i, Character.toUpperCase(lower.charAt(i)));
+                    break;
+                }
+            }
+        }
+        Matcher sentence = Pattern.compile("[.!?]\\s+(\\p{L})").matcher(lower);
+        while (sentence.find()) {
+            lower.setCharAt(sentence.start(1), Character.toUpperCase(lower.charAt(sentence.start(1))));
+        }
+        paragraph.append(lower);
     }
 
     private static boolean isNumber(Node node) {

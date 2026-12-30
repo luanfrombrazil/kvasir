@@ -145,4 +145,30 @@ class EpubBookTest {
         assertEquals(true, table.isSection(2));
         assertEquals(1, table.caption().size());
     }
+
+    @Test
+    void wordsInCapitalsSetSmallerAreWrittenAsASentence() throws IOException {
+        // Small capitals faked with a smaller size, as in many books converted by Calibre.
+        assertEquals(List.of(new EpubBook.Block(0, "Todos os moralistas estão de acordo em que o remorso é ruim."),
+                        new EpubBook.Block(0, "O CIP-BRASIL e a ABNT ficam como estão."),
+                        new EpubBook.Block(0, "Estas palavras: Consagrado à memória dos educadores. Si monumentum requiris circumspice."),
+                        new EpubBook.Block(0, "Fez o sinal do T e leu uma frase em versalete no meio.")),
+                blocks("<p><small>TODOS OS MORALISTAS ESTÃO DE ACORDO </small>em que o remorso é ruim.</p>"
+                        + "<p>O <small>CIP-BRASIL</small> e a <small>ABNT</small> ficam como estão.</p>"
+                        + "<p>Estas palavras: c<small>ONSAGRADO À MEMÓRIA DOS EDUCADORES. </small>s<small>I MONUMENTUM REQUIRIS "
+                        + "CIRCUMSPICE.</small></p><p>Fez o sinal do <small>T</small> e leu <small>UMA FRASE EM VERSALETE</small> no meio.</p>"));
+    }
+
+    @Test
+    void theTableOfContentsAndTheImprintHaveOnlyTheirTitle() throws IOException {
+        // Entries of the contents set as headings, and the centered lines of the imprint, are not titles.
+        assertEquals(List.of("CHAPTER |Índice", "BODY |Ficha Técnica", "BODY |Egalitaire"),
+                outline(EpubBook.blocks("<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\">"
+                        + "<body><div epub:type=\"toc\"><h3>Índice</h3><h3><a href=\"a.xhtml\">Ficha Técnica</a></h3>"
+                        + "<h3><a href=\"b.xhtml\">Egalitaire</a></h3></div></body></html>")));
+        assertEquals(List.of("CHAPTER |Ficha Técnica", "BODY |Autor: David Eagleman", "BODY |" + LONG),
+                outline(EpubBook.blocks("<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\">"
+                        + "<head><style>.f { text-align: center }</style></head><body><div epub:type=\"imprint\">"
+                        + "<h3>Ficha Técnica</h3><p class=\"f\">Autor: David Eagleman</p><p class=\"f\">" + LONG + "</p></div></body></html>")));
+    }
 }
