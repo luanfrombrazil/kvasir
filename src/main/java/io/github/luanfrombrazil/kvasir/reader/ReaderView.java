@@ -577,7 +577,9 @@ public final class ReaderView extends StackPane {
         Region cover = new Region();
         cover.setMouseTransparent(true);
         cover.setStyle("-fx-background-color: " + Palette.rgba(from) + ";");
-        getChildren().add(cover);
+        // Over the pages only: the bar and the open panels (the Aa being clicked) stay in sight,
+        // and take the new colors with the window.
+        getChildren().add(Math.max(0, getChildren().indexOf(controls)), cover);
         javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
                 io.github.luanfrombrazil.kvasir.ui.Themes.fade(), cover);
         fade.setFromValue(1);

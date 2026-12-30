@@ -172,10 +172,18 @@ public final class Themes {
         for (Window window : List.copyOf(Window.getWindows())) {
             apply(window.getScene());
         }
-        for (Runnable listener : List.copyOf(listeners)) {
-            listener.run();
+        // A book on the App page follows at once: the slow change is for opening a book, not for this.
+        changingTheme = true;
+        try {
+            for (Runnable listener : List.copyOf(listeners)) {
+                listener.run();
+            }
+        } finally {
+            changingTheme = false;
         }
     }
+
+    private static boolean changingTheme;
 
     /** Called after each change of theme, for what Java draws to be drawn again. */
     public static void onChange(Runnable listener) {
@@ -203,10 +211,12 @@ public final class Themes {
         apply(scene);
         Theme after = shown(scene);
         // From a light page to a dark app, or back: the colors go from one to the other slowly.
-        if (fading && before.isDark() != after.isDark()) {
+        if (fading && !changingTheme && before.isDark() != after.isDark()) {
             fade(scene, before, after);
             return was;
         }
+        // A slow change still going would end on the colors it was going to, not these.
+        stopFade(scene);
         return null;
     }
 
@@ -229,7 +239,7 @@ public final class Themes {
     /** Turns the slow change on or off, and how long it takes, from 0.2 to 5 seconds. */
     public static void setFade(boolean on, double seconds) {
         fading = on;
-        fadeSeconds = Math.max(FADE_LEAST, Math.min(FADE_MOST, seconds));
+        fadeSeconds = Double.isFinite(seconds) ? Math.max(FADE_LEAST, Math.min(FADE_MOST, seconds)) : FADE_SECONDS;
     }
 
     private static boolean flashWarning;
@@ -259,6 +269,18 @@ public final class Themes {
      * carries every variable of the palette in its own style, each a mix of the two, and gives it
      * up at the end, when the classes of the new theme (already on it) give the same colors.
      */
+    private static void stopFade(Scene scene) {
+        javafx.animation.Transition running = fades.remove(scene);
+        if (running != null) {
+            running.stop();
+            showing.remove(scene);
+            Parent root = scene.getRoot();
+            if (root != null && root.getStyle() != null) {
+                root.setStyle(root.getStyle().replaceAll("(?s)/\\*fade\\*/.*", ""));
+            }
+        }
+    }
+
     private static void fade(Scene scene, Theme from, Theme to) {
         Parent root = scene.getRoot();
         if (root == null) {
@@ -355,9 +377,11 @@ public final class Themes {
                 box.getStyleClass().addAll(classes(shown(scene), contrast));
             }
         }
-        scene.getStylesheets().removeIf(sheet -> sheet.startsWith("data:text/css"));
-        if (shown(scene) == Theme.CUSTOM && customUrl != null) {
-            scene.getStylesheets().add(customUrl);
+        // Only when it changes: adding the sheet again would have JavaFX read the CSS again, at each tab.
+        String wanted = shown(scene) == Theme.CUSTOM ? customUrl : null;
+        scene.getStylesheets().removeIf(sheet -> sheet.startsWith("data:text/css") && !sheet.equals(wanted));
+        if (wanted != null && !scene.getStylesheets().contains(wanted)) {
+            scene.getStylesheets().add(wanted);
         }
     }
 

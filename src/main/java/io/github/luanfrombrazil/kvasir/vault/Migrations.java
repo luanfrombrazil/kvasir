@@ -91,8 +91,12 @@ final class Migrations {
         }
     }
 
-    private static final java.util.Set<String> LIBRARY_FILES = java.util.Set.of("pdf", "epub", "png", "jpg", "jpeg",
-            "gif", "svg", "webp", "bmp", "ppt", "pptx", "odp", "doc", "docx", "odt", "djvu", "mobi");
+    /**
+     * Documents found loose in a track. Images are not among them: they are the figures of the
+     * notes (\includegraphics{fig}, ![](fig.png), \graphicspath), whose links a move would break.
+     */
+    private static final java.util.Set<String> LIBRARY_FILES = java.util.Set.of("pdf", "epub",
+            "ppt", "pptx", "odp", "doc", "docx", "odt", "djvu", "mobi");
 
     /** D-96: the files still inside the tracks go to the Biblioteca (see Vault.moveFilesToLibrary). */
     static int filesToLibrary(Vault vault, Path library) throws IOException {
@@ -117,7 +121,9 @@ final class Migrations {
             }
             List<Path> loose;
             try (Stream<Path> walk = Files.walk(folder)) {
-                loose = walk.filter(Files::isRegularFile).filter(Migrations::belongsInLibrary).toList();
+                // Not inside hidden folders (.git, .properties, …): those are not the user's files.
+                loose = walk.filter(Files::isRegularFile).filter(file -> !hidden(folder, file))
+                        .filter(Migrations::belongsInLibrary).toList();
             }
             for (Path file : loose) {
                 moved.put(file.toAbsolutePath().normalize(), intoLibrary(file, library));
@@ -127,6 +133,15 @@ final class Migrations {
             rewriteNotePaths(vault, moved);
         }
         return moved.size();
+    }
+
+    private static boolean hidden(Path folder, Path file) {
+        for (Path part : folder.relativize(file)) {
+            if (part.toString().startsWith(".")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean belongsInLibrary(Path file) {
@@ -172,7 +187,11 @@ final class Migrations {
             String changed = text;
             for (var entry : moved.entrySet()) {
                 for (String old : List.of(relative(folder, entry.getKey()), relative(root.toAbsolutePath().normalize(), entry.getKey()))) {
-                    changed = changed.replace("{" + old + "}", "{" + relative(folder, entry.getValue()) + "}");
+                    String now = relative(folder, entry.getValue());
+                    // LaTeX in braces, Markdown in parentheses or angle brackets.
+                    changed = changed.replace("{" + old + "}", "{" + now + "}")
+                            .replace("](" + old + ")", "](" + now + ")")
+                            .replace("](<" + old + ">)", "](<" + now + ">)");
                 }
             }
             if (!changed.equals(text)) {

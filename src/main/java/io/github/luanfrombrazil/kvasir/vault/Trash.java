@@ -27,6 +27,12 @@ public final class Trash {
 
     /** Moves the file or folder to the trash. */
     public static void move(Path path) throws IOException {
+        // The tests have a trash of their own, never the user's.
+        String own = System.getProperty("kvasir.trash");
+        if (own != null && !own.isBlank()) {
+            move(path, Path.of(own));
+            return;
+        }
         if (desktop(path)) {
             return;
         }

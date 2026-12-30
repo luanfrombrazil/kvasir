@@ -92,9 +92,10 @@
                 <version>3.5.4</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
-                    <!-- Os testes nunca leem nem gravam a configuração do usuário de verdade -->
+                    <!-- Os testes nunca leem nem gravam a configuração nem a lixeira do usuário de verdade -->
                     <systemPropertyVariables>
                         <kvasir.userConfig>${project.build.directory}/user-config</kvasir.userConfig>
+                        <kvasir.trash>${project.build.directory}/trash</kvasir.trash>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

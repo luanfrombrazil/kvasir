@@ -131,8 +131,13 @@ class VaultTest {
             Path loose = Files.writeString(root.resolve(track.folder()).resolve("livro.epub"), "epub");
             Path exported = Files.writeString(vault.notePath(card).resolveSibling("calculo-ii.pdf"), "pdf");
             Files.writeString(vault.notePath(card), "\\includegraphics{calculo-ii/sela.png}\n");
+            // A figure of a note, put there by hand, and the files of a hidden folder stay where they are.
+            Path figure = Files.writeString(cardFolder.resolve("grafico.png"), "png");
+            Path hiddenFile = Files.writeString(Files.createDirectories(root.resolve(track.folder()).resolve(".git")).resolve("pack.pdf"), "x");
 
             assertEquals(2, vault.moveFilesToLibrary());
+            assertTrue(Files.exists(figure));
+            assertTrue(Files.exists(hiddenFile));
 
             Path library = root.resolve(".kvasir/library");
             assertTrue(Files.exists(library.resolve("sela.png")));

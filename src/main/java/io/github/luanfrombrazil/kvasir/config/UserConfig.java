@@ -45,7 +45,24 @@ public final class UserConfig {
             return data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
         } catch (IOException | RuntimeException e) {
             Log.error("User config not read: " + file, e);
+            keepBroken(file);
             return new LinkedHashMap<>();
+        }
+    }
+
+    /**
+     * A file that cannot be read is kept aside (user.yaml.com-erro) before the next save writes a
+     * new one, so what was in it, the token among it, can still be recovered by hand.
+     */
+    private static void keepBroken(Path file) {
+        try {
+            Path aside = file.resolveSibling(file.getFileName() + ".com-erro");
+            if (!Files.exists(aside)) {
+                Files.copy(file, aside);
+                Log.warn("A configuração com erro foi guardada em " + aside);
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.error("User config not kept aside: " + file, e);
         }
     }
 
@@ -109,7 +126,8 @@ public final class UserConfig {
     /** How long that change takes, in seconds, or the given default. */
     public static double readerFadeSeconds(double fallback) {
         try {
-            return Double.parseDouble(String.valueOf(read().get(FADE_SECONDS)));
+            double seconds = Double.parseDouble(String.valueOf(read().get(FADE_SECONDS)));
+            return Double.isFinite(seconds) ? seconds : fallback;
         } catch (NumberFormatException e) {
             return fallback;
         }

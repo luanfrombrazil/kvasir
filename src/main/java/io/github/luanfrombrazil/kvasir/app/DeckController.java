@@ -276,7 +276,7 @@ final class DeckController {
         if (deck == null) {
             return;
         }
-        var window = new FlashcardWindow(host.window(), deck.name(), flashcardPictures(), flashcard -> {
+        var window = new FlashcardWindow(host.window(), deck.name(), flashcardPictures(deck), flashcard -> {
             deck.flashcards().add(flashcard);
             host.attempt(() -> store.save(deck));
             show();
@@ -307,7 +307,7 @@ final class DeckController {
     private javafx.scene.Node flashcardPanel(Deck deck,
                                              Flashcard flashcard,
                                              Runnable closed, Runnable remove) {
-        var fields = new FlashcardEditor(flashcardPictures(),
+        var fields = new FlashcardEditor(flashcardPictures(deck),
                 () -> deckChanged(deck));
         fields.edit(flashcard);
         Button close = new Button();
@@ -923,13 +923,25 @@ final class DeckController {
         show();
     }
 
-    /** The pictures of the flashcards go to the Biblioteca (D-96), in a folder of their own. */
-    private FlashcardEditor.Pictures flashcardPictures() {
+    /**
+     * The pictures of a deck go with its track, in .properties/flashcards: they travel with the
+     * track (a .zip, its repository) as the deck does. A deck of no track keeps them in the
+     * Biblioteca, in Flashcards.
+     */
+    private java.nio.file.Path picturesFolder(io.github.luanfrombrazil.kvasir.deck.Deck deck) throws IOException {
+        var vault = host.vault();
+        return vault.tracks().stream().filter(t -> t.id().equals(deck.track())).findFirst()
+                .map(track -> vault.root().resolve(track.folder()).resolve(io.github.luanfrombrazil.kvasir.vault.Vault.PROPERTIES)
+                        .resolve("flashcards"))
+                .orElse(vault.libraryFolder().resolve("Flashcards"));
+    }
+
+    private FlashcardEditor.Pictures flashcardPictures(io.github.luanfrombrazil.kvasir.deck.Deck deck) {
         return new FlashcardEditor.Pictures() {
             @Override
             public String store(javafx.scene.image.Image image) {
                 try {
-                    java.nio.file.Path folder = host.vault().libraryFolder().resolve("Flashcards");
+                    java.nio.file.Path folder = picturesFolder(deck);
                     java.nio.file.Files.createDirectories(folder);
                     java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + ".png");
                     int w = (int) image.getWidth();
@@ -958,7 +970,7 @@ final class DeckController {
                     return null;
                 }
                 try {
-                    java.nio.file.Path folder = host.vault().libraryFolder().resolve("Flashcards");
+                    java.nio.file.Path folder = picturesFolder(deck);
                     java.nio.file.Files.createDirectories(folder);
                     java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + "-" + chosen.getName());
                     java.nio.file.Files.copy(chosen.toPath(), file);

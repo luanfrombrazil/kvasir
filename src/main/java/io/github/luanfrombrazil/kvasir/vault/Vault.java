@@ -303,7 +303,7 @@ public final class Vault implements AutoCloseable {
         tracks.remove(track);
     }
 
-    private static String noteTemplate(Track track, String title, NoteFormat format) {
+    public static String noteTemplate(Track track, String title, NoteFormat format) {
         return format.template(track.preamble(), title);
     }
 

@@ -531,6 +531,22 @@ public final class DraftApplier {
                 ? text
                 : NoteDocument.compose(track.preamble(), card.title(), NoteDocument.source(text));
         Files.createDirectories(file.getParent());
+        // The note as it was goes to the system trash first: accepting the AI's text can be undone from there.
+        if (Files.exists(file)) {
+            String before = Files.readString(file, StandardCharsets.UTF_8);
+            if (before.equals(content)) {
+                return;
+            }
+            if (!before.isBlank() && !before.equals(io.github.luanfrombrazil.kvasir.vault.Vault.noteTemplate(track, card.title(), NoteFormat.of(card.notePath())))) {
+                try {
+                    io.github.luanfrombrazil.kvasir.vault.Trash.move(file);
+                } catch (IOException noTrash) {
+                    // Without a trash, a copy beside it, out of the explorer (hidden).
+                    Files.copy(file, file.resolveSibling("." + file.getFileName() + ".antes-da-ia"),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
         Files.writeString(file, content, StandardCharsets.UTF_8);
     }
 
