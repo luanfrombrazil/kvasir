@@ -74,6 +74,9 @@ public class KvasirApp extends Application {
         // The theme first: what is built after reads its colors.
         io.github.luanfrombrazil.kvasir.ui.Themes.install();
         CustomTheme.load();
+        io.github.luanfrombrazil.kvasir.ui.Themes.setFade(io.github.luanfrombrazil.kvasir.config.UserConfig.readerFade(),
+                io.github.luanfrombrazil.kvasir.config.UserConfig.readerFadeSeconds(
+                        io.github.luanfrombrazil.kvasir.ui.Themes.FADE_SECONDS));
         io.github.luanfrombrazil.kvasir.reader.PageStyles.load(io.github.luanfrombrazil.kvasir.config.UserConfig.pageStyles());
         io.github.luanfrombrazil.kvasir.ui.Themes.use(
                 io.github.luanfrombrazil.kvasir.ui.Themes.Theme.of(io.github.luanfrombrazil.kvasir.config.UserConfig.theme()),

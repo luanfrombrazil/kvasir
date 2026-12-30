@@ -47,6 +47,22 @@ class ThemeFadeTest {
         assertTrue(scene[0].getRoot().getStyleClass().contains("dark"));
         Thread.sleep(1600);
         assertEquals("", style(scene[0]), "the fade gives the style back at its end");
+        // Turned off in Aparência: at once.
+        Themes.setFade(false, 3);
+        try {
+            on(() -> {
+                if (Themes.showPage(scene[0], Themes.Theme.LIGHT) != null) {
+                    throw new AssertionError("the fade was turned off");
+                }
+            });
+            assertEquals("", style(scene[0]));
+            Themes.setFade(true, 9);
+            assertEquals(Themes.FADE_MOST, Themes.fadeSeconds());
+            Themes.setFade(true, 0);
+            assertEquals(Themes.FADE_LEAST, Themes.fadeSeconds());
+        } finally {
+            Themes.setFade(true, Themes.FADE_SECONDS);
+        }
         on(() -> Themes.use(Themes.Theme.DARK, false));
     }
 

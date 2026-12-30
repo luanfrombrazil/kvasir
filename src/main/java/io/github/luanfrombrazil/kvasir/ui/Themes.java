@@ -203,7 +203,7 @@ public final class Themes {
         apply(scene);
         Theme after = shown(scene);
         // From a light page to a dark app, or back: the colors go from one to the other slowly.
-        if (before.isDark() != after.isDark()) {
+        if (fading && before.isDark() != after.isDark()) {
             fade(scene, before, after);
             return was;
         }
@@ -211,13 +211,37 @@ public final class Themes {
     }
 
     /** How long the colors take to go from a light theme to a dark one, when a book asks for it. */
-    public static final javafx.util.Duration FADE = javafx.util.Duration.millis(1500);
+    public static final double FADE_SECONDS = 1.5;
+    public static final double FADE_LEAST = 0.2;
+    public static final double FADE_MOST = 5;
+    private static boolean fading = true;
+    private static double fadeSeconds = FADE_SECONDS;
+
+    /** Whether the window goes slowly from a light theme to a dark one for a book (Aparência). */
+    public static boolean fading() {
+        return fading;
+    }
+
+    public static double fadeSeconds() {
+        return fadeSeconds;
+    }
+
+    /** Turns the slow change on or off, and how long it takes, from 0.2 to 5 seconds. */
+    public static void setFade(boolean on, double seconds) {
+        fading = on;
+        fadeSeconds = Math.max(FADE_LEAST, Math.min(FADE_MOST, seconds));
+    }
+
+    /** How long the slow change takes now. */
+    public static javafx.util.Duration fade() {
+        return javafx.util.Duration.seconds(fadeSeconds);
+    }
     private static final Map<Scene, javafx.animation.Transition> fades = new WeakHashMap<>();
     /** The colors a scene shows now in the middle of a fade, to start the next one from them. */
     private static final Map<Scene, Map<String, javafx.scene.paint.Color>> showing = new WeakHashMap<>();
 
     /**
-     * Goes from the colors of one theme to those of the other over {@link #FADE}: the root
+     * Goes from the colors of one theme to those of the other over {@link #fade()}: the root
      * carries every variable of the palette in its own style, each a mix of the two, and gives it
      * up at the end, when the classes of the new theme (already on it) give the same colors.
      */
@@ -236,7 +260,7 @@ public final class Themes {
         double[] last = {-1};
         javafx.animation.Transition fade = new javafx.animation.Transition() {
             {
-                setCycleDuration(FADE);
+                setCycleDuration(fade());
                 setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
             }
 

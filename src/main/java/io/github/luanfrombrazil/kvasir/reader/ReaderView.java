@@ -579,7 +579,7 @@ public final class ReaderView extends StackPane {
         cover.setStyle("-fx-background-color: " + Palette.rgba(from) + ";");
         getChildren().add(cover);
         javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
-                io.github.luanfrombrazil.kvasir.ui.Themes.FADE, cover);
+                io.github.luanfrombrazil.kvasir.ui.Themes.fade(), cover);
         fade.setFromValue(1);
         fade.setToValue(0);
         fade.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);

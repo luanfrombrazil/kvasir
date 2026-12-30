@@ -87,6 +87,28 @@ public final class UserConfig {
         put(HIGH_CONTRAST, highContrast ? "true" : null);
     }
 
+    private static final String FADE = "readerFade";
+    private static final String FADE_SECONDS = "readerFadeSeconds";
+
+    /** Whether the window changes slowly between a book and the app of another brightness. */
+    public static boolean readerFade() {
+        return !"false".equals(String.valueOf(read().get(FADE)));
+    }
+
+    /** How long that change takes, in seconds, or the given default. */
+    public static double readerFadeSeconds(double fallback) {
+        try {
+            return Double.parseDouble(String.valueOf(read().get(FADE_SECONDS)));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    public static void setReaderFade(boolean on, double seconds) throws IOException {
+        put(FADE, on ? null : "false");
+        put(FADE_SECONDS, String.format(java.util.Locale.ROOT, "%.1f", seconds));
+    }
+
     private static final String PAGE_STYLES = "pageStyles";
 
     /** What the user changed in the page styles of the reader, by style (see reader.PageStyles). */
