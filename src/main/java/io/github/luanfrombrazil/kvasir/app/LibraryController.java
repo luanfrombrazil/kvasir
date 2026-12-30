@@ -409,15 +409,7 @@ final class LibraryController {
                 main.saveSettings();
                 var reader = readers.get(id);
                 if (reader != null && main.workspaceCenter() == reader) {
-                    showTheater(reader);
-                }
-            }
-
-            @Override
-            public void theater(boolean on) {
-                var reader = readers.get(id);
-                if (reader != null) {
-                    showTheater(reader);
+                    showPage(reader);
                 }
             }
 
@@ -497,21 +489,13 @@ final class LibraryController {
         };
     }
 
-    static final javafx.css.PseudoClass THEATER = javafx.css.PseudoClass.getPseudoClass("theater");
-
     /**
-     * Theater mode (D-86): around the book the interface goes almost black. While a book is shown
-     * the window takes the theme of its page (Escuro, Claro or Sépia), in theater mode or not, so
-     * nothing changes color under the mouse. Without a reader, both go away.
+     * While a book is shown the window takes the theme of its page (the app's own, Escuro, Claro or
+     * Sépia), so nothing changes color under the mouse. Without a reader, the app's theme comes back.
      */
-    void showTheater(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
-        boolean on = reader != null && reader.isTheater();
-        main.pseudoClassStateChanged(THEATER, on);
+    void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null ? null
                 : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
-        if (reader != null) {
-            reader.setCenteredOnWindow(on);
-        }
     }
     boolean readerFullScreen;
     javafx.scene.Node fullScreenReader;

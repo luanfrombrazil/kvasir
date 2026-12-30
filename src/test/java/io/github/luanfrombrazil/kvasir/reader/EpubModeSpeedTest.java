@@ -42,10 +42,6 @@ class EpubModeSpeedTest {
                     @Override
                     public void settingsChanged(ReaderSettings settings) {
                     }
-
-                    @Override
-                    public void theater(boolean on) {
-                    }
                 });
                 Scene scene = new Scene(reader, 1400, 820);
                 scene.getStylesheets().add(getClass().getResource(

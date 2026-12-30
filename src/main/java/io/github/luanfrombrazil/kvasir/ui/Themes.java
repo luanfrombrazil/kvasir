@@ -201,6 +201,7 @@ public final class Themes {
      */
     public static Theme forPage(String page) {
         return switch (page) {
+            case "app" -> theme;
             case "dark" -> theme.isDark() ? theme : Theme.DARK;
             case "light" -> !theme.isDark() && theme != Theme.SEPIA ? theme : Theme.LIGHT;
             default -> Theme.SEPIA;

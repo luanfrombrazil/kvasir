@@ -303,6 +303,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             graphView.drawNow();
             refreshExplorerView();
             refreshHome();
+            library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::appThemeChanged);
+            library.showPage(workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader
+                    ? reader : null);
         });
         kanbanView.setEditor(this);
         listView.setEditor(new io.github.luanfrombrazil.kvasir.list.ListEditor() {
@@ -1524,8 +1527,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             library.exitReaderFullScreen();
         }
         workspace.setCenter(node);
-        // Theater mode (D-86): as the reader shown left it; it starts off.
-        library.showTheater(node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader ? reader : null);
+        // The window takes the theme of the page of the reader shown.
+        library.showPage(node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader ? reader : null);
         // The card editor belongs to the views of the track; the start page and the calendar stand alone.
         if (node == graphArea || node == kanbanView || node == listView) {
             if (workspace.getRight() == null) {

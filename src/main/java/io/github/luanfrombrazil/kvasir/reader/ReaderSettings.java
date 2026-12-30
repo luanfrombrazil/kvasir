@@ -16,10 +16,12 @@ import java.util.Map;
 public record ReaderSettings(Theme theme, Style style, double size, Spacing spacing, Margins margins,
                              boolean justified, Mode mode) {
 
-    public static final ReaderSettings DEFAULT = new ReaderSettings(Theme.DARK, Style.LATEX_BOOK, 18, Spacing.NORMAL,
+    public static final ReaderSettings DEFAULT = new ReaderSettings(Theme.APP, Style.LATEX_BOOK, 18, Spacing.NORMAL,
             Margins.NORMAL, true, Mode.SINGLE);
 
     public enum Theme {
+        /** The colors of the theme of the app, whichever it is: the window stays as it is around it. */
+        APP("App", null, null),
         LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
         DARK("Escuro", null, "#d9d7d2");
 
@@ -28,12 +30,12 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
 
         final String label;
         private final Color paper;
-        final Color ink;
+        private final Color ink;
 
         Theme(String label, String paper, String ink) {
             this.label = label;
             this.paper = paper == null ? null : Color.web(paper);
-            this.ink = Color.web(ink);
+            this.ink = ink == null ? null : Color.web(ink);
         }
 
         /**
@@ -45,8 +47,21 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
             if (paper != null) {
                 return paper;
             }
+            if (this == APP) {
+                return Palette.APP;
+            }
             return io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark() ? Palette.APP : ESCURO;
         }
+        /** The color of the text: the app's own text on the App. */
+        public Color ink() {
+            return ink != null ? ink : Palette.TEXT;
+        }
+
+        /** Whether the page is dark, as the Escuro is, and the App when the app is in a dark theme. */
+        public boolean isDark() {
+            return this == DARK || this == APP && io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark();
+        }
+
     }
 
     private static final class Fonts {

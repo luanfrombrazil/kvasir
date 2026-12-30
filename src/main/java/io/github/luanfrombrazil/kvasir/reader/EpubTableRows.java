@@ -59,7 +59,7 @@ final class EpubTableRows {
         this.chapter = chapter;
         this.width = width;
         family = settings.style().body();
-        ink = settings.theme().ink;
+        ink = settings.theme().ink();
         size = settings.size();
         pad = size * 0.28;
         double[] narrowest = new double[table.columns()];

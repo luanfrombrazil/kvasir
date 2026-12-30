@@ -833,10 +833,6 @@ class ReaderSelectionTest {
             @Override
             public void settingsChanged(ReaderSettings settings) {
             }
-
-            @Override
-            public void theater(boolean on) {
-            }
         };
     }
 
