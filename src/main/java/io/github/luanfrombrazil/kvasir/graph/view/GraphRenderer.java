@@ -367,11 +367,22 @@ public final class GraphRenderer {
                 sign * (cardHeight / 2 + NOTE_HEIGHT / 2 + 28 + row * (NOTE_HEIGHT + 12))};
     }
 
-    private record LinkedElement(String title, double fromX, double fromY, boolean ghost, String elementId) {
+    private record LinkedElement(String title, double fromX, double fromY, boolean ghost, String elementId, String noteId) {
+
+        LinkedElement(String title, double fromX, double fromY, boolean ghost, String elementId) {
+            this(title, fromX, fromY, ghost, elementId, null);
+        }
     }
 
-    /** A ghost card as drawn on screen, to find it under the mouse. */
-    record Ghost(String cardId, String title, String elementId, double x, double y, double width, double height) {
+    /** The yellow of a post-it, faded for its ghost. */
+    private static final Color POST_IT = Color.web("#F2D16B");
+
+    /**
+     * A ghost card as drawn on screen, to find it under the mouse.
+     *
+     * @param noteId for a ghost post-it, the note of the reader it would make; null otherwise
+     */
+    record Ghost(String cardId, String title, String elementId, String noteId, double x, double y, double width, double height) {
 
         /** Whether the screen point is on the X that dismisses the suggestion, at the right of a ghost. */
         boolean onClose(double screenX, double screenY) {
@@ -419,6 +430,9 @@ public final class GraphRenderer {
         for (String title : t.ghosts.getOrDefault(t.focus, List.of())) {
             elements.add(new LinkedElement(title, v.x, v.y, true, null));
         }
+        for (GraphView.NoteGhost note : t.noteGhosts.getOrDefault(t.focus, List.of())) {
+            elements.add(new LinkedElement(note.title(), v.x, v.y, true, null, note.id()));
+        }
 
         double eased = t.focusProgress * t.focusProgress * (3 - 2 * t.focusProgress);
         double w = NOTE_WIDTH * c.scale();
@@ -437,17 +451,31 @@ public final class GraphRenderer {
             g.setLineDashes((double[]) null);
             double px = c.screenX(x) - w / 2;
             double py = c.screenY(y) - h / 2;
+            boolean postIt = element.noteId() != null;
             g.setFill(element.ghost() ? Palette.APP : Palette.PANEL);
-            g.fillRoundRect(px, py, w, h, 8, 8);
-            g.setStroke(element.ghost() ? Palette.TEXT_2 : Palette.LINK);
+            g.fillRoundRect(px, py, w, h, postIt ? 2 : 8, postIt ? 2 : 8);
+            if (postIt) {
+                // A ghost post-it: the yellow of a Nota, faded, with its corner turned.
+                g.setFill(POST_IT.deriveColor(0, 1, 1, 0.28));
+                g.fillRect(px, py, w, h);
+            }
+            g.setStroke(postIt ? POST_IT : element.ghost() ? Palette.TEXT_2 : Palette.LINK);
             if (element.ghost()) {
                 // A ghost: a dashed suggestion that a click turns into a card.
                 g.setLineDashes(4, 4);
-                drawnGhosts.add(new Ghost(t.focus, element.title(), null, px, py, w, h));
+                drawnGhosts.add(new Ghost(t.focus, element.title(), null, element.noteId(), px, py, w, h));
             } else if (element.elementId() != null) {
-                drawnGhosts.add(new Ghost(t.focus, element.title(), element.elementId(), px, py, w, h));
+                drawnGhosts.add(new Ghost(t.focus, element.title(), element.elementId(), null, px, py, w, h));
             }
-            g.strokeRoundRect(px, py, w, h, 8, 8);
+            if (postIt) {
+                double fold = 10 * c.scale();
+                g.strokeRect(px, py, w, h);
+                g.setLineDashes((double[]) null);
+                g.setFill(POST_IT.deriveColor(0, 1, 0.8, 0.55));
+                g.fillPolygon(new double[]{px + w - fold, px + w, px + w - fold}, new double[]{py + h, py + h - fold, py + h - fold}, 3);
+            } else {
+                g.strokeRoundRect(px, py, w, h, 8, 8);
+            }
             g.setLineDashes((double[]) null);
             double room = w - 16 * c.scale();
             if (element.ghost()) {

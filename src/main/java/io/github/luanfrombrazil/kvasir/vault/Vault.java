@@ -103,6 +103,41 @@ public final class Vault implements AutoCloseable {
         return card;
     }
 
+    /**
+     * A note made in the reader becomes a Nota of a trilha: the note file is named by the note's id,
+     * so \nota{id}{…} links to it, and holds the note and the words it was made on.
+     *
+     * @param parent the Módulo it goes into, or null for the root of the trilha
+     */
+    public Card createBookNote(Track track, Card parent, String id, String note, String quote, String work) throws IOException {
+        NoteFormat format = noteFormat(track);
+        String title = shortTitle(note);
+        Card card = createCard(track, parent, title, id, format);
+        card.setShape(io.github.luanfrombrazil.kvasir.card.CardShape.NOTE);
+        saveCard(track, card, parent);
+        String words = quote == null ? "" : quote.strip().replaceAll("\\s+", " ");
+        String body;
+        if (format == NoteFormat.MD) {
+            body = note.strip() + (words.isEmpty() ? "" : "\n\n> " + words + " (" + work + ")") + "\n";
+        } else {
+            body = NoteDocument.compose(track.preamble(), title, "\\begin{document}\n\\maketitle\n\n" + TexText.escape(note.strip())
+                    + (words.isEmpty() ? "" : "\n\n\\begin{quote}\n" + TexText.escape(words) + " (" + TexText.escape(work) + ")\n\\end{quote}")
+                    + "\n\n\\end{document}");
+        }
+        Files.writeString(notePath(card), body, StandardCharsets.UTF_8);
+        return card;
+    }
+
+    /** The first line of a text, cut short as a captured note's title is. */
+    private static String shortTitle(String text) {
+        String title = text.strip().lines().findFirst().orElse("").replaceAll("[\\\\{}]", "").strip();
+        if (title.length() > CAPTURED_TITLE) {
+            int space = title.lastIndexOf(' ', CAPTURED_TITLE);
+            title = title.substring(0, space > CAPTURED_TITLE / 2 ? space : CAPTURED_TITLE) + "…";
+        }
+        return title;
+    }
+
     /** The note of that day in the Diário (D-90), made now when the day has none. */
     public Card diaryNote(java.time.LocalDate day) throws IOException {
         Track diary = tracks.stream().filter(track -> DIARY.equals(track.id())).findFirst().orElse(null);

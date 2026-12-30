@@ -48,6 +48,82 @@ final class SuggestionController {
         return ghosts;
     }
 
+    /** What a refused ghost post-it is kept as, among the refused headings of the card. */
+    private static String refusedNote(String id) {
+        return "\\nota{" + id + "}";
+    }
+
+    /**
+     * The notes of the reader that each card's note links to with \nota{…} and that no card of the
+     * level is named after: a ghost post-it each, whether the note went to a trilha or not.
+     */
+    Map<String, List<io.github.luanfrombrazil.kvasir.graph.view.GraphView.NoteGhost>> noteGhosts() {
+        Map<String, List<io.github.luanfrombrazil.kvasir.graph.view.GraphView.NoteGhost>> ghosts = new HashMap<>();
+        if (GhostPause.hidden(System.currentTimeMillis())) {
+            return ghosts;
+        }
+        java.util.Set<String> named = new java.util.HashSet<>();
+        for (Card card : main.editor.level()) {
+            String stem = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
+            named.add(stem);
+            named.add(stem.substring(stem.lastIndexOf('/') + 1));
+        }
+        Map<String, LibraryController.BookNote> notes = null;
+        for (Card card : main.editor.level()) {
+            String text = main.notes.readNote(card);
+            if (text == null) {
+                continue;
+            }
+            List<io.github.luanfrombrazil.kvasir.graph.view.GraphView.NoteGhost> found = new java.util.ArrayList<>();
+            for (String name : io.github.luanfrombrazil.kvasir.note.NoteFormat.of(card.notePath()).links(text)) {
+                if (named.contains(name) || card.refusedSections().contains(refusedNote(name))) {
+                    continue;
+                }
+                if (notes == null) {
+                    notes = new HashMap<>();
+                    for (var note : main.library.bookNotes()) {
+                        notes.put(note.id(), note);
+                    }
+                }
+                LibraryController.BookNote note = notes.get(name);
+                if (note != null && found.size() < main.MAX_GHOSTS) {
+                    found.add(new io.github.luanfrombrazil.kvasir.graph.view.GraphView.NoteGhost(note.id(), note.note()));
+                }
+            }
+            if (!found.isEmpty()) {
+                ghosts.put(card.id(), found);
+            }
+        }
+        return ghosts;
+    }
+
+    void noteGhostClicked(String cardId, String noteId, String title, double screenX, double screenY) {
+        Card card = main.editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
+        LibraryController.BookNote note = main.library.bookNote(noteId).orElse(null);
+        if (card == null || note == null) {
+            return;
+        }
+        String shown = title.length() > 40 ? title.substring(0, 40) + "…" : title;
+        javafx.scene.control.MenuItem create = new javafx.scene.control.MenuItem("Criar nota \u201c" + shown + "\u201d");
+        create.setOnAction(e -> main.attempt(() -> {
+            main.editor.createBookNote(note.id(), note.note(), note.quote(), note.work());
+            main.afterEdit();
+        }));
+        javafx.scene.control.MenuItem refuse = new javafx.scene.control.MenuItem("Recusar sugestão");
+        refuse.setOnAction(e -> noteGhostDismissed(cardId, noteId));
+        new javafx.scene.control.ContextMenu(create, refuse).show(main.graphView, screenX, screenY);
+    }
+
+    void noteGhostDismissed(String cardId, String noteId) {
+        Card card = main.editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
+        if (card != null) {
+            main.attempt(() -> {
+                main.editor.refuseSection(card, refusedNote(noteId));
+                main.afterEdit();
+            });
+        }
+    }
+
     void ghostClicked(String cardId, String title, double screenX, double screenY) {
         Card card = main.editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
         if (card == null) {
@@ -98,6 +174,7 @@ final class SuggestionController {
                 main.saveSettings();
                 hideGhostOffer();
                 main.graphView.setGhosts(ghosts());
+                main.graphView.setNoteGhosts(noteGhosts());
             });
             toast.getChildren().add(button);
         }

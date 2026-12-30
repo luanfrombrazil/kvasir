@@ -34,6 +34,14 @@ public interface GraphEditor {
     default void ghostDismissed(String cardId, String title) {
     }
 
+    /** A click on a ghost post-it: a note of the reader that the card's note links to with \nota{…}. */
+    default void noteGhostClicked(String cardId, String noteId, String title, double screenX, double screenY) {
+    }
+
+    /** A click on the X of a ghost post-it: it goes away and does not come back. */
+    default void noteGhostDismissed(String cardId, String noteId) {
+    }
+
     /** A click on a file shown next to a card. */
     void elementClicked(String elementId);
 

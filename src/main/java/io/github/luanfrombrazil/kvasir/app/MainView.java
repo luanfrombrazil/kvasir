@@ -2178,6 +2178,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             graphView.refresh(data.graph(), data.cards(), fileNotes());
         }
         graphView.setGhosts(suggestions.ghosts());
+        graphView.setNoteGhosts(suggestions.noteGhosts());
         views.fadeFiltered();
         views.fillKanbanTools();
         views.showBoard();
@@ -2902,6 +2903,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         suggestions.ghostDismissed(cardId, title);
     }
 
+    @Override
+    public void noteGhostClicked(String cardId, String noteId, String title, double screenX, double screenY) {
+        suggestions.noteGhostClicked(cardId, noteId, title, screenX, screenY);
+    }
+
+    @Override
+    public void noteGhostDismissed(String cardId, String noteId) {
+        suggestions.noteGhostDismissed(cardId, noteId);
+    }
+
     /** The files linked to each card of the level, shown up close; a missing one is marked. */
     private List<io.github.luanfrombrazil.kvasir.graph.view.data.PointNote> fileNotes() {
         List<io.github.luanfrombrazil.kvasir.graph.view.data.PointNote> notes = new ArrayList<>();
@@ -3035,6 +3046,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         cardEditor = null;
         noteArea.setLeft(null);
         workspace.setRight(null);
+    }
+
+    /** A note of the reader became a Nota of that trilha: the explorer and, if it is open, the graph show it. */
+    void bookNoteAdded(io.github.luanfrombrazil.kvasir.track.Track track) {
+        explorerPane.rebuildExplorer();
+        if (editor != null && editor.track() == track) {
+            showLevel(false);
+        }
     }
 
     void afterEdit() {

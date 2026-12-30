@@ -434,6 +434,9 @@ final class LibraryController {
                     if (mark.note() != null) {
                         data.put("note", mark.note());
                     }
+                    if (mark.id() != null) {
+                        data.put("id", mark.id());
+                    }
                     // Where it is in the book, from 0 to 1, for the little tab on the cover in the Estante.
                     data.put("at", Math.min(1, (mark.chapter() + 0.5) / chapters));
                     kept.add(data);
@@ -441,6 +444,16 @@ final class LibraryController {
                 entry.put("marks", kept);
                 reading.put(id, entry);
                 saveReading();
+            }
+
+            @Override
+            public List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> noteTracks() {
+                return LibraryController.this.noteTracks();
+            }
+
+            @Override
+            public void noteInTrack(io.github.luanfrombrazil.kvasir.reader.Pages.Mark mark, String track, String module) {
+                LibraryController.this.noteInTrack(id, mark, track, module);
             }
 
             @Override
@@ -569,7 +582,8 @@ final class LibraryController {
                     marks.add(new io.github.luanfrombrazil.kvasir.reader.Pages.Mark(chapter.intValue(),
                             block.intValue(), start.intValue(), end.intValue(), color,
                             m.get("note") instanceof String note ? note : null,
-                            m.get("text") instanceof String text ? text : ""));
+                            m.get("text") instanceof String text ? text : "",
+                            "marks".equals(list) ? noteId(id, m) : null));
                 }
             }
         }
@@ -578,5 +592,82 @@ final class LibraryController {
 
     void saveReading() {
         main.attempt(() -> main.vault.saveData(READING, reading));
+    }
+
+    /** A note made in the reader, which \nota{…} names by its id, wherever it was made. */
+    record BookNote(String id, String note, String quote, String work) {
+    }
+
+    /** The name of a mark with a note: the one it was given, or for an older mark one taken from where it is. */
+    private static String noteId(String book, Map<?, ?> mark) {
+        if (!(mark.get("note") instanceof String)) {
+            return null;
+        }
+        if (mark.get("id") instanceof String given && !given.isBlank()) {
+            return given;
+        }
+        String place = book + "|" + mark.get("chapter") + "|" + mark.get("block") + "|" + mark.get("start");
+        return "nota-" + Integer.toString(place.hashCode() & 0x7fffffff, 36);
+    }
+
+    /** Every note made in the reader, in every book, one for each mark however many parts it has. */
+    List<BookNote> bookNotes() {
+        Map<String, BookNote> notes = new java.util.LinkedHashMap<>();
+        reading.forEach((book, value) -> {
+            if (value instanceof Map<?, ?> entry && entry.get("marks") instanceof List<?> marks) {
+                String work = libraryItem(book).map(item -> item.title())
+                        .orElse(book.substring(book.lastIndexOf('/') + 1));
+                for (Object item : marks) {
+                    if (item instanceof Map<?, ?> m && noteId(book, m) instanceof String noteId) {
+                        notes.putIfAbsent(noteId, new BookNote(noteId, (String) m.get("note"),
+                                m.get("text") instanceof String text ? text : "", work));
+                    }
+                }
+            }
+        });
+        return List.copyOf(notes.values());
+    }
+
+    java.util.Optional<BookNote> bookNote(String id) {
+        return bookNotes().stream().filter(note -> note.id().equals(id)).findFirst();
+    }
+
+    /** The trilhas of the vault with their Módulos at any depth, each named by its path. */
+    private List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> noteTracks() {
+        List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> tracks = new ArrayList<>();
+        for (var track : main.vault.tracks()) {
+            List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule> modules = new ArrayList<>();
+            addModules(track.cards(), "", modules);
+            tracks.add(new io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack(track.id(), track.name(), modules));
+        }
+        return tracks;
+    }
+
+    private static void addModules(List<io.github.luanfrombrazil.kvasir.card.Card> level, String path,
+                                   List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule> modules) {
+        for (var card : level) {
+            if (card.shape() == io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER) {
+                String name = path + card.title();
+                modules.add(new io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule(card.id(), name));
+                addModules(card.innerCards(), name + " › ", modules);
+            } else {
+                addModules(card.innerCards(), path + card.title() + " › ", modules);
+            }
+        }
+    }
+
+    /** A note of the reader with a trilha chosen: a Nota in that trilha, in the Módulo chosen or at its root. */
+    private void noteInTrack(String book, io.github.luanfrombrazil.kvasir.reader.Pages.Mark mark, String trackId, String moduleId) {
+        var track = main.vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
+        if (track == null || mark.id() == null) {
+            return;
+        }
+        var module = moduleId == null ? null : io.github.luanfrombrazil.kvasir.card.CardTree.find(track.cards(), moduleId)
+                .map(found -> found.card()).orElse(null);
+        String work = libraryItem(book).map(item -> item.title()).orElse(book.substring(book.lastIndexOf('/') + 1));
+        main.attempt(() -> {
+            main.vault.createBookNote(track, module, mark.id(), mark.note(), mark.text(), work);
+            main.bookNoteAdded(track);
+        });
     }
 }

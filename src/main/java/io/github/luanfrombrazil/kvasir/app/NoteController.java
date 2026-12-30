@@ -142,12 +142,27 @@ final class NoteController {
     private List<NoteLinks.Target> linkTargets(Card current) {
         Map<String, Long> repeated = new HashMap<>();
         main.editor.level().forEach(c -> repeated.merge(fileName(c), 1L, Long::sum));
-        return main.editor.level().stream()
+        List<NoteLinks.Target> targets = new java.util.ArrayList<>(main.editor.level().stream()
                 .filter(c -> c != current)
                 .map(c -> new NoteLinks.Target(
                         repeated.get(fileName(c)) > 1 ? io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(c.notePath()) : fileName(c),
                         c.title()))
-                .toList();
+                .toList());
+        // Then the notes of the reader, whether they went to a trilha or not: one not yet a card here
+        // shows beside this one as a ghost post-it.
+        java.util.Set<String> named = new java.util.HashSet<>(repeated.keySet());
+        for (var note : main.library.bookNotes()) {
+            if (named.add(note.id())) {
+                targets.add(new NoteLinks.Target(note.id(), bookNoteTitle(note.note())));
+            }
+        }
+        return targets;
+    }
+
+    /** A note of the reader as the text of its \nota{…}: one line, short, with nothing LaTeX or a link would read. */
+    static String bookNoteTitle(String note) {
+        String line = note.strip().lines().findFirst().orElse("").replaceAll("[\\\\{}\\[\\]|%&#$_^~]", "").strip();
+        return line.length() > 60 ? line.substring(0, 60).strip() + "…" : line;
     }
 
     /** A click on [[name]] on the paper of a .md: the note of that card opens, if it is on this level. */

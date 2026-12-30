@@ -192,7 +192,7 @@ final class MarksList extends VBox {
         for (String[] color : ReaderView.MARK_COLORS) {
             MenuItem item = new MenuItem(color[0], new Circle(5, Color.web(color[1])));
             item.setOnAction(e -> host.change(group, m ->
-                    new Mark(m.chapter(), m.block(), m.start(), m.end(), color[1], m.note(), m.text())));
+                    new Mark(m.chapter(), m.block(), m.start(), m.end(), color[1], m.note(), m.text(), m.id())));
             colors.getItems().add(item);
         }
         MenuItem note = new MenuItem("Editar nota…");
@@ -200,7 +200,7 @@ final class MarksList extends VBox {
             String text = host.askNote(group.getFirst().note() == null ? "" : group.getFirst().note());
             if (text != null) {
                 host.change(group, m -> new Mark(m.chapter(), m.block(), m.start(), m.end(), m.color(),
-                        text.isEmpty() ? null : text, m.text()));
+                        text.isEmpty() ? null : text, m.text(), m.id()));
             }
         });
         MenuItem go = new MenuItem("Ir para");
