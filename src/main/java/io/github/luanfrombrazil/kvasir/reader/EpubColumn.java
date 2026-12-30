@@ -267,6 +267,10 @@ final class EpubColumn {
      * as smaller capitals, in the font of the titles.
      */
     private Text[] caps(String words, double scale, Color color) {
+        // Cinzel has only capitals: its lowercase letters are already small capitals.
+        if (style.headings().startsWith("Cinzel")) {
+            return new Text[]{text(words, Font.font(style.headings(), size * scale), color)};
+        }
         java.util.List<Text> texts = new java.util.ArrayList<>();
         Font large = Font.font(style.headings(), size * scale);
         Font small = Font.font(style.headings(), size * scale * 0.78);
