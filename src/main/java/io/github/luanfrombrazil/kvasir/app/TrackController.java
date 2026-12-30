@@ -163,7 +163,8 @@ final class TrackController {
                 return;
             }
             javafx.application.Platform.runLater(() -> {
-                java.nio.file.Path temporary = folder.getParent();
+                // Only the folder the app made (trilha-… in the temporary folder) goes, never the temporary folder itself.
+                java.nio.file.Path temporary = io.github.luanfrombrazil.kvasir.vault.TrackPackage.madeFolder(folder, temporaryFolder());
                 main.attempt(() -> {
                     Track track = main.vault.importTrack(folder);
                     main.deckController.reload();
@@ -171,7 +172,9 @@ final class TrackController {
                     main.explorerPane.rebuildExplorer();
                     main.openTrack(track);
                 });
-                io.github.luanfrombrazil.kvasir.vault.TrackPackage.deleteQuietly(temporary);
+                if (temporary != null) {
+                    io.github.luanfrombrazil.kvasir.vault.TrackPackage.deleteQuietly(temporary);
+                }
             });
         });
     }

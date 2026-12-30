@@ -60,7 +60,13 @@ public final class Vault implements AutoCloseable {
         Migrations.name(root, APP_FOLDER);
         Files.createDirectories(app);
         Vault vault = new Vault(root, VaultLock.take(root, app));
-        vault.load();
+        try {
+            vault.load();
+        } catch (IOException | RuntimeException e) {
+            // The lock was taken before reading: given back, so the vault can be opened again once fixed.
+            vault.close();
+            throw e instanceof IOException io ? io : new IOException(e.getMessage() == null ? e.toString() : e.getMessage(), e);
+        }
         return vault;
     }
 
@@ -756,7 +762,10 @@ public final class Vault implements AutoCloseable {
     private void load() throws IOException {
         legacyTypeShapes.clear();
         for (Path file : yamlFiles("elements")) {
-            Map<String, Object> data = YamlFiles.read(file);
+            Map<String, Object> data = readOrSkip(file);
+            if (data == null) {
+                continue;
+            }
             List<?> point = (List<?>) data.get("point");
             FileElement element = new FileElement((String) data.get("id"), (String) data.get("name"),
                     (String) data.get("path"), Boolean.TRUE.equals(data.get("moved")),
@@ -789,8 +798,8 @@ public final class Vault implements AutoCloseable {
             legacy.add(track);
         }
         for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("cards"))) {
-            Map<String, Object> data = YamlFiles.read(file);
-            if (!cards.containsKey((String) data.get("id"))) {
+            Map<String, Object> data = readOrSkip(file);
+            if (data != null && !cards.containsKey((String) data.get("id"))) {
                 readInto(data, file, cards, cardData);
             }
         }
@@ -816,7 +825,11 @@ public final class Vault implements AutoCloseable {
         data.put("folder", folder.getFileName().toString());
         Track track = TrackYaml.track(data, legacyTypeShapes);
         for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
-            Map<String, Object> card = new LinkedHashMap<>(YamlFiles.read(cardFile));
+            Map<String, Object> read = readOrSkip(cardFile);
+            if (read == null) {
+                continue;
+            }
+            Map<String, Object> card = new LinkedHashMap<>(read);
             card.put("track", track.id());
             card.put("note", vaultNote(folder, (String) card.get("note")));
             readInto(card, cardFile, cards, cardData);
@@ -943,9 +956,38 @@ public final class Vault implements AutoCloseable {
         }
     }
 
+    /** The files that could not be read when the vault opened: kept as they are, and left out. */
+    private final List<String> unreadable = new ArrayList<>();
+
+    public List<String> unreadable() {
+        return List.copyOf(unreadable);
+    }
+
+    /** One card or element: a broken file leaves that one out, never the whole vault (it is not written over). */
+    private Map<String, Object> readOrSkip(Path file) {
+        try {
+            Map<String, Object> data = YamlFiles.read(file);
+            if (!(data.get("id") instanceof String)) {
+                throw new IOException("O arquivo " + file.getFileName() + " não tem id");
+            }
+            return data;
+        } catch (IOException | RuntimeException e) {
+            unreadable.add(root.relativize(file).toString().replace('\\', '/'));
+            io.github.luanfrombrazil.kvasir.log.Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
+            return null;
+        }
+    }
+
     private void readInto(Map<String, Object> data, Path file, Map<String, Card> cards,
                           Map<String, Map<String, Object>> cardData) {
-        Card card = TrackYaml.card(data);
+        Card card;
+        try {
+            card = TrackYaml.card(data);
+        } catch (RuntimeException e) {
+            unreadable.add(root.relativize(file).toString().replace('\\', '/'));
+            io.github.luanfrombrazil.kvasir.log.Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
+            return;
+        }
         cards.put(card.id(), card);
         cardData.put(card.id(), data);
         cardFiles.put(card.id(), file);

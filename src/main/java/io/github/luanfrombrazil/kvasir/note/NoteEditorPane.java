@@ -1378,10 +1378,13 @@ public final class NoteEditorPane extends BorderPane {
                 if (markdown) {
                     renderPaper();
                 }
-            } else {
+            } else if ("keep".equals(result)) {
                 known = null;
                 saveNow();
                 status.setText("Mantida a sua versão");
+            } else {
+                // Esc or the x: nothing is chosen, so nothing is written; the next save asks again.
+                status.setText("A nota mudou fora do app: nada foi gravado");
             }
         };
         // Not waited for: the change is seen from an animation, where a dialog cannot block.
@@ -1422,15 +1425,39 @@ public final class NoteEditorPane extends BorderPane {
     /** Writes the note. Called when closing, since the pause may not have ended. */
     public void saveNow() {
         typingPause.stop();
+        Path file = texFile.get();
         try {
             String text = markdown ? code.getText() : NoteDocument.compose(preamble.get(), title.get(), code.getText());
-            if (!text.equals(Files.readString(texFile.get(), StandardCharsets.UTF_8))) {
-                Files.writeString(texFile.get(), text, StandardCharsets.UTF_8);
+            String onDisk = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+            // Changed outside since the app last read or wrote it: asked first, never written over.
+            if (onDisk != null && known != null && !onDisk.equals(known) && !onDisk.equals(text)) {
+                if (conflict == null) {
+                    externalChange();
+                }
+                return;
+            }
+            if (!text.equals(onDisk)) {
+                write(file, text);
                 onSaved.run();
+                if (onDisk == null) {
+                    status.setText("A nota não estava no disco e foi gravada de novo");
+                }
             }
             known = text;
         } catch (IOException e) {
             status.setText("Erro ao salvar: " + e.getMessage());
+        }
+    }
+
+    /** Into a file beside it, then moved over: a crash in the middle never leaves the note cut. */
+    private static void write(Path file, String text) throws IOException {
+        Files.createDirectories(file.toAbsolutePath().getParent());
+        Path temporary = file.resolveSibling("." + file.getFileName() + ".salvando");
+        Files.writeString(temporary, text, StandardCharsets.UTF_8);
+        try {
+            Files.move(temporary, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.nio.file.AtomicMoveNotSupportedException notHere) {
+            Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

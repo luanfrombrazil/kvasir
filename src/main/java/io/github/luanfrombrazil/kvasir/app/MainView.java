@@ -841,6 +841,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 // The Estante, left for another module while a book was open, comes back to that book.
                 if (SHELF.equals(module.id()) && lastReading != null && docs.contains(lastReading)
                         && activeDoc != lastReading) {
+                    // Closing that book then shows the Estante, not the module before it.
+                    openView = SHELF;
+                    AppModule.find(appModules(), SHELF).ifPresent(shelf -> shelf.opened().run());
                     showDoc(lastReading);
                 } else {
                     if (SHELF.equals(module.id())) {
@@ -1492,6 +1495,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     }
                 }
             }
+            renewDocs();
+            // A note left open on a card read again writes through the new card from now on.
+            if (noteEditor != null && activeDoc != null && activeDoc.note() && cardEditor != null
+                    && cardEditor.card() != current(cardEditor.card())) {
+                notes.openNoteOf(activeDoc.card());
+            }
             deckController.reload();
             explorerPane.rebuildExplorer();
         });
@@ -1697,7 +1706,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         } else if (doc.reading()) {
             file = library.libraryItem(doc.book()).map(io.github.luanfrombrazil.kvasir.library.LibraryItem::file).orElse(null);
             items.add(Menus.line());
-            items.add(Menus.item("Mostrar na estante", () -> showView(SHELF)));
+            items.add(Menus.item("Mostrar na estante", () -> {
+                // The Estante itself, and the next click on it stays there.
+                lastReading = null;
+                showView(SHELF);
+            }));
         }
         if (file != null) {
             java.nio.file.Path path = file;
@@ -2736,6 +2749,34 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     /** Where a card of any track lives. */
     record Located(Track track, Card card, Card parent) {
+    }
+
+    /** The card with this id as the vault has it now: after a track is read again, the objects are new. */
+    Card current(Card card) {
+        return card == null ? null : locate(card.id()).map(Located::card).orElse(card);
+    }
+
+    /** The tabs, the last book and the closed tabs point to the cards of the tracks as they are now. */
+    private void renewDocs() {
+        for (int i = 0; i < docs.size(); i++) {
+            Doc doc = docs.get(i);
+            Card now = current(doc.card());
+            if (now != doc.card()) {
+                Doc renewed = new Doc(doc.key(), now, doc.book());
+                docs.set(i, renewed);
+                if (activeDoc == doc) {
+                    activeDoc = renewed;
+                }
+                if (lastReading == doc) {
+                    lastReading = renewed;
+                }
+            }
+        }
+        java.util.List<Doc> closed = new java.util.ArrayList<>(closedDocs);
+        closedDocs.clear();
+        for (Doc doc : closed) {
+            closedDocs.addLast(new Doc(doc.key(), current(doc.card()), doc.book()));
+        }
     }
 
     java.util.Optional<Located> locate(String cardId) {

@@ -22,7 +22,8 @@ final class NoteController {
     }
 
     /** A note opens as a document, in a tab of its own (D-84). */
-    void openNoteEditor(Card card) {
+    void openNoteEditor(Card given) {
+        Card card = main.current(given);
         String key = "note:" + card.id();
         if (main.docs.stream().noneMatch(d -> d.key().equals(key))) {
             // Next to the tab that is open, as in VS Code.
@@ -32,7 +33,9 @@ final class NoteController {
         openNoteOf(card);
     }
 
-    void openNoteOf(Card card) {
+    void openNoteOf(Card given) {
+        // A tab may hold the card as it was before Baixar read the track again: the one the track has now.
+        Card card = main.current(given);
         main.attempt(() -> {
             disposeNoteEditor();
             if (main.cardEditor == null || main.cardEditor.card() != card) {

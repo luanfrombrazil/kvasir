@@ -337,6 +337,8 @@ final class LibraryController {
     void showReader(MainView.Doc doc) {
         var item = libraryItem(doc.book()).orElse(null);
         if (item == null) {
+            main.fail("O livro não está mais na Biblioteca", null);
+            letGo(doc);
             return;
         }
         var reader = readers.get(doc.book());
@@ -353,6 +355,7 @@ final class LibraryController {
             } catch (IOException | RuntimeException e) {
                 main.fail("Erro ao abrir o livro: " + e.getMessage(), e);
                 main.media.openOutside(item.file());
+                letGo(doc);
                 return;
             }
             readers.put(doc.book(), reader);
@@ -371,6 +374,19 @@ final class LibraryController {
         saveReading();
         main.showCenter(reader);
         reader.requestFocus();
+    }
+
+    /** A book that did not open: its tab goes, so the Estante does not keep trying it. */
+    private void letGo(MainView.Doc doc) {
+        if (main.lastReading == doc) {
+            main.lastReading = null;
+        }
+        if (main.docs.contains(doc)) {
+            main.closeDoc(doc);
+        }
+        if (main.activeDoc == null && main.SHELF.equals(main.openView)) {
+            main.showView(main.SHELF);
+        }
     }
 
     private io.github.luanfrombrazil.kvasir.reader.ReaderView.Host readerHost(String id) {
@@ -530,8 +546,15 @@ final class LibraryController {
      * Flashbang!: the page stays covered in the color of the window while the user chooses to
      * open it so, or with the page in the colors of the app (the App page of the reader).
      */
+    /** A book shown while another one's Flashbang! was open. */
+    private io.github.luanfrombrazil.kvasir.reader.ReaderView waitingWarning;
+
     private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         if (warning != null) {
+            // Another book is asking: this one asks once that answer is given, if still shown.
+            if (warning != reader) {
+                waitingWarning = reader;
+            }
             return;
         }
         warning = reader;
@@ -547,14 +570,23 @@ final class LibraryController {
         dialog.show(answer -> {
             warning = null;
             reader.uncover(cover);
-            if ("dark".equals(answer)) {
-                // The page of the app's own theme, as the Aa panel's App: the window stays as it is.
-                reader.use(reader.settings().with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.APP));
-            } else {
+            if ("light".equals(answer)) {
                 flashAllowed.add(reader);
+            } else {
+                // Modo Escuro, and also Esc or the x, which must never give the flash the warning avoids.
+                // The page of the app when the app is dark, the dark page when it is not; for this book only.
+                var dark = io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark()
+                        ? io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.APP
+                        : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK;
+                reader.useHere(reader.settings().with(dark));
             }
             if (main.workspaceCenter() == reader) {
                 showPage(reader, false);
+            }
+            var next = waitingWarning;
+            waitingWarning = null;
+            if (next != null && next != reader && main.workspaceCenter() == next) {
+                showPage(next, true);
             }
         });
     }

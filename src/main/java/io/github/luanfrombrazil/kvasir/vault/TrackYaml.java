@@ -114,7 +114,7 @@ final class TrackYaml {
         }
         for (Map<String, Object> state : (List<Map<String, Object>>) data.getOrDefault("states", List.of())) {
             track.states().add(new StateOption((String) state.get("id"), (String) state.get("name"),
-                    (String) state.get("color"), StateOption.Category.valueOf((String) state.get("category"))));
+                    (String) state.get("color"), category(state.get("category"))));
         }
         // D-117: the types of the track are gone; only the shape each gave its cards still counts, below.
         for (Map<String, Object> type : (List<Map<String, Object>>) data.getOrDefault("types", List.of())) {
@@ -179,5 +179,15 @@ final class TrackYaml {
         data.put("options", selection.options().stream()
                 .map(o -> Map.<String, Object>of("id", o.id(), "name", o.name())).toList());
         return data;
+    }
+
+    /** A category this version does not know (of another branch, written by hand) counts as Disponível. */
+    private static StateOption.Category category(Object saved) {
+        try {
+            return StateOption.Category.valueOf(String.valueOf(saved).strip().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+            io.github.luanfrombrazil.kvasir.log.Log.warn("Categoria de estado desconhecida: " + saved);
+            return StateOption.Category.AVAILABLE;
+        }
     }
 }

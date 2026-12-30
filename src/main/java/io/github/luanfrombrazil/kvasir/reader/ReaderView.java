@@ -639,6 +639,18 @@ public final class ReaderView extends StackPane {
         }
     }
 
+    /** As use, for this book alone: the choice is not saved as the settings of every book. */
+    public void useHere(ReaderSettings value) {
+        here = true;
+        try {
+            use(value);
+        } finally {
+            here = false;
+        }
+    }
+
+    private boolean here;
+
     public void next() {
         pages.next();
     }
@@ -1078,7 +1090,9 @@ public final class ReaderView extends StackPane {
         // quick clicks in the Aa panel do not pile up: each one replaces the one still waiting.
         paintPaper();
         settingsWait.playFromStart();
-        host.settingsChanged(value);
+        if (!here) {
+            host.settingsChanged(value);
+        }
         fillAa();
     }
 

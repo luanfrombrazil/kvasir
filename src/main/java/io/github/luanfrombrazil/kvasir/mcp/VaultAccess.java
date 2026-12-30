@@ -33,7 +33,12 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -471,6 +476,7 @@ public final class VaultAccess implements McpAccess {
                 }
                 if (change.kind() == Draft.Kind.UPDATE_CARD) {
                     checked = typed(checked, shapeOf(card), false);
+                    refuseCycles(change, card);
                 }
                 if (change.kind() == Draft.Kind.DELETE_CARD) {
                     if (card.startsWith(Draft.REFERENCE)) {
@@ -806,6 +812,56 @@ public final class VaultAccess implements McpAccess {
     }
 
     record Found(Track track, Card parent, Card card) {
+    }
+
+    /**
+     * A dependency that would close a cycle is refused now, as the docs say, not only when the
+     * draft is accepted: the AI hears it and the user never sees a proposal that cannot be applied.
+     * The dependencies already proposed in the draft count too.
+     */
+    private void refuseCycles(Draft.Change change, String cardId) {
+        List<Object> added = change.list("addDependencies");
+        if (added.isEmpty() || cardId.startsWith(Draft.REFERENCE)) {
+            return;
+        }
+        Found found = visibleCard(cardId);
+        List<Card> level = found.parent() == null ? found.track().cards() : found.parent().innerCards();
+        Map<String, Set<String>> needs = new HashMap<>();
+        for (Card each : level) {
+            needs.put(each.id(), new HashSet<>(each.dependencies()));
+        }
+        for (Draft.Change pending : draft.changes()) {
+            if (pending.kind() == Draft.Kind.UPDATE_CARD && needs.containsKey(pending.text("card"))
+                    && !pending.id().equals(change.id())) {
+                Set<String> of = needs.get(pending.text("card"));
+                pending.list("removeDependencies").forEach(id -> of.remove(String.valueOf(id)));
+                pending.list("addDependencies").forEach(id -> of.add(String.valueOf(id)));
+            }
+        }
+        change.list("removeDependencies").forEach(id -> needs.get(cardId).remove(String.valueOf(id)));
+        for (Object dependency : added) {
+            String prerequisite = String.valueOf(dependency);
+            if (prerequisite.equals(cardId)) {
+                throw new McpException("Um card não pode depender de si mesmo");
+            }
+            if (!needs.containsKey(prerequisite)) {
+                continue;
+            }
+            // The card would be reached again from the one it is to depend on.
+            Deque<String> pendingIds = new ArrayDeque<>(List.of(prerequisite));
+            Set<String> seen = new HashSet<>();
+            while (!pendingIds.isEmpty()) {
+                String at = pendingIds.pop();
+                if (at.equals(cardId)) {
+                    throw new McpException("Depender de " + titleOf(prerequisite) + " faria um ciclo: "
+                            + titleOf(prerequisite) + " já depende, direta ou indiretamente, de " + titleOf(cardId));
+                }
+                if (seen.add(at)) {
+                    pendingIds.addAll(needs.getOrDefault(at, Set.of()));
+                }
+            }
+            needs.get(cardId).add(prerequisite);
+        }
     }
 
     private Found visibleCard(String cardId) {

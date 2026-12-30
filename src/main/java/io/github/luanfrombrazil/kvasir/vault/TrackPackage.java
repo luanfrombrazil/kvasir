@@ -129,6 +129,21 @@ public final class TrackPackage {
         return trackFolder(into);
     }
 
+    /**
+     * The folder unzip or cloneRepository made for this track folder: its ancestor right inside
+     * temporary whose name starts with trilha-; null when there is none, so nothing else is deleted.
+     */
+    public static Path madeFolder(Path trackFolder, Path temporary) {
+        Path base = temporary.toAbsolutePath().normalize();
+        for (Path at = trackFolder.toAbsolutePath().normalize(); at != null; at = at.getParent()) {
+            Path parent = at.getParent();
+            if (parent != null && parent.equals(base)) {
+                return at.getFileName().toString().startsWith("trilha-") ? at : null;
+            }
+        }
+        return null;
+    }
+
     /** The folder with .properties/track.yaml: the given one, or the only one inside it with it. */
     static Path trackFolder(Path folder) throws IOException {
         if (Vault.trackId(folder) != null) {

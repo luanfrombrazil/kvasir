@@ -89,7 +89,8 @@ public final class VaultWatcher implements AutoCloseable {
 
     /** The app's own folders: the vault's and each track's data, written by the app itself. */
     private static boolean own(String name) {
-        return name.equals(APP_FOLDER) || name.equals(Vault.PROPERTIES);
+        // A note being saved is written beside it first (.nota.tex.salvando), then moved over.
+        return name.equals(APP_FOLDER) || name.equals(Vault.PROPERTIES) || name.endsWith(".salvando");
     }
 
     private void registerQuietly(Path folder) {

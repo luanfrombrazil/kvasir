@@ -149,16 +149,30 @@ public class KvasirApp extends Application {
     }
 
     private void openVault(Path folder) {
+        Vault opened = null;
         try {
-            vault = Vault.open(folder);
-            mainView = new MainView(vault);
+            opened = Vault.open(folder);
+            MainView view = new MainView(opened);
+            vault = opened;
+            mainView = view;
             window.getScene().setRoot(mainView);
             window.setTitle("Kvasir · " + folder.getFileName());
             preferences.put(LAST_VAULT, folder.toString());
+            if (!vault.unreadable().isEmpty()) {
+                mainView.fail("Arquivos com erro ficaram de fora (veja o log): " + String.join(", ", vault.unreadable()), null);
+            }
             stayInTray();
         } catch (VaultInUseException e) {
             callOther(folder);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            io.github.luanfrombrazil.kvasir.log.Log.error("Abrir o acervo " + folder, e);
+            if (opened != null && opened != vault) {
+                try {
+                    opened.close();
+                } catch (IOException ignored) {
+                    // the lock goes with the app
+                }
+            }
             message.setText("Não foi possível abrir o acervo: " + e.getMessage());
         }
     }
