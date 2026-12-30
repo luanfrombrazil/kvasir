@@ -182,12 +182,19 @@ public final class Themes {
         listeners.add(listener);
     }
 
-    /** The scene shows the theme of a page, as the reader does; null gives it the app's again. */
-    public static void showPage(Scene scene, Theme page) {
+    /**
+     * The scene shows the theme of a page, as the reader does; null gives it the app's again.
+     *
+     * @return the background the window had, when it now goes slowly to a theme of another
+     * brightness, for the page to come in as slowly over it; null when the change is at once
+     */
+    public static javafx.scene.paint.Color showPage(Scene scene, Theme page) {
         if (scene == null) {
-            return;
+            return null;
         }
         Theme before = shown(scene);
+        javafx.scene.paint.Color was = showing.containsKey(scene) ? showing.get(scene).get("-sb-app")
+                : colors(before, contrast).get("-sb-app");
         if (page == null) {
             pages.remove(scene);
         } else {
@@ -198,11 +205,13 @@ public final class Themes {
         // From a light page to a dark app, or back: the colors go from one to the other slowly.
         if (before.isDark() != after.isDark()) {
             fade(scene, before, after);
+            return was;
         }
+        return null;
     }
 
     /** How long the colors take to go from a light theme to a dark one, when a book asks for it. */
-    static final javafx.util.Duration FADE = javafx.util.Duration.millis(1500);
+    public static final javafx.util.Duration FADE = javafx.util.Duration.millis(1500);
     private static final Map<Scene, javafx.animation.Transition> fades = new WeakHashMap<>();
     /** The colors a scene shows now in the middle of a fade, to start the next one from them. */
     private static final Map<Scene, Map<String, javafx.scene.paint.Color>> showing = new WeakHashMap<>();

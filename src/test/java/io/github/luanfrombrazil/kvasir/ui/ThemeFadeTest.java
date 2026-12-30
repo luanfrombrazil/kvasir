@@ -28,11 +28,19 @@ class ThemeFadeTest {
             Themes.use(Themes.Theme.LIGHT, false);
             scene[0] = new Scene(new Pane(), 100, 100);
             Themes.apply(scene[0]);
-            Themes.showPage(scene[0], Themes.Theme.SEPIA);
+            if (Themes.showPage(scene[0], Themes.Theme.SEPIA) != null) {
+                throw new AssertionError("no fade between two light themes");
+            }
         });
         Thread.sleep(300);
         assertEquals("", style(scene[0]), "a light page in a light app changes at once");
-        on(() -> Themes.showPage(scene[0], Themes.Theme.DARK));
+        on(() -> {
+            // The page is told the color the window had, to come in over it.
+            if (!Palette.parse(Palette.stylesheet(), Themes.classes(Themes.Theme.SEPIA, false)).get("-sb-app")
+                    .equals(Themes.showPage(scene[0], Themes.Theme.DARK))) {
+                throw new AssertionError("the page is not told the sepia background");
+            }
+        });
         Thread.sleep(500);
         String middle = style(scene[0]);
         assertTrue(middle.contains("/*fade*/") && middle.contains("-sb-app"), middle);

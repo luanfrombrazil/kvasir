@@ -494,8 +494,12 @@ final class LibraryController {
      * Sépia), so nothing changes color under the mouse. Without a reader, the app's theme comes back.
      */
     void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
-        io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null ? null
-                : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
+        javafx.scene.paint.Color was = io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null
+                ? null : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
+        // The page comes in with the window, not at once in full brightness.
+        if (was != null && reader != null) {
+            reader.veil(was);
+        }
     }
     boolean readerFullScreen;
     javafx.scene.Node fullScreenReader;

@@ -565,6 +565,37 @@ public final class ReaderView extends StackPane {
         host.marksChanged(List.copyOf(marks));
     }
 
+    /**
+     * The page comes in slowly, as the window goes to its theme: a cover in the color the window
+     * had, over the whole reader, goes away in the same time.
+     */
+    public void veil(javafx.scene.paint.Color from) {
+        if (veil != null) {
+            ((javafx.animation.Animation) veil.getProperties().get("fade")).stop();
+            getChildren().remove(veil);
+        }
+        Region cover = new Region();
+        cover.setMouseTransparent(true);
+        cover.setStyle("-fx-background-color: " + Palette.rgba(from) + ";");
+        getChildren().add(cover);
+        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
+                io.github.luanfrombrazil.kvasir.ui.Themes.FADE, cover);
+        fade.setFromValue(1);
+        fade.setToValue(0);
+        fade.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+        fade.setOnFinished(e -> {
+            getChildren().remove(cover);
+            if (veil == cover) {
+                veil = null;
+            }
+        });
+        cover.getProperties().put("fade", fade);
+        veil = cover;
+        fade.play();
+    }
+
+    private Region veil;
+
     /** The look of the page styles changed in Configurações: the pages are set again. */
     public void restyle() {
         applyPages();
