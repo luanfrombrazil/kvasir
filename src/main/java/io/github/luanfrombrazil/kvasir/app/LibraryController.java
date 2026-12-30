@@ -299,39 +299,7 @@ final class LibraryController {
             return;
         }
         String key = "book:" + id;
-        boolean open = main.docs.stream().anyMatch(d -> d.key().equals(key));
-        if (!open && flashes()) {
-            // A light page all at once in a dark window: open it so, or with the page dark too.
-            io.github.luanfrombrazil.kvasir.ui.AppDialog dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
-                    main.getScene().getWindow(), "Flashbang!");
-            dialog.text("Esse livro está com tema claro. Deseja abrir assim mesmo?");
-            dialog.button("light", "Abrir", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
-            dialog.button("dark", "Modo Escuro", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
-            dialog.show(answer -> {
-                if (answer == null) {
-                    return;
-                }
-                if (answer.equals("dark")) {
-                    readerSettings = readerSettings.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK);
-                    main.saveSettings();
-                }
-                showBook(id, key);
-            });
-            return;
-        }
         showBook(id, key);
-    }
-
-    /** Whether the book would open light in a dark window, with no transition, and the user asked to be warned. */
-    private boolean flashes() {
-        var scene = main.getScene();
-        if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
-                || !io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning()) {
-            return false;
-        }
-        var page = io.github.luanfrombrazil.kvasir.ui.Themes.forPage(
-                readerSettings.theme().name().toLowerCase(java.util.Locale.ROOT));
-        return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
     }
 
     private void showBook(String id, String key) {
@@ -530,7 +498,65 @@ final class LibraryController {
      * While a book is shown the window takes the theme of its page (the app's own, Escuro, Claro or
      * Sépia), so nothing changes color under the mouse. Without a reader, the app's theme comes back.
      */
+    /** The reader the Flashbang! is asking about now, or null. */
+    private io.github.luanfrombrazil.kvasir.reader.ReaderView warning;
+
+    /** The readers whose light page the user chose to see in a dark window: not asked again. */
+    private final java.util.Set<io.github.luanfrombrazil.kvasir.reader.ReaderView> flashAllowed =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Whether the reader would show a light page all at once in a dark window: the transition
+     * off and the user asked to be warned in Aparência.
+     */
+    private boolean flashes(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+        var scene = main.getScene();
+        if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
+                || !io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning()) {
+            return false;
+        }
+        var page = io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme());
+        return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
+    }
+
+    /**
+     * Flashbang!: the page stays covered in the color of the window while the user chooses to
+     * open it so, or with the page dark (the Modo Escuro of the reader).
+     */
+    private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+        if (warning != null) {
+            return;
+        }
+        warning = reader;
+        var scene = main.getScene();
+        javafx.scene.Node cover = reader.cover(io.github.luanfrombrazil.kvasir.ui.Themes.colors(
+                io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene),
+                io.github.luanfrombrazil.kvasir.ui.Themes.contrast()).get("-sb-app"));
+        io.github.luanfrombrazil.kvasir.ui.AppDialog dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
+                scene.getWindow(), "Flashbang!");
+        dialog.text("Esse livro está com tema claro. Deseja abrir assim mesmo?");
+        dialog.button("light", "Abrir", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
+        dialog.button("dark", "Modo Escuro", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
+        dialog.show(answer -> {
+            warning = null;
+            reader.uncover(cover);
+            if ("dark".equals(answer)) {
+                // The reader keeps the choice, as from its Aa panel, and the window stays dark.
+                reader.use(reader.settings().with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK));
+            } else {
+                flashAllowed.add(reader);
+            }
+            if (main.workspaceCenter() == reader) {
+                showPage(reader);
+            }
+        });
+    }
+
     void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+        if (reader != null && flashes(reader) && !flashAllowed.contains(reader)) {
+            warnFlash(reader);
+            return;
+        }
         javafx.scene.paint.Color was = io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null
                 ? null : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
         // The page comes in with the window, not at once in full brightness.

@@ -596,6 +596,23 @@ public final class ReaderView extends StackPane {
 
     private Region veil;
 
+    /** The choices of the Aa panel in use. */
+    public ReaderSettings settings() {
+        return settings;
+    }
+
+    /** Covers the whole reader in a color, until {@link #uncover}: nothing of the page shows. */
+    public Node cover(javafx.scene.paint.Color color) {
+        Region cover = new Region();
+        cover.setStyle("-fx-background-color: " + Palette.rgba(color) + ";");
+        getChildren().add(cover);
+        return cover;
+    }
+
+    public void uncover(Node cover) {
+        getChildren().remove(cover);
+    }
+
     /** The look of the page styles changed in Configurações: the pages are set again. */
     public void restyle() {
         applyPages();
