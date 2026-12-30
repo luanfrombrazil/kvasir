@@ -294,8 +294,9 @@ public final class EpubBook {
             } else {
                 // An inline element: its text joins the paragraph, with the spaces around it as written.
                 boolean first = paragraph.toString().isBlank();
-                if (first && smallCapitals(child, node, styles)) {
-                    paragraph.append(sentenceCase(child.getTextContent()));
+                boolean glued = !paragraph.isEmpty() && Character.isLetter(paragraph.charAt(paragraph.length() - 1));
+                if (smallCapitals(child, node, styles, glued)) {
+                    appendSmallCapitals(child.getTextContent(), paragraph);
                     continue;
                 }
                 inline(child, paragraph);
@@ -328,28 +329,46 @@ public final class EpubBook {
     }
 
     /**
-     * Whether an element opens its paragraph with words typed in capitals and set smaller, as
-     * small capitals are faked ("<small>TODOS OS MORALISTAS</small> em que..."). The reader sets
-     * the text in one size, so these words would read as shouting.
+     * Whether an element holds words typed in capitals and set smaller, as small capitals are
+     * faked ("<small>TODOS OS MORALISTAS</small> em que..."). The reader sets the text in one
+     * size, so these words would read as shouting. A single word counts only when glued to the
+     * letter before it ("c<small>ONSAGRADO</small>"); alone it is an acronym or a sign.
      */
-    private static boolean smallCapitals(Node node, Node parent, EpubStyles styles) {
+    private static boolean smallCapitals(Node node, Node parent, EpubStyles styles, boolean glued) {
         String text = node.getTextContent().strip();
-        if (!text.matches(".*\\p{L}{2}.*\\s.*\\p{L}{2}.*") || !text.equals(text.toUpperCase(java.util.Locale.ROOT))
+        String words = glued ? ".*\\p{L}{2}.*" : ".*\\p{L}{2}.*\\s.*\\p{L}{2}.*";
+        if (!text.matches(words) || !text.equals(text.toUpperCase(java.util.Locale.ROOT))
                 || !(node instanceof Element element) || !(parent instanceof Element around)) {
             return false;
         }
         return nameOf(element).equals("small") || styles.size(element) < styles.size(around) * 0.9;
     }
 
-    /** "TODOS OS MORALISTAS " as "Todos os moralistas ", spaces kept. */
-    private static String sentenceCase(String text) {
-        String lower = text.toLowerCase(java.util.Locale.ROOT);
-        for (int i = 0; i < lower.length(); i++) {
-            if (Character.isLetter(lower.charAt(i))) {
-                return lower.substring(0, i) + Character.toUpperCase(lower.charAt(i)) + lower.substring(i + 1);
+    /**
+     * Adds small capitals to the paragraph as a sentence would be written: a capital where a
+     * sentence starts and lowercase after it. A letter glued in front of them is the capital of
+     * the first word, which some books lost in the conversion ("c<small>ONSAGRADO</small>").
+     */
+    private static void appendSmallCapitals(String text, StringBuilder paragraph) {
+        StringBuilder lower = new StringBuilder(text.toLowerCase(java.util.Locale.ROOT));
+        int end = paragraph.length();
+        if (end > 0 && Character.isLetter(paragraph.charAt(end - 1))) {
+            paragraph.setCharAt(end - 1, Character.toUpperCase(paragraph.charAt(end - 1)));
+        } else {
+            String before = paragraph.toString().strip();
+            boolean starts = before.isEmpty() || before.matches("(?s).*[.!?:—–\"“]$");
+            for (int i = 0; starts && i < lower.length(); i++) {
+                if (Character.isLetter(lower.charAt(i))) {
+                    lower.setCharAt(i, Character.toUpperCase(lower.charAt(i)));
+                    break;
+                }
             }
         }
-        return lower;
+        Matcher sentence = Pattern.compile("[.!?]\\s+(\\p{L})").matcher(lower);
+        while (sentence.find()) {
+            lower.setCharAt(sentence.start(1), Character.toUpperCase(lower.charAt(sentence.start(1))));
+        }
+        paragraph.append(lower);
     }
 
     private static boolean isNumber(Node node) {
