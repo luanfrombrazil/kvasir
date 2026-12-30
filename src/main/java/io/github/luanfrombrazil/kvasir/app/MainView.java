@@ -1936,7 +1936,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
     }
 
-    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Trilha › Nota. */
+    /** Parâmetros › Preâmbulo, from the right click on a track in the explorer: Configurações › Trilha › Estados, seleções e nota. */
     void editPreamble(Track track) {
         openSettings(SettingsWindow.NOTE, track);
     }

@@ -53,7 +53,7 @@ Quando não há nada aberto no centro aparece o **Início B**: os atalhos **Nova
 Uma janela própria, com as categorias à esquerda em três grupos (reorganizada em 30/12/2026):
 
 - **Kvasir:** Geral (pasta do acervo, o que fazer ao adicionar arquivos, cards internos no explorador e a seção **Exibição**, com os módulos da barra ligados e desligados), Editor (Autor padrão, Modo Vim, Sugestões de cards e o compilador LaTeX, que depende da máquina), Ações e atalhos (o duplo clique e o Enter de cada tipo, depois as teclas), Aparência, Notificações, Git (só o token do GitHub, para não aparecer ao abrir as configurações) e IA (MCP).
-- **Trilha**, com a trilha escolhida embaixo do título: Estados e seleções, Nota (formato da nota e preâmbulo, as únicas opções de LaTeX que valem por trilha) e Visualização (disposição, fundo, conexões e links do grafo daquela trilha; muda na hora se ela estiver aberta).
+- **Trilha**, com a trilha escolhida embaixo do título: Estados, seleções e nota (os estados e as seleções, e embaixo o formato da nota e o preâmbulo, as únicas opções de LaTeX que valem por trilha) e Visualização (disposição, fundo, conexões e links do grafo daquela trilha; muda na hora se ela estiver aberta).
 - **Módulos**, cada página só com o módulo ligado: Biblioteca, Grafo, Calendário, Flashcards e Foco.
 
 As Propriedades órfãs saíram das configurações.

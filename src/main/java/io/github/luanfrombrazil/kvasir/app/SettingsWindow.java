@@ -26,9 +26,10 @@ import java.util.function.Supplier;
 final class SettingsWindow {
 
     static final String GENERAL = "Geral";
-    static final String STATES = "Estados e seleções";
+    static final String STATES = "Estados, seleções e nota";
     static final String EDITOR = "Editor";
-    static final String NOTE = "Nota";
+    /** The note's format and preamble are on the page of the states (30/12/2026). */
+    static final String NOTE = STATES;
     static final String ACTIONS = "Ações e atalhos";
     static final String DEFAULT_VIEW = "Visualização";
     static final String GRAPH = "Grafo";
@@ -46,7 +47,7 @@ final class SettingsWindow {
     }
 
     static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, APPEARANCE, NOTICES, GIT, AI));
-    static final Group TRACK = new Group("Trilha", List.of(STATES, NOTE, DEFAULT_VIEW));
+    static final Group TRACK = new Group("Trilha", List.of(STATES, DEFAULT_VIEW));
     static final Group MODULE = new Group("Módulos", List.of(LIBRARY, GRAPH, CALENDAR, FLASHCARDS, FOCUS));
     static final List<Group> GROUPS = List.of(APP, TRACK, MODULE);
 
@@ -145,7 +146,7 @@ final class SettingsWindow {
     /** The icon of each category (Figma, Telas, Configurações). */
     private static final Map<String, String> ICONS = Map.ofEntries(Map.entry(GENERAL, "sliders"),
             Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "command"),
-            Map.entry(NOTE, "note"), Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
+Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
             Map.entry(FOCUS, "tomato"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
             Map.entry(GIT, "git-branch"), Map.entry(NOTICES, "alert"), Map.entry(AI, "bulb"));
 

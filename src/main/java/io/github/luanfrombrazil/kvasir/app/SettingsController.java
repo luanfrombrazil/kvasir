@@ -47,11 +47,12 @@ final class SettingsController {
         if (settingsWindow == null) {
             Map<String, java.util.function.Supplier<Node>> pages = new java.util.LinkedHashMap<>();
             pages.put(SettingsWindow.GENERAL, this::generalPage);
-            pages.put(SettingsWindow.STATES, () -> trackPage(this::statesPage));
+            // Estados e seleções and Nota are one page: the states and selections, then the note's format and preamble.
+            pages.put(SettingsWindow.STATES, () -> trackPage(t -> new VBox(14, statesPage(t),
+                    SettingsPages.heading("Nota"), latexPage(t))));
             // Editor and LaTeX are one page: what the main.editor does, then how the notes compile.
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
                     SettingsPages.latexPage(main::saveSettings)));
-            pages.put(SettingsWindow.NOTE, () -> trackPage(this::latexPage));
             // Ações and Atalhos are one page: what the double click and Enter do, then the keys.
             pages.put(SettingsWindow.ACTIONS, () -> new VBox(14, actionsPage(), SettingsPages.heading("Atalhos"),
                     shortcutsPage()));
