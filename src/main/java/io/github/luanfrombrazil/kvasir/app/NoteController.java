@@ -191,42 +191,11 @@ final class NoteController {
         return path.substring(path.lastIndexOf('/') + 1);
     }
 
-    /** Files changed outside the app, in a burst: redraw the graph and check the open note. */
-    void applyExternalChanges() {
-        boolean openNoteChanged = main.noteEditor != null
-                && main.externalChanges.contains(main.noteEditor.texFile().toAbsolutePath());
-        // The data of the tracks (.properties): only what another program changed counts, and its
-        // track is read again; the app's own writes, seen here too, change nothing.
-        java.util.Set<String> tracksChanged = new java.util.LinkedHashSet<>();
-        boolean others = false;
-        for (java.nio.file.Path path : main.externalChanges) {
-            String track = main.trackOfProperties(path);
-            if (track == null) {
-                others |= !inProperties(path);
-            } else if (path.getFileName().toString().endsWith(".yaml")
-                    && io.github.luanfrombrazil.kvasir.vault.YamlFiles.changedOutside(path)) {
-                tracksChanged.add(track);
-            }
-        }
-        main.externalChanges.clear();
-        for (String track : tracksChanged) {
-            main.reloadTrackFromDisk(track);
-        }
-        if (others && main.editor != null && main.noteEditor == null) {
-            main.showLevel(false);
-        }
-        if (openNoteChanged) {
+    /** Files changed outside the app, in a burst: the open note is told when its own file is one. */
+    void changedOutside(java.util.Set<java.nio.file.Path> files) {
+        if (main.noteEditor != null && files.contains(main.noteEditor.texFile().toAbsolutePath().normalize())) {
             main.noteEditor.externalChange();
         }
-    }
-
-    private static boolean inProperties(java.nio.file.Path path) {
-        for (java.nio.file.Path part : path) {
-            if (part.toString().equals(io.github.luanfrombrazil.kvasir.vault.Vault.PROPERTIES)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The note is closed: its tab goes away and the module that was open, or the start page, comes back. */

@@ -1,0 +1,81 @@
+package io.github.luanfrombrazil.kvasir.app;
+
+import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.vault.Vault;
+import io.github.luanfrombrazil.kvasir.vault.VaultWatcher;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.util.Duration;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * The files of the vault that another program changed (a git pull, a sync, another editor): they
+ * come in bursts, so the app waits for a short quiet moment and then takes them in at once. A track
+ * whose data changed is read again, the graph is drawn again for the rest, and the open note is
+ * told when its own file changed.
+ */
+final class OutsideChanges implements AutoCloseable {
+
+    private final MainView main;
+    private final Vault vault;
+    private final Set<Path> pending = new LinkedHashSet<>();
+    private final PauseTransition quiet = new PauseTransition(Duration.millis(300));
+    private final VaultWatcher watcher;
+
+    OutsideChanges(MainView main, Vault vault) throws IOException {
+        this.main = main;
+        this.vault = vault;
+        quiet.setOnFinished(e -> apply());
+        watcher = new VaultWatcher(vault.root(), path -> Platform.runLater(() -> seen(path)));
+    }
+
+    /** A file changed on disk: taken in once the burst is over. */
+    void seen(Path file) {
+        pending.add(file.toAbsolutePath().normalize());
+        quiet.playFromStart();
+    }
+
+    /** Takes in what changed since the last time. */
+    void apply() {
+        Set<Path> files = Set.copyOf(pending);
+        pending.clear();
+        // The data of the tracks (.properties): only what another program changed counts, and its
+        // track is read again; the vault's own writes, seen here too, change nothing.
+        Set<Track> tracks = new LinkedHashSet<>();
+        boolean others = false;
+        for (Path file : files) {
+            var track = vault.trackOfProperties(file);
+            if (track.isEmpty()) {
+                others |= !inProperties(file);
+            } else if (file.getFileName().toString().endsWith(".yaml") && vault.changedOutside(file)) {
+                tracks.add(track.get());
+            }
+        }
+        for (Track track : tracks) {
+            main.reloadTrackFromDisk(track.id());
+        }
+        if (others) {
+            main.redrawAfterOutsideChange();
+        }
+        main.notes.changedOutside(files);
+    }
+
+    private static boolean inProperties(Path file) {
+        for (Path part : file) {
+            if (part.toString().equals(Vault.PROPERTIES)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void close() throws IOException {
+        quiet.stop();
+        watcher.close();
+    }
+}

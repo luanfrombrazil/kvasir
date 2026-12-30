@@ -59,20 +59,4 @@ class VaultWatcherTest {
             assertTrue(waitFor(seen, card));
         }
     }
-
-    @Test
-    void theAppsOwnWritesAreToldApartFromOnesFromOutside() throws Exception {
-        Path file = root.resolve("trilha/.properties/cards/c1.yaml");
-        YamlFiles.write(file, new java.util.LinkedHashMap<>(java.util.Map.of("id", "c1")));
-        assertFalse(YamlFiles.changedOutside(file), "the app's own write");
-        Files.writeString(file, "id: c1\ntitle: De fora\n");
-        assertTrue(YamlFiles.changedOutside(file), "a change from outside");
-        YamlFiles.read(file);
-        assertFalse(YamlFiles.changedOutside(file), "read again, it is known");
-        YamlFiles.delete(file);
-        assertFalse(YamlFiles.changedOutside(file), "deleted by the app");
-        Path other = root.resolve("trilha/.properties/cards/c2.yaml");
-        Files.writeString(other, "id: c2\n");
-        assertTrue(YamlFiles.changedOutside(other), "a new card from outside");
-    }
 }

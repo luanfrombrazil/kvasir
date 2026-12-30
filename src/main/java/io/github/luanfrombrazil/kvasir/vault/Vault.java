@@ -21,8 +21,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
@@ -232,17 +234,17 @@ public final class Vault implements AutoCloseable {
             return;
         }
         Map<String, Object> data = TrackYaml.track(track, VERSION);
-        YamlFiles.write(trackFile(track), data);
+        writeKnown(trackFile(track), data);
     }
 
     public void saveCard(Track track, Card card, Card parent) throws IOException {
         Map<String, Object> data = TrackYaml.card(card, track.id(), parent == null ? null : parent.id(),
                 storedNote(track, card.notePath()), VERSION);
         Path file = cardFile(track, card.id());
-        YamlFiles.write(file, data);
+        writeKnown(file, data);
         Path before = cardFiles.put(card.id(), file);
         if (before != null && !before.equals(file)) {
-            YamlFiles.delete(before);
+            deleteKnown(before);
         }
     }
 
@@ -274,7 +276,7 @@ public final class Vault implements AutoCloseable {
         moveToTrash(note, untouched ? 0 : content.length);
         level(track, parent).remove(card);
         Path file = cardFiles.remove(card.id());
-        YamlFiles.delete(file != null ? file : cardFile(track, card.id()));
+        deleteKnown(file != null ? file : cardFile(track, card.id()));
         return content;
     }
 
@@ -291,7 +293,7 @@ public final class Vault implements AutoCloseable {
         for (Card card : CardTree.all(track.cards())) {
             Path file = cardFiles.remove(card.id());
             if (file != null) {
-                YamlFiles.delete(file);
+                deleteKnown(file);
             }
         }
         for (FileElement element : List.copyOf(elements.values())) {
@@ -299,7 +301,9 @@ public final class Vault implements AutoCloseable {
                 forgetFile(element);
             }
         }
-        Files.deleteIfExists(trackFile(track));
+        deleteKnown(trackFile(track));
+        Path data = key(folder.resolve(PROPERTIES));
+        known.keySet().removeIf(file -> file.startsWith(data));
         tracks.remove(track);
     }
 
@@ -828,7 +832,7 @@ public final class Vault implements AutoCloseable {
     /** A track's folder: its file and its cards. The folder is the track's, whatever the file says. */
     private Track readTrackFolder(Path folder, Map<String, Card> cards, Map<String, Map<String, Object>> cardData)
             throws IOException {
-        Map<String, Object> data = new LinkedHashMap<>(YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
+        Map<String, Object> data = new LinkedHashMap<>(readKnown(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
         data.put("folder", folder.getFileName().toString());
         Track track = TrackYaml.track(data, legacyTypeShapes);
         for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
@@ -926,6 +930,9 @@ public final class Vault implements AutoCloseable {
         Map<String, Card> cards = new HashMap<>();
         Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
         Track track = readTrackFolder(folder, cards, cardData);
+        // Read again, each file there is known by its new text; one deleted outside is forgotten.
+        Path data = key(folder.resolve(PROPERTIES));
+        known.keySet().removeIf(file -> file.startsWith(data) && !Files.exists(file));
         cardData.forEach((cardId, card) -> {
             Card parent = cards.get((String) card.get("parent"));
             (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
@@ -963,6 +970,72 @@ public final class Vault implements AutoCloseable {
         }
     }
 
+    /**
+     * The text of each data file as the vault last read it for its cards and tracks, or wrote it:
+     * a change seen on disk with that same text is the vault's own, and only one with another text
+     * came from outside (a git pull, a sync). A file only looked into (as {@link #trackId} does) is
+     * not counted as read, since the vault did not take in what it says.
+     */
+    private final Map<Path, String> known = new ConcurrentHashMap<>();
+
+    private static Path key(Path file) {
+        return file.toAbsolutePath().normalize();
+    }
+
+    /**
+     * Reads a data file into the vault. Its text is known even when it does not parse (conflict
+     * marks, a typo): the vault has seen it, and only a new change to it is worth reading again.
+     */
+    private Map<String, Object> readKnown(Path file) throws IOException {
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        known.put(key(file), text);
+        return YamlFiles.parse(text, file);
+    }
+
+    private void writeKnown(Path file, Map<String, Object> data) throws IOException {
+        known.put(key(file), YamlFiles.write(file, data));
+    }
+
+    private void deleteKnown(Path file) throws IOException {
+        known.remove(key(file));
+        Files.deleteIfExists(file);
+    }
+
+    /**
+     * Whether a data file is not as the vault last read or wrote it: changed, created or deleted
+     * outside. A file the vault never knew and that is not there has not changed.
+     */
+    public boolean changedOutside(Path file) {
+        String text = known.get(key(file));
+        if (!Files.isRegularFile(file)) {
+            return text != null;
+        }
+        try {
+            return !Files.readString(file, StandardCharsets.UTF_8).equals(text);
+        } catch (IOException unreadable) {
+            // being written right now: its own event comes when it is done
+            return false;
+        }
+    }
+
+    /**
+     * The track whose .properties/track.yaml or .properties/cards holds this file; empty for any
+     * other file (the decks have their own reading).
+     */
+    public Optional<Track> trackOfProperties(Path file) {
+        Path folder = key(file).getParent();
+        if (folder == null) {
+            return Optional.empty();
+        }
+        for (Track track : tracks) {
+            Path data = key(root.resolve(track.folder()).resolve(PROPERTIES));
+            if (folder.equals(data) || folder.equals(data.resolve("cards"))) {
+                return Optional.of(track);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** The files that could not be read when the vault opened: kept as they are, and left out. */
     private final List<String> unreadable = new ArrayList<>();
 
@@ -973,7 +1046,7 @@ public final class Vault implements AutoCloseable {
     /** One card or element: a broken file leaves that one out, never the whole vault (it is not written over). */
     private Map<String, Object> readOrSkip(Path file) {
         try {
-            Map<String, Object> data = YamlFiles.read(file);
+            Map<String, Object> data = readKnown(file);
             if (!(data.get("id") instanceof String)) {
                 throw new IOException("O arquivo " + file.getFileName() + " não tem id");
             }

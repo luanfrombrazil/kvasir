@@ -20,7 +20,6 @@ import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
-import io.github.luanfrombrazil.kvasir.vault.VaultWatcher;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -109,10 +108,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.DEFAULT;
     Card explorerLevel;
     LevelEditor editor;
-    final VaultWatcher watcher;
-    final java.util.Set<java.nio.file.Path> externalChanges = new java.util.HashSet<>();
-    private final javafx.animation.PauseTransition externalPause =
-            new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
+    final OutsideChanges outside;
     CardEditorPane cardEditor;
     NoteEditorPane noteEditor;
 
@@ -428,11 +424,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // is simply not offered. Real errors still go to the log (see fail).
 
         addEventFilter(KeyEvent.KEY_PRESSED, keys::onKey);
-        externalPause.setOnFinished(e -> notes.applyExternalChanges());
-        watcher = new VaultWatcher(vault.root(), path -> javafx.application.Platform.runLater(() -> {
-            externalChanges.add(path);
-            externalPause.playFromStart();
-        }));
+        outside = new OutsideChanges(this, vault);
         explorerPane.rebuildExplorer();
         if (!vault.tracks().isEmpty()) {
             openTrack(vault.tracks().getFirst());
@@ -1471,32 +1463,23 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return java.util.Optional.empty();
     }
 
-    /**
-     * After Baixar, the files on disk are newer than the app's: the track is read again, and so are
-     * the decks; a Baixar of the vault may bring whole tracks.
-     */
-    /**
-     * The id of the track whose .properties/track.yaml or .properties/cards holds this file, or
-     * null: only those are read again when changed outside (the decks have their own reading).
-     */
-    String trackOfProperties(java.nio.file.Path path) {
-        java.nio.file.Path absolute = path.toAbsolutePath().normalize();
-        for (Track track : vault.tracks()) {
-            java.nio.file.Path data = vault.root().resolve(track.folder()).resolve(io.github.luanfrombrazil.kvasir.vault.Vault.PROPERTIES)
-                    .toAbsolutePath().normalize();
-            if (absolute.getParent() != null && (absolute.getParent().equals(data) || absolute.getParent().equals(data.resolve("cards")))) {
-                return track.id();
-            }
-        }
-        return null;
-    }
-
     /** A track whose data another program changed (a git pull, a sync): read again, as after Baixar. */
     void reloadTrackFromDisk(String trackId) {
         Log.info("Trilha relida depois de mudar fora do app: " + trackId);
         afterDownload(trackId);
     }
 
+    /** Notes or folders changed outside: the open level is drawn again, unless a note covers it. */
+    void redrawAfterOutsideChange() {
+        if (editor != null && noteEditor == null) {
+            showLevel(false);
+        }
+    }
+
+    /**
+     * After Baixar, the files on disk are newer than the app's: the track is read again, and so are
+     * the decks; a Baixar of the vault may bring whole tracks.
+     */
     private void afterDownload(String trackId) {
         attempt(() -> {
             if (trackId == null) {
@@ -3041,7 +3024,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** Stops watching the folder. */
     void close() throws IOException {
         ai.stop();
-        watcher.close();
+        outside.close();
         day.close();
         notes.closeNoteEditor();
         composer.close();

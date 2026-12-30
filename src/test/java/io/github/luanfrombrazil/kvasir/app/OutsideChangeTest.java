@@ -40,14 +40,14 @@ class OutsideChangeTest {
                     new Scene(view, 1200, 800);
                     Path file = root.resolve(track.folder()).resolve(".properties/cards/" + card.id() + ".yaml");
                     // The app's own save: nothing is read again.
-                    view.externalChanges.add(file);
+                    view.outside.seen(file);
                     Track before = vault.tracks().getFirst();
-                    view.notes.applyExternalChanges();
+                    view.outside.apply();
                     assertEquals(before, vault.tracks().getFirst(), "the app's own write read the track again");
                     // From outside: the track is read again, with the new title.
                     Files.writeString(file, Files.readString(file).replace("Limites", "Limites de fora"));
-                    view.externalChanges.add(file);
-                    view.notes.applyExternalChanges();
+                    view.outside.seen(file);
+                    view.outside.apply();
                     assertEquals("Limites de fora", vault.tracks().getFirst().cards().getFirst().title());
                     done.complete(null);
                 } catch (Throwable e) {

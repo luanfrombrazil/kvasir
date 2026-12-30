@@ -91,7 +91,7 @@ public final class VaultWatcher implements AutoCloseable {
      * What is never told: the vault's own folder, and the files the app writes beside another to
      * move them over it (a note being saved, .nota.tex.salvando; a .yaml, x.yaml.tmp). Each track's
      * .properties is watched: a change there from outside (a git pull) has its track read again,
-     * and the app's own writes are told apart by their text (YamlFiles.changedOutside).
+     * and the app's own writes are told apart by their text (Vault.changedOutside).
      */
     private static boolean own(String name) {
         return name.equals(APP_FOLDER) || name.equals(".git") || name.endsWith(".salvando") || name.endsWith(".tmp");
