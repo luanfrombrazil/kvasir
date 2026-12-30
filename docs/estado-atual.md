@@ -18,7 +18,7 @@ Números: cerca de 61 mil linhas de Java em 31 pacotes, 150 arquivos de teste, 4
 | Leitor | PDFBox (PDF) e leitor próprio de EPUB |
 | Versões | git do sistema, por `ProcessBuilder` |
 | IA | servidor MCP próprio sobre `com.sun.net.httpserver` (JDK), JSON próprio |
-| Pacote | jpackage (`packaging/empacotar.ps1`), Windows e Linux |
+| Pacote | jpackage + AppImage (Linux) e Inno Setup (Windows), Release pelo GitHub Actions |
 
 ---
 

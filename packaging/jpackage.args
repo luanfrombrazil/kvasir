@@ -1,0 +1,10 @@
+--name Kvasir
+--vendor Kvasir
+--description Kvasir
+--main-class io.github.luanfrombrazil.kvasir.app.Launcher
+--add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs,jdk.accessibility,jdk.jsobject,jdk.httpserver
+--jlink-options "--strip-debug --no-header-files --no-man-pages"
+--java-options --enable-native-access=ALL-UNNAMED
+--java-options --add-opens=java.base/java.nio=ALL-UNNAMED
+--java-options --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED
+--java-options -Xmx2g

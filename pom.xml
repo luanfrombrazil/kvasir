@@ -80,6 +80,19 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <!-- O ícone mora só em packaging/icon; a janela usa o mesmo .png do AppImage -->
+                <directory>packaging/icon</directory>
+                <includes>
+                    <include>kvasir.png</include>
+                </includes>
+                <targetPath>io/github/luanfrombrazil/kvasir/app</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -100,7 +113,7 @@
                 </configuration>
             </plugin>
             <plugin>
-                <!-- O instalador (packaging/empacotar.ps1) leva as bibliotecas de target/libs -->
+                <!-- Os instaladores (packaging/linux e packaging/windows) levam as bibliotecas de target/libs -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
                 <version>3.9.0</version>
