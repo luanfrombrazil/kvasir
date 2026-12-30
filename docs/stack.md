@@ -36,7 +36,7 @@ packaging/linux/empacotar.sh [versão]
 ```
 
 - Roda `mvn clean package`, o `jpackage --type app-image` e o `appimagetool` (baixado para `target/downloads`).
-- Sai `target/dist/Kvasir-<versão>-x86_64.AppImage`. O Tectonic vai dentro, em `tools/tectonic`, onde o app já o procura. O git é o do sistema.
+- Sai `target/dist/Kvasir-<versão>-x86_64.AppImage`. O Tectonic e o git não vão dentro: o app usa os do sistema (PATH), instalados pelo gerenciador de pacotes.
 
 ### Windows: instalador .exe
 

@@ -4,10 +4,10 @@
 #   packaging/linux/empacotar.sh [versão]
 #
 # Sem versão, usa a do pom.xml. Precisa do JDK 25 (jpackage) e do Maven no PATH; o
-# appimagetool e o Tectonic são baixados para target/ se ainda não estiverem lá.
+# appimagetool é baixado para target/ se ainda não estiver lá. O Tectonic não vai dentro:
+# o app usa o do sistema (PATH), que o usuário instala pelo gerenciador de pacotes.
 set -euo pipefail
 
-TECTONIC_VERSION=0.17.0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
@@ -31,15 +31,6 @@ jpackage @packaging/jpackage.args \
 appdir="$dist/Kvasir"
 cache=target/downloads
 mkdir -p "$cache"
-
-# O Tectonic vai dentro do AppImage, em tools/tectonic, onde o app já o procura.
-tectonic="$cache/tectonic-$TECTONIC_VERSION.tar.gz"
-if [ ! -f "$tectonic" ]; then
-    curl -fsSL -o "$tectonic" \
-        "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40$TECTONIC_VERSION/tectonic-$TECTONIC_VERSION-x86_64-unknown-linux-musl.tar.gz"
-fi
-mkdir -p "$appdir/tools/tectonic"
-tar -xzf "$tectonic" -C "$appdir/tools/tectonic" tectonic
 
 cp packaging/linux/AppRun "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
