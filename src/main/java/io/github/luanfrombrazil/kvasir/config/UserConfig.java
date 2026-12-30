@@ -87,6 +87,23 @@ public final class UserConfig {
         put(HIGH_CONTRAST, highContrast ? "true" : null);
     }
 
+    private static final String PAGE_STYLES = "pageStyles";
+
+    /** What the user changed in the page styles of the reader, by style (see reader.PageStyles). */
+    public static Map<?, ?> pageStyles() {
+        return read().get(PAGE_STYLES) instanceof Map<?, ?> styles ? styles : Map.of();
+    }
+
+    public static synchronized void setPageStyles(Map<String, Object> styles) throws IOException {
+        Map<String, Object> data = read();
+        if (styles == null || styles.isEmpty()) {
+            data.remove(PAGE_STYLES);
+        } else {
+            data.put(PAGE_STYLES, styles);
+        }
+        YamlFiles.write(file(), data);
+    }
+
     private static final String CUSTOM_CSS = "customCss";
 
     /** The user's style sheet of the Customizado theme, or null. */

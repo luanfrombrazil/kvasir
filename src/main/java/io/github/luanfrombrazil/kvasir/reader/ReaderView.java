@@ -565,6 +565,11 @@ public final class ReaderView extends StackPane {
         host.marksChanged(List.copyOf(marks));
     }
 
+    /** The look of the page styles changed in Configurações: the pages are set again. */
+    public void restyle() {
+        applyPages();
+    }
+
     /** The app changed theme: the App and Escuro pages take its colors, as the Aa panel's pictures do. */
     public void appThemeChanged() {
         if (settings.theme() == ReaderSettings.Theme.APP || settings.theme() == ReaderSettings.Theme.DARK) {

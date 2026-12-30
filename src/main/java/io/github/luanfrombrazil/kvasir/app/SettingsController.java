@@ -66,7 +66,9 @@ final class SettingsController {
             pages.put(SettingsWindow.GRAPH, this::graphPage);
             pages.put(SettingsWindow.CALENDAR, this::calendarPage);
             pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
-            pages.put(SettingsWindow.LIBRARY, main.library::libraryOption);
+            pages.put(SettingsWindow.LIBRARY, () -> new javafx.scene.layout.VBox(18, main.library.libraryOption(),
+                    PageStylesEditor.page(() -> main.library.readers.values()
+                            .forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::restyle))));
             pages.put(SettingsWindow.AI, () -> main.ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
             settingsWindow = new SettingsWindow(main.getScene().getWindow(), main.getScene().getStylesheets(), pages,
