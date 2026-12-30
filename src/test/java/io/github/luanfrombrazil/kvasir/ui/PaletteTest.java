@@ -154,6 +154,24 @@ class PaletteTest {
     }
 
     @Test
+    void aparenciaShowsEachThemeOnceTheLightOnTheLeft() {
+        List<Themes.Theme> seen = new ArrayList<>();
+        for (Themes.Theme[] pair : Themes.pairs()) {
+            if (pair[0] != null) {
+                assertFalse(pair[0].isDark(), pair[0].label);
+                seen.add(pair[0]);
+            }
+            if (pair[1] != null) {
+                assertTrue(pair[1].isDark(), pair[1].label);
+                seen.add(pair[1]);
+            }
+        }
+        seen.add(Themes.Theme.CUSTOM);
+        assertEquals(new TreeSet<>(List.of(Themes.Theme.values())), new TreeSet<>(seen));
+        assertEquals(Themes.Theme.values().length, seen.size());
+    }
+
+    @Test
     void eachConstantIsTheVariableOfItsName() throws Exception {
         int constants = 0;
         for (Field field : Palette.class.getFields()) {
