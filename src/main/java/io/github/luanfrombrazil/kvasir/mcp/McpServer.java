@@ -166,7 +166,7 @@ public final class McpServer implements AutoCloseable {
                     Map<?, ?> arguments = params.get("arguments") instanceof Map<?, ?> a ? a : Map.of();
                     McpTools.Result called = tools.call(name, arguments);
                     if (called == null) {
-                        throw new Problem(-32602, "Unknown tool: " + name);
+                        throw new Problem(-32602, "Ferramenta desconhecida: " + name);
                     }
                     yield complete(called.toData());
                 }

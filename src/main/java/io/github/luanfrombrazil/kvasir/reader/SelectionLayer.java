@@ -131,7 +131,20 @@ final class SelectionLayer extends Pane {
     /** Where the first line of a mark is, down the column; -1 when it is not here. */
     double topOf(Pages.Mark mark) {
         List<double[]> lines = lines(mark.chapter(), mark.block(), mark.start(), mark.end());
-        return lines.isEmpty() ? -1 : (lines.getFirst()[1] + lines.getFirst()[3]) / 2;
+        if (lines.isEmpty()) {
+            // A mark before the text of its flow (the number of a section is drawn but not selectable):
+            // the top of the flow that shows the block.
+            for (TextFlow flow : flows) {
+                if (chapter(flow) == mark.chapter() && block(flow) == mark.block()) {
+                    var bounds = sceneToLocal(flow.localToScene(flow.getLayoutBounds()));
+                    if (bounds != null) {
+                        return bounds.getMinY() + Math.min(bounds.getHeight(), 1) / 2;
+                    }
+                }
+            }
+            return -1;
+        }
+        return (lines.getFirst()[1] + lines.getFirst()[3]) / 2;
     }
 
     /** The first character from that point of the column on, or null. */

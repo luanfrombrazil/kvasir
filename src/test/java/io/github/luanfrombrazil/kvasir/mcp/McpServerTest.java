@@ -231,7 +231,7 @@ class McpServerTest {
         Map<String, Object> video = tool("propose_video", Map.of("track_id", seen.id(),
                 "video_url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "tasks", List.of("Assistir")));
         assertEquals(true, video.get("isError"), text(video));
-        assertTrue(text(video).contains("Vídeo"), text(video));
+        assertTrue(text(video).contains("tasks"), text(video));
         Map<String, Object> notVideo = tool("propose_video", Map.of("track_id", seen.id(), "video_url", "https://example.com/x"));
         assertEquals(true, notVideo.get("isError"));
         Map<String, Object> lesson = tool("propose_video", Map.of("track_id", seen.id(),

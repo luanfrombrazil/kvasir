@@ -290,7 +290,8 @@ public final class DraftApplier {
                 String color = change.text("color");
                 StateOption state = new StateOption(UUID.randomUUID().toString(), change.text("name"),
                         color != null && color.matches("#[0-9a-fA-F]{6}") ? color : DEFAULT_STATE_COLOR,
-                        StateOption.Category.IN_PROGRESS);
+                        change.text("category") == null ? StateOption.Category.IN_PROGRESS
+                                : StateOption.Category.valueOf(change.text("category").toUpperCase(java.util.Locale.ROOT).replace('-', '_')));
                 track.states().add(state);
                 vault.saveTrack(track);
                 yield state.id();

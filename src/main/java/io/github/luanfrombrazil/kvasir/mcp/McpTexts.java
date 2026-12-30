@@ -318,7 +318,7 @@ public final class McpTexts {
         tools.put("propose_flashcards", "Propõe flashcards novos num baralho que já existe.");
         tools.put("propose_delete_deck", "Propõe excluir um baralho.");
         tools.put("get_draft", "As propostas que esperam o usuário aceitar ou recusar.");
-        tools.put("withdraw_proposal", "Retira uma proposta (e as que dependem dela), ou todas.");
+        tools.put("withdraw_proposal", "Retira uma proposta (e as que dependem dela), ou todas com all: true.");
         tools.put("compile_note", "Compila uma nota LaTeX à parte: a proposta para o card, a nota do card ou um texto dado. Devolve os erros e as primeiras páginas como imagens.");
         return java.util.Collections.unmodifiableMap(tools);
     }

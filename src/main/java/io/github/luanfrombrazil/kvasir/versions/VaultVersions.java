@@ -434,12 +434,31 @@ public final class VaultVersions {
         }
     }
 
+    /**
+     * The link the vault keeps for the track (.gitmodules) is the track's own remote once it has
+     * one: a ./name, kept from before it had one, only works where the vault's remote has it beside.
+     */
+    private void followRemote(Git vault, Path folder) throws IOException {
+        String url = remoteUrl(git(folder));
+        String key = submoduleKey(name(folder));
+        if (url == null || key == null) {
+            return;
+        }
+        Git.Result kept = vault.run("config", "-f", ".gitmodules", "--get", key + ".url");
+        if (!kept.ok() || !kept.output().strip().equals(url)) {
+            vault.check("config", "-f", ".gitmodules", key + ".url", url);
+            vault.run("submodule", "sync", "-q", "--", name(folder));
+            vault.check("add", "--", ".gitmodules");
+        }
+    }
+
     /** The vault's repository moves to the track's last version, so a clone of it finds the track as it is. */
     private void pointAt(Line line) throws IOException {
         if (!started() || !registered(line.folder())) {
             return;
         }
         Git vault = git(root);
+        followRemote(vault, line.folder());
         vault.check("add", "--", name(line.folder()));
         Git.Result staged = vault.run("diff", "--cached", "--quiet", "--", name(line.folder()), ".gitmodules");
         if (!staged.ok()) {
@@ -572,7 +591,11 @@ public final class VaultVersions {
         }
         Git git = git(line.folder());
         onBranch(git);
-        git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        Git.Result merging = git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        if (!merging.ok() && !Files.exists(gitDir(line.folder()).resolve("MERGE_HEAD"))) {
+            // Not even started (git refused it): nothing to take or commit.
+            throw new IOException(explained("Não foi possível juntar as novidades do autor", merging));
+        }
         try {
             for (Conflict conflict : conflicts) {
                 Side side = choices.get(conflict.key());
@@ -656,9 +679,22 @@ public final class VaultVersions {
         List<Conflict> found = conflicts(git, line.notes(), titles);
         git.run("merge", "--abort");
         if (found.isEmpty()) {
-            throw new IOException("Não foi possível juntar as versões: " + joined.lastLine());
+            throw new IOException(explained("Não foi possível juntar as versões", joined));
         }
         throw new ConflictsFound(found);
+    }
+
+    private static final String UNSAVED = "Há mudanças ainda não salvas numa versão. Salve uma versão e baixe de novo.";
+
+    /** git refused because files changed here and not saved would be written over ("Aborting"). */
+    private static boolean overwrites(Git.Result result) {
+        String said = result.output();
+        return said.contains("would be overwritten") || said.contains("Your local changes") || said.strip().endsWith("Aborting");
+    }
+
+    /** What git said, in words of the app where it is known; its last line otherwise. */
+    private static String explained(String what, Git.Result result) {
+        return overwrites(result) ? UNSAVED : what + ": " + result.lastLine();
     }
 
     // A track of another person (G-4)
@@ -704,6 +740,11 @@ public final class VaultVersions {
         if (git.check("rev-parse", "@{u}").strip().equals(base)) {
             return List.of();
         }
+        // The author's news are joined by git with what is saved: what is not saved yet would be
+        // mixed into that version, or lost if the join is undone.
+        if (!git.check("status", "--porcelain").isBlank()) {
+            throw new IOException(UNSAVED);
+        }
         if (git.check("rev-parse", "HEAD").strip().equals(base)) {
             git.check("merge", "-q", "--ff-only", "@{u}");
             pointAt(line);
@@ -733,7 +774,11 @@ public final class VaultVersions {
                 }
             }
         }
-        git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        Git.Result merging = git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        if (!merging.ok() && !Files.exists(gitDir(line.folder()).resolve("MERGE_HEAD"))) {
+            // Not even started (git refused it): nothing to take or commit.
+            throw new IOException(explained("Não foi possível juntar as novidades do autor", merging));
+        }
         try {
             for (Map<String, String> files : kept.values()) {
                 for (String file : files.keySet()) {
@@ -773,18 +818,29 @@ public final class VaultVersions {
             Git.Result joined = git.run("pull", "-q", "--no-rebase", "--no-edit");
             if (!joined.ok()) {
                 git.run("merge", "--abort");
-                throw new IOException("As mudanças daqui e as de lá mexem nos mesmos pontos. Salve uma versão e tente de novo, "
+                throw new IOException(overwrites(joined) ? UNSAVED
+                        : "As mudanças daqui e as de lá mexem nos mesmos pontos. Salve uma versão e tente de novo, "
                         + "ou resolva no git: " + joined.lastLine());
             }
         }
         if (folder.equals(root)) {
             // Tracks that came with the news are cloned into their folders.
+            List<String> missing = new ArrayList<>();
             for (String path : submodulePaths()) {
                 Path track = root.resolve(path);
                 if (!Files.exists(track.resolve(".git"))) {
-                    git.run("submodule", "update", "--init", "--", path);
-                    onBranch(git(track));
+                    Git.Result cloned = git.run("submodule", "update", "--init", "--", path);
+                    if (cloned.ok() && Files.exists(track.resolve(".git"))) {
+                        onBranch(git(track));
+                    } else {
+                        missing.add(path);
+                    }
                 }
+            }
+            if (!missing.isEmpty()) {
+                // Said, not hidden: the track would just not be there.
+                throw new IOException("As novidades chegaram, mas não deu para trazer a trilha " + String.join(", ", missing)
+                        + ": o link dela no acervo não abre daqui. Publique a trilha na máquina de onde ela veio.");
             }
         }
     }

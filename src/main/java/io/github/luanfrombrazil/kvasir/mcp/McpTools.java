@@ -105,7 +105,35 @@ public final class McpTools {
             return null;
         }
         try {
-            return tool.run().apply(new Args(arguments));
+            // An argument the tool does not have is refused: read wrong, it would be ignored and the
+            // call would do something else (a misspelled change_id once withdrew the whole draft).
+            if (tool.schema().get("properties") instanceof Map<?, ?> known && arguments != null) {
+                List<String> unknown = arguments.keySet().stream().map(String::valueOf)
+                        .filter(key -> !known.containsKey(key)).sorted().toList();
+                if (!unknown.isEmpty()) {
+                    return Result.failure("Argumento desconhecido em " + name + ": " + String.join(", ", unknown)
+                            + ". Os argumentos são: " + String.join(", ", known.keySet().stream().map(String::valueOf).toList()));
+                }
+            }
+            Map<?, ?> given = arguments == null ? Map.of() : arguments;
+            if (tool.schema().get("required") instanceof List<?> required) {
+                for (Object key : required) {
+                    Object value = given.get(key);
+                    if (value == null || value instanceof String text && text.isBlank()) {
+                        return Result.failure("Falta o argumento " + key);
+                    }
+                }
+            }
+            // A list given as one text (tasks: "a, b") would be dropped quietly.
+            if (tool.schema().get("properties") instanceof Map<?, ?> known) {
+                for (var entry : given.entrySet()) {
+                    if (known.get(entry.getKey()) instanceof Map<?, ?> property && "array".equals(property.get("type"))
+                            && entry.getValue() != null && !(entry.getValue() instanceof List<?>)) {
+                        return Result.failure("O argumento " + entry.getKey() + " é uma lista: use [\"...\", \"...\"]");
+                    }
+                }
+            }
+            return tool.run().apply(new Args(given));
         } catch (McpException e) {
             return Result.failure(e.getMessage());
         } catch (RuntimeException e) {
@@ -323,8 +351,11 @@ public final class McpTools {
                 a -> propose(Draft.Kind.DELETE_CARD, null, a, "card_id"));
         add("propose_state", "Propor estado",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome"),
-                        "color", string("Cor, #RRGGBB")), "track_id", "name"), false,
-                a -> propose(Draft.Kind.CREATE_STATE, a.text("track_id"), a, "name", "color"));
+                        "color", string("Cor, #RRGGBB"),
+                        "category", props("type", "string", "enum", List.of("blocked", "available", "in-progress", "done"),
+                                "description", "Como o estado conta: blocked, available, in-progress (padrão) ou done")),
+                        "track_id", "name"), false,
+                a -> propose(Draft.Kind.CREATE_STATE, a.text("track_id"), a, "name", "color", "category"));
         add("propose_deck", "Propor baralho",
                 object(props("track_id", string("Id da trilha"), "name", string("Nome do baralho"),
                         "card_ids", strings("Cards ligados ao baralho (ou draft:<id>)"),
@@ -339,10 +370,19 @@ public final class McpTools {
                 a -> propose(Draft.Kind.DELETE_DECK, null, a, "deck_id"));
         add("get_draft", "Rascunho", object(props()), true, a -> Result.data(access.draft()));
         add("withdraw_proposal", "Retirar proposta",
-                object(props("change_id", string("Id da mudança; sem ele, todas"))), false,
+                object(props("change_id", string("Id da mudança a retirar"),
+                        "all", props("type", "boolean", "description", "true para retirar todo o rascunho, sem change_id"))), false,
                 a -> {
-                    access.withdraw(a.optional("change_id"));
-                    return Result.text("Retirada.");
+                    String change = a.optional("change_id");
+                    boolean all = Boolean.TRUE.equals(a.values.get("all"));
+                    if (change == null && !all) {
+                        throw new McpException("Diga change_id, ou all: true para retirar todo o rascunho");
+                    }
+                    if (change != null && all) {
+                        throw new McpException("Use change_id ou all, não os dois");
+                    }
+                    access.withdraw(change);
+                    return Result.text(all ? "Rascunho retirado." : "Retirada.");
                 });
         add("compile_note", "Compilar nota",
                 object(props("card_id", string("Id do card ou draft:<id>"), "text", string("Corpo LaTeX a compilar em vez da nota"),

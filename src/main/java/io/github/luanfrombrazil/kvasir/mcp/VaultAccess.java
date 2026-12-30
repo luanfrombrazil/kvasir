@@ -497,6 +497,10 @@ public final class VaultAccess implements McpAccess {
                 if (track.states().stream().anyMatch(s -> s.name().equalsIgnoreCase(name))) {
                     throw new McpException("A trilha já tem o estado " + name);
                 }
+                String category = change.text("category");
+                if (category != null && !List.of("blocked", "available", "in-progress", "done").contains(category)) {
+                    throw new McpException("Categoria desconhecida: " + category + " (blocked, available, in-progress ou done)");
+                }
             }
             case CREATE_DECK -> {
                 Track track = visibleTrack(change.trackId());
