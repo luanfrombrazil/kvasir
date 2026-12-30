@@ -232,6 +232,20 @@ public final class Themes {
         fadeSeconds = Math.max(FADE_LEAST, Math.min(FADE_MOST, seconds));
     }
 
+    private static boolean flashWarning;
+
+    /**
+     * Whether opening a light book in a dark window asks first, with the transition off: the
+     * "flashbang" of a white page all at once.
+     */
+    public static boolean flashWarning() {
+        return flashWarning;
+    }
+
+    public static void setFlashWarning(boolean on) {
+        flashWarning = on;
+    }
+
     /** How long the slow change takes now. */
     public static javafx.util.Duration fade() {
         return javafx.util.Duration.seconds(fadeSeconds);

@@ -109,6 +109,17 @@ public final class UserConfig {
         put(FADE_SECONDS, String.format(java.util.Locale.ROOT, "%.1f", seconds));
     }
 
+    private static final String FLASH_WARNING = "flashbangWarning";
+
+    /** Whether a light book in a dark window asks first, when the transition is off. */
+    public static boolean flashWarning() {
+        return "true".equals(String.valueOf(read().get(FLASH_WARNING)));
+    }
+
+    public static void setFlashWarning(boolean on) throws IOException {
+        put(FLASH_WARNING, on ? "true" : null);
+    }
+
     private static final String PAGE_STYLES = "pageStyles";
 
     /** What the user changed in the page styles of the reader, by style (see reader.PageStyles). */

@@ -299,6 +299,42 @@ final class LibraryController {
             return;
         }
         String key = "book:" + id;
+        boolean open = main.docs.stream().anyMatch(d -> d.key().equals(key));
+        if (!open && flashes()) {
+            // A light page all at once in a dark window: open it so, or with the page dark too.
+            io.github.luanfrombrazil.kvasir.ui.AppDialog dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
+                    main.getScene().getWindow(), "Livro claro");
+            dialog.text("Este livro abre com a página clara.");
+            dialog.button("light", "Abrir assim", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
+            dialog.button("dark", "Abrir no escuro", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
+            dialog.show(answer -> {
+                if (answer == null) {
+                    return;
+                }
+                if (answer.equals("dark")) {
+                    readerSettings = readerSettings.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK);
+                    main.saveSettings();
+                }
+                showBook(id, key);
+            });
+            return;
+        }
+        showBook(id, key);
+    }
+
+    /** Whether the book would open light in a dark window, with no transition, and the user asked to be warned. */
+    private boolean flashes() {
+        var scene = main.getScene();
+        if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
+                || !io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning()) {
+            return false;
+        }
+        var page = io.github.luanfrombrazil.kvasir.ui.Themes.forPage(
+                readerSettings.theme().name().toLowerCase(java.util.Locale.ROOT));
+        return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
+    }
+
+    private void showBook(String id, String key) {
         MainView.Doc doc = main.docs.stream().filter(d -> d.key().equals(key)).findFirst().orElseGet(() -> {
             MainView.Doc created = new MainView.Doc(key, null, id);
             int at = main.activeDoc == null ? main.docs.size() : main.docs.indexOf(main.activeDoc) + 1;

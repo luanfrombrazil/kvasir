@@ -391,7 +391,20 @@ final class SettingsPages {
         seconds.setOnKeyReleased(e -> keep.run());
         HBox length = new HBox(10, seconds, shown);
         length.setAlignment(Pos.CENTER_LEFT);
-        return List.of(row("Transição entre o livro e o app", on), row("Duração da transição", length));
+        // Without the transition, a light book in a dark window may ask first.
+        CheckBox warn = new CheckBox();
+        warn.setSelected(io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning());
+        warn.disableProperty().bind(on.selectedProperty());
+        warn.setOnAction(e -> {
+            io.github.luanfrombrazil.kvasir.ui.Themes.setFlashWarning(warn.isSelected());
+            try {
+                io.github.luanfrombrazil.kvasir.config.UserConfig.setFlashWarning(warn.isSelected());
+            } catch (java.io.IOException ex) {
+                io.github.luanfrombrazil.kvasir.log.Log.error("Flashbang warning not kept", ex);
+            }
+        });
+        return List.of(row("Transição entre o livro e o app", on), row("Duração da transição", length),
+                row("Aviso de flashbang", warn));
     }
 
     private static VBox swatch(String name, String side, String body, boolean chosen) {
