@@ -67,7 +67,7 @@ class ContextMenusCaptureTest {
                     menus.graphCard(derivatives.id(), Set.of(derivatives.id()), view.graphView(), 100, 100);
                     List<String> card = names(menus.shown());
                     expect(card.getFirst().equals("Abrir") && card.getLast().equals("Excluir"), "card menu: " + card);
-                    expect(card.containsAll(List.of("Abrir nota", "Novo", "Estado", "Tipo", "Forma", "Renomear",
+                    expect(card.containsAll(List.of("Abrir nota", "Novo", "Estado", "Tipo", "Renomear",
                             "Duplicar", "Copiar referência", "Selecionar", "Mostrar na pasta")), "card menu: " + card);
                     expect(menus.shown().getItems().getFirst().getStyleClass().contains("menu-main"), "Abrir is not bold");
                     expect(scene.getAccelerators().isEmpty(), "keys registered: " + scene.getAccelerators().keySet());
@@ -99,7 +99,7 @@ class ContextMenusCaptureTest {
                     menus.shown().hide();
 
                     menus.explorerSpace(view.graphView(), 100, 100);
-                    expect(names(menus.shown()).equals(List.of("Nova trilha", "Recolher tudo", "Abrir a pasta do acervo")),
+                    expect(names(menus.shown()).equals(List.of("Nova trilha", "Importar trilha…", "Recolher tudo", "Abrir a pasta do acervo")),
                             "explorer: " + names(menus.shown()));
                     menus.shown().hide();
 

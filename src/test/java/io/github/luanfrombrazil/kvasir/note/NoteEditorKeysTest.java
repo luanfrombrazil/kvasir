@@ -26,7 +26,10 @@ import java.util.function.Consumer;
 class NoteEditorKeysTest {
 
     private static final String LONG = "Uma linha bem longa que não cabe na largura do editor e por isso continua embaixo, "
-            + "quebrada só na tela, sem nenhuma quebra de verdade no texto da nota, que segue igual.";
+            + "quebrada só na tela, sem nenhuma quebra de verdade no texto da nota, que segue igual. "
+            // Long enough to break even when the window manager gives the window the whole screen.
+            + "E segue mais um tanto, para que nem uma janela da largura de um monitor grande a mostre numa vez só, "
+            + "o que deixaria o teste sem nada a ver; a quebra continua sendo só da tela, nunca do texto.";
 
     @TempDir
     Path root;
@@ -155,7 +158,7 @@ class NoteEditorKeysTest {
     @Test
     void theDropBarStandsAtTheCharacterUnderTheMouse() throws Exception {
         StringBuilder text = new StringBuilder(LONG + "\n");
-        for (int i = 1; i <= 80; i++) {
+        for (int i = 1; i <= 240; i++) {
             text.append("linha ").append(i).append('\n');
         }
         run(text.toString(), pane -> {

@@ -232,11 +232,13 @@ class ReaderSelectionTest {
                 clickOn(steps, robot, () -> item("Editar nota…").getStyleableNode(), MouseButton.PRIMARY);
                 steps.pause(20);
                 steps.then(() -> {
-                    javafx.scene.control.DialogPane dialog = Window.getWindows().stream().map(w -> w.getScene().getRoot())
-                            .filter(javafx.scene.control.DialogPane.class::isInstance)
-                            .map(javafx.scene.control.DialogPane.class::cast).findFirst().orElseThrow();
+                    // The app's own dialog (AppDialog): its window holds the field and the Salvar.
+                    javafx.scene.Parent dialog = Window.getWindows().stream().filter(Window::isShowing)
+                            .map(w -> w.getScene().getRoot()).filter(r -> r.lookup(".app-dialog") != null)
+                            .findFirst().orElseThrow();
                     ((javafx.scene.control.TextField) dialog.lookup(".text-field")).setText("Rever");
-                    ((javafx.scene.control.Button) dialog.lookupButton(javafx.scene.control.ButtonType.OK)).fire();
+                    dialog.lookupAll(".button").stream().map(javafx.scene.control.Button.class::cast)
+                            .filter(b -> "Salvar".equals(b.getText())).findFirst().orElseThrow().fire();
                 });
                 steps.pause(20);
                 clickOn(steps, robot, () -> nodes(reader, ".reader-mark").get(0), MouseButton.SECONDARY);
@@ -791,11 +793,9 @@ class ReaderSelectionTest {
 
     private static Bounds pdfLine(ReaderView reader) {
         for (Node node : reader.lookupAll(".pdf-text-layer")) {
-            if (visible(node)) {
-                Bounds box = node.localToScreen(node.getLayoutBounds());
-                // The text of the generated page starts near the top left.
-                return new javafx.geometry.BoundingBox(box.getMinX() + box.getWidth() * 0.12,
-                        box.getMinY() + box.getHeight() * 0.105, box.getWidth() * 0.6, 20);
+            if (visible(node) && node instanceof PdfTextLayer layer && layer.firstLine() != null) {
+                // Where the page's first line really is, whatever the fit of the page.
+                return node.localToScreen(layer.firstLine());
             }
         }
         return null;

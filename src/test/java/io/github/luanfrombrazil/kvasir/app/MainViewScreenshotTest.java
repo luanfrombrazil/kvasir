@@ -221,6 +221,11 @@ class MainViewScreenshotTest {
                         throw new AssertionError("The explorer did not follow the selection of the graph");
                     }
                     int cards = track.cards().size();
+                    // A card with an inner graph asks first (the app's own dialog): answered Excluir.
+                    javafx.application.Platform.runLater(() -> javafx.stage.Window.getWindows().stream().filter(javafx.stage.Window::isShowing)
+                            .map(w -> w.getScene().getRoot()).filter(r -> r.lookup(".app-dialog") != null)
+                            .flatMap(r -> r.lookupAll(".button").stream()).map(javafx.scene.control.Button.class::cast)
+                            .filter(b -> "Excluir".equals(b.getText())).findFirst().ifPresent(javafx.scene.control.Button::fire));
                     view.deleteSelected(java.util.List.of(second.id(), third.id()));
                     if (track.cards().size() != cards - 2) {
                         throw new AssertionError("Deleting the selection did not delete both cards");

@@ -95,6 +95,20 @@ final class PdfTextLayer extends Pane {
         return page;
     }
 
+    /** For tests: the first line of text of the page, in this layer's coordinates, or null before it is read. */
+    javafx.geometry.Bounds firstLine() {
+        if (text == null || text.text().isEmpty()) {
+            return null;
+        }
+        List<PdfText.Box> lines = text.lines(0, text.text().length());
+        if (lines.isEmpty()) {
+            return null;
+        }
+        PdfText.Box line = lines.getFirst();
+        return new javafx.geometry.BoundingBox(line.left() * width(), line.top() * height(),
+                (line.right() - line.left()) * width(), (line.bottom() - line.top()) * height());
+    }
+
     void clearSelection() {
         start = end = 0;
         selection.getChildren().clear();

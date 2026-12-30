@@ -97,7 +97,7 @@ class ListAndFilterMouseTest {
         hands.then(() -> view.views.nameView("list", null));
         hands.type("Em curso");
         hands.key(KeyCode.ENTER);
-        hands.check(() -> hands.shows("Em curso"), () -> "the view was not saved");
+        // The bar no longer shows the name of the view: it is saved beside the first one.
         hands.check(() -> SavedViews.of(track, "list", "Lista").all().size() == 2, () -> "views");
         hands.click(() -> hands.find("Novo card"));
         hands.check(() -> hands.shows(".editor-header"), () -> "Novo card did not open the editor");

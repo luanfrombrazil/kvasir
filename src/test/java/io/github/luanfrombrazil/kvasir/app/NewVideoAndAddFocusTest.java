@@ -113,7 +113,17 @@ class NewVideoAndAddFocusTest {
                 stage.setScene(scene);
                 stage.show();
                 done.whenComplete((ok, error) -> Platform.runLater(stage::close));
-                body.run(view, scene, done);
+                // The window's first focus (on the first button, Nova trilha) comes once it is shown:
+                // the steps start after it, as a person's clicks would.
+                javafx.animation.PauseTransition settle = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500));
+                settle.setOnFinished(e -> {
+                    try {
+                        body.run(view, scene, done);
+                    } catch (Throwable error) {
+                        done.completeExceptionally(error);
+                    }
+                });
+                settle.play();
             } catch (Throwable e) {
                 done.completeExceptionally(e);
             }

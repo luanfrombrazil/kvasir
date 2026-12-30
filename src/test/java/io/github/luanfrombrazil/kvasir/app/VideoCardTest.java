@@ -129,7 +129,8 @@ class VideoCardTest {
                     click(() -> control(chain, Control.Kind.DONE), 1, MouseButton.PRIMARY);
                     pause(40);
                     then(() -> {
-                        check(state(chain).equals("available"), "the second click left it " + state(chain));
+                        // Its video was opened: unchecked, it is in progress again (the state follows what it has).
+                        check(state(chain).equals("in-progress"), "the second click left it " + state(chain));
                         check(state(implicit).equals("blocked"), "the next one is " + state(implicit));
                     });
                     click(() -> control(chain, Control.Kind.DONE), 1, MouseButton.PRIMARY);
