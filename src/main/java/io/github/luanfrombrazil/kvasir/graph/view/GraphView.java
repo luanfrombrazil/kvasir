@@ -1410,6 +1410,7 @@ public final class GraphView extends Region {
             case PLAY -> {
                 if (editor != null && cards.get(id) != null
                         && cards.get(id).look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Video video) {
+                    editor.cardUsed(id);
                     editor.openLink(video.link());
                 } else if (editor != null && cards.get(id) != null
                         && cards.get(id).look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Project project
@@ -1426,7 +1427,11 @@ public final class GraphView extends Region {
                 CardData card = cards.get(id);
                 if (editor != null && card != null && control.index() < card.details().size()
                         && card.details().get(control.index()).link() != null) {
-                    goTo(card.details().get(control.index()).link());
+                    String link = card.details().get(control.index()).link();
+                    if (!link.startsWith(CARD_LINK)) {
+                        editor.cardUsed(id);
+                    }
+                    goTo(link);
                 }
             }
             case RELATED -> goTo(CARD_LINK + id);

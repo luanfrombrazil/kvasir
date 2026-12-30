@@ -15,7 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A seção Vídeos do editor do card: cada vídeo com a miniatura, o título, o canal e o dia, e o campo que recebe um link colado. */
+/** A seção Vídeos do editor do card: cada vídeo com a marca de assistido, a miniatura, o título, o canal e o dia, e o campo que recebe um link colado. */
 final class VideosSection implements PropertySection {
 
     private final CardEditorPane pane;
@@ -70,11 +70,19 @@ final class VideosSection implements PropertySection {
             VBox text = new VBox(2, title, detail);
             text.setMinWidth(0);
             HBox.setHgrow(text, Priority.ALWAYS);
-            HBox row = new HBox(10, picture, text, pane.removeButton(() -> pane.apply(() -> pane.editor.change(pane.card, PropertyKind.VIDEOS, p -> p.videos().remove((int) index)))));
+            javafx.scene.control.CheckBox watched = new javafx.scene.control.CheckBox();
+            watched.setSelected(video.watched());
+            watched.setAccessibleText("Assistido");
+            watched.setTooltip(new Tooltip("Assistido"));
+            watched.setOnAction(e -> pane.apply(() -> pane.editor.watchVideo(pane.card, index, watched.isSelected(),
+                    pane.host.bookRead())));
+            watched.setOnMouseClicked(javafx.scene.input.MouseEvent::consume);
+            HBox row = new HBox(10, watched, picture, text, pane.removeButton(() -> pane.apply(() -> pane.editor.change(pane.card, PropertyKind.VIDEOS, p -> p.videos().remove((int) index)))));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().addAll("editor-row", "video-row");
             row.setOnMouseClicked(e -> {
                 if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                    pane.host.cardUsed(pane.card);
                     pane.host.openLink(video.url());
                 }
             });

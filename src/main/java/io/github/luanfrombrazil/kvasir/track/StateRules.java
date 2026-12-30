@@ -1,8 +1,10 @@
 package io.github.luanfrombrazil.kvasir.track;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
 import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.property.TasksProperty;
+import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.track.StateOption.Category;
 
 import java.util.ArrayList;
@@ -10,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** The automatic state changes (D-40 to D-46). States inform; nothing here ever locks a card. */
 public final class StateRules {
@@ -99,6 +102,47 @@ public final class StateRules {
         } else if (category == Category.AVAILABLE && done > 0) {
             moveTo(track, card, state.get(), Category.IN_PROGRESS, changes);
         } else if (category == Category.DONE && done < total) {
+            moveTo(track, card, state.get(), Category.IN_PROGRESS, changes);
+        }
+        return changes;
+    }
+
+    /**
+     * A card without tasks follows what it has instead: opening its video or its book, or writing
+     * its note, starts it; once every video is marked watched and every book of the Biblioteca in
+     * it is read to the end, it is done. A card with tasks follows the tasks, a Módulo its inner
+     * cards, and a Blocked card waits. Like the tasks, this never reopens a card.
+     *
+     * @param started  the user has just opened one of its videos or books, or written its note
+     * @param bookRead for a key of the bibliography: whether that book is read to the end, or
+     *                 null when it is not in the Biblioteca, so it is not counted
+     */
+    public static List<Change> sourcesChanged(Track track, Card card, boolean started, Function<String, Boolean> bookRead) {
+        List<Change> changes = new ArrayList<>();
+        Optional<StateProperty> state = card.property(StateProperty.class);
+        boolean hasTasks = card.property(TasksProperty.class).map(t -> !t.tasks().isEmpty()).orElse(false);
+        if (state.isEmpty() || hasTasks || !card.innerCards().isEmpty()) {
+            return changes;
+        }
+        Category category = categoryOf(track, state.get());
+        if (category != Category.AVAILABLE && category != Category.IN_PROGRESS) {
+            return changes;
+        }
+        List<VideosProperty.Video> videos = card.property(VideosProperty.class)
+                .map(VideosProperty::videos).orElse(List.of());
+        List<Boolean> books = card.property(BibliographyProperty.class).map(BibliographyProperty::works)
+                .orElse(List.of()).stream().map(work -> bookRead.apply(work.key()))
+                .filter(read -> read != null).toList();
+        boolean any = !videos.isEmpty() || !books.isEmpty();
+        boolean finished = any && videos.stream().allMatch(VideosProperty.Video::watched)
+                && books.stream().allMatch(Boolean::booleanValue);
+        boolean begun = started || videos.stream().anyMatch(VideosProperty.Video::watched)
+                || books.stream().anyMatch(Boolean::booleanValue);
+        if (finished) {
+            if (moveTo(track, card, state.get(), Category.DONE, changes)) {
+                state.get().setPreviousOptionId(null);
+            }
+        } else if (category == Category.AVAILABLE && begun) {
             moveTo(track, card, state.get(), Category.IN_PROGRESS, changes);
         }
         return changes;

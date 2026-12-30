@@ -104,6 +104,15 @@ final class CardEditorPane extends BorderPane {
         /** A work of the bibliography: it opens in the reader. */
         default void openWork(String key) {
         }
+
+        /** One of the card's videos or books was opened: a card without tasks is started by it. */
+        default void cardUsed(Card card) {
+        }
+
+        /** For a key of the bibliography: whether it is read to the end, or null when it is not in the Biblioteca. */
+        default java.util.function.Function<String, Boolean> bookRead() {
+            return key -> null;
+        }
     }
 
     interface Change {

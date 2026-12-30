@@ -386,10 +386,14 @@ final class LibraryController {
                     entry.put("page", page);
                     entry.put("pages", pages);
                 }
+                boolean finished = progress >= 0.999 && !Boolean.TRUE.equals(entry.get("done"));
                 if (progress >= 0.999) {
                     entry.put("done", true);
                 }
                 reading.put(id, entry);
+                if (finished) {
+                    main.bookFinished(id);
+                }
                 readingPause.setOnFinished(e -> saveReading());
                 readingPause.playFromStart();
             }
@@ -546,6 +550,11 @@ final class LibraryController {
         fullScreenReader = null;
         main.workspace.setTop(topBarNode);
         main.arrangeSides();
+    }
+
+    /** Whether the book was read to the end in the reader. */
+    boolean isRead(String id) {
+        return Boolean.TRUE.equals(readingEntry(id).get("done"));
     }
 
     private Map<String, Object> readingEntry(String id) {

@@ -150,6 +150,28 @@ class TrackGraphBridgeTest {
     }
 
     @Test
+    void aTopicWithAStateAndNoTasksHasTheCheck() {
+        Track track = new Track("t", "T", "#fff", "t");
+        track.states().add(new io.github.luanfrombrazil.kvasir.track.StateOption(
+                "done", "Concluído", "#3a8f5c", io.github.luanfrombrazil.kvasir.track.StateOption.Category.DONE));
+        Card plain = new Card("a", "Limites", "t/limites.tex");
+        plain.properties().add(new io.github.luanfrombrazil.kvasir.property.StateProperty("done"));
+        Card withTasks = new Card("b", "Derivadas", "t/derivadas.tex");
+        withTasks.properties().add(new io.github.luanfrombrazil.kvasir.property.StateProperty("done"));
+        var tasks = new io.github.luanfrombrazil.kvasir.property.TasksProperty();
+        tasks.tasks().add(new io.github.luanfrombrazil.kvasir.property.TasksProperty.Task("Ler", true));
+        withTasks.properties().add(tasks);
+        Card stateless = new Card("c", "Ideia", "t/ideia.tex");
+        track.cards().addAll(List.of(plain, withTasks, stateless));
+
+        var cards = TrackGraphBridge.build(track, track.cards(), c -> "").cards();
+
+        assertEquals(new Look.Topic(true), cards.get("a").look());
+        assertEquals(Look.TOPIC, cards.get("b").look(), "the tasks finish it");
+        assertEquals(Look.TOPIC, cards.get("c").look(), "with no state there is nothing to finish");
+    }
+
+    @Test
     void aModuleNotStartedPreviewsTheStartOfTheChain() {
         Track track = new Track("t", "T", "#fff", "t");
         track.states().add(new io.github.luanfrombrazil.kvasir.track.StateOption(

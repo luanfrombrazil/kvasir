@@ -1398,7 +1398,41 @@ public final class GraphRenderer {
         g.setLineWidth(Math.max(1, 1.4 * e));
         g.strokePolyline(new double[]{expandX - arm, expandX, expandX + arm},
                 new double[]{centerY - lift, centerY + lift, centerY - lift}, 3);
+        if (card.look() instanceof io.github.luanfrombrazil.kvasir.graph.view.data.Look.Topic topic && topic.done() != null) {
+            return size + 4 * e + drawCheck(t, g, card, topic.done(), expandX - size - 2 * e, centerY, e, interactive);
+        }
         return size + 4 * e;
+    }
+
+    /**
+     * The check of a card without tasks, before the expand arrow: a ring that a click fills, done.
+     *
+     * @return the width it takes
+     */
+    private double drawCheck(GraphView t, GraphicsContext g, CardData card, boolean done, double centerX,
+                             double centerY, double e, boolean interactive) {
+        double radius = 7 * e;
+        boolean hovered = false;
+        if (interactive) {
+            double target = Math.max(MIN_TARGET, BUTTON * e);
+            Control control = new Control(card.id(), Control.Kind.DONE, -1, centerX - target / 2, centerY - target / 2,
+                    target, target);
+            controls.add(control);
+            hovered = control.contains(t.mouseX, t.mouseY);
+        }
+        if (done) {
+            g.setFill(Palette.DONE);
+            g.fillOval(centerX - radius, centerY - radius, 2 * radius, 2 * radius);
+            pen.use(g).check(centerX, centerY, radius * 0.9, Palette.ON_COLOR, Math.max(1, 1.5 * e));
+        } else {
+            g.setStroke(hovered ? Palette.DONE : Palette.TEXT_2);
+            g.setLineWidth(Math.max(1, 1.3 * e));
+            g.strokeOval(centerX - radius, centerY - radius, 2 * radius, 2 * radius);
+            if (hovered) {
+                pen.use(g).check(centerX, centerY, radius * 0.9, Palette.DONE, Math.max(1, 1.5 * e));
+            }
+        }
+        return BUTTON * e + 2 * e;
     }
 
     /** Registers a square button around the centre and lights it under the mouse. */
