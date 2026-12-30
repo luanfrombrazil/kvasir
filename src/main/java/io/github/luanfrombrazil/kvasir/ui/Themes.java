@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * The theme of the app: Escuro, Claro, Sépia, Catppuccin (Latte and Mocha) or Gruvbox, each also
- * in high contrast. Each is a class of
+ * The theme of the app: Escuro, Claro, Sépia, Catppuccin, Gruvbox, Nord, Solarized or Tokyo Night,
+ * in their light and dark versions, each also in high contrast. Each is a class of
  * the root of every window ({@code dark}, {@code light}, {@code sepia}, and {@code contrast}),
  * whose block in kvasir.css gives the colors their values; {@link Palette} reads the same blocks
  * for what Java draws. A window may show the theme of a page instead: the reader with a light
@@ -24,7 +24,16 @@ public final class Themes {
     public enum Theme {
         DARK("dark", "Escuro", true), LIGHT("light", "Claro", false), SEPIA("sepia", "Sépia", false),
         CATPPUCCIN_LATTE("catppuccin-latte", "Catppuccin Latte", false),
-        CATPPUCCIN_MOCHA("catppuccin-mocha", "Catppuccin Mocha", true), GRUVBOX("gruvbox", "Gruvbox", true);
+        CATPPUCCIN_FRAPPE("catppuccin-frappe", "Catppuccin Frappé", true),
+        CATPPUCCIN_MACCHIATO("catppuccin-macchiato", "Catppuccin Macchiato", true),
+        CATPPUCCIN_MOCHA("catppuccin-mocha", "Catppuccin Mocha", true),
+        GRUVBOX_LIGHT("gruvbox-light", "Gruvbox Claro", false), GRUVBOX("gruvbox", "Gruvbox Escuro", true),
+        NORD_LIGHT("nord-light", "Nord Claro", false), NORD("nord", "Nord", true),
+        SOLARIZED_LIGHT("solarized-light", "Solarized Claro", false),
+        SOLARIZED_DARK("solarized-dark", "Solarized Escuro", true),
+        TOKYO_NIGHT_DAY("tokyo-night-day", "Tokyo Night Day", false), TOKYO_NIGHT("tokyo-night", "Tokyo Night", true),
+        TOKYO_NIGHT_STORM("tokyo-night-storm", "Tokyo Night Storm", true),
+        TOKYO_NIGHT_MOON("tokyo-night-moon", "Tokyo Night Moon", true);
 
         public final String id;
         public final String label;
