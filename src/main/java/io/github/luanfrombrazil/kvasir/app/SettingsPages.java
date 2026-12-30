@@ -347,9 +347,8 @@ final class SettingsPages {
         fill[0] = () -> {
             themes.getChildren().clear();
             for (var theme : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
-                var colors = Palette.parse(Palette.stylesheet(),
-                        io.github.luanfrombrazil.kvasir.ui.Themes.classes(theme,
-                                io.github.luanfrombrazil.kvasir.ui.Themes.contrast()));
+                var colors = io.github.luanfrombrazil.kvasir.ui.Themes.colors(theme,
+                        io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
                 VBox box = swatch(theme.label, Palette.hex(colors.get("-sb-deep")), Palette.hex(colors.get("-sb-panel")),
                         theme == io.github.luanfrombrazil.kvasir.ui.Themes.theme());
                 box.setOnMouseClicked(e -> {
@@ -368,7 +367,11 @@ final class SettingsPages {
             changed.run();
             fill[0].run();
         });
-        VBox page = new VBox(0, row("Tema", themes), row("Alto contraste", contrast));
+        VBox page = new VBox(0, row("Tema", themes), row("Alto contraste", contrast),
+                row("CSS do tema Customizado", CustomTheme.picker(() -> {
+                    changed.run();
+                    fill[0].run();
+                })));
         page.getChildren().addAll(more);
         return page;
     }

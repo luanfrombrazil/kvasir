@@ -33,7 +33,9 @@ public final class Themes {
         SOLARIZED_DARK("solarized-dark", "Solarized Escuro", true),
         TOKYO_NIGHT_DAY("tokyo-night-day", "Tokyo Night Day", false), TOKYO_NIGHT("tokyo-night", "Tokyo Night", true),
         TOKYO_NIGHT_STORM("tokyo-night-storm", "Tokyo Night Storm", true),
-        TOKYO_NIGHT_MOON("tokyo-night-moon", "Tokyo Night Moon", true);
+        TOKYO_NIGHT_MOON("tokyo-night-moon", "Tokyo Night Moon", true),
+        /** The user's own: the Escuro under the user's style sheet (see {@link #useCustom}). */
+        CUSTOM("custom", "Customizado", true);
 
         public final String id;
         public final String label;
@@ -44,6 +46,15 @@ public final class Themes {
             this.id = id;
             this.label = label;
             this.dark = dark;
+        }
+
+        /** Whether it is dark; the Customizado is when its background is. */
+        public boolean isDark() {
+            if (this != CUSTOM) {
+                return dark;
+            }
+            javafx.scene.paint.Color app = colors(this, false).get("-sb-app");
+            return app == null || app.getBrightness() < 0.5;
         }
 
         public static Theme of(Object id) {
@@ -61,6 +72,9 @@ public final class Themes {
     private static Theme theme = Theme.DARK;
     private static boolean contrast;
     private static boolean installed;
+    /** The user's style sheet for the Customizado, and its address as a scene takes it. */
+    private static String customCss = "";
+    private static String customUrl;
     private static final Map<Scene, Theme> pages = new WeakHashMap<>();
     private static final Map<Scene, Boolean> watched = new WeakHashMap<>();
     private static final List<Runnable> listeners = new ArrayList<>();
@@ -79,6 +93,42 @@ public final class Themes {
     /** The classes of the root for this theme, as Palette reads them. */
     public static Set<String> classes(Theme theme, boolean contrast) {
         return contrast ? Set.of(theme.id, CONTRAST) : Set.of(theme.id);
+    }
+
+    /** The colors of the theme as Java draws them, with the user's style sheet for the Customizado. */
+    public static Map<String, javafx.scene.paint.Color> colors(Theme theme, boolean contrast) {
+        String css = Palette.stylesheet();
+        if (theme == Theme.CUSTOM) {
+            css += "\n" + customCss;
+        }
+        return Palette.parse(css, classes(theme, contrast));
+    }
+
+    /** The user's style sheet of the Customizado, "" when none. */
+    public static String customCss() {
+        return customCss;
+    }
+
+    /**
+     * Takes the user's style sheet for the Customizado: its {@code .root} gives the colors new
+     * values, as the blocks of kvasir.css do, and every other rule styles the app as any rule of
+     * kvasir.css. The app shows it at once when the Customizado is in use.
+     *
+     * @throws IllegalArgumentException when a color of its {@code .root} is not one Java can read
+     */
+    public static void useCustom(String css) {
+        String text = css == null ? "" : css;
+        try {
+            Palette.parse(Palette.stylesheet() + "\n" + text, classes(Theme.CUSTOM, true));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
+        customCss = text;
+        customUrl = text.isBlank() ? null : "data:text/css;base64,"
+                + java.util.Base64.getEncoder().encodeToString(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (theme == Theme.CUSTOM) {
+            use(theme, contrast);
+        }
     }
 
     /** Puts the theme on every window open now and on each one opened after. */
@@ -103,7 +153,7 @@ public final class Themes {
     public static void use(Theme value, boolean highContrast) {
         theme = value;
         contrast = highContrast;
-        Palette.use(classes(theme, contrast));
+        Palette.use(classes(theme, contrast), theme == Theme.CUSTOM ? customCss : "");
         for (Window window : List.copyOf(Window.getWindows())) {
             apply(window.getScene());
         }
@@ -136,8 +186,8 @@ public final class Themes {
      */
     public static Theme forPage(String page) {
         return switch (page) {
-            case "dark" -> theme.dark ? theme : Theme.DARK;
-            case "light" -> !theme.dark && theme != Theme.SEPIA ? theme : Theme.LIGHT;
+            case "dark" -> theme.isDark() ? theme : Theme.DARK;
+            case "light" -> !theme.isDark() && theme != Theme.SEPIA ? theme : Theme.LIGHT;
             default -> Theme.SEPIA;
         };
     }
@@ -170,6 +220,10 @@ public final class Themes {
         }
         clear(root);
         root.getStyleClass().addAll(classes(shown(scene), contrast));
+        scene.getStylesheets().removeIf(sheet -> sheet.startsWith("data:text/css"));
+        if (shown(scene) == Theme.CUSTOM && customUrl != null) {
+            scene.getStylesheets().add(customUrl);
+        }
     }
 
     private static void clear(Parent root) {

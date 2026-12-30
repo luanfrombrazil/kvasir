@@ -171,7 +171,12 @@ public final class Palette {
      * and {@code contrast}, and gives every constant its new color.
      */
     public static synchronized void use(Set<String> classes) {
-        COLORS = read(classes);
+        use(classes, "");
+    }
+
+    /** As {@link #use(Set)}, with another style sheet read after kvasir.css, as the user's theme is. */
+    public static synchronized void use(Set<String> classes, String more) {
+        COLORS = parse(more == null || more.isBlank() ? stylesheet() : stylesheet() + "\n" + more, classes);
         for (java.lang.reflect.Field field : Palette.class.getFields()) {
             if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) && field.getType() == Color.class) {
                 try {

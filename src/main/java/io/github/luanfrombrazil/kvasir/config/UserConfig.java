@@ -87,6 +87,17 @@ public final class UserConfig {
         put(HIGH_CONTRAST, highContrast ? "true" : null);
     }
 
+    private static final String CUSTOM_CSS = "customCss";
+
+    /** The user's style sheet of the Customizado theme, or null. */
+    public static Path customCss() {
+        return read().get(CUSTOM_CSS) instanceof String path && !path.isBlank() ? Path.of(path) : null;
+    }
+
+    public static void setCustomCss(Path file) throws IOException {
+        put(CUSTOM_CSS, file == null ? null : file.toAbsolutePath().toString());
+    }
+
     private static final String MCP_ON = "mcpOn";
     private static final String MCP_PORT = "mcpPort";
     private static final String MCP_TOKEN = "mcpToken";

@@ -2446,6 +2446,10 @@
     -fx-padding: 12 16 12 16;
 }
 
+.settings-error {
+    -fx-text-fill: -sb-blocked;
+}
+
 .danger-button {
     -fx-background-color: transparent;
     -fx-border-color: transparent;

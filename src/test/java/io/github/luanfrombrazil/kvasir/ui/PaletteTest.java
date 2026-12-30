@@ -115,6 +115,45 @@ class PaletteTest {
     }
 
     @Test
+    void theCustomThemeIsTheUsersStyleSheetForJavaAndForJavaFx() throws Exception {
+        try {
+            Platform.startup(() -> {
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            // started by another test
+        }
+        Platform.setImplicitExit(false);
+        assertThrows(IllegalArgumentException.class, () -> Themes.useCustom(".root { -sb-accent: derive(red, 20%); }"));
+        try {
+            Themes.useCustom(".root { -sb-accent: #ff0000; -sb-app: #fafafa; }");
+            Themes.use(Themes.Theme.CUSTOM, false);
+            assertEquals(Color.web("#ff0000"), Palette.ACCENT);
+            assertEquals(Color.web("#fafafa"), Palette.APP);
+            assertFalse(Themes.Theme.CUSTOM.isDark());
+            CompletableFuture<Object> seen = new CompletableFuture<>();
+            Platform.runLater(() -> {
+                try {
+                    Region region = new Region();
+                    region.setStyle("-fx-background-color: -sb-accent;");
+                    Pane pane = new Pane(region);
+                    Scene scene = new Scene(pane, 100, 100);
+                    scene.getStylesheets().add(Palette.class.getResource(Palette.STYLESHEET).toExternalForm());
+                    Themes.apply(scene);
+                    pane.applyCss();
+                    seen.complete(region.getBackground().getFills().getFirst().getFill());
+                } catch (Throwable e) {
+                    seen.completeExceptionally(e);
+                }
+            });
+            assertEquals(Color.web("#ff0000"), seen.get(20, TimeUnit.SECONDS));
+        } finally {
+            Themes.useCustom("");
+            Themes.use(Themes.Theme.DARK, false);
+        }
+        assertEquals(Palette.color("-sb-accent"), Palette.ACCENT);
+    }
+
+    @Test
     void eachConstantIsTheVariableOfItsName() throws Exception {
         int constants = 0;
         for (Field field : Palette.class.getFields()) {
