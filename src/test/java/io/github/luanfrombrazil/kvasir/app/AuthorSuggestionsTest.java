@@ -72,6 +72,12 @@ class AuthorSuggestionsTest {
             assertEquals(Proposal.Kind.CHANGE, overlay.marks().get(ghost).kind());
             assertEquals(Proposal.Kind.DELETE, overlay.marks().get(series.id()).kind());
             assertEquals(Palette.AUTHOR, overlay.marks().get(series.id()).color());
+            // A card never dragged: its ghost stands to the right of where the graph has it now.
+            Proposals.Overlay placed = AuthorSuggestions.overlay(base, track, track.cards(), suggestions, card -> null,
+                    TrackGraphBridge.Context.NONE, id -> id.equals(limits.id()) ? new double[]{100, 50} : null);
+            var node = placed.view().graph().nodes().stream().filter(n -> n.id().equals(ghost)).findFirst().orElseThrow();
+            assertEquals(100 + io.github.luanfrombrazil.kvasir.graph.Node.WIDTH + 40, node.fixed().x(), 1e-9);
+            assertEquals(50, node.fixed().y(), 1e-9);
         }
     }
 }

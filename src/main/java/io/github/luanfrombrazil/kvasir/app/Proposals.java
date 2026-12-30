@@ -57,6 +57,15 @@ final class Proposals {
     /** @param context the thumbnails and the Biblioteca, so a ghost shows its videos and works as the card would */
     static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
                            TrackGraphBridge.Context context) {
+        return overlay(data, track, parent, level, draft, context, id -> null);
+    }
+
+    /**
+     * @param placed where the graph has a card now, as {x, y}, or null: a ghost of a card that was
+     *               never dragged stands beside it there, not anywhere the layout puts it
+     */
+    static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
+                           TrackGraphBridge.Context context, java.util.function.Function<String, double[]> placed) {
         if (draft == null || draft.isEmpty()) {
             return new Overlay(data, Map.of(), Map.of());
         }
@@ -88,7 +97,7 @@ final class Proposals {
                     Card card = here.get(change.text("card"));
                     if (card != null && !(change.kind() == Draft.Kind.UPDATE_CARD && onlyArrows(change))) {
                         String id = node(change.id());
-                        double[] fixed = card.fixedPoint();
+                        double[] fixed = card.fixedPoint() != null ? card.fixedPoint() : placed.apply(card.id());
                         nodes.add(new Node(id, null, fixed == null ? null
                                 : new Point(fixed[0] + Node.WIDTH + 40, fixed[1]), card.column()));
                         cards.put(id, copy(id, cards.get(card.id()), change));

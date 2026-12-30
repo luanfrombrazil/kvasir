@@ -93,6 +93,10 @@ public final class LibraryScanner {
     /** Reads one file, without the cache. A file that cannot be read still shows, by its name. */
     public static LibraryItem read(Path file, LibraryItem.Kind kind) {
         LibraryItem.Format format = LibraryItem.Format.of(file);
+        if (format == LibraryItem.Format.DJVU) {
+            // Its data is not read: shown by its name.
+            return new LibraryItem(file, kind, format, name(file), null, null, null, 0, null, null);
+        }
         try {
             return format == LibraryItem.Format.PDF ? readPdf(file, kind) : readEpub(file, kind);
         } catch (IOException | RuntimeException broken) {

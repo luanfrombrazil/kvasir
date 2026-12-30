@@ -635,6 +635,12 @@ public final class GraphView extends Region {
     }
 
     /** The middle of a card, in the coordinates of this view. */
+    /** Where the layout has put the card now, as {x, y} in the world, or null when it is not in the graph. */
+    public double[] placedAt(String id) {
+        Visual visual = visuals.get(id);
+        return visual == null ? null : new double[]{visual.baseX, visual.baseY};
+    }
+
     public javafx.geometry.Point2D cardOnScreen(String id) {
         Visual v = visuals.get(id);
         return new javafx.geometry.Point2D(camera.screenX(v.x), camera.screenY(v.y));

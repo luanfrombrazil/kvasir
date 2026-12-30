@@ -1475,6 +1475,28 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
      * After Baixar, the files on disk are newer than the app's: the track is read again, and so are
      * the decks; a Baixar of the vault may bring whole tracks.
      */
+    /**
+     * The id of the track whose .properties/track.yaml or .properties/cards holds this file, or
+     * null: only those are read again when changed outside (the decks have their own reading).
+     */
+    String trackOfProperties(java.nio.file.Path path) {
+        java.nio.file.Path absolute = path.toAbsolutePath().normalize();
+        for (Track track : vault.tracks()) {
+            java.nio.file.Path data = vault.root().resolve(track.folder()).resolve(io.github.luanfrombrazil.kvasir.vault.Vault.PROPERTIES)
+                    .toAbsolutePath().normalize();
+            if (absolute.getParent() != null && (absolute.getParent().equals(data) || absolute.getParent().equals(data.resolve("cards")))) {
+                return track.id();
+            }
+        }
+        return null;
+    }
+
+    /** A track whose data another program changed (a git pull, a sync): read again, as after Baixar. */
+    void reloadTrackFromDisk(String trackId) {
+        Log.info("Trilha relida depois de mudar fora do app: " + trackId);
+        afterDownload(trackId);
+    }
+
     private void afterDownload(String trackId) {
         attempt(() -> {
             if (trackId == null) {
@@ -2227,9 +2249,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), notes::readNote, placedFiles(),
                 placedDecks(), media.graphContext);
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
-                ai == null ? null : ai.draft(), media.graphContext);
+                ai == null ? null : ai.draft(), media.graphContext, graphView::placedAt);
         proposals = AuthorSuggestions.overlay(proposals, editor.track(), editor.level(),
-                authorSuggestions().of(editor.track().id()), this::notePathInTrack, media.graphContext);
+                authorSuggestions().of(editor.track().id()), this::notePathInTrack, media.graphContext, graphView::placedAt);
         TrackGraphBridge.View data = proposals.view();
         graphView.setProposals(proposals.marks(), proposals.edges());
         if (ai != null) {

@@ -12,7 +12,7 @@ import java.util.Map;
  *
  * @param name         the name of the versions; empty uses git's, or the notes' author
  * @param email        the e-mail of the versions; empty uses git's
- * @param server       the https address of a GitLab or Gitea; empty for GitHub
+ * @param server       empty: GitHub, the only server for now (a GitLab or Gitea address, read from before, is dropped)
  * @param checkOnOpen  whether the tracks of other people are looked at for news when the app opens, without downloading
  * @param message      the message of Salvar versão, with {data}, {trilha} and {mudanças}
  * @param executable   the path of git; empty finds it
@@ -113,7 +113,8 @@ public record GitSettings(String name, String email, String server, boolean chec
         if (!(value instanceof Map<?, ?> data)) {
             return DEFAULT;
         }
-        return new GitSettings(text(data, "name"), text(data, "email"), text(data, "server"),
+        // Only GitHub for now: a GitLab or a Gitea kept from before does not stay (Publicar only works on GitHub).
+        return new GitSettings(text(data, "name"), text(data, "email"), "",
                 !(data.get("checkOnOpen") instanceof Boolean b) || b, text(data, "message"), text(data, "executable"));
     }
 

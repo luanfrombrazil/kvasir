@@ -228,7 +228,7 @@ final class SettingsController {
     }
 
     /**
-     * Git: who signs the versions, the account (server and token, on this page so it is not on
+     * Git: who signs the versions, the account (the GitHub token, on this page so it is not on
      * screen when the settings open), the news of the authors at the start, the message of a
      * version, the git to run, and the repository of the vault and of each trilha.
      */
@@ -242,7 +242,6 @@ final class SettingsController {
                 };
         TextField name = kept(g.name(), "Do git da máquina", text -> keep.accept(s -> s.withIdentity(text, s.email())));
         TextField email = kept(g.email(), "Do git da máquina", text -> keep.accept(s -> s.withIdentity(s.name(), text)));
-        TextField server = kept(g.server(), "GitHub", text -> keep.accept(s -> s.withServer(text)));
         TextField message = kept(g.message(), io.github.luanfrombrazil.kvasir.versions.GitSettings.DEFAULT_MESSAGE,
                 text -> keep.accept(s -> s.withMessage(text)));
         message.setPrefColumnCount(24);
@@ -268,9 +267,7 @@ final class SettingsController {
         executableRow.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         HBox token = SettingsPages.githubToken(secret -> {
             try {
-                var now = io.github.luanfrombrazil.kvasir.versions.GitSettings.current();
-                return now.github() ? new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(secret)
-                        : io.github.luanfrombrazil.kvasir.versions.GitServers.check(now.server(), secret);
+                return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(secret);
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
@@ -282,7 +279,7 @@ final class SettingsController {
         return new VBox(14,
                 SettingsPages.heading("Identidade"), new VBox(0, SettingsPages.row("Nome", name),
                         SettingsPages.row("E-mail", email)),
-                SettingsPages.heading("Conta"), new VBox(0, SettingsPages.row("Servidor", server), token),
+                SettingsPages.heading("Conta"), new VBox(0, token),
                 SettingsPages.heading("Versões"), new VBox(0,
                         SettingsPages.row("Ver novidades dos autores ao abrir", flag(g.checkOnOpen(),
                                 v -> keep.accept(s -> s.withCheckOnOpen(v)))),

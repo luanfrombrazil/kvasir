@@ -208,7 +208,15 @@ public final class Icons {
             // Drawn in a color of the text, the icon follows the theme when it changes.
             // DEFAULT is the TEXT_2 of the theme the app opened with: it still means the default
             // color after the theme changes, so the icon keeps following the theme.
-            if (color == DEFAULT || color.equals(Palette.TEXT_2)) {
+            // Asked by the color itself first (Palette.TEXT, TEXT_2, TEXT_3 are objects of their own):
+            // in a high contrast theme two of them have the same value, and only that tells them apart.
+            if (color == DEFAULT || color == Palette.TEXT_2) {
+                shape.getStyleClass().add("icon-default");
+            } else if (color == Palette.TEXT) {
+                shape.getStyleClass().add("icon-text");
+            } else if (color == Palette.TEXT_3) {
+                shape.getStyleClass().add("icon-faint");
+            } else if (color.equals(Palette.TEXT_2)) {
                 shape.getStyleClass().add("icon-default");
             } else if (color.equals(Palette.TEXT)) {
                 shape.getStyleClass().add("icon-text");

@@ -129,6 +129,17 @@ final class Migrations {
                 moved.put(file.toAbsolutePath().normalize(), intoLibrary(file, library));
             }
         }
+        // A book dropped loose in .kvasir/ itself, beside the Biblioteca folder, is not on the shelf.
+        Path appFolder = root.resolve(Vault.APP_FOLDER);
+        if (Files.isDirectory(appFolder) && !library.toAbsolutePath().normalize().equals(appFolder.toAbsolutePath().normalize())) {
+            List<Path> beside;
+            try (Stream<Path> list = Files.list(appFolder)) {
+                beside = list.filter(Files::isRegularFile).filter(Migrations::belongsInLibrary).toList();
+            }
+            for (Path file : beside) {
+                moved.put(file.toAbsolutePath().normalize(), intoLibrary(file, library));
+            }
+        }
         if (!moved.isEmpty()) {
             rewriteNotePaths(vault, moved);
         }

@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * Tells when files of the vault change outside the app, such as in Obsidian or after a git pull.
- * Calls back on its own thread. The app's own folders (.kvasir, and each track's .properties) are ignored.
+ * Calls back on its own thread. The app's own folder (.kvasir) and the git folders are ignored.
  */
 public final class VaultWatcher implements AutoCloseable {
 
@@ -87,10 +87,14 @@ public final class VaultWatcher implements AutoCloseable {
         }
     }
 
-    /** The app's own folders: the vault's and each track's data, written by the app itself. */
+    /**
+     * What is never told: the vault's own folder, and the files the app writes beside another to
+     * move them over it (a note being saved, .nota.tex.salvando; a .yaml, x.yaml.tmp). Each track's
+     * .properties is watched: a change there from outside (a git pull) has its track read again,
+     * and the app's own writes are told apart by their text (YamlFiles.changedOutside).
+     */
     private static boolean own(String name) {
-        // A note being saved is written beside it first (.nota.tex.salvando), then moved over.
-        return name.equals(APP_FOLDER) || name.equals(Vault.PROPERTIES) || name.endsWith(".salvando");
+        return name.equals(APP_FOLDER) || name.equals(".git") || name.endsWith(".salvando") || name.endsWith(".tmp");
     }
 
     private void registerQuietly(Path folder) {

@@ -53,6 +53,9 @@ public final class Covers {
             if (Files.exists(none)) {
                 return null;
             }
+            if (!item.format().readHere()) {
+                return null;
+            }
             BufferedImage picture = item.format() == LibraryItem.Format.EPUB ? epubCover(file) : pdfFirstPage(file);
             Files.createDirectories(cache);
             if (picture == null || blank(picture)) {

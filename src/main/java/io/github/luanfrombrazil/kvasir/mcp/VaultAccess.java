@@ -353,6 +353,9 @@ public final class VaultAccess implements McpAccess {
     @Override
     public String libraryText(String path, int first, int last) {
         LibraryItem item = onApp(() -> libraryItem(path));
+        if (!item.format().readHere()) {
+            throw new McpException("O app não lê o texto de um DjVu");
+        }
         try {
             if (item.format() == LibraryItem.Format.EPUB) {
                 List<EpubBook.Chapter> chapters = EpubBook.read(item.file());

@@ -33,7 +33,7 @@ public final class Vault implements AutoCloseable {
 
     /** 2: each track keeps its own data in its folder, in .properties (16/12/2026). */
     private static final int VERSION = 2;
-    private static final String APP_FOLDER = ".kvasir";
+    static final String APP_FOLDER = ".kvasir";
     /** The hidden folder in each track's folder with the track, its cards and its decks. */
     public static final String PROPERTIES = ".properties";
     private static final String TRACK_FILE = "track.yaml";
@@ -242,7 +242,7 @@ public final class Vault implements AutoCloseable {
         YamlFiles.write(file, data);
         Path before = cardFiles.put(card.id(), file);
         if (before != null && !before.equals(file)) {
-            Files.deleteIfExists(before);
+            YamlFiles.delete(before);
         }
     }
 
@@ -274,7 +274,7 @@ public final class Vault implements AutoCloseable {
         moveToTrash(note, untouched ? 0 : content.length);
         level(track, parent).remove(card);
         Path file = cardFiles.remove(card.id());
-        Files.deleteIfExists(file != null ? file : cardFile(track, card.id()));
+        YamlFiles.delete(file != null ? file : cardFile(track, card.id()));
         return content;
     }
 
@@ -291,7 +291,7 @@ public final class Vault implements AutoCloseable {
         for (Card card : CardTree.all(track.cards())) {
             Path file = cardFiles.remove(card.id());
             if (file != null) {
-                Files.deleteIfExists(file);
+                YamlFiles.delete(file);
             }
         }
         for (FileElement element : List.copyOf(elements.values())) {
@@ -559,8 +559,8 @@ public final class Vault implements AutoCloseable {
     private static final String LIBRARY_FOLDER = "library";
     /**
      * Brings the files that still live inside the tracks into the Biblioteca (D-96): the files
-     * moved into the vault before, and the documents and pictures put in a track's folders by
-     * hand. A PDF beside a note of the same name (an exported note) stays. The records of the
+     * moved into the vault before, the documents put in a track's folders by hand (not the
+     * pictures, figures of the notes), and the documents left loose in .kvasir/ itself. A PDF beside a note of the same name (an exported note) stays. The records of the
      * files follow them, so the cards' links keep working, and a path to the file written in a
      * note ({@code \includegraphics{...}}, {@code \href{...}}) is rewritten to the new place.
      *

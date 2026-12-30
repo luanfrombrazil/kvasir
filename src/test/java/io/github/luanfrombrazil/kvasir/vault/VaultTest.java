@@ -135,7 +135,12 @@ class VaultTest {
             Path figure = Files.writeString(cardFolder.resolve("grafico.png"), "png");
             Path hiddenFile = Files.writeString(Files.createDirectories(root.resolve(track.folder()).resolve(".git")).resolve("pack.pdf"), "x");
 
-            assertEquals(2, vault.moveFilesToLibrary());
+            // A book left loose in .kvasir/ itself goes in too.
+            Path besideLibrary = Files.writeString(root.resolve(".kvasir/Sal.epub"), "epub");
+
+            assertEquals(3, vault.moveFilesToLibrary());
+            assertFalse(Files.exists(besideLibrary));
+            assertTrue(Files.exists(root.resolve(".kvasir/library/Sal.epub")));
             assertTrue(Files.exists(figure));
             assertTrue(Files.exists(hiddenFile));
 

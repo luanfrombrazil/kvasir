@@ -199,6 +199,22 @@ public final class Palette {
                 }
             }
         }
+        apartTexts();
+    }
+
+    /**
+     * The three colors of text as objects of their own, even when a theme gives two of them the
+     * same color (the high contrast ones): an icon asked in TEXT_2 knows it is the secondary text,
+     * and keeps that role when the theme changes, instead of guessing it by the color.
+     */
+    private static void apartTexts() {
+        TEXT = new Color(TEXT.getRed(), TEXT.getGreen(), TEXT.getBlue(), TEXT.getOpacity());
+        TEXT_2 = new Color(TEXT_2.getRed(), TEXT_2.getGreen(), TEXT_2.getBlue(), TEXT_2.getOpacity());
+        TEXT_3 = new Color(TEXT_3.getRed(), TEXT_3.getGreen(), TEXT_3.getBlue(), TEXT_3.getOpacity());
+    }
+
+    static {
+        apartTexts();
     }
 
     /** Every variable of the {@code .root} blocks of kvasir.css, in the order written, with its color. */

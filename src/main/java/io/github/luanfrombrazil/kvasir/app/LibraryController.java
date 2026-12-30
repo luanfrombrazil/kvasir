@@ -146,7 +146,7 @@ final class LibraryController {
     void openInReader(java.nio.file.Path file) {
         java.nio.file.Path absolute = file.toAbsolutePath().normalize();
         var format = io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.of(absolute);
-        if (format == null) {
+        if (format == null || !format.readHere()) {
             main.media.openOutside(file);
             return;
         }
@@ -295,7 +295,13 @@ final class LibraryController {
 
     /** Continuar leitura: the document opens in the reader (D-86), in a tab of its own, where it stopped. */
     void openBook(String id) {
-        if (libraryItem(id).isEmpty()) {
+        var item = libraryItem(id).orElse(null);
+        if (item == null) {
+            return;
+        }
+        // A DjVu opens in the program of the system: the reader does not read it.
+        if (!item.format().readHere()) {
+            main.media.openOutside(item.file());
             return;
         }
         String key = "book:" + id;

@@ -134,6 +134,15 @@ final class AuthorSuggestions {
                                      List<VaultVersions.Suggestion> suggestions,
                                      java.util.function.Function<Card, String> notePath,
                                      TrackGraphBridge.Context context) {
+        return overlay(base, track, level, suggestions, notePath, context, id -> null);
+    }
+
+    /** @param placed where the graph has a card now, as {x, y}, or null: the ghost stands beside it */
+    static Proposals.Overlay overlay(Proposals.Overlay base, Track track, List<Card> level,
+                                     List<VaultVersions.Suggestion> suggestions,
+                                     java.util.function.Function<Card, String> notePath,
+                                     TrackGraphBridge.Context context,
+                                     java.util.function.Function<String, double[]> placed) {
         if (suggestions.isEmpty()) {
             return base;
         }
@@ -167,7 +176,7 @@ final class AuthorSuggestions {
             String path = notePath.apply(card);
             String note = path == null ? null : suggestion.files().get(path);
             String id = node(suggestion.key());
-            double[] fixed = card.fixedPoint();
+            double[] fixed = card.fixedPoint() != null ? card.fixedPoint() : placed.apply(card.id());
             nodes.add(new Node(id, null, fixed == null ? null
                     : new Point(fixed[0] + Node.WIDTH + 40, fixed[1]), card.column()));
             cards.put(id, TrackGraphBridge.ghost(id, track, theirs, note, level, context, Palette.AUTHOR));

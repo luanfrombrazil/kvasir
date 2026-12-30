@@ -43,14 +43,23 @@ public record LibraryItem(Path file, Kind kind, Format format, String title, Str
     }
 
     public enum Format {
-        PDF, EPUB;
+        /** DjVu: on the shelf like the others, but opened in the program of the system. */
+        PDF, EPUB, DJVU;
 
         public static Format of(Path file) {
             String name = file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
             if (name.endsWith(".pdf")) {
                 return PDF;
             }
+            if (name.endsWith(".djvu") || name.endsWith(".djv")) {
+                return DJVU;
+            }
             return name.endsWith(".epub") ? EPUB : null;
+        }
+
+        /** Whether the app's reader opens it. */
+        public boolean readHere() {
+            return this != DJVU;
         }
     }
 

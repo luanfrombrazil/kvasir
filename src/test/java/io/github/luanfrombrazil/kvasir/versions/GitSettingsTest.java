@@ -33,7 +33,9 @@ class GitSettingsTest {
         assertEquals("https://gitlab.com", gitlab.host());
         assertEquals("git", GitSettings.DEFAULT.executable("git"));
         assertEquals("/opt/git/bin/git", GitSettings.DEFAULT.withExecutable("/opt/git/bin/git").executable("git"));
-        GitSettings all = gitlab.withIdentity("Luan", "luan@exemplo.com").withCheckOnOpen(false).withMessage("x");
+        GitSettings all = GitSettings.DEFAULT.withIdentity("Luan", "luan@exemplo.com").withCheckOnOpen(false).withMessage("x");
         assertEquals(all, GitSettings.fromData(all.toData()));
+        // Only GitHub for now: a GitLab kept from before is read back as GitHub.
+        assertTrue(GitSettings.fromData(gitlab.toData()).github());
     }
 }
