@@ -66,6 +66,27 @@ class ThemeFadeTest {
         on(() -> Themes.use(Themes.Theme.DARK, false));
     }
 
+    @Test
+    void aBookFollowingTheAppsThemeChangesAtOnce() throws Exception {
+        try {
+            Platform.startup(() -> {
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            // started by another test
+        }
+        Platform.setImplicitExit(false);
+        Scene[] scene = new Scene[1];
+        on(() -> {
+            Themes.use(Themes.Theme.LIGHT, false);
+            scene[0] = new Scene(new Pane(), 100, 100);
+            Themes.apply(scene[0]);
+            // The app went dark with a book on the App page: no slow change, unlike opening a book.
+            Themes.showPageAtOnce(scene[0], Themes.Theme.DARK);
+        });
+        assertEquals("", style(scene[0]), "the change of theme faded");
+        on(() -> Themes.use(Themes.Theme.DARK, false));
+    }
+
     private static String style(Scene scene) throws Exception {
         CompletableFuture<String> seen = new CompletableFuture<>();
         Platform.runLater(() -> seen.complete(scene.getRoot().getStyle()));

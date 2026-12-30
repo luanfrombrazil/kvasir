@@ -310,8 +310,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
             calendarView.refresh();
             library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::appThemeChanged);
-            library.showPage(workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader
-                    ? reader : null, false);
+            library.followAppTheme();
         });
         kanbanView.setEditor(this);
         listView.setEditor(new io.github.luanfrombrazil.kvasir.list.ListEditor() {

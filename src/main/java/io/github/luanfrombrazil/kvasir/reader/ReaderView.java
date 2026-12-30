@@ -629,24 +629,35 @@ public final class ReaderView extends StackPane {
     /** Applies the choices of the Aa panel from outside, as the panel itself does (for tests). */
     public void use(ReaderSettings value) {
         change(value);
-        // Set from outside, not by clicks: the pages follow at once.
+        applyNow();
+    }
+
+    /** Set from outside, not by clicks: the pages follow at once. */
+    private void applyNow() {
         if (settingsWait.getStatus() == javafx.animation.Animation.Status.RUNNING) {
             settingsWait.stop();
             applyPages();
         }
     }
 
-    /** As use, for this book alone: the choice is not saved as the settings of every book. */
-    public void useHere(ReaderSettings value) {
-        here = true;
-        try {
-            use(value);
-        } finally {
-            here = false;
+    /**
+     * A page theme for this book alone (the answer to the Flashbang!): shown here, while the
+     * settings of every book keep theirs, even when other things are changed in the Aa panel
+     * afterwards. A theme chosen in the Aa panel is for every book again.
+     */
+    public void useThemeHere(ReaderSettings.Theme theme) {
+        if (ownTheme == null) {
+            everyBookTheme = settings.theme();
         }
+        ownTheme = theme;
+        show(settings.with(theme));
+        applyNow();
     }
 
-    private boolean here;
+    /** The theme of this book alone, or null when it has the one of every book. */
+    private ReaderSettings.Theme ownTheme;
+    /** The theme of every book, while this one shows its own. */
+    private ReaderSettings.Theme everyBookTheme;
 
     public void next() {
         pages.next();
@@ -1069,19 +1080,28 @@ public final class ReaderView extends StackPane {
         return row;
     }
 
+    /** A choice in the Aa panel: the settings of every book, saved by the app. */
     private void change(ReaderSettings value) {
+        if (ownTheme != null && value.theme() != ownTheme) {
+            ownTheme = null;
+        }
+        if (show(value)) {
+            host.settingsChanged(ownTheme == null ? value : value.with(everyBookTheme));
+        }
+    }
+
+    /** Shows the book with these settings; false when it already had them. */
+    private boolean show(ReaderSettings value) {
         if (value.equals(settings)) {
-            return;
+            return false;
         }
         settings = value;
         // The paper changes color at once; the pages are set again only once the clicks stop, so
         // quick clicks in the Aa panel do not pile up: each one replaces the one still waiting.
         paintPaper();
         settingsWait.playFromStart();
-        if (!here) {
-            host.settingsChanged(value);
-        }
         fillAa();
+        return true;
     }
 
     /** How long the pages wait for the next click of the Aa panel before being set again. */

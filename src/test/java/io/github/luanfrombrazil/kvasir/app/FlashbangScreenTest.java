@@ -118,6 +118,31 @@ class FlashbangScreenTest {
                 assertEquals(ReaderSettings.Theme.APP, on(() -> view.library.reader("b.pdf").settings().theme()));
                 assertTrue(on(() -> Themes.shown(stage[0].getScene()).isDark()), "the window stays dark");
 
+                // Only this book is dark: a later change of size in the Aa panel keeps the light page of every book.
+                on(() -> {
+                    var reader = view.library.reader("b.pdf");
+                    reader.use(reader.settings().withSize(reader.settings().size() + 1));
+                    return null;
+                });
+                assertEquals(ReaderSettings.Theme.LIGHT, on(() -> view.library.readerSettings.theme()),
+                        "the Modo Escuro of one book became the theme of every book");
+                assertEquals(ReaderSettings.Theme.APP, on(() -> view.library.reader("b.pdf").settings().theme()));
+
+                // The app changes its theme with the book on the App page, the transition on: at once.
+                on(() -> {
+                    Themes.setFade(true, 1.5);
+                    Themes.use(Themes.Theme.LIGHT, false);
+                    return null;
+                });
+                Thread.sleep(300);
+                assertEquals("", on(() -> stage[0].getScene().getRoot().getStyle()), "a change of the app's theme faded");
+                snap(stage[0].getScene(), captures.resolve("app-theme-at-once.png"));
+                on(() -> {
+                    Themes.setFade(false, 1.5);
+                    Themes.use(Themes.Theme.DARK, false);
+                    return null;
+                });
+
                 // In the Aa panel, with the transition on: no question, and the window changes slowly.
                 on(() -> {
                     Themes.setFade(true, 1.5);

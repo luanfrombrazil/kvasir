@@ -544,19 +544,13 @@ final class LibraryController {
         return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
     }
 
-    /** A book shown while another one's Flashbang! was open. */
-    private io.github.luanfrombrazil.kvasir.reader.ReaderView waitingWarning;
-
     /**
      * Flashbang!: the page stays covered in the color of the window while the user chooses to
      * open it so, or with the page in a dark one (the App page when the app is dark).
      */
     private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         if (warning != null) {
-            // Another book is asking: this one asks once that answer is given, if still shown.
-            if (warning != reader) {
-                waitingWarning = reader;
-            }
+            // One Flashbang! at a time: the book shown when it is answered asks in its turn.
             return;
         }
         warning = reader;
@@ -580,15 +574,12 @@ final class LibraryController {
                 var dark = io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark()
                         ? io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.APP
                         : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK;
-                reader.useHere(reader.settings().with(dark));
+                reader.useThemeHere(dark);
             }
             if (main.workspaceCenter() == reader) {
                 showPage(reader, false);
-            }
-            var next = waitingWarning;
-            waitingWarning = null;
-            if (next != null && next != reader && main.workspaceCenter() == next) {
-                showPage(next, true);
+            } else if (main.workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView shownNow) {
+                showPage(shownNow, true);
             }
         });
     }
@@ -602,6 +593,13 @@ final class LibraryController {
      *
      * @param shown whether the reader is being put on screen now
      */
+    /** The app changed its theme: the book shown, on the App page, follows it at once and never asks. */
+    void followAppTheme() {
+        var reader = main.workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView shown ? shown : null;
+        io.github.luanfrombrazil.kvasir.ui.Themes.showPageAtOnce(main.getScene(), reader == null
+                ? null : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
+    }
+
     void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader, boolean shown) {
         if (reader != null && warns(shown, flashes(reader), flashAllowed.contains(reader))) {
             warnFlash(reader);

@@ -172,18 +172,10 @@ public final class Themes {
         for (Window window : List.copyOf(Window.getWindows())) {
             apply(window.getScene());
         }
-        // A book on the App page follows at once: the slow change is for opening a book, not for this.
-        changingTheme = true;
-        try {
-            for (Runnable listener : List.copyOf(listeners)) {
-                listener.run();
-            }
-        } finally {
-            changingTheme = false;
+        for (Runnable listener : List.copyOf(listeners)) {
+            listener.run();
         }
     }
-
-    private static boolean changingTheme;
 
     /** Called after each change of theme, for what Java draws to be drawn again. */
     public static void onChange(Runnable listener) {
@@ -197,6 +189,18 @@ public final class Themes {
      * brightness, for the page to come in as slowly over it; null when the change is at once
      */
     public static javafx.scene.paint.Color showPage(Scene scene, Theme page) {
+        return showPage(scene, page, true);
+    }
+
+    /**
+     * As showPage, with no slow change: for a book on the App page when the app changes its theme,
+     * since the slow change is for opening a book, not for this.
+     */
+    public static void showPageAtOnce(Scene scene, Theme page) {
+        showPage(scene, page, false);
+    }
+
+    private static javafx.scene.paint.Color showPage(Scene scene, Theme page, boolean mayFade) {
         if (scene == null) {
             return null;
         }
@@ -211,7 +215,7 @@ public final class Themes {
         apply(scene);
         Theme after = shown(scene);
         // From a light page to a dark app, or back: the colors go from one to the other slowly.
-        if (fading && !changingTheme && before.isDark() != after.isDark()) {
+        if (mayFade && fading && before.isDark() != after.isDark()) {
             fade(scene, before, after);
             return was;
         }
