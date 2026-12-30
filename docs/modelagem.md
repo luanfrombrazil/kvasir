@@ -908,7 +908,7 @@ Cuidados:
   - **Clássico** (EB Garamond): título centralizado com ornamento, capitular na primeira letra do texto e seções em versalete.
   - **Ebook moderno** (Literata): número grande e claro acima do título, com um traço embaixo.
   - **Livro didático** (Source Serif com títulos em Roboto): o capítulo e a parte numa linha pequena acima do título.
-  - **Simples** (EB Garamond): o título do capítulo centralizado em versalete, o texto justificado e uma capitular de três linhas na cor do texto.
+  - **Simples** (EB Garamond, títulos em Cinzel, que vem no app sob a OFL): o título do capítulo centralizado em versalete, o texto justificado e uma capitular de três linhas na cor do texto.
   - **Configurações › Biblioteca › Estilos de página:** para cada estilo, a fonte do texto e a dos títulos (qualquer fonte instalada, ou a do estilo), a capitular (nenhuma ou de 2 a 5 linhas, colorida ou na cor do texto), o ornamento ❧ sob o título dos capítulos e Restaurar o estilo. Vale na hora nos livros abertos; só o que mudou fica no user.yaml (`pageStyles`, ver reader.PageStyles).
 - **Estrutura do EPUB:** partes, capítulos, seções, epígrafes e resumos são reconhecidos pelas tags de título, pelo `epub:type`, pelas classes e estilos do livro, pelo sumário e, por último, pela aparência. Uma parte tem uma página só dela. O número do capítulo é o do próprio livro; só num livro sem números o leitor conta os capítulos.
 - **Marcações** são um sublinhado na cor da nota (D-82); o comentário de uma marcação é uma nota com fita.

@@ -16,11 +16,13 @@ public final class Fonts {
     private static final List<String> FILES = List.of("Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Bold.ttf",
             "Roboto-Italic.ttf", "JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf",
             // The page styles of the reader (D-86): Latin Modern, the OpenType Computer Modern of LaTeX,
-            // under the GUST Font License; EB Garamond, Literata and Source Serif 4 under the OFL.
+            // under the GUST Font License; EB Garamond, Literata, Source Serif 4 and Cinzel (the titles of
+            // the Simples) under the OFL.
             "lmroman10-regular.otf", "lmroman10-bold.otf", "lmroman10-italic.otf",
             "EBGaramond-Regular.ttf", "EBGaramond-Bold.ttf", "EBGaramond-Italic.ttf",
             "Literata-Regular.ttf", "Literata-Bold.ttf", "Literata-Italic.ttf",
-            "SourceSerif4-Regular.ttf", "SourceSerif4-Bold.ttf", "SourceSerif4-It.ttf");
+            "SourceSerif4-Regular.ttf", "SourceSerif4-Bold.ttf", "SourceSerif4-It.ttf",
+            "Cinzel-Regular.ttf");
     private static boolean loaded;
 
     private Fonts() {

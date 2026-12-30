@@ -79,8 +79,8 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
         CLASSIC("Clássico", List.of("EB Garamond", "Garamond", "Georgia"), null, false),
         MODERN("Ebook moderno", List.of("Literata", "Georgia"), null, false),
         TEXTBOOK("Livro didático", List.of("Source Serif 4", "Source Serif Pro", "Georgia"), "Roboto Medium", false),
-        /** A plain book: a classic serif, the chapter in small capitals over the page, a drop cap of three lines. */
-        SIMPLE("Simples", List.of("EB Garamond", "Garamond", "Georgia"), null, false);
+        /** A plain book: a classic serif, the chapter in Cinzel over the page, a drop cap of three lines. */
+        SIMPLE("Simples", List.of("EB Garamond", "Garamond", "Georgia"), "Cinzel", false);
 
         final String label;
         private final List<String> fonts;
