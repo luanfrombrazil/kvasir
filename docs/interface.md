@@ -48,11 +48,26 @@ Do mais longe para o mais perto:
 
 Quando não há nada aberto no centro aparece o **Início B**: os atalhos **Nova nota**, **Nova trilha**, **Ir para arquivo** e **Comandos** no topo e, embaixo, **Recentes**, **Próximos** e **Continuar lendo**, de todas as trilhas. Clicar num card abre a trilha dele com a câmera no card; clicar num livro abre o leitor. Regras em [modelagem.md, 5.1](modelagem.md).
 
+## Configurações
+
+Uma janela própria, com as categorias à esquerda em três grupos (reorganizada em 30/12/2026):
+
+- **Kvasir:** Geral (pasta do acervo, o que fazer ao adicionar arquivos, cards internos no explorador e a seção **Exibição**, com os módulos da barra ligados e desligados), Editor (Autor padrão, Modo Vim, Sugestões de cards e o compilador LaTeX, que depende da máquina), Ações e atalhos (o duplo clique e o Enter de cada tipo, depois as teclas), Aparência, Notificações, Git (só o token do GitHub, para não aparecer ao abrir as configurações) e IA (MCP).
+- **Trilha**, com a trilha escolhida embaixo do título: Estados e seleções, Nota (formato da nota e preâmbulo, as únicas opções de LaTeX que valem por trilha) e Visualização (disposição, fundo, conexões e links do grafo daquela trilha; muda na hora se ela estiver aberta).
+- **Módulos**, cada página só com o módulo ligado: Biblioteca, Grafo, Calendário, Flashcards e Foco.
+
+As Propriedades órfãs saíram das configurações.
+
+- **Calendário:** visualização ao abrir (Mês, Semana ou Dia), primeiro dia da semana (domingo ou segunda), fim de semana, número da semana, concluídos; início e fim do dia de trabalho (as outras horas ficam sombreadas e a semana abre no início), 24 h ou AM/PM, fuso horário (o das datas, dos avisos e do "agora"); duração e aviso de uma data nova com horário; datas no mesmo horário permitidas, destacadas ou recusadas (ao arrastar, criar ou esticar); e as trilhas no calendário.
+- **Flashcards:** agendador, retenção, novos e revisões por dia, a hora em que o dia de estudo vira; etapas de aprendizado e de reaprendizado (escritas como `1m 10m 1h 1d`), intervalo de graduação e do Fácil (só no SM-2), intervalo máximo; os novos depois das revisões, antes ou misturados, e embaralhar (a mesma ordem o dia todo); a sanguessuga (depois de N erros na revisão a carta é marcada ou suspensa; 0 desliga; Reiniciar tira a marca); o tempo até a próxima nos botões, responder com 1 a 4 e com Espaço e Enter.
+- **Foco:** duração da sessão, foco, pausas, pausa longa a cada, pular pausas curtas, começar pausas e focos sozinho, som ao trocar, questionário no fim e as perguntas, editadas na própria página.
+- **Notificações:** avisos de datas e lembretes, notificação do sistema (com a janela fora de uso), segurar durante o foco, som no aviso, minutos do Adiar, fechar sozinho depois de N segundos; e os sons: volume, e um arquivo para o aviso, a pausa e o foco (wav, mp3, aiff, m4a), com Ouvir e Padrão (o bipe do sistema).
+
 ## Configurações › Grafo
 
 Uma página do grupo Módulos, que só aparece com o grafo ligado. Na ordem: **Setas** (espessura), **Roda do mouse** (mover na horizontal, na vertical e zoom) e, fechado, **Avançado**, com os ajustes de cada disposição que vieram do laboratório (23/12/2026). Os valores e o que cada um faz estão em [grafo-e-conexoes.md, "Ajustes do grafo"](grafo-e-conexoes.md).
 
-- **Quatro grupos, em duas colunas:** Setas (espessura), Por dependência e Radial à esquerda; Por forças à direita. O zoom semântico não tem ajuste: as trocas são fixas (07/12/2026). O fundo não tem controles aqui: o tipo de fundo fica em Visualização padrão, e o desenho da grade é fixo. O resfriamento e o raio magnético do card solto são fixos e não aparecem.
+- **Quatro grupos, em duas colunas:** Setas (espessura), Por dependência e Radial à esquerda; Por forças à direita. O zoom semântico não tem ajuste: as trocas são fixas (07/12/2026). O fundo não tem controles aqui: o tipo de fundo fica em Trilha › Visualização, e o desenho da grade é fixo. O resfriamento e o raio magnético do card solto são fixos e não aparecem.
 - **Cada ajuste é uma linha** com o nome, um controle deslizante e o valor ao lado, que também aceita digitar. Sem texto de ajuda na tela.
 - **Prévia ao vivo:** um grafo pequeno abaixo dos controles, com o fundo, se rearruma enquanto o controle desliza. A prévia mostra a disposição do grupo que está sendo mexido. Na tela do Figma ela está em Por forças, com as conexões retas.
 - **Restaurar padrões** no rodapé volta todos os valores ao padrão.
@@ -96,7 +111,7 @@ A página **Telas** do Figma é a versão atual (a página Ideias guarda só ide
 
 ## Foco
 
-- **Tomate monocromático** embaixo na barra de módulos. Clicar abre um menu horizontal: relógio com as divisões de foco e pausa, minutos, Pular pausas curtas e Iniciar foco; o **›** abre as opções avançadas.
+- **Tomate monocromático** embaixo na barra de módulos. Clicar abre um menu horizontal: relógio com as divisões de foco e pausa, minutos, Pular pausas curtas e Iniciar foco. As outras opções ficam em Configurações › Módulos › Foco.
 - **Sem texto de tempo:** durante a sessão, um anel de progresso em volta do tomate, azul no foco e verde na pausa.
 - **Captura rápida:** o atalho do sistema sempre abre uma caixinha flutuante já com a seleção ou a área de transferência colada; Enter salva na caixa de entrada. Regras em [modelagem.md, 2.3.4](modelagem.md).
 
