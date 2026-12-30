@@ -384,23 +384,24 @@ final class AiBridge {
         Label connected = new Label();
         connected.getStyleClass().add("settings-path");
         connected.setWrapText(true);
-        connected.setText(connected(home));
-        Runnable afterConnect = () -> {
-            on.setSelected(UserConfig.mcpOn());
-            showState.run();
-        };
-        Button connectCode = new Button("Conectar ao Claude Code");
-        connectCode.setOnAction(e -> {
-            connected.setText(connect(home, true, false));
-            afterConnect.run();
-        });
-        Button connectDesktop = new Button("Conectar ao Claude Desktop");
-        connectDesktop.setOnAction(e -> {
-            connected.setText(connect(home, false, true));
-            afterConnect.run();
-        });
-        HBox connect = new HBox(8, connectCode, connectDesktop);
+        HBox connect = new HBox(8);
         connect.setAlignment(Pos.CENTER_RIGHT);
+        // Each client: the button while it does not know the server, "Claude Code ✓" once it does.
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> connect.getChildren().setAll(
+                client("Claude Code", McpConnect.connected(McpConnect.claudeCodeFile(home)), () -> {
+                    connected.setText(connect(home, true, false));
+                    on.setSelected(UserConfig.mcpOn());
+                    showState.run();
+                    fill[0].run();
+                }),
+                client("Claude Desktop", McpConnect.connected(McpConnect.claudeDesktopFile()), () -> {
+                    connected.setText(connect(home, false, true));
+                    on.setSelected(UserConfig.mcpOn());
+                    showState.run();
+                    fill[0].run();
+                }));
+        fill[0].run();
 
         return new VBox(0, SettingsPages.row("Servidor MCP", new HBox(8, state, on)),
                 SettingsPages.row("Porta", port), SettingsPages.row("Token", tokenRow),
@@ -425,6 +426,18 @@ final class AiBridge {
         } else {
             stop();
         }
+    }
+
+    /** "Claude Code ✓" when it knows the server, or the button that connects it. */
+    private static Node client(String name, boolean known, Runnable connect) {
+        if (known) {
+            Label done = new Label(name + " ✓");
+            done.getStyleClass().add("settings-connected");
+            return done;
+        }
+        Button button = new Button("Conectar ao " + name);
+        button.setOnAction(e -> connect.run());
+        return button;
     }
 
     /** Which of Claude Code and Claude Desktop know the server. */

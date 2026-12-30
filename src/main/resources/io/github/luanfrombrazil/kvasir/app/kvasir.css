@@ -5828,3 +5828,9 @@
 .side-by-side-text {
     -fx-font-family: monospace;
 }
+
+/* Configurações › IA (MCP): a client that already knows the server, in place of its button. */
+.settings-connected {
+    -fx-text-fill: -sb-done;
+    -fx-padding: 4 8 4 8;
+}

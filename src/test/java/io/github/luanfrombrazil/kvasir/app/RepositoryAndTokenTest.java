@@ -87,7 +87,7 @@ class RepositoryAndTokenTest {
                 new Scene(row, 900, 60);
                 PasswordField field = (PasswordField) row.lookup(".github-token");
                 assertEquals("ghp_kept", field.getText(), "the kept token is shown masked");
-                Button test = button(row, "Testar");
+                Button test = button(row, "Testar conexão");
                 Button remove = button(row, "Remover");
                 assertFalse(remove.isDisabled());
                 field.setText("ghp_new");

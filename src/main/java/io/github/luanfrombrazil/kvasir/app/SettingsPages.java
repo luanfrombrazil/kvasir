@@ -327,7 +327,9 @@ final class SettingsPages {
             changed.run();
             fill[0].run();
         });
-        VBox page = new VBox(0, row("Tema", themes), row("Alto contraste", contrast),
+        // The name on top, over all the themes, and not in the middle of their height.
+        VBox.setMargin(themes, new javafx.geometry.Insets(10, 0, 14, 0));
+        VBox page = new VBox(0, row("Tema", null), themes, row("Alto contraste", contrast),
                 row("CSS do tema Customizado", CustomTheme.picker(() -> {
                     changed.run();
                     fill[0].run();
