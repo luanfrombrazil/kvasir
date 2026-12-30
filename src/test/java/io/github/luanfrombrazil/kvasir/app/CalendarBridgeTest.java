@@ -50,6 +50,29 @@ class CalendarBridgeTest {
     }
 
     @Test
+    void aVideoWithAStartLastsAsLongAsItsVideos() {
+        Track track = new Track("e", "Engenharia", "#4f8fea", "e");
+        Card video = new Card("v", "Aula de limites", "e/aula.tex");
+        video.setShape(io.github.luanfrombrazil.kvasir.card.CardShape.VIDEO);
+        var videos = new io.github.luanfrombrazil.kvasir.property.VideosProperty();
+        videos.videos().add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(
+                "https://youtu.be/a", "Parte 1", null, null, null, "12:30"));
+        videos.videos().add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video(
+                "https://youtu.be/b", "Parte 2", null, null, null, "1:02:30"));
+        video.properties().add(videos);
+        video.properties().add(DateProperty.at("Assistir", DAY, java.time.LocalTime.of(20, 0)));
+        video.properties().add(DateProperty.onDay("Rever", DAY));
+        video.properties().add(DateProperty.at("Tarde", DAY, java.time.LocalTime.of(23, 30)));
+        track.cards().add(video);
+
+        List<CalendarEntry> all = CalendarBridge.entries(List.of(track), Set.of(), (t, c) -> true, DAY, DAY);
+
+        assertEquals(java.time.LocalTime.of(21, 15), all.get(0).end(), "the start plus 1:15 of video");
+        assertEquals(null, all.get(1).end(), "a date of the whole day stays so");
+        assertEquals(java.time.LocalTime.of(23, 59), all.get(2).end(), "it ends at midnight at the latest");
+    }
+
+    @Test
     void aDateWithAnEndOnItsDayGivesTheWeekItsLength() {
         Track track = new Track("e", "Engenharia", "#4f8fea", "e");
         Card card = new Card("a", "Cálculo II", "e/calculo-ii.tex");
