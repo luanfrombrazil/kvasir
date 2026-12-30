@@ -180,7 +180,7 @@ public final class Icons {
     }
 
     public static Node icon(String name, double size) {
-        return icon(name, size, DEFAULT);
+        return icon(name, size, Palette.TEXT_2);
     }
 
     /** The icon at that size in pixels, drawn with a {@link #STROKE} line whatever the size. */
@@ -201,7 +201,9 @@ public final class Icons {
             shape.setFill(Color.TRANSPARENT);
             shape.setStroke(color);
             // Drawn in a color of the text, the icon follows the theme when it changes.
-            if (color.equals(Palette.TEXT_2)) {
+            // DEFAULT is the TEXT_2 of the theme the app opened with: it still means the default
+            // color after the theme changes, so the icon keeps following the theme.
+            if (color == DEFAULT || color.equals(Palette.TEXT_2)) {
                 shape.getStyleClass().add("icon-default");
             } else if (color.equals(Palette.TEXT)) {
                 shape.getStyleClass().add("icon-text");
