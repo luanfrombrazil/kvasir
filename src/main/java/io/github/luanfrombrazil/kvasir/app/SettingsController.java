@@ -52,16 +52,18 @@ final class SettingsController {
             pages.put(SettingsWindow.EDITOR, () -> new VBox(14, editorPage(), SettingsPages.heading("LaTeX"),
                     SettingsPages.latexPage(main::saveSettings)));
             pages.put(SettingsWindow.NOTE, () -> trackPage(this::latexPage));
-            pages.put(SettingsWindow.ACTIONS, this::actionsPage);
-            pages.put(SettingsWindow.DEFAULT_VIEW, this::defaultViewPage);
+            // Ações and Atalhos are one page: what the double click and Enter do, then the keys.
+            pages.put(SettingsWindow.ACTIONS, () -> new VBox(14, actionsPage(), SettingsPages.heading("Atalhos"),
+                    shortcutsPage()));
+            pages.put(SettingsWindow.DEFAULT_VIEW, () -> trackPage(this::viewPage));
+            pages.put(SettingsWindow.GIT, this::gitPage);
+            pages.put(SettingsWindow.FOCUS, this::focusPage);
             pages.put(SettingsWindow.GRAPH, this::graphPage);
             pages.put(SettingsWindow.CALENDAR, this::calendarPage);
             pages.put(SettingsWindow.FLASHCARDS, this::flashcardsPage);
-            pages.put(SettingsWindow.MODULES, this::modulesPage);
             pages.put(SettingsWindow.LIBRARY, main.library::libraryOption);
             pages.put(SettingsWindow.AI, () -> main.ai.page(java.nio.file.Path.of(System.getProperty("user.home"))));
             pages.put(SettingsWindow.APPEARANCE, this::appearancePage);
-            pages.put(SettingsWindow.SHORTCUTS, this::shortcutsPage);
             settingsWindow = new SettingsWindow(main.getScene().getWindow(), main.getScene().getStylesheets(), pages,
                     this::settingsShown, this::trackChoice);
         }
@@ -74,6 +76,7 @@ final class SettingsController {
             case SettingsWindow.GRAPH -> main.moduleBar.isShown("graph");
             case SettingsWindow.CALENDAR -> main.moduleBar.isShown(MainView.CALENDAR);
             case SettingsWindow.FLASHCARDS -> main.moduleBar.isShown(MainView.DECK);
+            case SettingsWindow.FOCUS -> main.moduleBar.isShown(MainView.FOCUS);
             default -> true;
         };
     }
@@ -149,7 +152,27 @@ final class SettingsController {
             main.graphView.setNoteGhosts(main.suggestions.noteGhosts());
             main.saveSettings();
         });
-        return new VBox(0, SettingsPages.row("Modo Vim", vim), SettingsPages.row("Sugestões de cards", suggestions));
+        return new VBox(0, SettingsPages.row("Autor padrão", authorField()), SettingsPages.row("Modo Vim", vim),
+                SettingsPages.row("Sugestões de cards", suggestions));
+    }
+
+    /** The author new notes are signed with. */
+    private TextField authorField() {
+        TextField author = new TextField(NoteDocument.author());
+        author.setPrefColumnCount(18);
+        Runnable keepAuthor = () -> {
+            if (!author.getText().strip().equals(NoteDocument.author())) {
+                NoteDocument.setAuthor(author.getText());
+                main.saveSettings();
+            }
+        };
+        author.setOnAction(e -> keepAuthor.run());
+        author.focusedProperty().addListener((o, was, now) -> {
+            if (!now) {
+                keepAuthor.run();
+            }
+        });
+        return author;
     }
 
     /** Ações (D-118): what the double click and Enter do on each type, on a file and on a deck. */
@@ -167,26 +190,12 @@ final class SettingsController {
         return page;
     }
 
-    /** Geral: the vault, the author of the notes, what a dropped file does, the orphan notes. */
+    /** Geral: the vault, what a dropped file does, the inner cards, then which modules are on the bar. */
     private Node generalPage() {
         Label root = new Label(vault.root().toString());
         root.getStyleClass().add("settings-path");
         root.setTextOverrun(javafx.scene.control.OverrunStyle.LEADING_ELLIPSIS);
         root.setMinWidth(0);
-        TextField author = new TextField(NoteDocument.author());
-        author.setPrefColumnCount(18);
-        Runnable keepAuthor = () -> {
-            if (!author.getText().strip().equals(NoteDocument.author())) {
-                NoteDocument.setAuthor(author.getText());
-                main.saveSettings();
-            }
-        };
-        author.setOnAction(e -> keepAuthor.run());
-        author.focusedProperty().addListener((o, was, now) -> {
-            if (!now) {
-                keepAuthor.run();
-            }
-        });
         HBox drop = SettingsPages.segmented(List.of(MainView.FileDrop.values()),
                 java.util.Arrays.stream(MainView.FileDrop.values()).map(MainView.FileDrop::toString).toList(), main.fileDrop, List.of(),
                 chosen -> {
@@ -200,52 +209,21 @@ final class SettingsController {
             main.explorerPane.rebuildExplorer();
             main.saveSettings();
         });
-        List<SettingsPages.Orphan> orphans = SettingsPages.orphans(vault.tracks(), vault::notePath);
-        Label count = new Label(String.valueOf(orphans.size()));
-        count.getStyleClass().add("settings-path");
-        HBox orphansRow = SettingsPages.row("Propriedades órfãs", count);
-        orphansRow.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("alert"), !orphans.isEmpty());
-        return new VBox(0, SettingsPages.row("Pasta do acervo", root),
-                SettingsPages.row("Autor padrão", author),
+        return new VBox(14, new VBox(0, SettingsPages.row("Pasta do acervo", root),
                 SettingsPages.row("Ao adicionar arquivos", drop),
-                SettingsPages.row("Cards internos no explorador", inner),
-                SettingsPages.githubToken(token -> {
-                    try {
-                        return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(token);
-                    } catch (java.io.IOException e) {
-                        throw new java.io.UncheckedIOException(e);
-                    }
-                }), orphansRow,
-                SettingsPages.orphansList(orphans, this::relink));
+                SettingsPages.row("Cards internos no explorador", inner)),
+                SettingsPages.heading("Exibição"), modulesList());
     }
 
-    /** Religar: the user picks the note that is the card's now; the card points at it from then on. */
-    private void relink(SettingsPages.Orphan orphan) {
-        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-        chooser.setTitle("Nota de " + orphan.card().title());
-        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Nota", "*.tex", "*.md"));
-        java.nio.file.Path folder = vault.notePath(orphan.card()).getParent();
-        while (folder != null && !java.nio.file.Files.isDirectory(folder)) {
-            folder = folder.getParent();
-        }
-        if (folder != null && folder.startsWith(vault.root())) {
-            chooser.setInitialDirectory(folder.toFile());
-        }
-        java.io.File chosen = chooser.showOpenDialog(main.getScene().getWindow());
-        if (chosen == null) {
-            return;
-        }
-        java.nio.file.Path note = chosen.toPath().toAbsolutePath();
-        if (!note.startsWith(vault.root().toAbsolutePath())) {
-            main.status.setText("A nota precisa estar dentro do acervo.");
-            return;
-        }
-        main.attempt(() -> {
-            orphan.card().setNotePath(vault.root().toAbsolutePath().relativize(note).toString().replace('\\', '/'));
-            vault.saveCards(orphan.track(), List.of(orphan.card()));
-            optionsChanged();
-            settingsWindow.refresh();
-        });
+    /** Git: the token of GitHub, on a page of its own so it is not on screen when the settings open. */
+    private Node gitPage() {
+        return new VBox(0, SettingsPages.githubToken(token -> {
+            try {
+                return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(token);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }));
     }
 
     /** After a change made in Configurações: the open level and the explorer show it. */
@@ -285,39 +263,48 @@ final class SettingsController {
         return new VBox(8, SettingsPages.row("Formato da nota", format), SettingsPages.row("Preâmbulo", null), text, save);
     }
 
-    /** Visualização padrão: what a track without its own display shows, and a new track starts with. */
-    private Node defaultViewPage() {
+    /** Visualização: how the graph of the trilha chosen is shown; each trilha keeps its own. */
+    private Node viewPage(Track track) {
+        Track.Display own = track.display();
+        Track.Display fallback = main.defaultDisplay;
+        String layoutName = own.layout() != null ? own.layout() : fallback.layout();
         ComboBox<Layout> layout = new ComboBox<>();
         layout.getItems().setAll(main.layouts);
         layout.setConverter(MainView.named(Layout::name));
-        layout.setValue(main.layouts.stream().filter(l -> l.name().equals(main.defaultDisplay.layout())).findFirst()
+        layout.setValue(main.layouts.stream().filter(l -> l.name().equals(layoutName)).findFirst()
                 .orElse(main.layouts.getFirst()));
-        layout.setOnAction(e -> {
-            main.defaultDisplay = main.defaultDisplay.withLayout(layout.getValue().name());
-            main.saveSettings();
-        });
+        layout.setOnAction(e -> keepDisplay(track, d -> d.withLayout(layout.getValue().name())));
+        String backdropName = own.backdrop() != null ? own.backdrop() : fallback.backdrop();
         ComboBox<Backdrop> backdrop = new ComboBox<>();
         backdrop.getItems().setAll(Backdrops.ALL);
         backdrop.setConverter(MainView.named(Backdrop::name));
-        backdrop.setValue(Backdrops.ALL.stream().filter(b -> b.name().equals(main.defaultDisplay.backdrop())).findFirst()
+        backdrop.setValue(Backdrops.ALL.stream().filter(b -> b.name().equals(backdropName)).findFirst()
                 .orElse(Backdrops.DEFAULT));
-        backdrop.setOnAction(e -> {
-            main.defaultDisplay = main.defaultDisplay.withBackdrop(backdrop.getValue().name());
-            main.saveSettings();
-        });
-        CheckBox connections = new CheckBox("Conexões");
-        connections.setSelected(main.defaultDisplay.connections() == null || main.defaultDisplay.connections());
-        connections.setOnAction(e -> {
-            main.defaultDisplay = main.defaultDisplay.withConnections(connections.isSelected());
-            main.saveSettings();
-        });
-        CheckBox links = new CheckBox("Links");
-        links.setSelected(main.defaultDisplay.links() == null || main.defaultDisplay.links());
-        links.setOnAction(e -> {
-            main.defaultDisplay = main.defaultDisplay.withLinks(links.isSelected());
-            main.saveSettings();
-        });
-        return new VBox(10, labeled("Disposição", layout), labeled("Fundo", backdrop), connections, links);
+        backdrop.setOnAction(e -> keepDisplay(track, d -> d.withBackdrop(backdrop.getValue().name())));
+        CheckBox connections = new CheckBox();
+        connections.setSelected(own.connections() != null ? own.connections()
+                : fallback.connections() == null || fallback.connections());
+        connections.setOnAction(e -> keepDisplay(track, d -> d.withConnections(connections.isSelected())));
+        CheckBox links = new CheckBox();
+        links.setSelected(own.links() != null ? own.links() : fallback.links() == null || fallback.links());
+        links.setOnAction(e -> keepDisplay(track, d -> d.withLinks(links.isSelected())));
+        return new VBox(0, SettingsPages.row("Disposição", layout), SettingsPages.row("Fundo", backdrop),
+                SettingsPages.row("Conexões", connections), SettingsPages.row("Links", links));
+    }
+
+    /** Keeps the trilha's display, and shows it at once when the trilha is open. */
+    private void keepDisplay(Track track, java.util.function.UnaryOperator<Track.Display> change) {
+        if (main.editor != null && main.editor.track() == track) {
+            Layout before = main.graphView.currentLayout();
+            main.views.keepDisplay(change);
+            main.views.applyDisplay(track);
+            if (main.graphView.currentLayout() != before) {
+                main.graphView.reorganize(main.graphView.currentLayout());
+            }
+            return;
+        }
+        track.setDisplay(change.apply(track.display()));
+        main.attempt(() -> vault.saveTrack(track));
     }
 
     private Node calendarPage() {
@@ -339,21 +326,94 @@ final class SettingsController {
         return new VBox(10, labeled("Visualização", mode), labeled("Trilhas no calendário", shown));
     }
 
-    private Node modulesPage() {
-        VBox page = new VBox(6);
+    /** The modules of the bar, each on or off. */
+    private Node modulesList() {
+        VBox page = new VBox(0);
         for (var module : main.moduleBar.modules()) {
             if (MainView.SETTINGS.equals(module.id())) {
                 continue;
             }
-            CheckBox box = new CheckBox(module.name());
+            CheckBox box = new CheckBox();
             box.setSelected(main.moduleBar.isShown(module.id()));
             box.setOnAction(e -> {
                 main.moduleBar.setHidden(module.id(), !box.isSelected());
                 settingsWindow.categoriesChanged();
             });
-            page.getChildren().add(box);
+            page.getChildren().add(SettingsPages.row(module.name(), box));
         }
         return page;
+    }
+
+    /** Foco: the times of the pomodoro, what starts by itself, and the questions at the end. */
+    private Node focusPage() {
+        var focus = main.day().focus();
+        var s = focus.settings();
+        VBox page = new VBox(14);
+        Runnable rebuild = () -> settingsWindow.refresh();
+        page.getChildren().setAll(new VBox(0,
+                SettingsPages.row("Duração da sessão (min)", spinner(5, io.github.luanfrombrazil.kvasir.focus.FocusSettings.MAX_TOTAL,
+                        s.total(), 5, v -> focus.update(focus.settings().withTotal(v)))),
+                SettingsPages.row("Foco (min)", spinner(1, 120, s.focus(), 5, v -> {
+                    var n = focus.settings();
+                    focus.update(n.withTimes(v, n.shortBreak(), n.longBreak(), n.longEvery()));
+                })),
+                SettingsPages.row("Pausa curta (min)", spinner(1, 60, s.shortBreak(), 1, v -> {
+                    var n = focus.settings();
+                    focus.update(n.withTimes(n.focus(), v, n.longBreak(), n.longEvery()));
+                })),
+                SettingsPages.row("Pausa longa (min)", spinner(1, 60, s.longBreak(), 5, v -> {
+                    var n = focus.settings();
+                    focus.update(n.withTimes(n.focus(), n.shortBreak(), v, n.longEvery()));
+                })),
+                SettingsPages.row("Pausa longa a cada (focos)", spinner(1, 12, s.longEvery(), 1, v -> {
+                    var n = focus.settings();
+                    focus.update(n.withTimes(n.focus(), n.shortBreak(), n.longBreak(), v));
+                })),
+                SettingsPages.row("Pular pausas curtas", flag(s.skipShort(), v -> {
+                    var n = focus.settings();
+                    focus.update(n.withFlags(v, n.autoBreaks(), n.autoFocus(), n.questionnaire(), n.sound()));
+                })),
+                SettingsPages.row("Começar pausas sozinho", flag(s.autoBreaks(), v -> {
+                    var n = focus.settings();
+                    focus.update(n.withFlags(n.skipShort(), v, n.autoFocus(), n.questionnaire(), n.sound()));
+                })),
+                SettingsPages.row("Começar focos sozinho", flag(s.autoFocus(), v -> {
+                    var n = focus.settings();
+                    focus.update(n.withFlags(n.skipShort(), n.autoBreaks(), v, n.questionnaire(), n.sound()));
+                })),
+                SettingsPages.row("Som ao trocar", flag(s.sound(), v -> {
+                    var n = focus.settings();
+                    focus.update(n.withFlags(n.skipShort(), n.autoBreaks(), n.autoFocus(), n.questionnaire(), v));
+                })),
+                SettingsPages.row("Questionário no fim", flag(s.questionnaire(), v -> {
+                    var n = focus.settings();
+                    focus.update(n.withFlags(n.skipShort(), n.autoBreaks(), n.autoFocus(), v, n.sound()));
+                }))),
+                SettingsPages.heading("Perguntas"), focus.questionsEditor(rebuild));
+        return page;
+    }
+
+    /** A number to type or step, kept as soon as it changes. */
+    static javafx.scene.control.Spinner<Integer> spinner(int min, int max, int value, int step,
+                                                         java.util.function.IntConsumer changed) {
+        javafx.scene.control.Spinner<Integer> spinner = new javafx.scene.control.Spinner<>(min, max,
+                Math.clamp(value, min, max), step);
+        spinner.setEditable(true);
+        spinner.setPrefWidth(100);
+        spinner.valueProperty().addListener((o, was, now) -> {
+            if (now != null) {
+                changed.accept(now);
+            }
+        });
+        return spinner;
+    }
+
+    /** A box kept as soon as it is ticked. */
+    static CheckBox flag(boolean on, java.util.function.Consumer<Boolean> changed) {
+        CheckBox box = new CheckBox();
+        box.setSelected(on);
+        box.setOnAction(e -> changed.accept(box.isSelected()));
+        return box;
     }
 
     private Node appearancePage() {

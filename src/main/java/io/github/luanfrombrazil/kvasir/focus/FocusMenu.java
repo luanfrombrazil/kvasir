@@ -6,7 +6,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -16,7 +15,6 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.function.IntConsumer;
 
 /** The menu of the tomato: the clock with the session being built, or the one under way. */
 final class FocusMenu extends HBox {
@@ -34,8 +32,6 @@ final class FocusMenu extends HBox {
         void pauseOrResume();
 
         void end();
-
-        void editQuestions();
     }
 
     private final Host host;
@@ -47,7 +43,6 @@ final class FocusMenu extends HBox {
     private final Button pause = new Button();
     private FocusSettings settings;
     private FocusSession session;
-    private boolean advanced;
 
     FocusMenu(Host host) {
         this.host = host;
@@ -127,75 +122,6 @@ final class FocusMenu extends HBox {
         setup.setMinWidth(COLUMN);
         setup.setMaxWidth(COLUMN);
         getChildren().setAll(clock, setup);
-        if (advanced) {
-            getChildren().add(advancedColumn());
-        }
-        Button side = new Button();
-        side.setGraphic(Icons.icon(advanced ? "chevron-left" : "chevron-right", 16));
-        side.setAccessibleText(advanced ? "Fechar opções avançadas" : "Opções avançadas");
-        side.getStyleClass().add("focus-side");
-        side.setMaxHeight(Double.MAX_VALUE);
-        side.setOnAction(e -> {
-            advanced = !advanced;
-            build();
-        });
-        getChildren().add(side);
-    }
-
-    private Node advancedColumn() {
-        FocusSettings s = settings;
-        VBox column = new VBox(8, label("Avançado", "focus-title"),
-                stepper("Foco", s.focus(), "min", STEP, v -> times(v, s.shortBreak(), s.longBreak(), s.longEvery())),
-                stepper("Pausa curta", s.shortBreak(), "min", 1, v -> times(s.focus(), v, s.longBreak(), s.longEvery())),
-                stepper("Pausa longa", s.longBreak(), "min", STEP, v -> times(s.focus(), s.shortBreak(), v, s.longEvery())),
-                stepper("Pausa longa a cada", s.longEvery(), "focos", 1, v -> times(s.focus(), s.shortBreak(), s.longBreak(), v)));
-        CheckBox breaks = toggle(s.autoBreaks());
-        CheckBox focus = toggle(s.autoFocus());
-        CheckBox ask = toggle(s.questionnaire());
-        CheckBox sound = toggle(s.sound());
-        for (CheckBox box : new CheckBox[]{breaks, focus, ask, sound}) {
-            box.setOnAction(e -> host.changed(settings.withFlags(settings.skipShort(), breaks.isSelected(),
-                    focus.isSelected(), ask.isSelected(), sound.isSelected())));
-        }
-        Hyperlink edit = new Hyperlink("Editar perguntas");
-        edit.setOnAction(e -> host.editQuestions());
-        column.getChildren().addAll(row("Começar pausas sozinho", breaks), row("Começar focos sozinho", focus),
-                row("Questionário no fim", ask), row("Som ao trocar", sound), edit);
-        column.getStyleClass().add("focus-advanced");
-        return column;
-    }
-
-    private void times(int focus, int shortBreak, int longBreak, int every) {
-        host.changed(settings.withTimes(focus, shortBreak, longBreak, every));
-    }
-
-    private static CheckBox toggle(boolean on) {
-        CheckBox box = new CheckBox();
-        box.getStyleClass().add("switch");
-        box.setSelected(on);
-        return box;
-    }
-
-    private static HBox stepper(String name, int value, String unit, int step, IntConsumer change) {
-        Button less = new Button("−");
-        less.setAccessibleText("Menos: " + name);
-        less.setOnAction(e -> change.accept(Math.max(1, (value - 1) / step * step)));
-        Button more = new Button("+");
-        more.setAccessibleText("Mais: " + name);
-        more.setOnAction(e -> change.accept((value / step + 1) * step));
-        HBox number = new HBox(3, label(String.valueOf(value), "focus-value"), label(unit, "focus-mono"));
-        number.setAlignment(Pos.CENTER);
-        HBox.setHgrow(number, Priority.ALWAYS);
-        HBox box = new HBox(less, number, more);
-        box.setAlignment(Pos.CENTER);
-        box.getStyleClass().add("focus-stepper");
-        return row(name, box);
-    }
-
-    private static HBox row(String name, Node control) {
-        HBox row = new HBox(new Label(name), space(), control);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
     }
 
     private static Pane space() {

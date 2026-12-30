@@ -40,7 +40,7 @@ import java.util.function.Consumer;
 /**
  * The pages of Configurações that Phase 7 completes (modelagem 5.10): rows with the name on the
  * left and the control on the right, as in the screens, for the author and format of the notes,
- * the orphan notes, the LaTeX compiler, the states and selections, the theme and the shortcuts.
+ * the LaTeX compiler, the states and selections, the theme and the shortcuts.
  */
 final class SettingsPages {
 
@@ -156,49 +156,6 @@ final class SettingsPages {
             box.getChildren().add(button);
         }
         return box;
-    }
-
-    // Geral
-
-    /** A note of a card that is not where the card says: renamed or moved with the app closed. */
-    record Orphan(Track track, Card card) {
-    }
-
-    /** The cards of every track whose note is gone. */
-    static List<Orphan> orphans(List<Track> tracks, java.util.function.Function<Card, Path> notePath) {
-        List<Orphan> orphans = new ArrayList<>();
-        for (Track track : tracks) {
-            collectOrphans(track, track.cards(), notePath, orphans);
-        }
-        return orphans;
-    }
-
-    private static void collectOrphans(Track track, List<Card> cards, java.util.function.Function<Card, Path> notePath,
-                                       List<Orphan> into) {
-        for (Card card : CardTree.all(cards)) {
-            if (!Files.exists(notePath.apply(card))) {
-                into.add(new Orphan(track, card));
-            }
-        }
-    }
-
-    /**
-     * The orphan notes, each with the button that relinks it: the user picks the note that is the
-     * card's now. They are never taken away by themselves.
-     */
-    static VBox orphansList(List<Orphan> orphans, Consumer<Orphan> relink) {
-        VBox list = new VBox(0);
-        for (Orphan orphan : orphans) {
-            Label title = new Label(orphan.card().title());
-            Label where = new Label(orphan.track().name() + " · " + orphan.card().notePath());
-            where.getStyleClass().add("label-text");
-            Button button = new Button("Religar…");
-            button.setOnAction(e -> relink.accept(orphan));
-            HBox row = row("", button);
-            row.getChildren().set(0, new VBox(2, title, where));
-            list.getChildren().add(row);
-        }
-        return list;
     }
 
     // LaTeX

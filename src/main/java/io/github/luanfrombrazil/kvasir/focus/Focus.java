@@ -77,20 +77,38 @@ public final class Focus {
                 finish();
             }
 
-            @Override
-            public void editQuestions() {
-                popup.hide();
-                host.dialog(FocusQuestionnaire.edit(settings.questions(), questions -> {
-                    host.dialog(null);
-                    if (questions != null) {
-                        change(settings.withQuestions(questions));
-                    }
-                }));
-            }
         });
         menu.getStyleClass().add("root");
         popup.setAutoHide(true);
         popup.getContent().setAll(menu);
+    }
+
+    /** The choices kept for the next sessions. */
+    public FocusSettings settings() {
+        return settings;
+    }
+
+    /** Keeps other choices, as Configurações › Foco changes them. */
+    public void update(FocusSettings value) {
+        change(value);
+    }
+
+    /**
+     * The questions to edit in place, for Configurações › Foco.
+     *
+     * @param done runs after Salvar or Cancelar, to build the page again
+     */
+    public javafx.scene.Node questionsEditor(Runnable done) {
+        FocusQuestionnaire box = FocusQuestionnaire.edit(settings.questions(), questions -> {
+            if (questions != null) {
+                change(settings.withQuestions(questions));
+            }
+            done.run();
+        });
+        box.getStyleClass().remove("app-dialog");
+        box.getChildren().removeFirst();
+        box.setSpacing(10);
+        return box;
     }
 
     private void change(FocusSettings value) {

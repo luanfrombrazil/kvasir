@@ -58,13 +58,9 @@ class FocusMouseTest {
         hands.click(() -> hands.find("Foco"));
         hands.pause(20);
         hands.capture("fase11-foco.png");
-        hands.click(() -> hands.find("Opções avançadas"));
-        hands.pause(10);
-        hands.capture("fase11-avancado.png");
         hands.click(() -> hands.find("Mais minutos"));
         hands.check(() -> hands.shows("65"), () -> "the session did not grow");
         hands.click(() -> hands.find("Menos minutos"));
-        hands.click(() -> hands.find("Fechar opções avançadas"));
         hands.click(() -> hands.find("Iniciar foco"));
         hands.then(() -> now = LocalDateTime.now());
         hands.then(() -> pass(18));

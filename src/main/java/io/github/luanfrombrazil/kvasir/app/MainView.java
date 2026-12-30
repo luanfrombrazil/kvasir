@@ -759,7 +759,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     static final String EXPLORER = "explorer";
     static final String SETTINGS = "settings";
     private static final String VAULT = "vault";
-    private static final String FOCUS = "focus";
+    static final String FOCUS = "focus";
     static final String AI = "ai";
     static final String SHELF = "shelf";
     static final String DECK = "deck";

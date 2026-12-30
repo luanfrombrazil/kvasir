@@ -187,7 +187,7 @@ public class KvasirApp extends Application {
             if (tray != null && warnedTaken.add(Shortcuts.text(taken))) {
                 tray.notice("Atalho em uso", takenNotice(taken), () -> javafx.application.Platform.runLater(() -> {
                     showWindow();
-                    mainView.openSettings(SettingsWindow.SHORTCUTS, null);
+                    mainView.openSettings(SettingsWindow.ACTIONS, null);
                 }));
             }
         });

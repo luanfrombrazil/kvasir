@@ -29,25 +29,24 @@ final class SettingsWindow {
     static final String STATES = "Estados e seleções";
     static final String EDITOR = "Editor";
     static final String NOTE = "Nota";
-    static final String ACTIONS = "Ações";
-    static final String DEFAULT_VIEW = "Visualização padrão";
+    static final String ACTIONS = "Ações e atalhos";
+    static final String DEFAULT_VIEW = "Visualização";
     static final String GRAPH = "Grafo";
     static final String CALENDAR = "Calendário";
     static final String FLASHCARDS = "Flashcards";
-    static final String MODULES = "Módulos";
+    static final String FOCUS = "Foco";
+    static final String GIT = "Git";
     static final String LIBRARY = "Biblioteca";
     static final String APPEARANCE = "Aparência";
-    static final String SHORTCUTS = "Atalhos";
     static final String AI = "IA (MCP)";
 
     /** A titled group of the categories; the trilha's group has the trilha to choose under its title. */
     record Group(String title, List<String> categories) {
     }
 
-    static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, LIBRARY, DEFAULT_VIEW,
-            APPEARANCE, SHORTCUTS, AI));
-    static final Group TRACK = new Group("Trilha", List.of(STATES, NOTE));
-    static final Group MODULE = new Group("Módulos", List.of(MODULES, GRAPH, CALENDAR, FLASHCARDS));
+    static final Group APP = new Group("Kvasir", List.of(GENERAL, EDITOR, ACTIONS, APPEARANCE, GIT, AI));
+    static final Group TRACK = new Group("Trilha", List.of(STATES, NOTE, DEFAULT_VIEW));
+    static final Group MODULE = new Group("Módulos", List.of(LIBRARY, GRAPH, CALENDAR, FLASHCARDS, FOCUS));
     static final List<Group> GROUPS = List.of(APP, TRACK, MODULE);
 
     /** The categories, in the order of the groups. */
@@ -144,10 +143,10 @@ final class SettingsWindow {
 
     /** The icon of each category (Figma, Telas, Configurações). */
     private static final Map<String, String> ICONS = Map.ofEntries(Map.entry(GENERAL, "sliders"),
-            Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "play"),
+            Map.entry(STATES, "tag"), Map.entry(EDITOR, "pencil"), Map.entry(ACTIONS, "command"),
             Map.entry(NOTE, "note"), Map.entry(DEFAULT_VIEW, "eye"), Map.entry(GRAPH, "graph"), Map.entry(CALENDAR, "calendar"), Map.entry(FLASHCARDS, "deck"),
-            Map.entry(MODULES, "layers"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
-            Map.entry(SHORTCUTS, "command"), Map.entry(AI, "bulb"));
+            Map.entry(FOCUS, "tomato"), Map.entry(LIBRARY, "book"), Map.entry(APPEARANCE, "theater"),
+            Map.entry(GIT, "git-branch"), Map.entry(AI, "bulb"));
 
     /** Shows the window at that category, or brings it to the front there when it is open. */
     void show(String category) {
