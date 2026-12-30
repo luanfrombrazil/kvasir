@@ -171,7 +171,7 @@ public class KvasirApp extends Application {
             }
         }
         clock.getKeyFrames().setAll(new KeyFrame(Duration.seconds(1), e -> {
-            mainView.tick(LocalDateTime.now());
+            mainView.tick(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now());
             if (vault.calledByOther()) {
                 showWindow();
             }

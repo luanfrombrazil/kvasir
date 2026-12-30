@@ -2232,6 +2232,23 @@
     -fx-border-width: 0 1 1 0;
 }
 
+/* The hours out of the working day of Configurações › Calendário. */
+.calendar-hour.off-hours {
+    -fx-background-color: -sb-deep;
+}
+
+.calendar-week-number {
+    -fx-text-fill: -sb-text-3;
+    -fx-font-size: 10px;
+    -fx-padding: 2 4 2 4;
+}
+
+/* Two dates at the same time, when Configurações says to mark them. */
+.calendar-block:conflict .calendar-entry {
+    -fx-background-color: -sb-danger-surface;
+    -fx-border-width: 0 0 0 3;
+}
+
 .calendar-day-number {
     -fx-text-fill: -sb-text-2;
     -fx-font-size: 12px;

@@ -106,7 +106,7 @@ final class DayBridge {
 
             @Override
             public void released() {
-                showDue(queue.tick(LocalDateTime.now(), false));
+                showDue(queue.tick(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now(), false));
             }
 
             @Override
@@ -217,14 +217,14 @@ final class DayBridge {
             NoticeBoard.Action first = due.cardId() != null ? new NoticeBoard.Action("Abrir card", open)
                     : new NoticeBoard.Action("Concluir", () -> change(due.uid(), r -> r.withDone(true)));
             NoticeBoard.Action later = new NoticeBoard.Action("Adiar " + POSTPONE + " min", () -> {
-                LocalDateTime to = LocalDateTime.now().plusMinutes(POSTPONE);
+                LocalDateTime to = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now().plusMinutes(POSTPONE);
                 if (due.cardId() != null) {
                     queue.postpone(due, to);
                 } else {
                     change(due.uid(), r -> r.postponed(to));
                 }
             });
-            notice(new NoticeBoard.Notice(key, due.place(), due.title(), when(due, LocalDateTime.now()),
+            notice(new NoticeBoard.Notice(key, due.place(), due.title(), when(due, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now()),
                     due.color() == null ? null : Color.web(due.color()), List.of(first, later)), open);
         }
         if (!list.isEmpty()) {
@@ -322,7 +322,7 @@ final class DayBridge {
     private void capture(String text) {
         Card card;
         try {
-            card = vault.capture(text, LocalDateTime.now());
+            card = vault.capture(text, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now());
         } catch (IOException e) {
             host.failed(e);
             return;

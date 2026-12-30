@@ -307,23 +307,74 @@ final class SettingsController {
         main.attempt(() -> vault.saveTrack(track));
     }
 
+    /** Calendário: the view it opens in, the week, the hours, the new dates, what it shows, the trilhas. */
     private Node calendarPage() {
-        ComboBox<CalendarView.Mode> mode = new ComboBox<>();
-        mode.getItems().setAll(CalendarView.Mode.values());
-        mode.setConverter(MainView.named(m -> m == CalendarView.Mode.WEEK ? "Semana" : "Mês"));
-        mode.setValue(main.calendarView.mode());
-        mode.setOnAction(e -> {
-            main.calendarView.setMode(mode.getValue());
-            main.saveSettings();
-        });
-        VBox shown = new VBox(6);
+        var c = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current();
+        java.util.function.Consumer<java.util.function.UnaryOperator<io.github.luanfrombrazil.kvasir.calendar.CalendarSettings>> keep =
+                change -> {
+                    io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.set(change.apply(
+                            io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current()));
+                    main.saveSettings();
+                    main.calendarView.refresh();
+                };
+        HBox mode = SettingsPages.segmented(List.of(CalendarView.Mode.values()), List.of("Mês", "Semana", "Dia"),
+                main.calendarView.mode(), List.of(), chosen -> {
+                    main.calendarView.setMode(chosen);
+                    main.saveSettings();
+                });
+        HBox first = SettingsPages.segmented(List.of(java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.MONDAY),
+                List.of("Domingo", "Segunda"), c.firstDay(), List.of(),
+                chosen -> keep.accept(s -> s.withWeek(chosen, s.weekends())));
+        HBox clock = SettingsPages.segmented(List.of(true, false), List.of("24 h", "AM/PM"), c.clock24(), List.of(),
+                chosen -> keep.accept(s -> s.withClock(chosen, s.zone())));
+        ComboBox<String> zone = new ComboBox<>();
+        zone.getItems().add("");
+        zone.getItems().addAll(java.time.ZoneId.getAvailableZoneIds().stream().sorted().toList());
+        zone.setConverter(MainView.named(z -> z.isEmpty() ? "Do sistema (" + java.time.ZoneId.systemDefault() + ")" : z));
+        zone.setValue(c.zone());
+        zone.setVisibleRowCount(14);
+        zone.setOnAction(e -> keep.accept(s -> s.withClock(s.clock24(), zone.getValue())));
+        List<Integer> reminders = List.of(-1, 0, 5, 10, 15, 30, 60, 120, 24 * 60, 2 * 24 * 60, 7 * 24 * 60);
+        ComboBox<Integer> reminder = new ComboBox<>();
+        reminder.getItems().setAll(reminders);
+        if (!reminders.contains(c.reminderMinutes())) {
+            reminder.getItems().add(c.reminderMinutes());
+        }
+        reminder.setConverter(MainView.named(m -> m < 0 ? "Nenhum" : m == 0 ? "Na hora"
+                : io.github.luanfrombrazil.kvasir.property.AlarmText.span(m) + " antes"));
+        reminder.setValue(c.reminderMinutes());
+        reminder.setOnAction(e -> keep.accept(s -> s.withReminder(reminder.getValue())));
+        HBox overlap = SettingsPages.segmented(List.of(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.ALLOW,
+                        io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.HIGHLIGHT,
+                        io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.REFUSE),
+                List.of("Permitir", "Destacar", "Recusar"), c.overlap(), List.of(),
+                chosen -> keep.accept(s -> s.withOverlap(chosen)));
+        VBox shown = new VBox(0);
         for (Track track : vault.tracks()) {
-            CheckBox box = new CheckBox(track.name());
+            CheckBox box = new CheckBox();
             box.setSelected(!main.hiddenCalendars.contains(track.id()));
             box.setOnAction(e -> main.calendar.trackShown(track.id(), box.isSelected()));
-            shown.getChildren().add(box);
+            shown.getChildren().add(SettingsPages.row(track.name(), box));
         }
-        return new VBox(10, labeled("Visualização", mode), labeled("Trilhas no calendário", shown));
+        return new VBox(14, new VBox(0,
+                SettingsPages.row("Visualização ao abrir", mode),
+                SettingsPages.row("Primeiro dia da semana", first),
+                SettingsPages.row("Fim de semana", flag(c.weekends(), v -> keep.accept(s -> s.withWeek(s.firstDay(), v)))),
+                SettingsPages.row("Número da semana", flag(c.weekNumbers(), v -> keep.accept(s -> s.withShown(v, s.showDone())))),
+                SettingsPages.row("Concluídos", flag(c.showDone(), v -> keep.accept(s -> s.withShown(s.weekNumbers(), v))))),
+                SettingsPages.heading("Horas"), new VBox(0,
+                SettingsPages.row("Início do dia de trabalho", spinner(0, 23, c.workStart(), 1,
+                        v -> keep.accept(s -> s.withWorkHours(v, Math.max(v + 1, s.workEnd()))))),
+                SettingsPages.row("Fim do dia de trabalho", spinner(1, 24, c.workEnd(), 1,
+                        v -> keep.accept(s -> s.withWorkHours(Math.min(s.workStart(), v - 1), v)))),
+                SettingsPages.row("Formato da hora", clock),
+                SettingsPages.row("Fuso horário", zone)),
+                SettingsPages.heading("Novas datas"), new VBox(0,
+                SettingsPages.row("Duração (min)", spinner(5, 24 * 60, c.eventMinutes(), 15,
+                        v -> keep.accept(s -> s.withEventMinutes(v)))),
+                SettingsPages.row("Aviso", reminder),
+                SettingsPages.row("Datas no mesmo horário", overlap)),
+                SettingsPages.heading("Trilhas no calendário"), shown);
     }
 
     /** The modules of the bar, each on or off. */

@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
  */
 public final class CalendarView extends BorderPane {
 
-    public enum Mode { MONTH, WEEK }
+    public enum Mode { MONTH, WEEK, DAY }
 
     private static final Locale PT_BR = Locale.of("pt", "BR");
     private static final int ENTRIES_PER_DAY = 4;
@@ -61,12 +61,23 @@ public final class CalendarView extends BorderPane {
     private final Label period = new Label();
     private final ToggleButton month = new ToggleButton("Mês");
     private final ToggleButton week = new ToggleButton("Semana");
+    private final ToggleButton dayButton = new ToggleButton("Dia");
     private final VBox side = new VBox(6);
     private CalendarSource source;
-    private LocalDate shown = LocalDate.now();
+    private LocalDate shown = CalendarSettings.today();
 
     private Mode mode = Mode.MONTH;
     private Runnable onModeChange = () -> { };
+    /** Tells why a date was not put where it was dropped, as Recusar of Configurações asks. */
+    private java.util.function.Consumer<String> onRefused = text -> { };
+
+    public void setOnRefused(java.util.function.Consumer<String> action) {
+        onRefused = action;
+    }
+
+    private static CalendarSettings settings() {
+        return CalendarSettings.current();
+    }
 
     public CalendarView() {
         getStyleClass().add("calendar");
@@ -95,7 +106,7 @@ public final class CalendarView extends BorderPane {
 
     public void setMode(Mode next) {
         mode = next;
-        (next == Mode.MONTH ? month : week).setSelected(true);
+        (next == Mode.MONTH ? month : next == Mode.WEEK ? week : dayButton).setSelected(true);
         refresh();
     }
 
@@ -119,11 +130,28 @@ public final class CalendarView extends BorderPane {
             String name = capitalized(yearMonth.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, PT_BR));
             period.setText(name + " de " + yearMonth.getYear());
             setCenter(withMargin(monthGrid(yearMonth)));
+        } else if (mode == Mode.WEEK) {
+            LocalDate first = weekStart(shown);
+            period.setText(weekTitle(first) + weekNumber(first));
+            List<LocalDate> days = java.util.stream.IntStream.range(0, 7).mapToObj(first::plusDays)
+                    .filter(settings()::shows).toList();
+            setCenter(withMargin(weekGrid(days)));
         } else {
-            LocalDate monday = weekStart(shown);
-            period.setText(weekTitle(monday));
-            setCenter(withMargin(weekGrid(monday)));
+            period.setText(capitalized(shown.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", PT_BR)))
+                    + weekNumber(shown));
+            setCenter(withMargin(weekGrid(List.of(shown))));
         }
+    }
+
+    /** " · semana 49", when Configurações asks for the numbers of the weeks. */
+    private static String weekNumber(LocalDate day) {
+        return settings().weekNumbers() ? " · semana " + week(day) : "";
+    }
+
+    /** The number of the week of that day, counted from the first day of the week chosen. */
+    static int week(LocalDate day) {
+        DayOfWeek first = settings().firstDay();
+        return day.get(java.time.temporal.WeekFields.of(first, first == DayOfWeek.MONDAY ? 4 : 1).weekOfWeekBasedYear());
     }
 
     /** "6 dez. – 12 dez. de 2026"; a week that goes into the next year shows both years. */
@@ -147,10 +175,10 @@ public final class CalendarView extends BorderPane {
         next.setOnAction(e -> step(1));
         Button today = new Button("Hoje");
         today.setOnAction(e -> {
-            if (shown.equals(LocalDate.now())) {
+            if (shown.equals(CalendarSettings.today())) {
                 source.openToday();
             } else {
-                showDay(LocalDate.now());
+                showDay(CalendarSettings.today());
             }
         });
 
@@ -158,12 +186,13 @@ public final class CalendarView extends BorderPane {
         ToggleGroup group = new ToggleGroup();
         month.setToggleGroup(group);
         week.setToggleGroup(group);
+        dayButton.setToggleGroup(group);
         month.setSelected(true);
         group.selectedToggleProperty().addListener((o, before, now) -> {
             if (now == null) {
                 before.setSelected(true);
             } else {
-                Mode chosen = now == month ? Mode.MONTH : Mode.WEEK;
+                Mode chosen = now == month ? Mode.MONTH : now == week ? Mode.WEEK : Mode.DAY;
                 if (chosen != mode) {
                     mode = chosen;
                     refresh();
@@ -171,7 +200,7 @@ public final class CalendarView extends BorderPane {
                 }
             }
         });
-        HBox modes = new HBox(2, month, week);
+        HBox modes = new HBox(2, month, week, dayButton);
         modes.getStyleClass().add("view-tabs");
         Pane space = new Pane();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -188,7 +217,17 @@ public final class CalendarView extends BorderPane {
     }
 
     private void step(int direction) {
-        shown = mode == Mode.MONTH ? shown.plusMonths(direction) : shown.plusWeeks(direction);
+        shown = switch (mode) {
+            case MONTH -> shown.plusMonths(direction);
+            case WEEK -> shown.plusWeeks(direction);
+            case DAY -> {
+                LocalDate next = shown.plusDays(direction);
+                while (!settings().shows(next)) {
+                    next = next.plusDays(direction);
+                }
+                yield next;
+            }
+        };
         refresh();
     }
 
@@ -253,9 +292,9 @@ public final class CalendarView extends BorderPane {
         }
     }
 
-    /** Weeks start on Sunday, as in the screens. */
+    /** Weeks start on the day of Configurações, Sunday unless it says Monday. */
     private static LocalDate weekStart(LocalDate day) {
-        return day.minusDays(day.getDayOfWeek().getValue() % 7);
+        return settings().weekStart(day);
     }
 
     private static String shortName(DayOfWeek day) {
@@ -267,7 +306,8 @@ public final class CalendarView extends BorderPane {
     }
 
     private Map<LocalDate, List<CalendarEntry>> byDay(LocalDate from, LocalDate to) {
-        return source.entries(from, to).stream()
+        boolean done = settings().showDone();
+        return source.entries(from, to).stream().filter(e -> done || !e.done())
                 .sorted(Comparator.comparing((CalendarEntry e) -> e.time() == null ? LocalTime.MIN : e.time())
                         .thenComparing(CalendarEntry::label))
                 .collect(Collectors.groupingBy(CalendarEntry::day));
@@ -279,12 +319,15 @@ public final class CalendarView extends BorderPane {
         Map<LocalDate, List<CalendarEntry>> entries = byDay(first, last);
         GridPane grid = new GridPane();
         grid.getStyleClass().add("calendar-grid");
-        for (int column = 0; column < 7; column++) {
+        // The days of the week drawn, from the first one of Configurações, without the weekend when it is hidden.
+        List<Integer> offsets = java.util.stream.IntStream.range(0, 7).filter(i -> settings().shows(first.plusDays(i)))
+                .boxed().toList();
+        for (int column = 0; column < offsets.size(); column++) {
             ColumnConstraints constraints = new ColumnConstraints();
-            constraints.setPercentWidth(100.0 / 7);
+            constraints.setPercentWidth(100.0 / offsets.size());
             constraints.setHgrow(Priority.ALWAYS);
             grid.getColumnConstraints().add(constraints);
-            Label name = new Label(shortName(DayOfWeek.SUNDAY.plus(column)));
+            Label name = new Label(shortName(first.plusDays(offsets.get(column)).getDayOfWeek()));
             name.getStyleClass().add("calendar-weekday");
             name.setMaxWidth(Double.MAX_VALUE);
             grid.add(name, column, 0);
@@ -295,22 +338,33 @@ public final class CalendarView extends BorderPane {
             constraints.setVgrow(Priority.ALWAYS);
             constraints.setPercentHeight(-1);
             grid.getRowConstraints().add(constraints);
-            for (int column = 0; column < 7; column++) {
-                LocalDate day = first.plusDays(row * 7L + column);
-                grid.add(dayCell(day, YearMonth.from(day).equals(yearMonth), entries.getOrDefault(day, List.of())),
-                        column, row + 1);
+            for (int column = 0; column < offsets.size(); column++) {
+                LocalDate day = first.plusDays(row * 7L + offsets.get(column));
+                Node cell = dayCell(day, YearMonth.from(day).equals(yearMonth), entries.getOrDefault(day, List.of()),
+                        column == 0 && settings().weekNumbers() ? week(day) : -1);
+                grid.add(cell, column, row + 1);
             }
         }
         return grid;
     }
 
-    private Node dayCell(LocalDate day, boolean inMonth, List<CalendarEntry> entries) {
+    private Node dayCell(LocalDate day, boolean inMonth, List<CalendarEntry> entries, int weekNumber) {
         Label number = new Label(String.valueOf(day.getDayOfMonth()));
         number.getStyleClass().add("calendar-day-number");
-        if (day.equals(LocalDate.now())) {
+        if (day.equals(CalendarSettings.today())) {
             number.getStyleClass().add("today");
         }
-        VBox cell = new VBox(3, number);
+        Node top = number;
+        if (weekNumber > 0) {
+            Label week = new Label("S" + weekNumber);
+            week.getStyleClass().add("calendar-week-number");
+            Pane gap = new Pane();
+            HBox.setHgrow(gap, Priority.ALWAYS);
+            HBox line = new HBox(number, gap, week);
+            line.setAlignment(Pos.CENTER_LEFT);
+            top = line;
+        }
+        VBox cell = new VBox(3, top);
         cell.setPadding(new Insets(4));
         cell.getStyleClass().add("calendar-day");
         if (!inMonth) {
@@ -328,7 +382,7 @@ public final class CalendarView extends BorderPane {
     }
 
     private Node entry(CalendarEntry entry, boolean withTime) {
-        String time = withTime && entry.time() != null ? entry.time() + " " : "";
+        String time = withTime && entry.time() != null ? settings().time(entry.time()) + " " : "";
         Label label = new Label((entry.done() ? "✓ " : "") + time + entry.label());
         label.getStyleClass().add("calendar-entry");
         label.setMaxWidth(Double.MAX_VALUE);
@@ -382,7 +436,7 @@ public final class CalendarView extends BorderPane {
                     showCreator(target, day, hour, null, screenX, screenY);
                 }),
                 Menus.line(),
-                Menus.item("Ir para hoje", () -> showDay(LocalDate.now()))));
+                Menus.item("Ir para hoje", () -> showDay(CalendarSettings.today()))));
     }
 
     private javafx.stage.Popup creator;
@@ -398,7 +452,8 @@ public final class CalendarView extends BorderPane {
             creator.hide();
         }
         Label when = new Label(day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                + (hour == null ? " · dia todo" : " · " + hour + (end == null ? "" : " – " + end)));
+                + (hour == null ? " · dia todo" : " · " + settings().time(hour)
+                + (end == null ? "" : " – " + settings().time(end))));
         when.getStyleClass().add("row-detail");
         ToggleButton card = new ToggleButton("Card");
         ToggleButton reminder = new ToggleButton("Lembrete");
@@ -430,6 +485,10 @@ public final class CalendarView extends BorderPane {
         title.setOnAction(e -> {
             String text = title.getText().strip();
             popup.hide();
+            if (!text.isEmpty() && hour != null
+                    && refuses(day, hour, end == null ? settings().endOf(hour) : end, null)) {
+                return;
+            }
             if (!text.isEmpty()) {
                 if (reminder.isSelected()) {
                     source.createReminder(text, day, hour);
@@ -493,11 +552,22 @@ public final class CalendarView extends BorderPane {
                 return;
             }
             if (text.startsWith(CARD_DRAG)) {
-                source.addDate(text.substring(CARD_DRAG.length()), day, hour);
+                if (hour == null || !refuses(day, hour, settings().endOf(hour), null)) {
+                    source.addDate(text.substring(CARD_DRAG.length()), day, hour);
+                }
             } else {
                 String[] parts = text.substring(DATE_DRAG.length()).split("\\|");
                 LocalDate start = LocalDate.parse(parts[2]);
                 LocalDate grabbedDay = LocalDate.parse(parts[3]);
+                CalendarEntry grabbed = source.entries(grabbedDay, grabbedDay).stream()
+                        .filter(entry -> entry.dateUid().equals(parts[1])).findFirst().orElse(null);
+                LocalTime from = hour != null ? hour : clearTime || grabbed == null ? null : grabbed.time();
+                if (from != null && refuses(day, from, grabbed == null || grabbed.time() == null || grabbed.end() == null
+                        ? settings().endOf(from) : endAfter(from, grabbed.time(), grabbed.end()), parts[1])) {
+                    e.setDropCompleted(false);
+                    e.consume();
+                    return;
+                }
                 // A date over several days keeps the day under the mouse where it is dropped.
                 LocalDate newStart = start.plusDays(java.time.temporal.ChronoUnit.DAYS.between(grabbedDay, day));
                 if (!newStart.equals(start)) {
@@ -510,6 +580,36 @@ public final class CalendarView extends BorderPane {
             e.setDropCompleted(true);
             e.consume();
         });
+    }
+
+    /** The end of a date moved to start at that time, as long as it was. */
+    private static LocalTime endAfter(LocalTime start, LocalTime oldStart, LocalTime oldEnd) {
+        int length = Math.max(SNAP, minutes(oldEnd) - minutes(oldStart));
+        int end = minutes(start) + length;
+        return end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end);
+    }
+
+    /**
+     * Whether a date from start to end on that day falls over another and Configurações says to
+     * refuse it; then it says why. The date being moved, by its uid, does not count.
+     */
+    private boolean refuses(LocalDate day, LocalTime start, LocalTime end, String uid) {
+        if (!CalendarSettings.REFUSE.equals(settings().overlap())) {
+            return false;
+        }
+        int from = minutes(start);
+        int to = Math.max(from + 1, minutes(end));
+        boolean busy = source.entries(day, day).stream()
+                .filter(entry -> entry.time() != null && !entry.dateUid().equals(uid))
+                .anyMatch(entry -> {
+                    int otherFrom = minutes(entry.time());
+                    int otherTo = entry.end() == null ? minutes(settings().endOf(entry.time())) : minutes(entry.end());
+                    return from < Math.max(otherFrom + 1, otherTo) && otherFrom < to;
+                });
+        if (busy) {
+            onRefused.accept("Esse horário já tem outra data.");
+        }
+        return busy;
     }
 
     private static String dragged(DragEvent e) {
@@ -525,8 +625,8 @@ public final class CalendarView extends BorderPane {
      * Seven equal columns of hours; the header puts each day exactly over its column, wherever
      * the scroll pane, its border and its scroll bar leave it.
      */
-    private Node weekGrid(LocalDate monday) {
-        Map<LocalDate, List<CalendarEntry>> entries = byDay(monday, monday.plusDays(6));
+    private Node weekGrid(List<LocalDate> days) {
+        Map<LocalDate, List<CalendarEntry>> entries = byDay(days.getFirst(), days.getLast());
         // Dia todo above the line, the hours of the day below it; the arrow hides the band.
         long allDayCount = entries.values().stream().flatMap(List::stream).filter(e -> e.time() == null).count();
         Label band = new Label(allDayHidden ? (allDayCount > 0 ? "+" + allDayCount : "") : "Dia todo");
@@ -560,7 +660,7 @@ public final class CalendarView extends BorderPane {
         labels.setMinWidth(HOUR_LABEL_WIDTH);
         labels.setPrefWidth(HOUR_LABEL_WIDTH);
         for (int hour = 0; hour < 24; hour++) {
-            Label text = new Label(String.format("%02d:00", hour));
+            Label text = new Label(settings().hour(hour));
             text.getStyleClass().add("calendar-time");
             text.setMinHeight(HOUR_HEIGHT);
             text.setPrefHeight(HOUR_HEIGHT);
@@ -571,12 +671,11 @@ public final class CalendarView extends BorderPane {
         }
         HBox body = new HBox(labels);
 
-        for (int column = 0; column < 7; column++) {
-            LocalDate day = monday.plusDays(column);
+        for (LocalDate day : days) {
             List<CalendarEntry> ofDay = entries.getOrDefault(day, List.of());
             Label name = new Label(shortName(day.getDayOfWeek()) + " " + day.getDayOfMonth());
             name.getStyleClass().add("calendar-weekday");
-            if (day.equals(LocalDate.now())) {
+            if (day.equals(CalendarSettings.today())) {
                 name.getStyleClass().add("today");
             }
             name.setMaxWidth(Double.MAX_VALUE);
@@ -597,6 +696,9 @@ public final class CalendarView extends BorderPane {
                 slot.setMinHeight(HOUR_HEIGHT);
                 slot.setPrefHeight(HOUR_HEIGHT);
                 slot.getStyleClass().add("calendar-hour");
+                if (hour < settings().workStart() || hour >= settings().workEnd()) {
+                    slot.getStyleClass().add("off-hours");
+                }
                 acceptDrops(slot, day, LocalTime.of(hour, 0), false, false);
                 slots.getChildren().add(slot);
             }
@@ -613,14 +715,14 @@ public final class CalendarView extends BorderPane {
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.ALWAYS);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("calendar-scroll");
-        // Open at 08:00, the start of a study day, with that hour whole on top.
+        // Open at the start of the working day of Configurações, with that hour whole on top.
         boolean[] placed = {false};
         javafx.beans.InvalidationListener toMorning = o -> {
             double view = scroll.getViewportBounds().getHeight();
             double room = body.getHeight() - view;
             if (!placed[0] && view > 0 && room > 0) {
                 placed[0] = true;
-                scroll.setVvalue(Math.min(1, 8 * HOUR_HEIGHT / room));
+                scroll.setVvalue(Math.min(1, settings().workStart() * HOUR_HEIGHT / room));
             }
         };
         scroll.viewportBoundsProperty().addListener(toMorning);
@@ -687,7 +789,7 @@ public final class CalendarView extends BorderPane {
             } else if (e.isStillSincePress()) {
                 // A plain click: the hour under the mouse, to the half hour.
                 int minute = Math.max(0, Math.min(DAY_MINUTES - 30, (int) (e.getY() / HOUR_HEIGHT * 2) * 30));
-                showCreator(slots, day, time(minute), null, e.getScreenX(), e.getScreenY());
+                showCreator(slots, day, time(minute), settings().endOf(time(minute)), e.getScreenX(), e.getScreenY());
             }
             e.consume();
         });
@@ -697,7 +799,8 @@ public final class CalendarView extends BorderPane {
     private Region block(CalendarEntry entry, DayHours hours) {
         Label label = (Label) entry(entry, true);
         if (entry.end() != null) {
-            label.setText((entry.done() ? "✓ " : "") + entry.time() + " – " + entry.end() + "  " + entry.label());
+            label.setText((entry.done() ? "✓ " : "") + settings().time(entry.time()) + " – "
+                    + settings().time(entry.end()) + "  " + entry.label());
         }
         label.setAlignment(Pos.TOP_LEFT);
         label.setMaxHeight(Double.MAX_VALUE);
@@ -727,7 +830,10 @@ public final class CalendarView extends BorderPane {
         });
         edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
             int end = hours.end(block);
-            if (end != pressedEnd[0]) {
+            if (end != pressedEnd[0] && refuses(entry.day(), entry.time(),
+                    end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end), entry.dateUid())) {
+                hours.setEnd(block, pressedEnd[0]);
+            } else if (end != pressedEnd[0]) {
                 source.setDateEnd(entry.cardId(), entry.dateUid(), end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end));
             }
             e.consume();
@@ -741,6 +847,7 @@ public final class CalendarView extends BorderPane {
      */
     private static final class DayHours extends Pane {
 
+        private static final javafx.css.PseudoClass CONFLICT = javafx.css.PseudoClass.getPseudoClass("conflict");
         private final Map<Node, int[]> spans = new java.util.LinkedHashMap<>();
 
         DayHours() {
@@ -751,7 +858,7 @@ public final class CalendarView extends BorderPane {
 
         void add(CalendarEntry entry, Region block) {
             int start = minutes(entry.time());
-            int end = entry.end() == null ? start + 60 : Math.max(start + SNAP, minutes(entry.end()));
+            int end = entry.end() == null ? start + settings().eventMinutes() : Math.max(start + SNAP, minutes(entry.end()));
             spans.put(block, new int[]{start, Math.min(DAY_MINUTES, end)});
             getChildren().add(block);
         }
@@ -794,7 +901,10 @@ public final class CalendarView extends BorderPane {
                     lanes[k - i] = lane;
                 }
                 double width = (getWidth() - 4) / laneEnds.size();
+                // Two dates at the same time: Destacar of Configurações marks them.
+                boolean conflict = laneEnds.size() > 1 && CalendarSettings.HIGHLIGHT.equals(settings().overlap());
                 for (int k = i; k < j; k++) {
+                    sorted.get(k).getKey().pseudoClassStateChanged(CONFLICT, conflict);
                     int[] span = sorted.get(k).getValue();
                     double top = span[0] / 60.0 * HOUR_HEIGHT;
                     double height = Math.max(22, (span[1] - span[0]) / 60.0 * HOUR_HEIGHT - 2);

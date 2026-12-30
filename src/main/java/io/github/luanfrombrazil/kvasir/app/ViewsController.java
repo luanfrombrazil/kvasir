@@ -247,7 +247,8 @@ final class ViewsController {
     void refreshCalendar() {
         if (main.editor != null && views(MainView.CALENDAR).current().options().get("mode") instanceof String mode
                 && !mode.equals(main.calendarView.mode().name())) {
-            main.calendarView.setMode("WEEK".equals(mode) ? CalendarView.Mode.WEEK : CalendarView.Mode.MONTH);
+            main.calendarView.setMode("WEEK".equals(mode) ? CalendarView.Mode.WEEK
+                    : "DAY".equals(mode) ? CalendarView.Mode.DAY : CalendarView.Mode.MONTH);
         } else {
             main.calendarView.refresh();
         }

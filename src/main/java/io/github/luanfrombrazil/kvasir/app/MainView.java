@@ -294,8 +294,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (saved.get(CALENDAR_HIDDEN) instanceof List<?> hidden) {
             hidden.forEach(id -> hiddenCalendars.add(String.valueOf(id)));
         }
-        if ("WEEK".equals(saved.get(CALENDAR_MODE))) {
-            calendarView.setMode(CalendarView.Mode.WEEK);
+        if ("WEEK".equals(saved.get(CALENDAR_MODE)) || "DAY".equals(saved.get(CALENDAR_MODE))) {
+            calendarView.setMode(CalendarView.Mode.valueOf(String.valueOf(saved.get(CALENDAR_MODE))));
         }
         graphView.setEditor(this);
         // What Java draws takes the colors of a new theme at once.
@@ -337,6 +337,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
         });
         calendarView.setSource(calendar);
+        calendarView.setOnRefused(text -> status.setText(text));
         calendarView.setOnModeChange(() -> {
             saveSettings();
             views.changeView(CALENDAR, view -> view.withOption("mode", calendarView.mode().name()));
@@ -383,7 +384,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 });
         io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(moduleBar);
         ai.onRunningChanged(() -> moduleBar.setPulse(AI, ai.running() ? io.github.luanfrombrazil.kvasir.ui.Palette.AI_LIVE : null));
-        day = new DayBridge(vault, dayHost(), java.time.LocalDateTime.now());
+        day = new DayBridge(vault, dayHost(), io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now());
         getChildren().add(day.board());
         homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(home.homeActions());
         searchPanel = new io.github.luanfrombrazil.kvasir.search.SearchPanel(

@@ -153,7 +153,7 @@ final class CalendarController implements CalendarSource {
         main.attempt(() -> {
             main.editor.addDate(card, time == null
                     ? io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("Data", day)
-                    : io.github.luanfrombrazil.kvasir.property.DateProperty.at("Data", day, time));
+                    : withReminder(io.github.luanfrombrazil.kvasir.property.DateProperty.at("Data", day, time)));
             main.afterEdit();
         });
     }
@@ -171,7 +171,8 @@ final class CalendarController implements CalendarSource {
         }
         main.attempt(() -> {
             Card card = main.editor.createCard(title, null);
-            main.editor.addDate(card, io.github.luanfrombrazil.kvasir.property.DateProperty.between("", day, start, end));
+            main.editor.addDate(card, withReminder(io.github.luanfrombrazil.kvasir.property.DateProperty.between("", day,
+                    start, end)));
             main.afterEdit();
         });
     }
@@ -201,8 +202,15 @@ final class CalendarController implements CalendarSource {
             Card card = main.editor.createCard(title, null);
             main.editor.addDate(card, time == null
                     ? io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("", day)
-                    : io.github.luanfrombrazil.kvasir.property.DateProperty.at("", day, time));
+                    : withReminder(io.github.luanfrombrazil.kvasir.property.DateProperty.at("", day, time)));
             main.afterEdit();
         });
+    }
+
+    /** A new date with a time gets the notice of Configurações › Calendário, when it asks for one. */
+    static io.github.luanfrombrazil.kvasir.property.DateProperty withReminder(
+            io.github.luanfrombrazil.kvasir.property.DateProperty date) {
+        int minutes = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current().reminderMinutes();
+        return minutes < 0 || date.allDay() ? date : date.withAlarms(List.of(minutes));
     }
 }

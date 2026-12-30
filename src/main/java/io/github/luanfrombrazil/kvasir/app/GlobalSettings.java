@@ -26,6 +26,7 @@ final class GlobalSettings {
     private static final String NOTE_FORMAT = "note-format";
     private static final String LATEX_ENGINE = "latex-engine";
     private static final String VIM = "vim";
+    private static final String CALENDAR = "calendar";
 
     private GlobalSettings() {
     }
@@ -41,6 +42,8 @@ final class GlobalSettings {
         NoteFormat.setPreferred(NoteFormat.byId(saved.get(NOTE_FORMAT) instanceof String format ? format : "tex"));
         TectonicCompiler.setEngine(TectonicCompiler.Engine.of(saved.get(LATEX_ENGINE)));
         NoteEditorPane.setVimOn(Boolean.TRUE.equals(saved.get(VIM)));
+        io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.set(
+                io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.fromData(saved.get(CALENDAR)));
     }
 
     /** Puts what each module has now into the settings to be saved. */
@@ -54,5 +57,6 @@ final class GlobalSettings {
         settings.put(NOTE_FORMAT, NoteFormat.preferred().id());
         settings.put(LATEX_ENGINE, TectonicCompiler.engine().name());
         settings.put(VIM, NoteEditorPane.vimOn());
+        settings.put(CALENDAR, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current().toData());
     }
 }
