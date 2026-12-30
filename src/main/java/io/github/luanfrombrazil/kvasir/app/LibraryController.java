@@ -521,7 +521,7 @@ final class LibraryController {
 
     /**
      * Flashbang!: the page stays covered in the color of the window while the user chooses to
-     * open it so, or with the page dark (the Modo Escuro of the reader).
+     * open it so, or with the page in the colors of the app (the App page of the reader).
      */
     private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         if (warning != null) {
@@ -541,8 +541,8 @@ final class LibraryController {
             warning = null;
             reader.uncover(cover);
             if ("dark".equals(answer)) {
-                // The reader keeps the choice, as from its Aa panel, and the window stays dark.
-                reader.use(reader.settings().with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK));
+                // The page of the app's own theme, as the Aa panel's App: the window stays as it is.
+                reader.use(reader.settings().with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.APP));
             } else {
                 flashAllowed.add(reader);
             }
