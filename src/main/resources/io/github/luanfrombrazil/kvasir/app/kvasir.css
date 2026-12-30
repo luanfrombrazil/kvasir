@@ -2463,6 +2463,11 @@
     -fx-padding: 12 16 12 16;
 }
 
+.theme-column {
+    -fx-text-fill: -sb-text-2;
+    -fx-font-weight: bold;
+}
+
 .settings-error {
     -fx-text-fill: -sb-blocked;
 }

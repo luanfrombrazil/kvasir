@@ -95,6 +95,21 @@ public final class Themes {
         return contrast ? Set.of(theme.id, CONTRAST) : Set.of(theme.id);
     }
 
+    /**
+     * The themes as Aparência shows them, a row each: the light one and its dark equivalent side
+     * by side, null where one has none (Sépia has no dark one, Frappé no light one). The
+     * Customizado is not here: it goes under them.
+     */
+    public static List<Theme[]> pairs() {
+        return List.of(new Theme[]{Theme.LIGHT, Theme.DARK}, new Theme[]{Theme.SEPIA, null},
+                new Theme[]{Theme.CATPPUCCIN_LATTE, Theme.CATPPUCCIN_MOCHA},
+                new Theme[]{null, Theme.CATPPUCCIN_FRAPPE}, new Theme[]{null, Theme.CATPPUCCIN_MACCHIATO},
+                new Theme[]{Theme.GRUVBOX_LIGHT, Theme.GRUVBOX}, new Theme[]{Theme.NORD_LIGHT, Theme.NORD},
+                new Theme[]{Theme.SOLARIZED_LIGHT, Theme.SOLARIZED_DARK},
+                new Theme[]{Theme.TOKYO_NIGHT_DAY, Theme.TOKYO_NIGHT},
+                new Theme[]{null, Theme.TOKYO_NIGHT_STORM}, new Theme[]{null, Theme.TOKYO_NIGHT_MOON});
+    }
+
     /** The colors of the theme as Java draws them, with the user's style sheet for the Customizado. */
     public static Map<String, javafx.scene.paint.Color> colors(Theme theme, boolean contrast) {
         String css = Palette.stylesheet();

@@ -298,23 +298,26 @@ final class SettingsPages {
 
     /** The theme, picked from its picture, and high contrast for any of them. */
     static VBox appearancePage(List<Node> more, Runnable changed) {
-        FlowPane themes = new FlowPane(14, 14);
-        themes.setPrefWrapLength(420);
+        javafx.scene.layout.GridPane themes = new javafx.scene.layout.GridPane(14, 14);
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             themes.getChildren().clear();
-            for (var theme : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
-                var colors = io.github.luanfrombrazil.kvasir.ui.Themes.colors(theme,
-                        io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
-                VBox box = swatch(theme.label, Palette.hex(colors.get("-sb-deep")), Palette.hex(colors.get("-sb-panel")),
-                        theme == io.github.luanfrombrazil.kvasir.ui.Themes.theme());
-                box.setOnMouseClicked(e -> {
-                    io.github.luanfrombrazil.kvasir.ui.Themes.use(theme, io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
-                    changed.run();
-                    fill[0].run();
-                });
-                themes.getChildren().add(box);
+            Label light = new Label("Claros");
+            Label dark = new Label("Escuros");
+            light.getStyleClass().add("theme-column");
+            dark.getStyleClass().add("theme-column");
+            themes.add(light, 0, 0);
+            themes.add(dark, 1, 0);
+            int row = 1;
+            for (var pair : io.github.luanfrombrazil.kvasir.ui.Themes.pairs()) {
+                for (int column = 0; column < 2; column++) {
+                    if (pair[column] != null) {
+                        themes.add(themeSwatch(pair[column], changed, fill), column, row);
+                    }
+                }
+                row++;
             }
+            themes.add(themeSwatch(io.github.luanfrombrazil.kvasir.ui.Themes.Theme.CUSTOM, changed, fill), 0, row);
         };
         fill[0].run();
         CheckBox contrast = new CheckBox();
@@ -331,6 +334,20 @@ final class SettingsPages {
                 })));
         page.getChildren().addAll(more);
         return page;
+    }
+
+    private static VBox themeSwatch(io.github.luanfrombrazil.kvasir.ui.Themes.Theme theme, Runnable changed,
+                                    Runnable[] fill) {
+        var colors = io.github.luanfrombrazil.kvasir.ui.Themes.colors(theme,
+                io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
+        VBox box = swatch(theme.label, Palette.hex(colors.get("-sb-deep")), Palette.hex(colors.get("-sb-panel")),
+                theme == io.github.luanfrombrazil.kvasir.ui.Themes.theme());
+        box.setOnMouseClicked(e -> {
+            io.github.luanfrombrazil.kvasir.ui.Themes.use(theme, io.github.luanfrombrazil.kvasir.ui.Themes.contrast());
+            changed.run();
+            fill[0].run();
+        });
+        return box;
     }
 
     private static VBox swatch(String name, String side, String body, boolean chosen) {
