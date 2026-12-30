@@ -414,7 +414,9 @@ final class LibraryController {
                 main.saveSettings();
                 var reader = readers.get(id);
                 if (reader != null && main.workspaceCenter() == reader) {
-                    showPage(reader);
+                    // Chosen in the Aa panel by the user: never asked about, now or when shown again.
+                    flashAllowed.add(reader);
+                    showPage(reader, false);
                 }
             }
 
@@ -509,6 +511,11 @@ final class LibraryController {
      * Whether the reader would show a light page all at once in a dark window: the transition
      * off and the user asked to be warned in Aparência.
      */
+    /** Whether the Flashbang! asks: only for a book being put on screen, light in a dark window, not let yet. */
+    static boolean warns(boolean shown, boolean flashes, boolean allowed) {
+        return shown && flashes && !allowed;
+    }
+
     private boolean flashes(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
         var scene = main.getScene();
         if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
@@ -547,13 +554,20 @@ final class LibraryController {
                 flashAllowed.add(reader);
             }
             if (main.workspaceCenter() == reader) {
-                showPage(reader);
+                showPage(reader, false);
             }
         });
     }
 
-    void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
-        if (reader != null && flashes(reader) && !flashAllowed.contains(reader)) {
+    /**
+     * The window takes the page's theme; a book being shown (opened, its tab chosen, the Estante
+     * come back to it) may first ask the Flashbang!. A change of the page in the Aa panel, or of
+     * the app's theme, never asks.
+     *
+     * @param shown whether the reader is being put on screen now
+     */
+    void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader, boolean shown) {
+        if (reader != null && warns(shown, flashes(reader), flashAllowed.contains(reader))) {
             warnFlash(reader);
             return;
         }
