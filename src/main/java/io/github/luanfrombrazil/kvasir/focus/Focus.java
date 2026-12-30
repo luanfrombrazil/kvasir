@@ -4,8 +4,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.paint.Color;
-import javafx.stage.Popup;
-import javafx.stage.PopupWindow;
+import io.github.luanfrombrazil.kvasir.ui.ScenePopup;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -38,7 +37,7 @@ public final class Focus {
     private final FocusStore store;
     private final Host host;
     private final FocusMenu menu;
-    private final Popup popup = new Popup();
+    private final ScenePopup popup;
     private FocusSettings settings = FocusSettings.DEFAULT;
     private FocusSession session;
 
@@ -79,9 +78,7 @@ public final class Focus {
             }
 
         });
-        menu.getStyleClass().add("root");
-        popup.setAutoHide(true);
-        popup.getContent().setAll(menu);
+        popup = new ScenePopup(menu);
     }
 
     /** The choices kept for the next sessions. */
@@ -131,11 +128,9 @@ public final class Focus {
             return;
         }
         refresh();
-        menu.getStylesheets().setAll(button.getScene().getStylesheets());
-        Bounds box = button.localToScreen(button.getBoundsInLocal());
-        popup.setAnchorLocation(barOnRight ? PopupWindow.AnchorLocation.CONTENT_BOTTOM_RIGHT
-                : PopupWindow.AnchorLocation.CONTENT_BOTTOM_LEFT);
-        popup.show(button, barOnRight ? box.getMinX() - 8 : box.getMaxX() + 8, box.getCenterY() + 9);
+        // Drawn inside the window, with the window's theme and a shadow that shows under XWayland too.
+        Bounds box = button.localToScene(button.getBoundsInLocal());
+        popup.show(button, barOnRight ? box.getMinX() - 8 : box.getMaxX() + 8, box.getCenterY() + 9, barOnRight);
         // No field starts selected.
         menu.requestFocus();
     }

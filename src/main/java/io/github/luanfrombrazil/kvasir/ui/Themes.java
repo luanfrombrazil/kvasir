@@ -235,6 +235,14 @@ public final class Themes {
         }
         clear(root);
         root.getStyleClass().addAll(classes(shown(scene), contrast));
+        // A popup's box that carries the .root class itself (the Novo, the IA, the dark shade)
+        // takes the theme too: without it, the .root block gives it the colors of the dark theme.
+        for (javafx.scene.Node child : root.getChildrenUnmodifiable()) {
+            if (child instanceof Parent box && box.getStyleClass().contains("root")) {
+                clear(box);
+                box.getStyleClass().addAll(classes(shown(scene), contrast));
+            }
+        }
         scene.getStylesheets().removeIf(sheet -> sheet.startsWith("data:text/css"));
         if (shown(scene) == Theme.CUSTOM && customUrl != null) {
             scene.getStylesheets().add(customUrl);
