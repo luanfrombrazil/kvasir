@@ -78,7 +78,7 @@ public final class VideoFetcher {
             }
         }
         return new VideosProperty.Video(video.url(), info.title(), info.channel(),
-                info.published() == null ? null : info.published().toString(), thumbnail, info.duration());
+                info.published() == null ? null : info.published().toString(), thumbnail, info.duration(), video.watched());
     }
 
     private static String extension(String url) {

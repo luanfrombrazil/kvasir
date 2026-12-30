@@ -82,6 +82,7 @@ final class BibliographySection implements PropertySection {
             if (found) {
                 row.setOnMouseClicked(e -> {
                     if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                        pane.host.cardUsed(pane.card);
                         pane.host.openWork(work.key());
                     }
                 });

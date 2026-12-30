@@ -83,6 +83,10 @@ public interface GraphEditor {
     default void openInnerGraph(String cardId) {
     }
 
+    /** A video or a book of the card was opened from it: a card without tasks is started. */
+    default void cardUsed(String cardId) {
+    }
+
     /** A click on a line of the open card that leads somewhere, such as a video: it opens in the browser. */
     default void openLink(String url) {
     }

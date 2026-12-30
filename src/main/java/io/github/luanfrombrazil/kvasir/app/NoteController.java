@@ -42,7 +42,12 @@ final class NoteController {
             main.noteEditor = new NoteEditorPane(() -> main.vault.notePath(card), main.vault.cacheFolder(card),
                     main.editor.track()::preamble, card::title, () -> linkTargets(card), this::closeNoteEditor);
             main.noteEditor.setCitations(() -> citations(card));
-            main.noteEditor.setOnSaved(main.media::scheduleRelated);
+            Track writing = main.editor.track();
+            main.noteEditor.setOnSaved(() -> {
+                main.media.scheduleRelated();
+                // Writing the note starts a card without tasks.
+                main.cardUsed(writing, card);
+            });
             main.noteEditor.setOnNoteLink(this::openNoteNamed);
             main.noteEditor.setOnOpenLink(main::openLink);
             Track track = main.editor.track();

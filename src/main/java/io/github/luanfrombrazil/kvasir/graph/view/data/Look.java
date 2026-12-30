@@ -15,8 +15,17 @@ public interface Look {
 
     Topic TOPIC = new Topic();
 
-    /** The plain card, with the state stripe. */
-    record Topic() implements Look {
+    /**
+     * The plain card, with the state stripe.
+     *
+     * @param done for a card with a state and no tasks, whether it is done, drawn as the check that
+     *             finishes it; null for a card that has no check
+     */
+    record Topic(Boolean done) implements Look {
+
+        public Topic() {
+            this(null);
+        }
     }
 
     /**

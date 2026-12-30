@@ -346,7 +346,10 @@ final class TrackGraphBridge {
             return ContainerLook.container(track, card, context);
         }
         return switch (shape(track, card)) {
-            case TOPIC -> Look.TOPIC;
+            // Without tasks to tick, the check finishes it, as on the Vídeo and the Atividade.
+            case TOPIC -> card.property(StateProperty.class).isPresent()
+                    && card.property(TasksProperty.class).map(t -> t.tasks().isEmpty()).orElse(true)
+                    ? new Look.Topic(isDone(track, card)) : Look.TOPIC;
             case CONTAINER -> ContainerLook.container(track, card, context);
             case TASK -> new Look.Task(due(card), isDone(track, card), isDone(track, card)
                     ? card.property(StateProperty.class).map(StateProperty::doneOn).orElse(null) : null);

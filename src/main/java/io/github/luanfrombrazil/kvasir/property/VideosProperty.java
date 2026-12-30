@@ -17,8 +17,14 @@ public final class VideosProperty implements Property {
      * @param published the day it was published, as yyyy-MM-dd, or null
      * @param thumbnail the file of the thumbnail in the cache, or null
      * @param duration  how long it is, such as "12:34", or null
+     * @param watched   marked as watched in the card: with every video watched, a card without tasks is done
      */
-    public record Video(String url, String title, String channel, String published, String thumbnail, String duration) {
+    public record Video(String url, String title, String channel, String published, String thumbnail, String duration,
+                        boolean watched) {
+
+        public Video(String url, String title, String channel, String published, String thumbnail, String duration) {
+            this(url, title, channel, published, thumbnail, duration, false);
+        }
 
         public Video(String url, String title, String channel, String published, String thumbnail) {
             this(url, title, channel, published, thumbnail, null);
@@ -26,6 +32,10 @@ public final class VideosProperty implements Property {
 
         public Video(String url) {
             this(url, null, null, null, null);
+        }
+
+        public Video withWatched(boolean value) {
+            return new Video(url, title, channel, published, thumbnail, duration, value);
         }
 
         /** Whether its data was already fetched. */
@@ -46,7 +56,7 @@ public final class VideosProperty implements Property {
             }
             property.videos.add(new Video(url.toString(), text(item.get("title")), text(item.get("channel")),
                     text(item.get("published")), text(item.get("thumbnail")),
-                    text(item.get("duration"))));
+                    text(item.get("duration")), Boolean.TRUE.equals(item.get("watched"))));
         }
         return property;
     }
@@ -57,6 +67,15 @@ public final class VideosProperty implements Property {
 
     public List<Video> videos() {
         return videos;
+    }
+
+    public void setWatched(int index, boolean watched) {
+        videos.set(index, videos.get(index).withWatched(watched));
+    }
+
+    /** Whether there are videos and every one is watched. */
+    public boolean allWatched() {
+        return !videos.isEmpty() && videos.stream().allMatch(Video::watched);
     }
 
     /** A pasted link; the data comes later. */
@@ -80,6 +99,9 @@ public final class VideosProperty implements Property {
             put(item, "published", video.published());
             put(item, "thumbnail", video.thumbnail());
             put(item, "duration", video.duration());
+            if (video.watched()) {
+                item.put("watched", true);
+            }
             items.add(item);
         }
         return Map.of("items", items);

@@ -969,6 +969,41 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         }, false);
     }
 
+    /**
+     * A card without tasks used its videos, its books or its note: the state follows them
+     * ({@link StateRules#sourcesChanged}), as an edit that can be undone; nothing when it would not change.
+     *
+     * @return whether the state changed
+     */
+    public boolean followSources(Card card, boolean started, java.util.function.Function<String, Boolean> bookRead)
+            throws IOException {
+        StateProperty state = card.property(StateProperty.class).orElse(null);
+        if (state == null) {
+            return false;
+        }
+        String option = state.optionId();
+        String previous = state.previousOptionId();
+        boolean changes = !StateRules.sourcesChanged(track, card, started, bookRead).isEmpty();
+        state.setOptionId(option);
+        state.setPreviousOptionId(previous);
+        if (changes) {
+            editCard(card, c -> StateRules.sourcesChanged(track, c, started, bookRead), false);
+        }
+        return changes;
+    }
+
+    /** A video of the card marked watched, or no longer; with the last one, a card without tasks is done. One step. */
+    public void watchVideo(Card card, int index, boolean watched, java.util.function.Function<String, Boolean> bookRead)
+            throws IOException {
+        beginTogether();
+        try {
+            change(card, PropertyKind.VIDEOS, p -> p.setWatched(index, watched));
+            followSources(card, false, bookRead);
+        } finally {
+            endTogether();
+        }
+    }
+
     /** The first task gives the card its tasks and its progress bar; nothing is added before that. */
     public void addTask(Card card, String text) throws IOException {
         add(card, PropertyKind.TASKS, p -> p.add(text));

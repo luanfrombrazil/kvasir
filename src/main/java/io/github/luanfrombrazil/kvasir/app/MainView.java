@@ -2538,6 +2538,45 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }));
     }
 
+    /** A video or a book of the card was opened from the graph: a card without tasks is started. */
+    @Override
+    public void cardUsed(String cardId) {
+        locate(cardId).ifPresent(where -> cardUsed(where.track(), where.card()));
+    }
+
+    /** Its video, its book or its note was used: a card without tasks follows them (StateRules.sourcesChanged). */
+    void cardUsed(Track track, Card card) {
+        attempt(() -> {
+            if (editorFor(track).followSources(card, true, this::bookRead)) {
+                afterEdit();
+            }
+        });
+    }
+
+    /** A book of the Biblioteca was read to the end: the cards without tasks that have it may be done. */
+    void bookFinished(String key) {
+        attempt(() -> {
+            boolean changed = false;
+            for (Track track : explorerPane.tracksAndInbox()) {
+                for (Card card : CardTree.all(track.cards())) {
+                    boolean cites = card.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+                            .map(b -> b.works().stream().anyMatch(w -> w.key().equals(key))).orElse(false);
+                    if (cites) {
+                        changed |= editorFor(track).followSources(card, false, this::bookRead);
+                    }
+                }
+            }
+            if (changed) {
+                afterEdit();
+            }
+        });
+    }
+
+    /** For a key of the bibliography: whether the book is read to the end, or null when it is not in the Biblioteca. */
+    Boolean bookRead(String key) {
+        return library.libraryItem(key).isPresent() ? library.isRead(key) : null;
+    }
+
     /** A dot at the foot of the expanded Nota (D-106): the note takes that color. */
     @Override
     public void noteColorChosen(String cardId, int index) {
@@ -2848,6 +2887,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 @Override
                 public void openWork(String key) {
                     notes.openWork(key);
+                }
+
+                @Override
+                public void cardUsed(Card card) {
+                    locate(card.id()).ifPresent(where -> MainView.this.cardUsed(where.track(), where.card()));
+                }
+
+                @Override
+                public java.util.function.Function<String, Boolean> bookRead() {
+                    return MainView.this::bookRead;
                 }
 
                 @Override

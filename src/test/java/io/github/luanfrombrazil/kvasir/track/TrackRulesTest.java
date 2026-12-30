@@ -234,6 +234,63 @@ class TrackRulesTest {
         assertEquals("studying", state(module));
     }
 
+    private static void withVideos(Card card, boolean... watched) {
+        io.github.luanfrombrazil.kvasir.property.VideosProperty videos = new io.github.luanfrombrazil.kvasir.property.VideosProperty();
+        for (boolean each : watched) {
+            videos.videos().add(new io.github.luanfrombrazil.kvasir.property.VideosProperty.Video("https://youtu.be/x")
+                    .withWatched(each));
+        }
+        card.properties().add(videos);
+    }
+
+    private static void withBooks(Card card, String... keys) {
+        io.github.luanfrombrazil.kvasir.property.BibliographyProperty works = new io.github.luanfrombrazil.kvasir.property.BibliographyProperty();
+        for (String key : keys) {
+            works.works().add(new io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work(key, key, "Autor", false));
+        }
+        card.properties().add(works);
+    }
+
+    @Test
+    void openingWhatACardWithoutTasksHasStartsIt() {
+        Card a = card("a", "available");
+        withVideos(a, false);
+        StateRules.sourcesChanged(track, a, false, key -> null);
+        assertEquals("available", state(a));
+        StateRules.sourcesChanged(track, a, true, key -> null);
+        assertEquals("studying", state(a));
+    }
+
+    @Test
+    void everyVideoWatchedAndEveryBookReadFinishesACardWithoutTasks() {
+        Card a = card("a", "available");
+        withVideos(a, true, false);
+        withBooks(a, "stewart.pdf", "falta.pdf");
+        // The one not in the Biblioteca does not count.
+        java.util.function.Function<String, Boolean> read = key -> key.equals("stewart.pdf") ? true : null;
+        StateRules.sourcesChanged(track, a, false, read);
+        assertEquals("studying", state(a), "one video watched starts it");
+        a.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElseThrow().setWatched(1, true);
+        StateRules.sourcesChanged(track, a, false, read);
+        assertEquals("done", state(a));
+        a.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class).orElseThrow().setWatched(1, false);
+        StateRules.sourcesChanged(track, a, false, read);
+        assertEquals("done", state(a), "nothing reopens it");
+    }
+
+    @Test
+    void cardsWithTasksOrBlockedDoNotFollowTheirVideos() {
+        Card withTasks = card("a", "available");
+        withTasks(withTasks, false);
+        withVideos(withTasks, true);
+        Card blocked = card("b", "blocked");
+        withVideos(blocked, true);
+        StateRules.sourcesChanged(track, withTasks, true, key -> null);
+        StateRules.sourcesChanged(track, blocked, true, key -> null);
+        assertEquals("available", state(withTasks));
+        assertEquals("blocked", state(blocked));
+    }
+
     @Test
     void deletedOptionLeavesTheCardAlone() {
         card("a", "available");

@@ -975,6 +975,8 @@ stateDiagram-v2
 - Quando um card fica **Concluído**, os que dependem dele são reavaliados e saem de Bloqueado para o **estado que tinham antes** do bloqueio (ou Disponível, se nasceram bloqueados).
 - **Quando reavaliar:** ao editar no app, ao abrir o app e quando um arquivo muda por fora.
 - Um card **Bloqueado com 100% das tarefas** continua Bloqueado até as dependências serem concluídas.
+- Um card **sem tarefas** (30/12/2026) tem um ✓ no cabeçalho, como o Vídeo e a Atividade, que o conclui. O estado também segue o que ele tem: abrir um vídeo ou um livro dele, ou escrever a nota, o põe Em andamento; com todos os vídeos marcados como assistidos (a caixa na seção Vídeos do editor) e todos os livros da Biblioteca dele lidos até o fim no leitor, ele fica Concluído. Um livro que não está na Biblioteca não conta. Nada disso reabre um card, e um card Bloqueado espera.
+- Um **Módulo** fica Concluído quando todos os cards de dentro estão concluídos (e as tarefas dele, se tiver).
 - Nas mudanças automáticas, o app usa a **primeira opção** da categoria, na ordem do usuário.
 - Um card **sem a propriedade Estado** não bloqueia ninguém.
 - Os cards de um **grafo interno herdam** o bloqueio do card pai.

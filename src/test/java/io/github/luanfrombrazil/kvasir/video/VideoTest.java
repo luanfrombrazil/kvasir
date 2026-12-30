@@ -55,6 +55,7 @@ class VideoTest {
         videos.videos().add(new VideosProperty.Video("https://youtu.be/dQw4w9WgXcQ"));
         videos.videos().add(new VideosProperty.Video("https://youtu.be/aaaaaaaaaaa", "Título", "Canal", "2021-03-12",
                 "aaaaaaaaaaa.jpg"));
+        videos.setWatched(1, true);
         VideosProperty read = (VideosProperty) Properties.fromData(videos.kind(), videos.toData()).orElseThrow();
         assertEquals(videos.videos(), read.videos());
         assertFalse(read.videos().getFirst().known());
