@@ -109,7 +109,7 @@ final class TaskPainter implements ShapePainter {
             g.fillOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
             pen.check(circleX, circleY, 7 * e, Palette.TEXT, Math.max(1, 1.4 * e));
         } else {
-            g.setStroke(hovered ? Palette.DONE : late ? ExpandedActivity.OVERDUE : Palette.TEXT_2);
+            g.setStroke(hovered ? Palette.DONE : late ? Palette.BLOCKED : Palette.TEXT_2);
             g.setLineWidth(Math.max(1, 1.2 * e));
             g.strokeOval(circleX - radius, circleY - radius, 2 * radius, 2 * radius);
         }
@@ -139,7 +139,7 @@ final class TaskPainter implements ShapePainter {
      */
     private static void tornStub(Pen pen, Look.Task look, String id, boolean late, double x, double y, double h,
                                  double r, double n, double e, boolean details) {
-        Color tint = late ? ExpandedActivity.OVERDUE : Palette.DONE;
+        Color tint = late ? Palette.BLOCKED : Palette.DONE;
         GraphicsContext g = pen.g();
         double stubW = STUB * e;
         double stubH = h - 6 * e;

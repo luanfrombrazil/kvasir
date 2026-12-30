@@ -13,8 +13,6 @@ import java.util.List;
 /** The analog clock of the session: focus and breaks around it, each hour a ring further in. */
 final class FocusClock extends Canvas {
 
-    static final Color FOCUS = Palette.ACCENT;
-    static final Color BREAK = Palette.BREAK;
     /** The clock is drawn on a 200 by 200 grid, scaled to its size on screen. */
     private static final double SIZE = 200;
     /** Its size on screen, in the scale of the app's other menus. */
@@ -56,7 +54,7 @@ final class FocusClock extends Canvas {
                 }
                 g.setLineCap(StrokeLineCap.BUTT);
                 g.setLineWidth(width);
-                arc(g, at, to, EDGE - width / 2 - turn * pitch, block.focus() ? FOCUS : BREAK, ahead, to == end);
+                arc(g, at, to, EDGE - width / 2 - turn * pitch, block.focus() ? Palette.ACCENT : Palette.BREAK, ahead, to == end);
                 at = to;
             }
             from = end;

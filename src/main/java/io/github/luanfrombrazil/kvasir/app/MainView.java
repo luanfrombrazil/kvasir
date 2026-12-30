@@ -305,6 +305,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             graphView.drawNow();
             refreshExplorerView();
             refreshHome();
+            // The other views put some colors of the theme in by hand: they are made again with the new ones.
+            if (editor != null) {
+                showLevel(false);
+            }
+            if (cardEditor != null && cardEditor.card() != null) {
+                cardEditor.refresh();
+            }
+            calendarView.refresh();
             library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::appThemeChanged);
             library.showPage(workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader
                     ? reader : null, false);

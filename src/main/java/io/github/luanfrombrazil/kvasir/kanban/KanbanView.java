@@ -174,7 +174,7 @@ public final class KanbanView extends ScrollPane {
         HBox meta = new HBox(10);
         meta.setAlignment(Pos.CENTER_LEFT);
         if (!card.typeName().isEmpty()) {
-            Label type = new Label(card.typeName(), Icons.icon("course", 13));
+            Label type = new Label(card.typeName(), Icons.icon(card.typeIcon() == null ? "course" : card.typeIcon(), 13));
             type.getStyleClass().add("card-meta");
             type.setGraphicTextGap(6);
             meta.getChildren().add(type);
