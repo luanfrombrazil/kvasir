@@ -113,6 +113,7 @@
     -sb-link: #8f7fd1;                          /* files and the dashed links to them */
     -sb-proposal: #2bb3a3;                      /* what the AI proposed (M-15), apart from the states */
     -sb-proposal-tint: rgba(43, 179, 163, 0.12);
+    -sb-on-proposal: #0f2a27;                   /* text on a proposal, such as Aceitar tudo */
     -sb-author: #e8892b;                        /* the suggestions of a track's author (G-4) */
     -sb-author-tint: rgba(232, 137, 43, 0.12);
     -sb-ai-live: #f0882e;                       /* the ring that pulses around the robot while the MCP server is on */
@@ -157,6 +158,9 @@
  */
 .root.light,
 .root.sepia {
+    -sb-proposal: #167a70;                      /* the teal darker, to be read on the light paper */
+    -sb-proposal-tint: rgba(22, 122, 112, 0.12);
+    -sb-on-proposal: #ffffff;
     -sb-app: #f7f8fa;
     -sb-deep: #eceef1;
     -sb-panel: #ffffff;
@@ -256,6 +260,7 @@
     -sb-text-2: #e6e6e6;
     -sb-text-3: #c8c8c8;
     -sb-accent: #4c95ff;
+    -sb-on-color: #000000;                      /* black on the bright accent and states, as white was too faint */
     -sb-column: #000000;
     -sb-hover: #262626;
     -sb-grid: #5a5a5a;
@@ -347,6 +352,7 @@
 
 /* Catppuccin Latte, the light one. */
 .root.catppuccin-latte {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #eff1f5;
     -sb-deep: #e6e9ef;
     -sb-panel: #f4f5f8;
@@ -376,7 +382,7 @@
     -sb-play: #5c5f77;
     -sb-key-edge: #bcc0cc;
     -sb-danger-surface: #f6d6dc;
-    -sb-code-keyword: #fe640b;
+    -sb-code-keyword: #da5609;
     -sb-code-structure: #179299;
     -sb-code-math: #40a02b;
     -sb-code-literal: #8839ef;
@@ -418,6 +424,7 @@
 
 /* Catppuccin Mocha, the dark one. */
 .root.catppuccin-mocha {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #1e1e2e;
     -sb-deep: #181825;
     -sb-panel: #232336;
@@ -478,6 +485,7 @@
 
 /* Gruvbox, dark. */
 .root.gruvbox {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #282828;
     -sb-deep: #1d2021;
     -sb-panel: #32302f;
@@ -625,6 +633,7 @@
 
 /* Catppuccin Frappé, dark. */
 .root.catppuccin-frappe {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #303446;
     -sb-deep: #292c3c;
     -sb-panel: #353a4e;
@@ -637,7 +646,7 @@
     -sb-hover: #414559;
     -sb-text: #c6d0f5;
     -sb-text-2: #a5adce;
-    -sb-text-3: #838ba7;
+    -sb-text-3: #8f97b0;
     -sb-accent: #8caaee;
     -sb-accent-hover: #a4bcf2;
     -sb-blocked: #e78284;
@@ -685,6 +694,7 @@
 
 /* Catppuccin Macchiato, dark. */
 .root.catppuccin-macchiato {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #24273a;
     -sb-deep: #1e2030;
     -sb-panel: #2a2e44;
@@ -745,6 +755,7 @@
 
 /* Gruvbox, light. */
 .root.gruvbox-light {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #fbf1c7;
     -sb-deep: #f2e5bc;
     -sb-panel: #f9f5d7;
@@ -816,6 +827,7 @@
 
 /* Nord, dark (Polar Night). */
 .root.nord {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #2e3440;
     -sb-deep: #292e39;
     -sb-panel: #333a47;
@@ -831,7 +843,7 @@
     -sb-text-3: #9aa3b5;
     -sb-accent: #88c0d0;
     -sb-accent-hover: #9fcfdc;
-    -sb-blocked: #bf616a;
+    -sb-blocked: #c56f77;
     -sb-available: #ebcb8b;
     -sb-doing: #88c0d0;
     -sb-done: #a3be8c;
@@ -876,6 +888,7 @@
 
 /* Nord, light (Snow Storm). */
 .root.nord-light {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #eceff4;
     -sb-deep: #e5e9f0;
     -sb-panel: #f2f4f8;
@@ -894,7 +907,7 @@
     -sb-blocked: #bf616a;
     -sb-available: #c59b3c;
     -sb-doing: #5e81ac;
-    -sb-done: #7d9a62;
+    -sb-done: #748f5b;
     -sb-on-color: #ffffff;
     -sb-on-color-dim: rgba(255, 255, 255, 0.85);
     -sb-hover-veil: rgba(0, 0, 0, 0.06);
@@ -905,8 +918,8 @@
     -sb-play: #3b4252;
     -sb-key-edge: #c9d0dc;
     -sb-danger-surface: #f1d9dc;
-    -sb-code-keyword: #d08770;
-    -sb-code-structure: #5f9a99;
+    -sb-code-keyword: #af715e;
+    -sb-code-structure: #558988;
     -sb-code-math: #7d9a62;
     -sb-code-literal: #b48ead;
     -sb-code-link: #5e81ac;
@@ -929,7 +942,7 @@
     -sb-calendar-fallback: #5e81ac;
     -sb-star: #c59b3c;
     -sb-break: #7d9a62;
-    -sb-proposal: #5f9a99;
+    -sb-proposal: #457574;
     -sb-author: #d08770;
     -sb-ai-live: #d08770;
     -sb-shadow: rgba(0, 0, 0, 0.18);
@@ -947,6 +960,7 @@
 
 /* Solarized, dark. */
 .root.solarized-dark {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #002b36;
     -sb-deep: #00252e;
     -sb-panel: #04303c;
@@ -959,7 +973,7 @@
     -sb-hover: #073642;
     -sb-text: #93a1a1;
     -sb-text-2: #839496;
-    -sb-text-3: #657b83;
+    -sb-text-3: #6d8289;
     -sb-accent: #268bd2;
     -sb-accent-hover: #3b9ad9;
     -sb-blocked: #dc322f;
@@ -1007,6 +1021,7 @@
 
 /* Solarized, light. */
 .root.solarized-light {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #fdf6e3;
     -sb-deep: #eee8d5;
     -sb-panel: #fffaeb;
@@ -1019,7 +1034,7 @@
     -sb-hover: #eee8d5;
     -sb-text: #586e75;
     -sb-text-2: #657b83;
-    -sb-text-3: #839496;
+    -sb-text-3: #5f757d;
     -sb-accent: #268bd2;
     -sb-accent-hover: #3b9ad9;
     -sb-blocked: #dc322f;
@@ -1037,7 +1052,7 @@
     -sb-key-edge: #d6cfb8;
     -sb-danger-surface: #f6dcd0;
     -sb-code-keyword: #cb4b16;
-    -sb-code-structure: #2aa198;
+    -sb-code-structure: #258e86;
     -sb-code-math: #859900;
     -sb-code-literal: #6c71c4;
     -sb-code-link: #268bd2;
@@ -1078,6 +1093,7 @@
 
 /* Tokyo Night. */
 .root.tokyo-night {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #1a1b26;
     -sb-deep: #16161e;
     -sb-panel: #1f2030;
@@ -1138,6 +1154,7 @@
 
 /* Tokyo Night Storm. */
 .root.tokyo-night-storm {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #24283b;
     -sb-deep: #1f2335;
     -sb-panel: #292e42;
@@ -1150,7 +1167,7 @@
     -sb-hover: #2f3549;
     -sb-text: #c0caf5;
     -sb-text-2: #a9b1d6;
-    -sb-text-3: #737aa2;
+    -sb-text-3: #7a81a7;
     -sb-accent: #7aa2f7;
     -sb-accent-hover: #91b3f8;
     -sb-blocked: #f7768e;
@@ -1198,6 +1215,7 @@
 
 /* Tokyo Night Moon. */
 .root.tokyo-night-moon {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #222436;
     -sb-deep: #1e2030;
     -sb-panel: #272a3f;
@@ -1258,6 +1276,7 @@
 
 /* Tokyo Night Day, light. */
 .root.tokyo-night-day {
+    -sb-on-proposal: -sb-on-color;
     -sb-app: #e1e2e7;
     -sb-deep: #d6d8df;
     -sb-panel: #e9e9ed;
@@ -1270,7 +1289,7 @@
     -sb-hover: #d0d5e3;
     -sb-text: #3760bf;
     -sb-text-2: #6172b0;
-    -sb-text-3: #848cb5;
+    -sb-text-3: #6575b0;
     -sb-accent: #2e7de9;
     -sb-accent-hover: #4a8eec;
     -sb-blocked: #f52a65;
@@ -1288,7 +1307,7 @@
     -sb-key-edge: #c4c8da;
     -sb-danger-surface: #f5d0db;
     -sb-code-keyword: #b15c00;
-    -sb-code-structure: #118c74;
+    -sb-code-structure: #10856e;
     -sb-code-math: #587539;
     -sb-code-literal: #9854f1;
     -sb-code-link: #2e7de9;
@@ -5677,7 +5696,7 @@
 
 .proposal-accept {
     -fx-background-color: -sb-proposal;
-    -fx-text-fill: -sb-on-color;
+    -fx-text-fill: -sb-on-proposal;
     -fx-background-radius: 12;
     -fx-padding: 2 8 2 8;
 }

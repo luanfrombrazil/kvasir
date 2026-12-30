@@ -10,13 +10,20 @@ import javafx.scene.paint.Color;
  * @param inError    the system's error state (D-61)
  * @param dateLabel  the card's next date, as "Prova 1 · 28/11", or empty
  * @param module     a card that holds others: drawn as a pile, as the Módulo of the graph
+ * @param typeIcon   the icon of the card's type, beside its name; null for the course icon
  */
 public record KanbanCard(String id, String title, Color stateColor, String typeName, double progress,
                          boolean showsProgress, int tasksDone, int tasksTotal, boolean inError, String dateLabel,
-                         boolean module) {
+                         boolean module, String typeIcon) {
+
+    public KanbanCard(String id, String title, Color stateColor, String typeName, double progress,
+                      boolean showsProgress, int tasksDone, int tasksTotal, boolean inError, String dateLabel,
+                      boolean module) {
+        this(id, title, stateColor, typeName, progress, showsProgress, tasksDone, tasksTotal, inError, dateLabel, module, null);
+    }
 
     public KanbanCard(String id, String title, Color stateColor, String typeName, double progress,
                       boolean showsProgress, int tasksDone, int tasksTotal, boolean inError, String dateLabel) {
-        this(id, title, stateColor, typeName, progress, showsProgress, tasksDone, tasksTotal, inError, dateLabel, false);
+        this(id, title, stateColor, typeName, progress, showsProgress, tasksDone, tasksTotal, inError, dateLabel, false, null);
     }
 }

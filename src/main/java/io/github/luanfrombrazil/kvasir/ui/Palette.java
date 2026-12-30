@@ -140,6 +140,19 @@ public final class Palette {
         return color;
     }
 
+    /**
+     * The variable that gives this color in the theme shown now, out of those asked in order, or
+     * null: what is drawn in it can be written as the variable, to follow a change of theme.
+     */
+    public static String variableOf(Color color, java.util.List<String> variables) {
+        for (String variable : variables) {
+            if (color.equals(COLORS.get(variable))) {
+                return variable;
+            }
+        }
+        return null;
+    }
+
     /** The same color with another opacity. */
     public static Color alpha(Color color, double opacity) {
         return Color.color(color.getRed(), color.getGreen(), color.getBlue(), opacity);

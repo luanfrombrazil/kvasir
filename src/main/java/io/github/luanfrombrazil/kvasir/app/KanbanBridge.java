@@ -169,7 +169,8 @@ final class KanbanBridge {
         return new KanbanCard(card.id(), card.title(), TrackGraphBridge.color(track, card), typeName(track, card),
                 TrackGraphBridge.progress(track, card, total, done), card.property(ProgressProperty.class).isPresent(),
                 done, total, TrackGraphBridge.inError(track, card, noteText), nextDate(card, java.time.LocalDate.now()),
-                TrackGraphBridge.shape(track, card) == io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER);
+                TrackGraphBridge.shape(track, card) == io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER,
+                io.github.luanfrombrazil.kvasir.card.CardShape.icon(TrackGraphBridge.shape(track, card)));
     }
 
     /** The first date from today on, or the latest one when all have passed: "Prova 1 · 28/11". */

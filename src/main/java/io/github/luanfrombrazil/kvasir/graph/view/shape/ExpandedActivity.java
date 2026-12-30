@@ -42,7 +42,6 @@ final class ExpandedActivity implements ExpandedForm {
     private static final double DONE_MIN = 180;
     private static final int DONE_TASKS = 4;
     private static final double DONE_ROW = 24;
-    static final Color OVERDUE = Palette.BLOCKED;
 
     @Override
     public double[] size(CardData card) {
@@ -327,7 +326,7 @@ final class ExpandedActivity implements ExpandedForm {
         double h = f.h();
         double r = Math.max(3, 14 * e);
         double n = NOTCH * e;
-        Color green = late ? OVERDUE : Palette.DONE;
+        Color green = late ? Palette.BLOCKED : Palette.DONE;
 
         // The stub, torn off and a little tilted, stamped ENTREGUE (or crumpled and stamped VENCIDA).
         double stubW = DONE_STUB * e;
@@ -469,10 +468,10 @@ final class ExpandedActivity implements ExpandedForm {
             }
         }
         g.restore();
-        g.setStroke(Palette.alpha(OVERDUE, 0.55));
+        g.setStroke(Palette.alpha(Palette.BLOCKED, 0.55));
         g.setLineWidth(1);
         edge.stroke(g);
-        g.setStroke(Palette.alpha(OVERDUE, 0.75));
+        g.setStroke(Palette.alpha(Palette.BLOCKED, 0.75));
         g.setLineDashes(Math.max(2, 3 * e), Math.max(2, 3 * e));
         g.strokeLine(w, n + 3 * e, w, h - n - 3 * e);
         g.setLineDashes((double[]) null);

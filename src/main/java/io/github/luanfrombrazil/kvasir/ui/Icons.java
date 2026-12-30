@@ -20,6 +20,11 @@ public final class Icons {
 
     public static final Color DEFAULT = Palette.TEXT_2;
 
+    /** The colors, besides those of the text, that an icon can be drawn in and still follow the theme. */
+    private static final List<String> THEMED = List.of("-sb-accent", "-sb-done", "-sb-blocked", "-sb-doing",
+            "-sb-available", "-sb-play", "-sb-star", "-sb-star-off", "-sb-proposal", "-sb-author", "-sb-kind",
+            "-sb-no-state", "-sb-lost-state", "-sb-late", "-sb-today", "-sb-link", "-sb-on-color");
+
     /** Icons of the bars (tabs, tool buttons), as in IntelliJ's New UI. */
     public static final double TOOLBAR = 16;
     /** The glyphs of minimize, maximize, restore and close, as in Windows 11. */
@@ -209,6 +214,12 @@ public final class Icons {
                 shape.getStyleClass().add("icon-text");
             } else if (color.equals(Palette.TEXT_3)) {
                 shape.getStyleClass().add("icon-faint");
+            } else {
+                // A color of a state or of an accent follows the theme too, as its variable.
+                String variable = color instanceof Color plain ? Palette.variableOf(plain, THEMED) : null;
+                if (variable != null) {
+                    shape.setStyle("-fx-stroke: " + variable + ";");
+                }
             }
             // A dot is a stroke of no length: with the thin line it would almost vanish.
             boolean dot = path.matches("(M[0-9.]+ [0-9.]+H[0-9.]+(01|0075))+");

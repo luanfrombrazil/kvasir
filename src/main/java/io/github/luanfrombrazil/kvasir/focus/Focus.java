@@ -202,7 +202,7 @@ public final class Focus {
         if (session == null) {
             host.ring(-1, null);
         } else {
-            host.ring(session.progress(), session.block().focus() ? FocusClock.FOCUS : FocusClock.BREAK);
+            host.ring(session.progress(), session.block().focus() ? io.github.luanfrombrazil.kvasir.ui.Palette.ACCENT : io.github.luanfrombrazil.kvasir.ui.Palette.BREAK);
         }
     }
 }
