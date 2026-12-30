@@ -87,6 +87,17 @@ public final class UserConfig {
         put(HIGH_CONTRAST, highContrast ? "true" : null);
     }
 
+    private static final String NO_SHADOWS = "noShadows";
+
+    /** Whether the menus, panels and boxes of the app have their shadow (Aparência › Sombras). */
+    public static boolean shadows() {
+        return !"true".equals(String.valueOf(read().get(NO_SHADOWS)));
+    }
+
+    public static void setShadows(boolean shown) throws IOException {
+        put(NO_SHADOWS, shown ? null : "true");
+    }
+
     private static final String PAGE_STYLES = "pageStyles";
 
     /** What the user changed in the page styles of the reader, by style (see reader.PageStyles). */

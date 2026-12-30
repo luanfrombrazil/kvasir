@@ -5797,3 +5797,27 @@
 .toggle-button.focus-scale:selected .icon-faint {
     -fx-stroke: -sb-on-color;
 }
+
+/* Aparência › Sombras off: no shadow around the menus, panels and boxes of the app. */
+.root.no-shadows .creator-popup,
+.root.no-shadows .shelf-item:hover .shelf-cover,
+.root.no-shadows .reader-drawer,
+.root.no-shadows .reader-find,
+.root.no-shadows .reader-aa,
+.root.no-shadows .search-panel.runner,
+.root.no-shadows .floating-eye,
+.root.no-shadows .new-menu,
+.root.no-shadows .columns-panel,
+.root.no-shadows .filter-panel,
+.root.no-shadows .compose-panel,
+.root.no-shadows .library-search,
+.root.no-shadows .focus-menu,
+.root.no-shadows .ai-menu,
+.root.no-shadows .app-dialog,
+.root.no-shadows .notice,
+.root.no-shadows .capture-box,
+.root.no-shadows .completion-list,
+.root.no-shadows .table-picker,
+.root.no-shadows .date-picker-popup {
+    -fx-effect: null;
+}

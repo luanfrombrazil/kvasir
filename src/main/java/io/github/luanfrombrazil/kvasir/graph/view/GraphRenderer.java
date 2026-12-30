@@ -798,9 +798,14 @@ public final class GraphRenderer {
             ex = d.x - Node.WIDTH / 2;
             ey = toOpen && curved ? d.y - height(to) / 2 + ExpandedForms.size(to)[1] / 2 : d.y;
             // A straight arrow stays level: it meets the side of an open card at the height of the other one.
-            if (!curved && toOpen && !fromOpen) {
+            if (!curved && toOpen && fromOpen) {
+                double[] heights = levelBetween(o.y - height(from) / 2, ExpandedForms.size(from)[1],
+                        d.y - height(to) / 2, ExpandedForms.size(to)[1]);
+                sy = heights[0];
+                ey = heights[1];
+            } else if (!curved && toOpen) {
                 ey = level(sy, d.y - height(to) / 2, ExpandedForms.size(to)[1]);
-            } else if (!curved && fromOpen && !toOpen) {
+            } else if (!curved && fromOpen) {
                 sy = level(ey, o.y - height(from) / 2, ExpandedForms.size(from)[1]);
             }
         } else {
@@ -815,6 +820,20 @@ public final class GraphRenderer {
         double x2 = c.screenX(ex);
         return new double[]{x1, c.screenY(sy), x2, c.screenY(ey), curved ? 1 : 0,
                 Math.max(30 * c.scale(), (x2 - x1) / 2)};
+    }
+
+    /**
+     * Where a straight arrow leaves one open card and reaches another: level across the heights
+     * both sides share, or, with none shared, as close to level as the two sides allow.
+     *
+     * @return {height on the side it leaves, height on the side it reaches}
+     */
+    static double[] levelBetween(double fromTop, double fromHeight, double toTop, double toHeight) {
+        double top = Math.max(fromTop, toTop);
+        double bottom = Math.min(fromTop + fromHeight, toTop + toHeight);
+        double middle = top <= bottom ? (top + bottom) / 2 : (fromTop + fromHeight / 2 + toTop + toHeight / 2) / 2;
+        double from = level(middle, fromTop, fromHeight);
+        return new double[]{from, level(from, toTop, toHeight)};
     }
 
     /** The height y kept on the side of an open card, away from its rounded corners. */

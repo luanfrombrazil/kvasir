@@ -73,6 +73,8 @@ public class KvasirApp extends Application {
         io.github.luanfrombrazil.kvasir.ui.Fonts.load();
         // The theme first: what is built after reads its colors.
         io.github.luanfrombrazil.kvasir.ui.Themes.install();
+        io.github.luanfrombrazil.kvasir.ui.PopupShadows.install();
+        io.github.luanfrombrazil.kvasir.ui.PopupShadows.setShown(io.github.luanfrombrazil.kvasir.config.UserConfig.shadows());
         CustomTheme.load();
         io.github.luanfrombrazil.kvasir.reader.PageStyles.load(io.github.luanfrombrazil.kvasir.config.UserConfig.pageStyles());
         io.github.luanfrombrazil.kvasir.ui.Themes.use(
