@@ -187,12 +187,76 @@ public final class Themes {
         if (scene == null) {
             return;
         }
+        Theme before = shown(scene);
         if (page == null) {
             pages.remove(scene);
         } else {
             pages.put(scene, page);
         }
         apply(scene);
+        Theme after = shown(scene);
+        // From a light page to a dark app, or back: the colors go from one to the other slowly.
+        if (before.isDark() != after.isDark()) {
+            fade(scene, before, after);
+        }
+    }
+
+    /** How long the colors take to go from a light theme to a dark one, when a book asks for it. */
+    static final javafx.util.Duration FADE = javafx.util.Duration.millis(1500);
+    private static final Map<Scene, javafx.animation.Transition> fades = new WeakHashMap<>();
+    /** The colors a scene shows now in the middle of a fade, to start the next one from them. */
+    private static final Map<Scene, Map<String, javafx.scene.paint.Color>> showing = new WeakHashMap<>();
+
+    /**
+     * Goes from the colors of one theme to those of the other over {@link #FADE}: the root
+     * carries every variable of the palette in its own style, each a mix of the two, and gives it
+     * up at the end, when the classes of the new theme (already on it) give the same colors.
+     */
+    private static void fade(Scene scene, Theme from, Theme to) {
+        Parent root = scene.getRoot();
+        if (root == null) {
+            return;
+        }
+        javafx.animation.Transition running = fades.remove(scene);
+        if (running != null) {
+            running.stop();
+        }
+        Map<String, javafx.scene.paint.Color> start = showing.getOrDefault(scene, colors(from, contrast));
+        Map<String, javafx.scene.paint.Color> end = colors(to, contrast);
+        String own = root.getStyle() == null ? "" : root.getStyle().replaceAll("(?s)/\\*fade\\*/.*", "");
+        double[] last = {-1};
+        javafx.animation.Transition fade = new javafx.animation.Transition() {
+            {
+                setCycleDuration(FADE);
+                setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+            }
+
+            @Override
+            protected void interpolate(double t) {
+                // About 30 steps: each one sets the style of the whole window again.
+                if (t < 1 && t - last[0] < 1.0 / 30) {
+                    return;
+                }
+                last[0] = t;
+                Map<String, javafx.scene.paint.Color> mix = new java.util.LinkedHashMap<>();
+                StringBuilder style = new StringBuilder(own).append("/*fade*/");
+                for (var entry : end.entrySet()) {
+                    javafx.scene.paint.Color a = start.getOrDefault(entry.getKey(), entry.getValue());
+                    javafx.scene.paint.Color color = a.interpolate(entry.getValue(), t);
+                    mix.put(entry.getKey(), color);
+                    style.append(entry.getKey()).append(": ").append(Palette.rgba(color)).append(';');
+                }
+                showing.put(scene, mix);
+                root.setStyle(style.toString());
+            }
+        };
+        fade.setOnFinished(e -> {
+            fades.remove(scene);
+            showing.remove(scene);
+            root.setStyle(own);
+        });
+        fades.put(scene, fade);
+        fade.playFromStart();
     }
 
     /**
