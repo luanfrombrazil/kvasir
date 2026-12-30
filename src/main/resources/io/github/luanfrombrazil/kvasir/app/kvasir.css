@@ -47,7 +47,6 @@
     -sb-notice: #2c2c2c;
     -sb-close-hover: #c42b1c;                   /* the close button of the window, as in Windows 11 */
     -sb-close-pressed: #b22a1b;
-    -sb-theater: #111214;                       /* around the reader in full screen */
     -sb-ghost: rgba(53, 116, 240, 0.30);        /* an event being dragged in the calendar */
     -sb-block-edge-hover: rgba(255, 255, 255, 0.25);
     -sb-preview-light: #c9cbd0;                 /* the light theme as Aparência shows it */
@@ -183,7 +182,6 @@
     -sb-key-edge: #c9ccd2;
     -sb-prompt: #8a8e96;
     -sb-notice: #ffffff;
-    -sb-theater: #e4e5e8;
     -sb-block-edge-hover: rgba(0, 0, 0, 0.2);
     -sb-star-off: #c3c6cc;
     -sb-play: #5a5e66;
@@ -231,7 +229,6 @@
     -sb-key-edge: #cdbf9c;
     -sb-prompt: #8c7a5f;
     -sb-notice: #fbf6ea;
-    -sb-theater: #e9dfc6;
     -sb-star-off: #c4b48f;
     -sb-play: #6b5a42;
     -sb-danger-surface: #f3d9cf;
@@ -268,7 +265,6 @@
     -sb-key-edge: #6f6f6f;
     -sb-prompt: #c8c8c8;
     -sb-notice: #000000;
-    -sb-theater: #000000;
     -sb-star-off: #8a8a8a;
     -sb-play: #ffffff;
     -sb-reader-bar: rgba(0, 0, 0, 0.96);
@@ -303,7 +299,6 @@
     -sb-border-hover: #000000;
     -sb-key-edge: #3c3c3c;
     -sb-prompt: #3d3d3d;
-    -sb-theater: #ffffff;
     -sb-star-off: #7a7a7a;
     -sb-play: #1a1a1a;
     -sb-reader-bar: rgba(255, 255, 255, 0.97);
@@ -337,7 +332,6 @@
     -sb-border-hover: #1e150a;
     -sb-key-edge: #4a3b27;
     -sb-prompt: #4a3b27;
-    -sb-theater: #f6eedb;
     -sb-star-off: #7a6a52;
     -sb-play: #2e2416;
     -sb-reader-bar: rgba(246, 238, 219, 0.97);
@@ -378,7 +372,6 @@
     -sb-row-hover: rgba(0, 0, 0, 0.04);
     -sb-prompt: #7c7f93;
     -sb-notice: #ffffff;
-    -sb-theater: #dce0e8;
     -sb-star-off: #acb0be;
     -sb-play: #5c5f77;
     -sb-key-edge: #bcc0cc;
@@ -450,7 +443,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #7f849c;
     -sb-notice: #313244;
-    -sb-theater: #11111b;
     -sb-star-off: #585b70;
     -sb-play: #a6adc8;
     -sb-key-edge: #45475a;
@@ -511,7 +503,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #928374;
     -sb-notice: #3c3836;
-    -sb-theater: #1d2021;
     -sb-star-off: #665c54;
     -sb-play: #bdae93;
     -sb-key-edge: #504945;
@@ -552,7 +543,6 @@
     -sb-panel: #ffffff;
     -sb-raised: #ffffff;
     -sb-column: #ffffff;
-    -sb-theater: #ffffff;
     -sb-notice: #ffffff;
     -sb-tip: #ffffff;
     -sb-terminal: #ffffff;
@@ -582,7 +572,6 @@
     -sb-panel: #11111b;
     -sb-raised: #11111b;
     -sb-column: #11111b;
-    -sb-theater: #11111b;
     -sb-notice: #11111b;
     -sb-tip: #11111b;
     -sb-terminal: #11111b;
@@ -612,7 +601,6 @@
     -sb-panel: #1d2021;
     -sb-raised: #1d2021;
     -sb-column: #1d2021;
-    -sb-theater: #1d2021;
     -sb-notice: #1d2021;
     -sb-tip: #1d2021;
     -sb-terminal: #1d2021;
@@ -662,7 +650,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #838ba7;
     -sb-notice: #414559;
-    -sb-theater: #232634;
     -sb-star-off: #626880;
     -sb-play: #a5adce;
     -sb-key-edge: #51576d;
@@ -723,7 +710,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #8087a2;
     -sb-notice: #363a4f;
-    -sb-theater: #181926;
     -sb-star-off: #5b6078;
     -sb-play: #a5adcb;
     -sb-key-edge: #494d64;
@@ -784,7 +770,6 @@
     -sb-row-hover: rgba(0, 0, 0, 0.04);
     -sb-prompt: #7c6f64;
     -sb-notice: #fffbe6;
-    -sb-theater: #ebdbb2;
     -sb-star-off: #bdae93;
     -sb-play: #504945;
     -sb-key-edge: #d5c4a1;
@@ -856,7 +841,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #9aa3b5;
     -sb-notice: #3b4252;
-    -sb-theater: #242933;
     -sb-star-off: #4c566a;
     -sb-play: #d8dee9;
     -sb-key-edge: #4c566a;
@@ -917,7 +901,6 @@
     -sb-row-hover: rgba(0, 0, 0, 0.04);
     -sb-prompt: #4c566a;
     -sb-notice: #ffffff;
-    -sb-theater: #d8dee9;
     -sb-star-off: #a3adbf;
     -sb-play: #3b4252;
     -sb-key-edge: #c9d0dc;
@@ -989,7 +972,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #657b83;
     -sb-notice: #073642;
-    -sb-theater: #001e26;
     -sb-star-off: #586e75;
     -sb-play: #839496;
     -sb-key-edge: #2d4d55;
@@ -1050,7 +1032,6 @@
     -sb-row-hover: rgba(0, 0, 0, 0.04);
     -sb-prompt: #839496;
     -sb-notice: #fffdf5;
-    -sb-theater: #e4ddc8;
     -sb-star-off: #c9c2ab;
     -sb-play: #657b83;
     -sb-key-edge: #d6cfb8;
@@ -1122,7 +1103,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #737aa2;
     -sb-notice: #292e42;
-    -sb-theater: #13131a;
     -sb-star-off: #545c7e;
     -sb-play: #a9b1d6;
     -sb-key-edge: #3b4261;
@@ -1183,7 +1163,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #737aa2;
     -sb-notice: #2f3549;
-    -sb-theater: #1b1e2e;
     -sb-star-off: #545c7e;
     -sb-play: #a9b1d6;
     -sb-key-edge: #3b4261;
@@ -1244,7 +1223,6 @@
     -sb-row-hover: rgba(255, 255, 255, 0.05);
     -sb-prompt: #828bb8;
     -sb-notice: #2f334d;
-    -sb-theater: #191a2a;
     -sb-star-off: #545c7e;
     -sb-play: #a9b8e8;
     -sb-key-edge: #3b4261;
@@ -1305,7 +1283,6 @@
     -sb-row-hover: rgba(0, 0, 0, 0.04);
     -sb-prompt: #848cb5;
     -sb-notice: #f4f4f6;
-    -sb-theater: #d0d5e3;
     -sb-star-off: #a8aecb;
     -sb-play: #6172b0;
     -sb-key-edge: #c4c8da;
@@ -1357,7 +1334,6 @@
     -sb-panel: #232634;
     -sb-raised: #232634;
     -sb-column: #232634;
-    -sb-theater: #232634;
     -sb-notice: #232634;
     -sb-tip: #232634;
     -sb-terminal: #232634;
@@ -1387,7 +1363,6 @@
     -sb-panel: #181926;
     -sb-raised: #181926;
     -sb-column: #181926;
-    -sb-theater: #181926;
     -sb-notice: #181926;
     -sb-tip: #181926;
     -sb-terminal: #181926;
@@ -1417,7 +1392,6 @@
     -sb-panel: #f9f5d7;
     -sb-raised: #f9f5d7;
     -sb-column: #f9f5d7;
-    -sb-theater: #f9f5d7;
     -sb-notice: #f9f5d7;
     -sb-tip: #f9f5d7;
     -sb-terminal: #f9f5d7;
@@ -1447,7 +1421,6 @@
     -sb-panel: #242933;
     -sb-raised: #242933;
     -sb-column: #242933;
-    -sb-theater: #242933;
     -sb-notice: #242933;
     -sb-tip: #242933;
     -sb-terminal: #242933;
@@ -1477,7 +1450,6 @@
     -sb-panel: #ffffff;
     -sb-raised: #ffffff;
     -sb-column: #ffffff;
-    -sb-theater: #ffffff;
     -sb-notice: #ffffff;
     -sb-tip: #ffffff;
     -sb-terminal: #ffffff;
@@ -1507,7 +1479,6 @@
     -sb-panel: #001e26;
     -sb-raised: #001e26;
     -sb-column: #001e26;
-    -sb-theater: #001e26;
     -sb-notice: #001e26;
     -sb-tip: #001e26;
     -sb-terminal: #001e26;
@@ -1537,7 +1508,6 @@
     -sb-panel: #fffdf5;
     -sb-raised: #fffdf5;
     -sb-column: #fffdf5;
-    -sb-theater: #fffdf5;
     -sb-notice: #fffdf5;
     -sb-tip: #fffdf5;
     -sb-terminal: #fffdf5;
@@ -1567,7 +1537,6 @@
     -sb-panel: #13131a;
     -sb-raised: #13131a;
     -sb-column: #13131a;
-    -sb-theater: #13131a;
     -sb-notice: #13131a;
     -sb-tip: #13131a;
     -sb-terminal: #13131a;
@@ -1597,7 +1566,6 @@
     -sb-panel: #1b1e2e;
     -sb-raised: #1b1e2e;
     -sb-column: #1b1e2e;
-    -sb-theater: #1b1e2e;
     -sb-notice: #1b1e2e;
     -sb-tip: #1b1e2e;
     -sb-terminal: #1b1e2e;
@@ -1627,7 +1595,6 @@
     -sb-panel: #191a2a;
     -sb-raised: #191a2a;
     -sb-column: #191a2a;
-    -sb-theater: #191a2a;
     -sb-notice: #191a2a;
     -sb-tip: #191a2a;
     -sb-terminal: #191a2a;
@@ -1657,7 +1624,6 @@
     -sb-panel: #f4f4f6;
     -sb-raised: #f4f4f6;
     -sb-column: #f4f4f6;
-    -sb-theater: #f4f4f6;
     -sb-notice: #f4f4f6;
     -sb-tip: #f4f4f6;
     -sb-terminal: #f4f4f6;
@@ -3222,31 +3188,6 @@
 
 .shelf-empty {
     -fx-padding: 40;
-}
-
-/* Theater mode (D-86): while a book is open, the interface around it goes almost black;
-   it comes back under the mouse. */
-.app-frame:theater .module-bar,
-.app-frame:theater .explorer,
-.app-frame:theater .track-bar {
-    -fx-background-color: -sb-theater;
-    -fx-border-color: -sb-deep;
-}
-
-.app-frame:theater .module-bar > *,
-.app-frame:theater .explorer > *,
-.app-frame:theater .track-bar > * {
-    -fx-opacity: 0.28;
-}
-
-.app-frame:theater .module-bar:hover > *,
-.app-frame:theater .explorer:hover > *,
-.app-frame:theater .track-bar:hover > * {
-    -fx-opacity: 1;
-}
-
-.app-frame:theater .document-tab:open {
-    -fx-background-color: -sb-app;
 }
 
 /* The icons drawn in a color of the text follow the theme. */

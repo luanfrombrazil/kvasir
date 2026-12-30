@@ -26,8 +26,6 @@ import java.util.function.Function;
 /** Turns one level of a track into the columns of the board. The board never sees a Card. */
 final class KanbanBridge {
 
-    private static final Color NO_VALUE = Palette.NO_STATE;
-    private static final Color TYPE_COLOR = Palette.KIND;
     /** Selections have no colors of their own; their columns take the first ones of the tracks, in order. */
     private static final List<Color> SELECTION_COLORS = Vault.TRACK_COLORS.stream().limit(6).map(Color::web).toList();
     static final String NO_VALUE_NAME = "Sem valor";
@@ -126,7 +124,7 @@ final class KanbanBridge {
             case TYPE -> {
                 // Every card has a type (D-117), so there is no "Sem valor" column.
                 for (CardShape shape : MainView.TYPE_SHAPES) {
-                    columns.add(new KanbanColumn(shape.key(), shape.title(), TYPE_COLOR, List.of()));
+                    columns.add(new KanbanColumn(shape.key(), shape.title(), Palette.KIND, List.of()));
                 }
                 return columns;
             }
@@ -139,7 +137,7 @@ final class KanbanBridge {
                         }
                     });
         }
-        columns.add(new KanbanColumn(null, NO_VALUE_NAME, NO_VALUE, List.of()));
+        columns.add(new KanbanColumn(null, NO_VALUE_NAME, Palette.NO_STATE, List.of()));
         return columns;
     }
 

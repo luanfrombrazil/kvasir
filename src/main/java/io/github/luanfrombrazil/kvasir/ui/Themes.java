@@ -196,13 +196,14 @@ public final class Themes {
     }
 
     /**
-     * The theme a window shows for a page of the reader (dark, light or sepia): the app's own when
-     * it is of the same kind, so a Catppuccin Mocha app keeps its colors around a dark page.
+     * The theme a window shows for a page of the reader: the app's own for the App page, and the
+     * Escuro, the Claro or the Sépia for those pages, whatever the theme of the app.
      */
     public static Theme forPage(String page) {
         return switch (page) {
-            case "dark" -> theme.isDark() ? theme : Theme.DARK;
-            case "light" -> !theme.isDark() && theme != Theme.SEPIA ? theme : Theme.LIGHT;
+            case "app" -> theme;
+            case "dark" -> Theme.DARK;
+            case "light" -> Theme.LIGHT;
             default -> Theme.SEPIA;
         };
     }

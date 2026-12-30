@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The reader of the Estante in theater mode (D-86): only the text, in one column, with the
+ * The reader of the Estante (D-86): only the text, in one column, with the
  * controls hidden until a click in the middle of the page, as on a Kindle. Opens EPUBs set in
  * the chosen page style and PDFs as sheets of paper. It knows nothing of the shelf or the
  * cards; the app hands it a file and keeps where the reading stopped.
@@ -62,9 +62,6 @@ public final class ReaderView extends StackPane {
         void moved(int chapter, double fraction, int page, int pages, double progress);
 
         void settingsChanged(ReaderSettings settings);
-
-        /** The button of the top bar: the interface around the text goes almost black, or comes back. */
-        void theater(boolean on);
 
         /** The marks of the document changed: one was made, given a note or taken away. */
         default void marksChanged(List<Pages.Mark> marks) {
@@ -134,7 +131,6 @@ public final class ReaderView extends StackPane {
     private FindPanel findPanel;
     private final Button previousButton = new Button();
     private final Button nextButton = new Button();
-    private boolean theater;
     private double wheel;
     private boolean seeking;
 
@@ -294,27 +290,13 @@ public final class ReaderView extends StackPane {
         }
     }
 
-    private boolean centered;
     private Node topBar;
     private Node bottomBar;
     private Node leftArrow;
 
-    /**
-     * In theater mode the book is centered on the whole window, not on the space left beside the
-     * explorer: the page moves sideways by the difference.
-     */
-    public boolean isTheater() {
-        return theater;
-    }
-
     /** The theme of the page, which the window takes while it is shown: dark, light or sepia. */
     public String pageTheme() {
         return settings.theme().name().toLowerCase(java.util.Locale.ROOT);
-    }
-
-    public void setCenteredOnWindow(boolean value) {
-        centered = value;
-        requestLayout();
     }
 
     @Override
@@ -345,13 +327,6 @@ public final class ReaderView extends StackPane {
             return;
         }
         double shift = 0;
-        if (centered && getScene() != null) {
-            double middle = localToScene(getWidth() / 2, 0).getX();
-            shift = getScene().getWidth() / 2 - middle;
-            // Never so far that the pages leave the reader: at most the room left beside them.
-            double room = Math.max(0, (getWidth() - 2 * side - contentWidth()) / 2 - 16);
-            shift = Math.max(-room, Math.min(room, shift));
-        }
         if (drawer.isVisible()) {
             // The text comes out from under the drawer and its arrow, as far as there is room on the right.
             double free = (getWidth() - contentWidth()) / 2;
@@ -590,6 +565,22 @@ public final class ReaderView extends StackPane {
         host.marksChanged(List.copyOf(marks));
     }
 
+    /** The look of the page styles changed in Configurações: the pages are set again. */
+    public void restyle() {
+        applyPages();
+    }
+
+    /** The app changed theme: the App and Escuro pages take its colors, as the Aa panel's pictures do. */
+    public void appThemeChanged() {
+        if (settings.theme() == ReaderSettings.Theme.APP || settings.theme() == ReaderSettings.Theme.DARK) {
+            paintPaper();
+            applyPages();
+        }
+        if (aaPanel.isVisible()) {
+            showAa();
+        }
+    }
+
     /** Applies the choices of the Aa panel from outside, as the panel itself does (for tests). */
     public void use(ReaderSettings value) {
         change(value);
@@ -658,17 +649,9 @@ public final class ReaderView extends StackPane {
                 closePanels();
             }
         });
-        // As on YouTube: the wide rectangle is the theater mode (the rest goes dark and the book is
-        // centered on the window), the corners are the full screen.
-        Button theaterButton = iconButton("theater", "Modo teatro");
-        theaterButton.setOnAction(e -> {
-            theater = !theater;
-            host.theater(theater);
-            theaterButton.pseudoClassStateChanged(ON, theater);
-        });
         Button fullButton = iconButton("maximize", "Tela cheia");
         fullButton.setOnAction(e -> host.fullScreen());
-        HBox bar = new HBox(6, back, names, space, contentsButton, findButton, marksButton, bookmarkButton, aaButton, theaterButton, fullButton);
+        HBox bar = new HBox(6, back, names, space, contentsButton, findButton, marksButton, bookmarkButton, aaButton, fullButton);
         if (pages.canTurn()) {
             fitButton.setOnAction(e -> changeView(new Pages.View(pages.nextFit(), pages.view().turns())));
             Button turn = iconButton("rotate-left", "Girar");
@@ -683,7 +666,7 @@ public final class ReaderView extends StackPane {
                 pages.setPresenting(on);
                 presenter.pseudoClassStateChanged(ON, on);
             });
-            bar.getChildren().add(bar.getChildren().indexOf(theaterButton), presenter);
+            bar.getChildren().add(bar.getChildren().indexOf(fullButton), presenter);
         }
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("reader-top");
@@ -937,13 +920,13 @@ public final class ReaderView extends StackPane {
         for (ReaderSettings.Theme theme : ReaderSettings.Theme.values()) {
             Label sample = new Label("Aa");
             sample.setStyle("-fx-font-family: \"" + ReaderSettings.Style.LATEX.body() + "\"; -fx-font-size: 15px;"
-                    + "-fx-text-fill: " + Palette.rgba(theme.ink) + ";");
+                    + "-fx-text-fill: " + Palette.rgba(theme.ink()) + ";");
             Label name = new Label(theme.label);
-            name.setStyle("-fx-font-size: 11px; -fx-text-fill: " + Palette.rgba(theme.ink.deriveColor(0, 1, 1, 0.7)) + ";");
+            name.setStyle("-fx-font-size: 11px; -fx-text-fill: " + Palette.rgba(theme.ink().deriveColor(0, 1, 1, 0.7)) + ";");
             VBox swatch = new VBox(0, sample, name);
             swatch.setPadding(new Insets(6, 10, 6, 10));
             swatch.setPrefWidth(84);
-            swatch.setStyle("-fx-background-color: " + Palette.rgba(theme.paper) + "; -fx-background-radius: 4;");
+            swatch.setStyle("-fx-background-color: " + Palette.rgba(theme.paper()) + "; -fx-background-radius: 4;");
             swatch.getStyleClass().add("reader-theme");
             swatch.pseudoClassStateChanged(ON, theme == settings.theme());
             swatch.setOnMouseClicked(e -> change(settings.with(theme)));
@@ -1076,8 +1059,8 @@ public final class ReaderView extends StackPane {
     }
 
     private void paintPaper() {
-        paper.setStyle("-fx-background-color: " + Palette.rgba(settings.theme().paper) + ";");
-        pseudoClassStateChanged(PseudoClass.getPseudoClass("light"), settings.theme() != ReaderSettings.Theme.DARK);
+        paper.setStyle("-fx-background-color: " + Palette.rgba(settings.theme().paper()) + ";");
+        pseudoClassStateChanged(PseudoClass.getPseudoClass("light"), !settings.theme().isDark());
     }
 
     private static boolean isInside(Object target, Node container) {

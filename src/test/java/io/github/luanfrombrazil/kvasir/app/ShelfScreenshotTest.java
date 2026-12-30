@@ -108,7 +108,7 @@ class ShelfScreenshotTest {
                         view.layout();
                         write(scene.snapshot(null), folder.resolve("home-reading.png"));
 
-                        // The reader: the EPUB, out of theater mode as it opens, set in the LaTeX page style, one page at a time.
+                        // The reader: the EPUB, set in the LaTeX page style, one page at a time.
                         view.library.openBook("Leituras/geb.epub");
                         if (!"book".equals(view.centerShows()) || view.library.reader("Leituras/geb.epub") == null) {
                             throw new AssertionError("Continuar leitura did not open the reader");
@@ -142,7 +142,7 @@ class ShelfScreenshotTest {
                             }
                         }
                         write(scene.snapshot(null), folder.resolve("reader-double.png"));
-                        // Without the explorer, and then in theater mode: the pages still fit.
+                        // Without the explorer: the pages still fit.
                         view.explorerPane.setExplorerCollapsed(true);
                         view.applyCss();
                         view.layout();
@@ -150,13 +150,6 @@ class ShelfScreenshotTest {
                         assertPagesInside(reader);
                         write(scene.snapshot(null), folder.resolve("reader-double-noexplorer.png"));
                         view.explorerPane.setExplorerCollapsed(false);
-                        pressTheater(reader);
-                        view.applyCss();
-                        view.layout();
-                        view.layout();
-                        assertPagesInside(reader);
-                        write(scene.snapshot(null), folder.resolve("reader-double-window.png"));
-                        pressTheater(reader);
                         // Each page style of the screens, on the same page.
                         for (var style : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style.values()) {
                             reader.use(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.DEFAULT
@@ -244,11 +237,21 @@ class ShelfScreenshotTest {
                     write(scene.snapshot(null), folder.resolve("theme-" + name + "-graph.png"));
                     view.library.openBook("Leituras/geb.epub");
                     var epub = view.library.reader("Leituras/geb.epub");
-                    epub.use(book.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.valueOf(theme == io.github.luanfrombrazil.kvasir.ui.Themes.Theme.SEPIA ? "SEPIA" : theme.dark ? "DARK" : "LIGHT")));
+                    epub.use(book.with(io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.valueOf(theme == io.github.luanfrombrazil.kvasir.ui.Themes.Theme.SEPIA ? "SEPIA" : "APP")));
                     epub.setControlsShown(true);
                     view.applyCss();
                     view.layout();
                     write(scene.snapshot(null), folder.resolve("theme-" + name + "-reader.png"));
+                    if (!contrast) {
+                        // Each page under this theme of the app: its paper, its ink and the window around it.
+                        for (var page : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.values()) {
+                            epub.use(book.with(page));
+                            view.applyCss();
+                            view.layout();
+                            write(scene.snapshot(null), folder.resolve("theme-" + name + "-page-"
+                                    + page.name().toLowerCase(java.util.Locale.ROOT) + ".png"));
+                        }
+                    }
                     epub.setControlsShown(false);
                 }
             }
@@ -413,14 +416,6 @@ class ShelfScreenshotTest {
             double top = box.getMinY();
             if (column.isVisible() && top < barBottom - 0.5) {
                 throw new AssertionError("The top bar covers the page: page at " + top + ", bar ends at " + barBottom);
-            }
-        }
-    }
-
-    private static void pressTheater(javafx.scene.Node reader) {
-        for (javafx.scene.Node button : reader.lookupAll(".reader-icon")) {
-            if ("Modo teatro".equals(button.getAccessibleText())) {
-                ((javafx.scene.control.Button) button).fire();
             }
         }
     }

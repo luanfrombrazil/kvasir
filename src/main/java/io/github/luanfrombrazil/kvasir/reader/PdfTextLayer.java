@@ -17,7 +17,6 @@ import java.util.function.Consumer;
  */
 final class PdfTextLayer extends Pane {
 
-    private static final Color SELECTION = Palette.TEXT_SELECTION;
 
     /** What the layer asks of the document. */
     interface Source {
@@ -126,7 +125,7 @@ final class PdfTextLayer extends Pane {
         for (PdfText.Box line : text.lines(start, end)) {
             Rectangle box = new Rectangle(line.left() * width(), line.top() * height(),
                     Math.max(1, (line.right() - line.left()) * width()), Math.max(1, (line.bottom() - line.top()) * height()));
-            box.setFill(SELECTION);
+            box.setFill(Palette.TEXT_SELECTION);
             selection.getChildren().add(box);
         }
     }

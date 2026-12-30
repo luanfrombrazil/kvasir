@@ -50,6 +50,7 @@ final class EpubColumn {
     private final Color ink;
     private final Color faint;
     private final Color accent;
+    private final PageStyles.Look look;
     private final VBox column = new VBox();
     /** The number of the chapter being set, and of its sections. */
     private String number = "";
@@ -66,9 +67,10 @@ final class EpubColumn {
         body = Font.font(style.body(), size);
         // The spacing is a multiple of the size, whatever room the font itself leaves between lines.
         lineGap = Math.max(0, size * settings.spacing().lines - new TextHeight(body).line);
-        ink = settings.theme().ink;
+        ink = settings.theme().ink();
         faint = ink.deriveColor(0, 1, 1, 0.55);
         accent = accent(settings);
+        look = PageStyles.of(style);
     }
 
     static VBox of(List<EpubBook.Chapter> chapters, int index, ReaderSettings settings, double width) {
@@ -76,7 +78,7 @@ final class EpubColumn {
     }
 
     private static Color accent(ReaderSettings settings) {
-        boolean dark = settings.theme() == ReaderSettings.Theme.DARK;
+        boolean dark = settings.theme().isDark();
         if (settings.style() == Style.MODERN) {
             return Palette.ACCENT;
         }
@@ -131,7 +133,7 @@ final class EpubColumn {
                     section = 0;
                     subsection = 0;
                     chapter(block, i, name);
-                    initial = style == Style.CLASSIC;
+                    initial = look.dropCap() > 0;
                 }
                 case SECTION, SUBSECTION -> section(block, i);
                 case EPIGRAPH, SUMMARY -> {
@@ -178,9 +180,13 @@ final class EpubColumn {
             line(top, size * (style.latex ? 1.4 : 0.7), TextAlignment.CENTER, line);
             top = 0;
         }
-        title(block, at, top, size * 1.5, TextAlignment.CENTER,
-                text(block.title(), font(style.latex ? 2.49 : 2.1, style != Style.CLASSIC), ink));
-        if (style == Style.CLASSIC) {
+        if (style == Style.SIMPLE) {
+            capsTitle(block, at, top, size * 1.5, 2.1);
+        } else {
+            title(block, at, top, size * 1.5, TextAlignment.CENTER,
+                    text(block.title(), font(style.latex ? 2.49 : 2.1, style != Style.CLASSIC), ink));
+        }
+        if (look.ornament()) {
             ornament();
         }
     }
@@ -217,7 +223,6 @@ final class EpubColumn {
                     top = 0;
                 }
                 title(block, at, top, size * 0.5, TextAlignment.CENTER, text(block.title(), font(1.85, false), ink));
-                ornament();
             }
             case MODERN -> {
                 double top = size * 2.5;
@@ -240,6 +245,61 @@ final class EpubColumn {
                 title(block, at, 0, size * 1.5, TextAlignment.LEFT,
                         shown.isEmpty() ? new Text[]{title} : new Text[]{text(shown + " ", font(1.6, true), accent), title});
             }
+            case SIMPLE -> {
+                // The chapter over the page in small capitals; "Capítulo 3" over its own title, when it has one.
+                boolean named = !name.isEmpty() && !EpubStructure.isNumberLine(block.title())
+                        && !block.title().equalsIgnoreCase(name);
+                double top = size * 3.5;
+                if (named) {
+                    line(top, size * 0.7, TextAlignment.CENTER, caps(name, 1.15, faint));
+                    top = 0;
+                }
+                capsTitle(block, at, top, look.ornament() ? size : size * 3, named ? 1.75 : 2.1);
+            }
+        }
+        if (look.ornament()) {
+            ornament();
+        }
+    }
+
+    /**
+     * Small capitals, as JavaFX has none: the first letter of each word as a capital, the others
+     * as smaller capitals, in the font of the titles.
+     */
+    private Text[] caps(String words, double scale, Color color) {
+        java.util.List<Text> texts = new java.util.ArrayList<>();
+        Font large = Font.font(style.headings(), size * scale);
+        Font small = Font.font(style.headings(), size * scale * 0.78);
+        StringBuilder run = new StringBuilder();
+        boolean runLarge = true;
+        boolean start = true;
+        for (int i = 0; i < words.length(); i++) {
+            char c = words.charAt(i);
+            boolean big = start || Character.isUpperCase(c) || !Character.isLetter(c);
+            if (run.length() > 0 && big != runLarge) {
+                texts.add(text(upper(run.toString()), runLarge ? large : small, color));
+                run.setLength(0);
+            }
+            runLarge = big;
+            run.append(c);
+            start = Character.isWhitespace(c) || c == '-';
+        }
+        if (run.length() > 0) {
+            texts.add(text(upper(run.toString()), runLarge ? large : small, color));
+        }
+        return texts.toArray(Text[]::new);
+    }
+
+    /** The title in small capitals, centered: it can be selected as any paragraph. */
+    private void capsTitle(Block block, int at, double top, double bottom, double scale) {
+        Text[] texts = caps(block.title(), scale, ink);
+        int length = 0;
+        for (Text text : texts) {
+            length += text.getText().length();
+        }
+        TextFlow flow = line(top, bottom, TextAlignment.CENTER, texts);
+        if (length == block.title().length()) {
+            selectable(flow, at, block, block.split(), block.text().length(), -block.split());
         }
     }
 
@@ -395,7 +455,7 @@ final class EpubColumn {
     }
 
     /**
-     * The first letter two lines high, with those two lines beside it. The lines and the rest of
+     * The first letter as many lines high as the look of the style says, with those lines beside it. The lines and the rest of
      * the paragraph are two texts; both know their place in the block, for selecting and marking.
      *
      * @return false when the paragraph does not take it: it starts with no letter, or is too short
@@ -411,13 +471,15 @@ final class EpubColumn {
         }
         TextHeight height = new TextHeight(body);
         double pitch = height.line + lineGap;
-        Text tall = text("H", Font.font(style.body(), 100), accent);
+        int high = look.dropCap();
+        Color color = look.colored() ? accent : ink;
+        Text tall = text("H", Font.font(style.headings(), 100), color);
         tall.setBoundsType(TextBoundsType.VISUAL);
         double capital = tall.getLayoutBounds().getHeight() / 100;
-        // From the top of the first line's capitals to where the letters of the second line stand.
-        Text cap = text(words.substring(0, letter + 1), Font.font(style.body(), (pitch + capital * size) / capital), accent);
+        // From the top of the first line's capitals to where the letters of its last line stand.
+        Text cap = text(words.substring(0, letter + 1), Font.font(style.headings(), ((high - 1) * pitch + capital * size) / capital), color);
         cap.setTextOrigin(VPos.BASELINE);
-        cap.setY(pitch + height.baseline);
+        cap.setY((high - 1) * pitch + height.baseline);
         double room = Math.ceil(cap.getLayoutBounds().getWidth() + size * 0.2);
 
         String rest = words.substring(letter + 1);
@@ -426,22 +488,22 @@ final class EpubColumn {
         probe.setLineSpacing(lineGap);
         probe.setWrappingWidth(width - room);
         int lines = (int) Math.round((probe.getLayoutBounds().getHeight() + lineGap) / pitch);
-        if (lines < 2) {
+        if (lines < high) {
             return false;
         }
-        int split = lines == 2 ? rest.length() : probe.hitTest(new Point2D(1, pitch * 2.4)).getCharIndex();
+        int split = lines == high ? rest.length() : probe.hitTest(new Point2D(1, pitch * (high + 0.4))).getCharIndex();
         // A little more text than fits, behind the clip: the second line is then justified as any other.
         TextFlow beside = new TextFlow(text(rest.substring(0, Math.min(rest.length(), split + 120)), body, ink));
         finish(beside, 0);
         beside.setManaged(false);
-        beside.resizeRelocate(room, 0, width - room, pitch * 2);
-        beside.setClip(new Rectangle(-4, 0, width - room + 8, pitch * 2));
+        beside.resizeRelocate(room, 0, width - room, pitch * high);
+        beside.setClip(new Rectangle(-4, 0, width - room + 8, pitch * high));
         selectable(beside, at, block, 0, letter + 1 + split, -letter - 1);
         Pane opening = new Pane(cap, beside);
         opening.getStyleClass().add("drop-cap");
-        opening.setMinHeight(pitch * 2);
-        opening.setPrefHeight(pitch * 2);
-        opening.setMaxHeight(pitch * 2);
+        opening.setMinHeight(pitch * high);
+        opening.setPrefHeight(pitch * high);
+        opening.setMaxHeight(pitch * high);
         column.getChildren().add(opening);
         if (split < rest.length()) {
             TextFlow flow = new TextFlow(text(rest.substring(split), body, ink));
@@ -507,7 +569,7 @@ final class EpubColumn {
      */
     static Running[] running(EpubBook.Chapter chapter, ReaderSettings settings, int number, boolean onRight, String section) {
         Style style = settings.style();
-        Color faint = settings.theme().ink.deriveColor(0, 1, 1, 0.5);
+        Color faint = settings.theme().ink().deriveColor(0, 1, 1, 0.5);
         double small = Math.max(10, settings.size() * 0.68);
         String page = String.valueOf(number);
         Block block = chapter.blocks().stream().filter(b -> b.role() == Role.CHAPTER || b.role() == Role.PART).findFirst().orElse(null);
@@ -526,7 +588,7 @@ final class EpubColumn {
                 Text words = text(shorten(head), italic, faint);
                 yield new Running[]{onRight ? new Running(words, null, pageText) : new Running(pageText, null, words), Running.NONE};
             }
-            case LATEX -> new Running[]{Running.NONE, new Running(null, pageText, null)};
+            case LATEX, SIMPLE -> new Running[]{Running.NONE, new Running(null, pageText, null)};
             case CLASSIC -> new Running[]{opening ? Running.NONE
                     : new Running(null, text(spaced(upper(shorten(title))), Font.font(style.body(), small * 0.9), faint), null),
                     new Running(null, pageText, null)};

@@ -99,7 +99,7 @@ A página **Telas** do Figma é a versão atual (a página Ideias guarda só ide
 - **Flashcards e baralho:** a versão em colunas por fase (D-114) foi substituída pela da seção **Flashcards e baralhos estilo Anki** da página Ideias (291:19313, D-115): lista e capas dos baralhos, página do baralho, revisão, criar em janela, editar em painel lateral e o baralho no grafo. Regras em [modelagem.md, 2.3.3 e 5.11](modelagem.md).
 - **Barra de módulos e tela inicial:** o Início B e o menu do clique direito na barra.
 - **Estante:** grade com o painel do livro (Estante A), carrossel por trilha (Estante B) e a Estante com slides e artigos, com o leitor de slides.
-- **Leitor (modo teatro):** lendo, controles depois de um clique, sumário, marcações e notas, busca, página dupla com o painel Aa, páginas como papel e rolagem infinita, mais os quatro estilos de página.
+- **Leitor:** lendo, controles depois de um clique, sumário, marcações e notas, busca, página dupla com o painel Aa, páginas como papel e rolagem infinita, mais os quatro estilos de página.
 - **Versões:** a tela do módulo Versões, uma linha por trilha.
 - **Colunas de encaixe (D-83):** a coluna pela dependência, arrastando um card e o card na coluna nova. O guia das colunas é só explicação e não aparece no app.
 - **Formas dos cards (D-82):** disciplina, atividade, baralho, arquivo, flashcard e nota com fita, também no zoom bolinha.
@@ -108,7 +108,7 @@ A página **Telas** do Figma é a versão atual (a página Ideias guarda só ide
 ## Estante e leitor
 
 - **Estante:** capas em grade com progresso e abinhas das marcações, ou em carrossel por trilha. O painel do livro mostra só dados, progresso e Continuar leitura (D-85).
-- **Leitor em modo teatro:** só o texto numa coluna, com a interface em volta quase preta; abre desligado; a janela toma o tema da página; os controles aparecem com um clique no meio da página (D-86). Regras em [modelagem.md, 2.6 e 5.13](modelagem.md).
+- **Leitor:** só o texto numa coluna; a janela toma o tema da página (App segue o tema do app; Clara, Sépia e Escura põem o app no Claro, Sépia ou Escuro); os controles aparecem com um clique no meio da página (D-86). Regras em [modelagem.md, 2.6 e 5.13](modelagem.md).
 
 ## Foco
 

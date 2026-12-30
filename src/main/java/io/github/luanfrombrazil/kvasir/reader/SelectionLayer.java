@@ -40,7 +40,6 @@ final class SelectionLayer extends Pane {
     /** The characters of the block a text shows: a paragraph may be set as more than one. */
     static final String FROM = "kvasir.from";
     static final String TO = "kvasir.to";
-    private static final Color SELECTION = Palette.TEXT_SELECTION;
 
     private final List<TextFlow> flows = new ArrayList<>();
     private final Pane selection = new Pane();
@@ -176,7 +175,7 @@ final class SelectionLayer extends Pane {
             for (double[] line : lines(range.chapter(), range.block(), range.start(), range.end())) {
                 javafx.scene.shape.Rectangle box = new javafx.scene.shape.Rectangle(line[0], line[1],
                         Math.max(1, line[2] - line[0]), Math.max(1, line[3] - line[1]));
-                box.setFill(SELECTION);
+                box.setFill(Palette.TEXT_SELECTION);
                 selection.getChildren().add(box);
             }
         }

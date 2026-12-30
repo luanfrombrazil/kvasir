@@ -17,4 +17,38 @@ class ReaderSettingsTest {
             assertTrue(narrow - normal > 15 && normal - wide > 30, "room " + room);
         }
     }
+
+    /** Under every theme of the app, each page keeps its ink far from its paper, and the Escuro stays dark. */
+    @Test
+    void eachPageIsReadUnderEveryThemeOfTheApp() {
+        try {
+            for (var app : io.github.luanfrombrazil.kvasir.ui.Themes.Theme.values()) {
+                io.github.luanfrombrazil.kvasir.ui.Themes.use(app, false);
+                for (ReaderSettings.Theme page : ReaderSettings.Theme.values()) {
+                    double ratio = contrast(page.paper(), page.ink());
+                    assertTrue(ratio >= 4.5, app + " " + page + " " + ratio);
+                }
+                assertTrue(ReaderSettings.Theme.DARK.paper().getBrightness() < 0.4, app.label);
+                assertTrue(ReaderSettings.Theme.APP.paper().equals(io.github.luanfrombrazil.kvasir.ui.Palette.APP), app.label);
+                assertTrue(ReaderSettings.Theme.APP.isDark() == app.isDark(), app.label);
+            }
+        } finally {
+            io.github.luanfrombrazil.kvasir.ui.Themes.use(io.github.luanfrombrazil.kvasir.ui.Themes.Theme.DARK, false);
+        }
+    }
+
+    /** The contrast ratio of WCAG between two colors, from 1 to 21. */
+    private static double contrast(javafx.scene.paint.Color a, javafx.scene.paint.Color b) {
+        double x = luminance(a);
+        double y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    private static double luminance(javafx.scene.paint.Color c) {
+        return 0.2126 * linear(c.getRed()) + 0.7152 * linear(c.getGreen()) + 0.0722 * linear(c.getBlue());
+    }
+
+    private static double linear(double v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
 }

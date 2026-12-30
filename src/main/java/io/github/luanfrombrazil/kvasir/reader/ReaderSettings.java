@@ -16,22 +16,51 @@ import java.util.Map;
 public record ReaderSettings(Theme theme, Style style, double size, Spacing spacing, Margins margins,
                              boolean justified, Mode mode) {
 
-    public static final ReaderSettings DEFAULT = new ReaderSettings(Theme.DARK, Style.LATEX_BOOK, 18, Spacing.NORMAL,
+    public static final ReaderSettings DEFAULT = new ReaderSettings(Theme.APP, Style.LATEX_BOOK, 18, Spacing.NORMAL,
             Margins.NORMAL, true, Mode.SINGLE);
 
     public enum Theme {
-        LIGHT("Claro", "#f7f5f0", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
-        DARK("Escuro", Palette.hex(Palette.APP), "#d9d7d2");
+        /** The colors of the theme of the app, whichever it is: the window stays as it is around it. */
+        APP("App", null, null),
+        LIGHT("Claro", "#ffffff", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
+        DARK("Escuro", null, "#d9d7d2");
+
+        /** The background of the Escuro, the app's own Escuro, whatever theme the app is in. */
+        private static final Color ESCURO = Palette.parse(Palette.stylesheet(), java.util.Set.of()).get("-sb-app");
 
         final String label;
-        final Color paper;
-        final Color ink;
+        private final Color paper;
+        private final Color ink;
 
         Theme(String label, String paper, String ink) {
             this.label = label;
-            this.paper = Color.web(paper);
-            this.ink = Color.web(ink);
+            this.paper = paper == null ? null : Color.web(paper);
+            this.ink = ink == null ? null : Color.web(ink);
         }
+
+        /**
+         * The color of the page: the App's is the background of the app's theme, the Escuro's is
+         * the app's Escuro, as the window takes that theme around it.
+         */
+        public Color paper() {
+            if (paper != null) {
+                return paper;
+            }
+            if (this == APP) {
+                return Palette.APP;
+            }
+            return ESCURO;
+        }
+        /** The color of the text: the app's own text on the App. */
+        public Color ink() {
+            return ink != null ? ink : Palette.TEXT;
+        }
+
+        /** Whether the page is dark, as the Escuro is, and the App when the app is in a dark theme. */
+        public boolean isDark() {
+            return this == DARK || this == APP && io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark();
+        }
+
     }
 
     private static final class Fonts {
@@ -44,12 +73,14 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
      */
     public enum Style {
         /** The {@code book} class. */
-        LATEX_BOOK("LaTeX livro", Fonts.LATIN_MODERN, null, true),
+        LATEX_BOOK("Livro TeX", Fonts.LATIN_MODERN, null, true),
         /** The {@code article} class; the name stays as it was first saved. */
-        LATEX("LaTeX artigo", Fonts.LATIN_MODERN, null, true),
+        LATEX("Artigo TeX", Fonts.LATIN_MODERN, null, true),
         CLASSIC("Clássico", List.of("EB Garamond", "Garamond", "Georgia"), null, false),
         MODERN("Ebook moderno", List.of("Literata", "Georgia"), null, false),
-        TEXTBOOK("Livro didático", List.of("Source Serif 4", "Source Serif Pro", "Georgia"), "Roboto Medium", false);
+        TEXTBOOK("Livro didático", List.of("Source Serif 4", "Source Serif Pro", "Georgia"), "Roboto Medium", false),
+        /** A plain book: a classic serif, the chapter in small capitals over the page, a drop cap of three lines. */
+        SIMPLE("Simples", List.of("EB Garamond", "Garamond", "Georgia"), null, false);
 
         final String label;
         private final List<String> fonts;
@@ -64,13 +95,38 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
             this.latex = latex;
         }
 
-        String body() {
+        public String label() {
+            return label;
+        }
+
+        /** The family of the text: the user's choice, when installed, or the style's own. */
+        public String body() {
+            List<String> installed = Font.getFamilies();
+            String chosen = PageStyles.of(this).body();
+            if (chosen != null && installed.contains(chosen)) {
+                return chosen;
+            }
+            return ownBody();
+        }
+
+        /** The family of the text the style has of its own, the first of its fonts installed. */
+        public String ownBody() {
             List<String> installed = Font.getFamilies();
             return fonts.stream().filter(installed::contains).findFirst().orElse("Serif");
         }
 
-        String headings() {
-            return headings == null ? body() : headings;
+        /** The family of the titles: the user's choice, when installed, or the style's own. */
+        public String headings() {
+            String chosen = PageStyles.of(this).titles();
+            if (chosen != null && Font.getFamilies().contains(chosen)) {
+                return chosen;
+            }
+            return headings != null ? headings : PageStyles.of(this).body() != null ? body() : ownBody();
+        }
+
+        /** The family of the titles the style has of its own. */
+        public String ownHeadings() {
+            return headings != null ? headings : ownBody();
         }
     }
 
