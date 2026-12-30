@@ -71,8 +71,13 @@ public interface Pages {
      *
      * @param color the color of the underline, such as "#F2D16B"
      * @param text  the words marked, to list the marks
+     * @param id    what \nota{…} names a mark with a note by, the same for every part of one mark; null for none
      */
-    record Mark(int chapter, int block, int start, int end, String color, String note, String text) {
+    record Mark(int chapter, int block, int start, int end, String color, String note, String text, String id) {
+
+        Mark(int chapter, int block, int start, int end, String color, String note, String text) {
+            this(chapter, block, start, end, color, note, text, null);
+        }
 
         /** Only a place in the text, with nothing marked: a bookmark, an entry of the contents. */
         static Mark at(int chapter, int block, int start) {

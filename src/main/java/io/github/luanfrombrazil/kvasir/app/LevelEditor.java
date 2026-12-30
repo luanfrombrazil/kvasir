@@ -639,6 +639,27 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         return created[0];
     }
 
+    /**
+     * A ghost post-it taken: the note of the reader becomes a Nota beside the card whose note names it,
+     * in the same graph. Its file is named by the note's id, so the \nota{…} of that card links to it.
+     */
+    public Card createBookNote(String id, String note, String quote, String work) throws IOException {
+        Card owner = parent;
+        Card[] created = new Card[1];
+        byte[][] content = new byte[1][];
+        perform(new Edit(
+                () -> {
+                    if (created[0] == null) {
+                        created[0] = vault.createBookNote(track, owner, id, note, quote, work);
+                    } else {
+                        vault.restoreCard(track, owner, created[0], content[0]);
+                    }
+                },
+                () -> content[0] = vault.deleteCard(track, owner, created[0]),
+                snapshot(), null));
+        return created[0];
+    }
+
     public void refuseSection(Card card, String title) throws IOException {
         editCard(card, c -> c.refusedSections().add(title), false);
     }

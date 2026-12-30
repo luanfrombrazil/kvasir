@@ -70,6 +70,8 @@ public final class GraphView extends Region {
     final Map<String, Visual> visuals = new HashMap<>();
     List<PointNote> pointNotes = List.of();
     Map<String, List<String>> ghosts = Map.of();
+    /** The notes of the reader each card's note names with \nota{…} that are not Notas of the level yet. */
+    Map<String, List<NoteGhost>> noteGhosts = Map.of();
     /** What the AI proposed, by node, and the proposed arrows between cards that exist, by change. */
     Map<String, Proposal> proposals = Map.of();
     Map<io.github.luanfrombrazil.kvasir.graph.Edge, String> proposedEdges = Map.of();
@@ -482,6 +484,16 @@ public final class GraphView extends Region {
     /** The headings of each card's note that could become cards of their own. */
     public void setGhosts(Map<String, List<String>> newGhosts) {
         ghosts = newGhosts;
+        dirty = true;
+    }
+
+    /** A note of the reader that a card's note links to: drawn as a ghost post-it beside the card, to be created. */
+    public record NoteGhost(String id, String title) {
+    }
+
+    /** The ghost post-its of each card, from the \nota{…} of its note. */
+    public void setNoteGhosts(Map<String, List<NoteGhost>> newGhosts) {
+        noteGhosts = newGhosts;
         dirty = true;
     }
 
@@ -1237,6 +1249,12 @@ public final class GraphView extends Region {
         if (ghost != null && editor != null) {
             if (ghost.elementId() != null) {
                 editor.elementClicked(ghost.elementId());
+            } else if (ghost.noteId() != null) {
+                if (ghost.onClose(e.getX(), e.getY())) {
+                    editor.noteGhostDismissed(ghost.cardId(), ghost.noteId());
+                } else {
+                    editor.noteGhostClicked(ghost.cardId(), ghost.noteId(), ghost.title(), e.getScreenX(), e.getScreenY());
+                }
             } else if (ghost.onClose(e.getX(), e.getY())) {
                 editor.ghostDismissed(ghost.cardId(), ghost.title());
             } else {

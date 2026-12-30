@@ -188,4 +188,22 @@ class VaultTest {
             }
         }
     }
+
+    @Test
+    void aNoteOfTheReaderBecomesANotaNamedByItsId() throws IOException {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Literatura");
+            Card module = vault.createCard(track, null, "Tradução");
+            module.setShape(io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER);
+            Card note = vault.createBookNote(track, module, "nota-abc123", "Ler 50% no original",
+                    "que o autor considera\n muito superiores", "Sobre a literatura");
+            assertEquals(io.github.luanfrombrazil.kvasir.card.CardShape.NOTE, note.shape());
+            assertEquals("Ler 50% no original", note.title());
+            assertTrue(module.innerCards().contains(note));
+            assertTrue(note.notePath().endsWith("/nota-abc123.tex"), note.notePath());
+            String tex = Files.readString(vault.notePath(note));
+            assertTrue(tex.contains("Ler 50\\% no original"), tex);
+            assertTrue(tex.contains("\\begin{quote}\nque o autor considera muito superiores (Sobre a literatura)"), tex);
+        }
+    }
 }

@@ -81,6 +81,31 @@ public final class ReaderView extends StackPane {
         /** The corners of the top bar: the book alone on the whole screen, or back from it. */
         default void fullScreen() {
         }
+
+        /** The trilhas a new note can go into, each with its Módulos. */
+        default List<NoteTrack> noteTracks() {
+            return List.of();
+        }
+
+        /**
+         * A note was made with a trilha chosen: it becomes a Nota in that trilha.
+         *
+         * @param module the Módulo it goes into, or null for the root of the trilha
+         */
+        default void noteInTrack(Pages.Mark mark, String track, String module) {
+        }
+    }
+
+    /** A trilha offered in the Nota dialog. */
+    public record NoteTrack(String id, String name, List<NoteModule> modules) {
+    }
+
+    /** A Módulo of a trilha, named by its path inside it. */
+    public record NoteModule(String id, String name) {
+    }
+
+    /** What the Nota dialog gave: the text, and where in a trilha it goes, if anywhere. */
+    private record NoteAnswer(String text, String track, String module) {
     }
 
     private static final PseudoClass ON = PseudoClass.getPseudoClass("on");
@@ -434,8 +459,12 @@ public final class ReaderView extends StackPane {
         }
         menu.getItems().add(mark);
         javafx.scene.control.MenuItem note = new javafx.scene.control.MenuItem("Nota…");
-        note.setOnAction(e -> askNote("").filter(t -> !t.isEmpty())
-                .ifPresent(text -> addMarks(selection, MARK_COLORS.getFirst()[1], text)));
+        note.setOnAction(e -> askNewNote().filter(answer -> !answer.text().isEmpty()).ifPresent(answer -> {
+            Pages.Mark made = addMarks(selection, MARK_COLORS.getFirst()[1], answer.text());
+            if (answer.track() != null && made != null) {
+                host.noteInTrack(made, answer.track(), answer.module());
+            }
+        }));
         menu.getItems().add(note);
         List<Pages.Mark> touched = marks.stream().filter(m -> selection.ranges().stream().anyMatch(r ->
                 r.chapter() == m.chapter() && r.block() == m.block() && r.start() < m.end() && m.start() < r.end())).toList();
@@ -455,6 +484,80 @@ public final class ReaderView extends StackPane {
         return askText("Nota", now);
     }
 
+    /** The Nota dialog of a new note: the text, a trilha (Nenhuma by default) and, with one, its Módulo. */
+    private java.util.Optional<NoteAnswer> askNewNote() {
+        var dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(getScene() == null ? null : getScene().getWindow(), "Nota");
+        TextField field = new TextField();
+        ComboBox<NoteTrack> track = new ComboBox<>();
+        NoteTrack none = new NoteTrack(null, "Nenhuma", List.of());
+        track.getItems().add(none);
+        track.getItems().addAll(host.noteTracks());
+        track.setValue(none);
+        ComboBox<NoteModule> module = new ComboBox<>();
+        NoteModule root = new NoteModule(null, "Sem módulo");
+        javafx.util.StringConverter<NoteTrack> trackNames = new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(NoteTrack value) {
+                return value == null ? "" : value.name();
+            }
+
+            @Override
+            public NoteTrack fromString(String text) {
+                return null;
+            }
+        };
+        javafx.util.StringConverter<NoteModule> moduleNames = new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(NoteModule value) {
+                return value == null ? "" : value.name();
+            }
+
+            @Override
+            public NoteModule fromString(String text) {
+                return null;
+            }
+        };
+        track.setConverter(trackNames);
+        module.setConverter(moduleNames);
+        track.setMaxWidth(Double.MAX_VALUE);
+        module.setMaxWidth(Double.MAX_VALUE);
+        Label trackLabel = new Label("Trilha");
+        Label moduleLabel = new Label("Módulo");
+        VBox trackBox = new VBox(4, trackLabel, track);
+        VBox moduleBox = new VBox(4, moduleLabel, module);
+        HBox.setHgrow(trackBox, Priority.ALWAYS);
+        HBox.setHgrow(moduleBox, Priority.ALWAYS);
+        moduleBox.managedProperty().bind(moduleBox.visibleProperty());
+        moduleBox.setVisible(false);
+        track.valueProperty().addListener((o, was, chosen) -> {
+            module.getItems().setAll(root);
+            if (chosen != null) {
+                module.getItems().addAll(chosen.modules());
+            }
+            module.setValue(root);
+            moduleBox.setVisible(chosen != null && chosen.id() != null);
+            if (dialog.stage() != null) {
+                dialog.stage().sizeToScene();
+            }
+        });
+        HBox where = new HBox(10, trackBox, moduleBox);
+        dialog.content(new VBox(10, field, where));
+        dialog.cancel();
+        dialog.button("ok", "Salvar", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
+        return dialog.showAndWait().map(answer -> {
+            NoteTrack chosen = track.getValue();
+            NoteModule in = module.getValue();
+            return new NoteAnswer(field.getText().strip(), chosen == null ? null : chosen.id(),
+                    chosen == null || chosen.id() == null || in == null ? null : in.id());
+        });
+    }
+
+    /** A new name for a mark with a note, which \nota{…} links to. */
+    static String newNoteId() {
+        return "nota-" + Long.toString(java.util.concurrent.ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36,
+                36L * 36 * 36 * 36 * 36 * 36 * 36), 36);
+    }
+
     /** A name or a note typed in the app's dialog; empty when given up. */
     private java.util.Optional<String> askText(String title, String now) {
         var dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(getScene() == null ? null : getScene().getWindow(), title);
@@ -465,12 +568,20 @@ public final class ReaderView extends StackPane {
         return dialog.showAndWait().map(answer -> field.getText().strip());
     }
 
-    private void addMarks(SelectionLayer.Selected selection, String color, String note) {
+    /** @return the first part of the mark made, or null when the selection held none */
+    private Pages.Mark addMarks(SelectionLayer.Selected selection, String color, String note) {
+        String id = note == null ? null : newNoteId();
+        Pages.Mark first = null;
         for (SelectionLayer.Range range : selection.ranges()) {
-            marks.add(new Pages.Mark(range.chapter(), range.block(), range.start(), range.end(), color, note,
-                    selection.text()));
+            Pages.Mark mark = new Pages.Mark(range.chapter(), range.block(), range.start(), range.end(), color, note,
+                    selection.text(), id);
+            marks.add(mark);
+            if (first == null) {
+                first = mark;
+            }
         }
         marksChanged();
+        return first;
     }
 
     private void marksChanged() {
