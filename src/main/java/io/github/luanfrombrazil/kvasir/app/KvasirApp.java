@@ -76,6 +76,10 @@ public class KvasirApp extends Application {
         io.github.luanfrombrazil.kvasir.ui.PopupShadows.install();
         io.github.luanfrombrazil.kvasir.ui.PopupShadows.setShown(io.github.luanfrombrazil.kvasir.config.UserConfig.shadows());
         CustomTheme.load();
+        io.github.luanfrombrazil.kvasir.ui.Themes.setFade(io.github.luanfrombrazil.kvasir.config.UserConfig.readerFade(),
+                io.github.luanfrombrazil.kvasir.config.UserConfig.readerFadeSeconds(
+                        io.github.luanfrombrazil.kvasir.ui.Themes.FADE_SECONDS));
+        io.github.luanfrombrazil.kvasir.ui.Themes.setFlashWarning(io.github.luanfrombrazil.kvasir.config.UserConfig.flashWarning());
         io.github.luanfrombrazil.kvasir.reader.PageStyles.load(io.github.luanfrombrazil.kvasir.config.UserConfig.pageStyles());
         io.github.luanfrombrazil.kvasir.ui.Themes.use(
                 io.github.luanfrombrazil.kvasir.ui.Themes.Theme.of(io.github.luanfrombrazil.kvasir.config.UserConfig.theme()),

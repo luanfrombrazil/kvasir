@@ -129,6 +129,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     final List<Doc> docs = new ArrayList<>();
     /** The document showing in the center, or null while a module shows. */
     Doc activeDoc;
+    /** The book read last, until the user goes back to the shelf: the Estante opens it again. */
+    Doc lastReading;
     final BorderPane workspace = new BorderPane();
 
     javafx.scene.Node workspaceCenter() {
@@ -305,7 +307,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             refreshHome();
             library.readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::appThemeChanged);
             library.showPage(workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader
-                    ? reader : null);
+                    ? reader : null, false);
         });
         kanbanView.setEditor(this);
         listView.setEditor(new io.github.luanfrombrazil.kvasir.list.ListEditor() {
@@ -827,7 +829,18 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     void openModule(io.github.luanfrombrazil.kvasir.shell.BarModule module) {
         switch (module.kind()) {
-            case VIEW -> showView(module.id());
+            case VIEW -> {
+                // The Estante, left for another module while a book was open, comes back to that book.
+                if (SHELF.equals(module.id()) && lastReading != null && docs.contains(lastReading)
+                        && activeDoc != lastReading) {
+                    showDoc(lastReading);
+                } else {
+                    if (SHELF.equals(module.id())) {
+                        lastReading = null;
+                    }
+                    showView(module.id());
+                }
+            }
             case PANEL -> togglePanel(module.id());
             case ACTION -> AppModule.find(appModules(), module.id()).ifPresent(found -> found.opened().run());
         }
@@ -1528,7 +1541,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         }
         workspace.setCenter(node);
         // The window takes the theme of the page of the reader shown.
-        library.showPage(node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader ? reader : null);
+        library.showPage(node instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView reader ? reader : null, true);
         // The card editor belongs to the views of the track; the start page and the calendar stand alone.
         if (node == graphArea || node == kanbanView || node == listView) {
             if (workspace.getRight() == null) {
@@ -1606,6 +1619,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         if (doc.reading()) {
+            lastReading = doc;
             library.showReader(doc);
             return;
         }

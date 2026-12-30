@@ -334,6 +334,7 @@ final class SettingsPages {
                     changed.run();
                     fill[0].run();
                 })));
+        page.getChildren().addAll(fadeRows());
         page.getChildren().addAll(more);
         return page;
     }
@@ -350,6 +351,60 @@ final class SettingsPages {
             fill[0].run();
         });
         return box;
+    }
+
+    /**
+     * The slow change of colors between a book and the app of another brightness: on or off, and
+     * how long it takes, from 0.2 to 5 seconds.
+     */
+    private static List<Node> fadeRows() {
+        CheckBox on = new CheckBox();
+        on.setSelected(io.github.luanfrombrazil.kvasir.ui.Themes.fading());
+        javafx.scene.control.Slider seconds = new javafx.scene.control.Slider(
+                io.github.luanfrombrazil.kvasir.ui.Themes.FADE_LEAST, io.github.luanfrombrazil.kvasir.ui.Themes.FADE_MOST,
+                io.github.luanfrombrazil.kvasir.ui.Themes.fadeSeconds());
+        seconds.setBlockIncrement(0.1);
+        seconds.setPrefWidth(220);
+        Label shown = new Label();
+        shown.setMinWidth(46);
+        Runnable show = () -> shown.setText(String.format(Locale.of("pt", "BR"), "%.1f s",
+                Math.round(seconds.getValue() * 10) / 10.0));
+        show.run();
+        seconds.disableProperty().bind(on.selectedProperty().not());
+        Runnable keep = () -> {
+            double value = Math.round(seconds.getValue() * 10) / 10.0;
+            io.github.luanfrombrazil.kvasir.ui.Themes.setFade(on.isSelected(), value);
+            try {
+                io.github.luanfrombrazil.kvasir.config.UserConfig.setReaderFade(on.isSelected(), value);
+            } catch (java.io.IOException e) {
+                io.github.luanfrombrazil.kvasir.log.Log.error("Reader fade not kept", e);
+            }
+        };
+        on.setOnAction(e -> keep.run());
+        seconds.valueProperty().addListener((seen, before, now) -> show.run());
+        seconds.valueChangingProperty().addListener((seen, before, changing) -> {
+            if (!changing) {
+                keep.run();
+            }
+        });
+        seconds.setOnMouseReleased(e -> keep.run());
+        seconds.setOnKeyReleased(e -> keep.run());
+        HBox length = new HBox(10, seconds, shown);
+        length.setAlignment(Pos.CENTER_LEFT);
+        // Without the transition, a light book in a dark window may ask first.
+        CheckBox warn = new CheckBox();
+        warn.setSelected(io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning());
+        warn.disableProperty().bind(on.selectedProperty());
+        warn.setOnAction(e -> {
+            io.github.luanfrombrazil.kvasir.ui.Themes.setFlashWarning(warn.isSelected());
+            try {
+                io.github.luanfrombrazil.kvasir.config.UserConfig.setFlashWarning(warn.isSelected());
+            } catch (java.io.IOException ex) {
+                io.github.luanfrombrazil.kvasir.log.Log.error("Flashbang warning not kept", ex);
+            }
+        });
+        return List.of(row("Transição entre o livro e o app", on), row("Duração da transição", length),
+                row("Aviso de flashbang", warn));
     }
 
     private static VBox swatch(String name, String side, String body, boolean chosen) {
