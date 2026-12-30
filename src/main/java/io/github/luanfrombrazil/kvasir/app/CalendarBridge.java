@@ -51,6 +51,7 @@ final class CalendarBridge {
                                 List<CalendarEntry> into) {
         for (Card card : CardTree.all(cards)) {
             boolean done = done(track, card);
+            java.time.Duration watch = watchTime(track, card);
             for (var property : kept.test(track, card) ? card.properties() : List.<Property>of()) {
                 if (property instanceof DateProperty date && !CANCELLED.equals(date.status())) {
                     long length = ChronoUnit.DAYS.between(date.day(), date.lastDay());
@@ -58,13 +59,54 @@ final class CalendarBridge {
                         for (LocalDate day = start; !day.isAfter(start.plusDays(length)); day = day.plusDays(1)) {
                             if (!day.isBefore(from) && !day.isAfter(to)) {
                                 into.add(new CalendarEntry(card.id(), date.uid(), track.id(), label(date, card),
-                                        color(track), day, date.time(), done, start, date.endTime()));
+                                        color(track), day, date.time(), done, start, end(date, watch)));
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * The end of a date: its own, or, for a Vídeo card whose date has a start and no end, the start
+     * plus the time its videos take to watch, so the calendar shows it as a block of that length.
+     * It ends at midnight at the latest.
+     */
+    static java.time.LocalTime end(DateProperty date, java.time.Duration watch) {
+        if (date.endTime() != null || date.time() == null || watch == null) {
+            return date.endTime();
+        }
+        long left = java.time.Duration.between(date.time(), java.time.LocalTime.MAX).toMinutes();
+        return date.time().plusMinutes(Math.min(Math.max(1, watch.toMinutes()), left));
+    }
+
+    /** How long the videos of a Vídeo card take to watch, from the length each one keeps; null when none says. */
+    static java.time.Duration watchTime(Track track, Card card) {
+        if (TrackGraphBridge.shape(track, card) != io.github.luanfrombrazil.kvasir.card.CardShape.VIDEO) {
+            return null;
+        }
+        java.time.Duration total = java.time.Duration.ZERO;
+        for (var video : card.property(io.github.luanfrombrazil.kvasir.property.VideosProperty.class)
+                .map(io.github.luanfrombrazil.kvasir.property.VideosProperty::videos).orElse(List.of())) {
+            java.time.Duration length = length(video.duration());
+            if (length != null) {
+                total = total.plus(length);
+            }
+        }
+        return total.isZero() ? null : total;
+    }
+
+    /** "12:34" or "1:02:05" as a duration, or null. */
+    static java.time.Duration length(String text) {
+        if (text == null || !text.matches("\\d+(:\\d{2}){1,2}")) {
+            return null;
+        }
+        long seconds = 0;
+        for (String part : text.split(":")) {
+            seconds = seconds * 60 + Long.parseLong(part);
+        }
+        return java.time.Duration.ofSeconds(seconds);
     }
 
     /** "prova · Cálculo II", or only the card's title for a date without a name. */

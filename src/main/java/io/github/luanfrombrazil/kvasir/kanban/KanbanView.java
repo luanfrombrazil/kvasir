@@ -202,7 +202,7 @@ public final class KanbanView extends ScrollPane {
         }
         Node face = body;
         if (card.module()) {
-            // A Módulo is a pile of its cards, as in the graph.
+            // A Módulo is a thick card, as in the graph: two layers behind in the color of the outline.
             Region back1 = new Region();
             back1.getStyleClass().add("kanban-card-behind");
             Region back2 = new Region();

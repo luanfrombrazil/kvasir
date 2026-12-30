@@ -43,6 +43,8 @@ class MainViewScreenshotTest {
             Card third = setup.createCard("Estatística", null);
             setup.connect(first.id(), second.id());
             setup.createCard("Card solto", new double[]{500, 400});
+            // Estatística is a Módulo: one card inside makes it thick in the graph and in the kanban.
+            setup.createInnerCard(third, "Probabilidade");
             setup.addTask(first, "Lista 1");
             setup.addTask(first, "Lista 2");
             setup.addTask(first, "Revisão para a prova");
