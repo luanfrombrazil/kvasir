@@ -246,7 +246,8 @@ public final class GraphRenderer {
         g.setStroke(color);
         g.setLineWidth(1.5);
         g.strokeOval(cx - r, cy - r, 2 * r, 2 * r);
-        g.setStroke(Palette.ON_COLOR);
+        // The check is drawn over the color, the X over the panel: each in the color that stands out on it, in any theme.
+        g.setStroke(accept ? Palette.ON_COLOR : color);
         g.setLineWidth(Math.max(1.5, r / 5));
         double k = r * 0.45;
         if (accept) {
