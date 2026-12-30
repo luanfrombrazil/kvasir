@@ -101,6 +101,14 @@ class WeekAllDayTest {
                 ((Button) calendar.lookup(".calendar-fold")).fire();
                 layout(calendar);
                 assertEquals(7, visibleAllDay(calendar));
+                // The line of the time now, on today only, at its height in the hours.
+                assertEquals(1, calendar.lookupAll(".calendar-now-line").size());
+                LocalTime now = CalendarSettings.now().toLocalTime();
+                double y = calendar.lookup(".calendar-now-line").getLayoutY() + 1;
+                assertEquals((now.getHour() * 60 + now.getMinute()) / 60.0 * 44, y, 44 / 60.0 * 2);
+                calendar.setMode(CalendarView.Mode.DAY);
+                layout(calendar);
+                assertEquals(1, calendar.lookupAll(".calendar-now-line").size());
                 done.complete(null);
             } catch (Throwable e) {
                 done.completeExceptionally(e);

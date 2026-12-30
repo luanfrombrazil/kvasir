@@ -67,6 +67,11 @@ public final class CalendarView extends BorderPane {
     private LocalDate shown = CalendarSettings.today();
 
     private Mode mode = Mode.MONTH;
+    /** The line of the time now on today's hours, moved every half minute. */
+    private final List<NowLine> nowLines = new java.util.ArrayList<>();
+    private LocalDate nowDay = CalendarSettings.today();
+    private final javafx.animation.Timeline clock = new javafx.animation.Timeline(
+            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(30), e -> moveNow()));
     private Runnable onModeChange = () -> { };
     /** Tells why a date was not put where it was dropped, as Recusar of Configurações asks. */
     private java.util.function.Consumer<String> onRefused = text -> { };
@@ -89,6 +94,20 @@ public final class CalendarView extends BorderPane {
         BorderPane.setMargin(side, new Insets(56, 24, 24, 0));
         BorderPane.setAlignment(side, Pos.TOP_RIGHT);
         setRight(side);
+        clock.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        clock.play();
+    }
+
+    /** Moves the line of the time now; past midnight, the view shows the new day as today. */
+    private void moveNow() {
+        if (!CalendarSettings.today().equals(nowDay)) {
+            nowDay = CalendarSettings.today();
+            if (source != null) {
+                refresh();
+            }
+            return;
+        }
+        nowLines.forEach(Region::requestLayout);
     }
 
     public void setSource(CalendarSource source) {
@@ -626,6 +645,8 @@ public final class CalendarView extends BorderPane {
      * the scroll pane, its border and its scroll bar leave it.
      */
     private Node weekGrid(List<LocalDate> days) {
+        nowLines.clear();
+        nowDay = CalendarSettings.today();
         Map<LocalDate, List<CalendarEntry>> entries = byDay(days.getFirst(), days.getLast());
         // Dia todo above the line, the hours of the day below it; the arrow hides the band.
         long allDayCount = entries.values().stream().flatMap(List::stream).filter(e -> e.time() == null).count();
@@ -706,6 +727,11 @@ public final class CalendarView extends BorderPane {
             ofDay.stream().filter(e -> e.time() != null).forEach(e -> blocks.add(e, block(e, blocks)));
             createOnHours(slots, blocks, day);
             javafx.scene.layout.StackPane dayColumn = new javafx.scene.layout.StackPane(slots, blocks);
+            if (day.equals(nowDay)) {
+                NowLine now = new NowLine();
+                nowLines.add(now);
+                dayColumn.getChildren().add(now);
+            }
             dayColumn.setAlignment(Pos.TOP_LEFT);
             body.getChildren().add(equalColumn(dayColumn));
             head.add(headColumn, dayColumn);
@@ -845,6 +871,32 @@ public final class CalendarView extends BorderPane {
      * The blocks of one day of the week, placed by their times: dates at the same time share the
      * width side by side.
      */
+    /** A line across today's hours at the time now, with a dot where it starts, as Google Calendar draws it. */
+    private static final class NowLine extends Pane {
+        private final Region line = new Region();
+        private final javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(5);
+
+        NowLine() {
+            getStyleClass().add("calendar-now");
+            line.getStyleClass().add("calendar-now-line");
+            dot.getStyleClass().add("calendar-now-dot");
+            setMouseTransparent(true);
+            setPickOnBounds(false);
+            setMinHeight(24 * HOUR_HEIGHT);
+            setPrefHeight(24 * HOUR_HEIGHT);
+            getChildren().addAll(line, dot);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            LocalTime now = CalendarSettings.now().toLocalTime();
+            double y = (now.getHour() * 60 + now.getMinute() + now.getSecond() / 60.0) / 60.0 * HOUR_HEIGHT;
+            line.resizeRelocate(0, y - 1, getWidth(), 2);
+            dot.setCenterX(0);
+            dot.setCenterY(y);
+        }
+    }
+
     private static final class DayHours extends Pane {
 
         private static final javafx.css.PseudoClass CONFLICT = javafx.css.PseudoClass.getPseudoClass("conflict");

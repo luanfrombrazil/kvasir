@@ -5834,3 +5834,25 @@
     -fx-text-fill: -sb-done;
     -fx-padding: 4 8 4 8;
 }
+
+/* The time now on today's hours. */
+.calendar-now-line {
+    -fx-background-color: -sb-blocked;
+}
+
+.calendar-now-dot {
+    -fx-fill: -sb-blocked;
+}
+
+/* On a button of the accent color, the icon takes the color of its text, as the text does. */
+.primary-button .icon-default,
+.primary-button .icon-text,
+.primary-button .icon-faint,
+.app-dialog-primary .icon-default,
+.app-dialog-primary .icon-text,
+.app-dialog-primary .icon-faint,
+.toggle-button.focus-scale:selected .icon-default,
+.toggle-button.focus-scale:selected .icon-text,
+.toggle-button.focus-scale:selected .icon-faint {
+    -fx-stroke: -sb-on-color;
+}
