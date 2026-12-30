@@ -9,6 +9,17 @@ import java.time.Instant;
  */
 abstract class StepScheduler implements Scheduler {
 
+    private final Duration[] learning;
+    private final Duration[] relearning;
+    /** No interval goes past this many days. */
+    private final int maxDays;
+
+    StepScheduler(Duration[] learning, Duration[] relearning, int maxDays) {
+        this.learning = learning.length == 0 ? LEARNING : learning.clone();
+        this.relearning = relearning.length == 0 ? RELEARNING : relearning.clone();
+        this.maxDays = Math.max(1, maxDays);
+    }
+
     /** The item's memory, as each scheduler keeps it: stability and difficulty, or the ease. */
     record Memory(double stability, double difficulty, double ease) {
     }
@@ -32,15 +43,15 @@ abstract class StepScheduler implements Scheduler {
     @Override
     public ReviewItem next(ReviewItem item, Answer answer, Instant now) {
         return switch (item.phase()) {
-            case NEW -> steps(item, answer, now, LEARNING, Phase.LEARNING, first(item, answer), 0, item.lapses());
-            case LEARNING -> steps(item, answer, now, LEARNING, Phase.LEARNING, sameDay(item, answer), item.step(),
+            case NEW -> steps(item, answer, now, learning, Phase.LEARNING, first(item, answer), 0, item.lapses());
+            case LEARNING -> steps(item, answer, now, learning, Phase.LEARNING, sameDay(item, answer), item.step(),
                     item.lapses());
-            case RELEARNING -> steps(item, answer, now, RELEARNING, Phase.RELEARNING, sameDay(item, answer), item.step(),
+            case RELEARNING -> steps(item, answer, now, relearning, Phase.RELEARNING, sameDay(item, answer), item.step(),
                     item.lapses());
             case REVIEW -> {
                 Review review = review(item, answer, now);
                 if (answer == Answer.AGAIN) {
-                    yield moved(item, Phase.RELEARNING, 0, now.plus(RELEARNING[0]),
+                    yield moved(item, Phase.RELEARNING, 0, now.plus(relearning[0]),
                             review.days() > 0 ? review.days() : item.interval(), review.memory(),
                             item.lapses() + 1, now);
                 }
@@ -74,8 +85,8 @@ abstract class StepScheduler implements Scheduler {
                 memory.difficulty(), item.reviews() + 1, lapses, null, now);
     }
 
-    private static ReviewItem inReview(ReviewItem item, double days, Memory memory, int lapses, Instant now) {
-        long whole = Math.max(1, Math.round(days));
+    private ReviewItem inReview(ReviewItem item, double days, Memory memory, int lapses, Instant now) {
+        long whole = Math.clamp(Math.round(days), 1, maxDays);
         return new ReviewItem(item.key(), Phase.REVIEW, now.plus(Duration.ofDays(whole)), whole, 0, memory.ease(),
                 memory.stability(), memory.difficulty(), item.reviews() + 1, lapses, null, now);
     }

@@ -280,6 +280,9 @@ public final class DeckPageView extends BorderPane {
         if (flashcard.suspended()) {
             line.getStyleClass().add("deck-suspended");
         }
+        if (flashcard.leech()) {
+            line.getStyleClass().add("deck-leech");
+        }
         line.setOnContextMenuRequested(e -> {
             if (!chosen.contains(flashcard.id())) {
                 select(flashcard.id());
@@ -318,8 +321,16 @@ public final class DeckPageView extends BorderPane {
     /** When it is asked next: the earliest of its questions. */
     private String next(Flashcard flashcard) {
         if (flashcard.suspended()) {
-            return "Suspenso";
+            return flashcard.leech() ? "Sanguessuga · suspenso" : "Suspenso";
         }
+        if (flashcard.leech()) {
+            String rest = nextOf(flashcard);
+            return rest.isEmpty() ? "Sanguessuga" : "Sanguessuga · " + rest;
+        }
+        return nextOf(flashcard);
+    }
+
+    private String nextOf(Flashcard flashcard) {
         ReviewItem first = flashcard.first(now);
         if (first == null) {
             return "";

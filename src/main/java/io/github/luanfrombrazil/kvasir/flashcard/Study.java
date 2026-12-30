@@ -32,6 +32,16 @@ public final class Study {
     }
 
     public static List<Entry> queue(List<Source> sources, Instant now, LocalDate today, int newLimit, int reviewLimit) {
+        return queue(sources, now, today, newLimit, reviewLimit, FlashcardSettings.AFTER, false);
+    }
+
+    /**
+     * The line with the new cards after the reviews, before them or spread among them, and the
+     * reviews and the new cards shuffled when asked: the same way all day, so the line does not
+     * change between two openings.
+     */
+    public static List<Entry> queue(List<Source> sources, Instant now, LocalDate today, int newLimit, int reviewLimit,
+                                    String newOrder, boolean shuffle) {
         List<Entry> learning = new ArrayList<>();
         List<Entry> reviews = new ArrayList<>();
         List<Entry> fresh = new ArrayList<>();
@@ -51,9 +61,39 @@ public final class Study {
         Comparator<Entry> byDue = Comparator.comparing(e -> e.item().due() == null ? now : e.item().due());
         learning.sort(byDue);
         reviews.sort(byDue);
+        List<Entry> due = new ArrayList<>(reviews.subList(0, Math.min(reviews.size(), Math.max(0, reviewLimit))));
+        List<Entry> newOnes = new ArrayList<>(fresh.subList(0, Math.min(fresh.size(), Math.max(0, newLimit))));
+        if (shuffle) {
+            java.util.Random random = new java.util.Random(today.toEpochDay());
+            java.util.Collections.shuffle(due, random);
+            java.util.Collections.shuffle(newOnes, random);
+        }
         List<Entry> line = new ArrayList<>(learning);
-        line.addAll(reviews.subList(0, Math.min(reviews.size(), Math.max(0, reviewLimit))));
-        line.addAll(fresh.subList(0, Math.min(fresh.size(), Math.max(0, newLimit))));
+        switch (newOrder) {
+            case FlashcardSettings.BEFORE -> {
+                line.addAll(newOnes);
+                line.addAll(due);
+            }
+            case FlashcardSettings.MIXED -> line.addAll(mixed(due, newOnes));
+            default -> {
+                line.addAll(due);
+                line.addAll(newOnes);
+            }
+        }
+        return line;
+    }
+
+    /** The new cards spread evenly among the reviews. */
+    static List<Entry> mixed(List<Entry> due, List<Entry> fresh) {
+        List<Entry> line = new ArrayList<>();
+        int total = due.size() + fresh.size();
+        int r = 0;
+        int n = 0;
+        for (int i = 0; i < total; i++) {
+            // Take a new card when it is behind its share of the line.
+            boolean takeNew = n < fresh.size() && (r >= due.size() || (long) n * total < (long) i * fresh.size() + fresh.size() / 2);
+            line.add(takeNew ? fresh.get(n++) : due.get(r++));
+        }
         return line;
     }
 

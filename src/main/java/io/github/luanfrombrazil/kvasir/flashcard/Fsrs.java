@@ -19,6 +19,12 @@ public final class Fsrs extends StepScheduler {
 
     /** @param retention the desired chance of remembering at the review, such as 0.9 */
     public Fsrs(double retention) {
+        this(retention, LEARNING, RELEARNING, FlashcardSettings.MAX_DAYS);
+    }
+
+    /** With the short steps and the longest interval, in days. */
+    public Fsrs(double retention, java.time.Duration[] learning, java.time.Duration[] relearning, int maxDays) {
+        super(learning, relearning, maxDays);
         this.retention = Math.clamp(retention, 0.7, 0.99);
     }
 

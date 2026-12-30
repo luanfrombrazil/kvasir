@@ -200,7 +200,7 @@ final class DeckController {
     /** Draws the Flashcards module again (5.11): every deck whose track is still there. */
     void show() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
         Map<String, Track> tracks = new java.util.HashMap<>();
         host.vault().tracks().forEach(t -> tracks.put(t.id(), t));
         List<DeckListView.Row> rows = new ArrayList<>();
@@ -236,7 +236,7 @@ final class DeckController {
             return;
         }
         java.time.Instant now = java.time.Instant.now();
-        deckPage.show(deck, deck.today(now, now.atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+        deckPage.show(deck, deck.today(now, host.settings().studyDay(now, java.time.ZoneId.systemDefault()),
                 host.settings().newPerDay(), host.settings().reviewsPerDay()), now, java.time.ZoneId.systemDefault());
         deckArea.getChildren().setAll(deckPage);
         host.showModule();
@@ -398,7 +398,7 @@ final class DeckController {
 
     boolean anyDue(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
         return deckIds.stream().map(this::deck).filter(java.util.Objects::nonNull).anyMatch(d -> d.today(now, today,
                 host.settings().newPerDay(), host.settings().reviewsPerDay()).total() > 0);
     }
@@ -712,7 +712,7 @@ final class DeckController {
     void startStudy(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        java.time.LocalDate today = now.atZone(zone).toLocalDate();
+        java.time.LocalDate today = host.settings().studyDay(now, zone);
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
         studyDecks.clear();
@@ -726,7 +726,8 @@ final class DeckController {
             }
         }
         var line = Study.queue(sources, now, today,
-                host.settings().newPerDay(), host.settings().reviewsPerDay());
+                host.settings().newPerDay(), host.settings().reviewsPerDay(), host.settings().newOrder(),
+                host.settings().shuffle());
         if (line.isEmpty()) {
             return;
         }
@@ -736,6 +737,7 @@ final class DeckController {
         studyStart = now;
         studyAnswered = 0;
         studyRight = 0;
+        studyView.setKeys(host.settings().numberKeys(), host.settings().spaceGood());
         studyView.setActions(new StudyView.Actions() {
             @Override
             public void answer(Answer answer) {
@@ -794,7 +796,7 @@ final class DeckController {
         java.time.Instant now = java.time.Instant.now();
         studyView.show(StudyPrompts.prompt(deck.name(),
                 flashcardOf(entry), entry.item().key(), study.position() + " de " + study.total() + " hoje",
-                study.waits(now), path -> {
+                host.settings().showWaits() ? study.waits(now) : java.util.Map.of(), path -> {
                     java.nio.file.Path file = host.vault().root().resolve(path);
                     return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
                 }));
@@ -818,6 +820,17 @@ final class DeckController {
         var flashcard = flashcardOf(entry);
         var next = study.answer(answer, now);
         flashcard.answered(next.item(), answer, now);
+        var settings = host.settings();
+        if (answer == Answer.AGAIN && entry.item().phase() == io.github.luanfrombrazil.kvasir.flashcard.Phase.REVIEW
+                && settings.leech(next.item().lapses())) {
+            // A sanguessuga: forgotten too often, it is marked, or suspended until the user sees to it.
+            if (io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings.SUSPEND.equals(settings.leechAction())) {
+                flashcard.setSuspended(true);
+                study.drop(flashcard.id());
+            } else {
+                flashcard.setLeech(true);
+            }
+        }
         studyAnswered++;
         if (answer != Answer.AGAIN) {
             studyRight++;
@@ -865,8 +878,9 @@ final class DeckController {
         saveDeckNow();
         java.time.Instant now = java.time.Instant.now();
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        java.time.LocalDate tomorrow = now.atZone(zone).toLocalDate().plusDays(1);
-        java.time.Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(1);
+        java.time.LocalDate tomorrow = host.settings().studyDay(now, zone).plusDays(1);
+        java.time.Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(zone)
+                .plusHours(host.settings().dayStartHour()).toInstant().minusSeconds(1);
         List<Deck> studied = decks.stream()
                 .filter(d -> studyDeckIds.contains(d.id())).toList();
         int dueTomorrow = studied.stream().mapToInt(d -> d.today(endOfTomorrow, tomorrow,
@@ -874,7 +888,7 @@ final class DeckController {
         String name = studied.size() == 1 ? studied.getFirst().name() : "Tudo";
         String nextId = nextDueDeck();
         var nextDeck = nextId == null ? null : deck(nextId);
-        int nextDue = nextDeck == null ? 0 : nextDeck.today(now, now.atZone(zone).toLocalDate(),
+        int nextDue = nextDeck == null ? 0 : nextDeck.today(now, host.settings().studyDay(now, zone),
                 host.settings().newPerDay(), host.settings().reviewsPerDay()).total();
         long minutes = Math.max(1, java.time.Duration.between(studyStart, now).toMinutes());
         int right = studyAnswered == 0 ? 100 : Math.round(100f * studyRight / studyAnswered);
@@ -888,7 +902,7 @@ final class DeckController {
     /** The first deck, in the order of the list, with something due today. */
     private String nextDueDeck() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        java.time.LocalDate today = host.settings().studyDay(now, java.time.ZoneId.systemDefault());
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
         return decks.stream().filter(d -> trackIds.contains(d.track()))

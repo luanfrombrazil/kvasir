@@ -56,8 +56,8 @@ class FlashcardSettingsPageTest {
                     assertEquals("Flashcards", ((Label) settings.getRoot().lookup(".settings-title")).getText());
                     assertTrue(settings.getRoot().lookupAll(".label").stream()
                             .anyMatch(n -> n instanceof Label l && "Agendador".equals(l.getText())), "the scheduler");
-                    assertEquals(3, settings.getRoot().lookupAll(".spinner").stream()
-                            .filter(Spinner.class::isInstance).count(), "retention, new and reviews");
+                    assertEquals(8, settings.getRoot().lookupAll(".spinner").stream()
+                            .filter(Spinner.class::isInstance).count(), "retention, limits, day, intervals and leeches");
                     var content = (javafx.scene.control.ScrollPane) settings.getRoot().lookup(".settings-content");
                     assertTrue(content.getContent().lookupAll(".label").stream()
                             .noneMatch(n -> n instanceof Label l && "Trilhas no calendário".equals(l.getText())),

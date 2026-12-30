@@ -74,6 +74,8 @@ public final class Flashcard {
     private final List<String> frontImages = new ArrayList<>();
     private final List<String> backImages = new ArrayList<>();
     private boolean suspended;
+    /** Forgotten too often (a sanguessuga), marked so the user sees to it. */
+    private boolean leech;
     private final Map<String, ReviewItem> items = new LinkedHashMap<>();
     private final List<Review> history = new ArrayList<>();
 
@@ -208,6 +210,14 @@ public final class Flashcard {
         return suspended;
     }
 
+    public boolean leech() {
+        return leech;
+    }
+
+    public void setLeech(boolean leech) {
+        this.leech = leech;
+    }
+
     public void setSuspended(boolean suspended) {
         this.suspended = suspended;
     }
@@ -236,6 +246,7 @@ public final class Flashcard {
 
     /** Reiniciar: as if never studied, with no history. */
     public void reset() {
+        leech = false;
         items.clear();
         history.clear();
     }
@@ -248,6 +259,7 @@ public final class Flashcard {
             data.remove("items");
             data.remove("history");
             data.remove("suspended");
+            data.remove("leech");
         }
         return fromData(data);
     }
@@ -294,6 +306,9 @@ public final class Flashcard {
         }
         if (!backImages.isEmpty()) {
             data.put("backImages", new ArrayList<>(backImages));
+        }
+        if (leech) {
+            data.put("leech", true);
         }
         if (suspended) {
             data.put("suspended", true);
@@ -346,6 +361,7 @@ public final class Flashcard {
             }
         }
         flashcard.suspended = Boolean.TRUE.equals(data.get("suspended"));
+        flashcard.leech = Boolean.TRUE.equals(data.get("leech"));
         strings(data.get("frontImages"), flashcard.frontImages);
         strings(data.get("backImages"), flashcard.backImages);
         if (data.get("items") instanceof Map<?, ?> found) {

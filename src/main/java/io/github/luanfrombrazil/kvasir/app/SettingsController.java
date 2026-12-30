@@ -486,46 +486,96 @@ final class SettingsController {
         return new VBox(6, label, control);
     }
 
+    /** Flashcards: the scheduler, the limits of a day, the steps, the intervals, the order, the leeches and the keys. */
     private Node flashcardsPage() {
         var settings = main.flashcardSettings;
-        javafx.scene.control.Spinner<Integer> retention = new javafx.scene.control.Spinner<>(70, 99,
-                (int) Math.round(settings.retention() * 100));
-        retention.setEditable(true);
-        retention.setPrefWidth(90);
-        retention.setDisable(FlashcardSettings.SM2.equals(settings.scheduler()));
-        retention.valueProperty().addListener((o, was, value) -> {
-            main.flashcardSettings = main.flashcardSettings.withRetention(value / 100.0);
+        java.util.function.Consumer<java.util.function.UnaryOperator<FlashcardSettings>> keep = change -> {
+            main.flashcardSettings = change.apply(main.flashcardSettings);
             main.saveSettings();
-        });
-        HBox scheduler = SettingsPages.segmented(
-                List.of(FlashcardSettings.FSRS,
-                        FlashcardSettings.SM2),
+            main.deckController().show();
+        };
+        boolean sm2 = FlashcardSettings.SM2.equals(settings.scheduler());
+        javafx.scene.control.Spinner<Integer> retention = spinner(70, 99, (int) Math.round(settings.retention() * 100), 1,
+                v -> keep.accept(f -> f.withRetention(v / 100.0)));
+        retention.setPrefWidth(90);
+        retention.setDisable(sm2);
+        javafx.scene.control.Spinner<Integer> graduating = spinner(1, 365, settings.graduatingDays(), 1,
+                v -> keep.accept(f -> f.withIntervals(v, Math.max(v, f.easyDays()), f.maxDays())));
+        javafx.scene.control.Spinner<Integer> easy = spinner(1, 365, settings.easyDays(), 1,
+                v -> keep.accept(f -> f.withIntervals(f.graduatingDays(), v, f.maxDays())));
+        graduating.setDisable(!sm2);
+        easy.setDisable(!sm2);
+        HBox scheduler = SettingsPages.segmented(List.of(FlashcardSettings.FSRS, FlashcardSettings.SM2),
                 List.of("FSRS", "SM-2"), settings.scheduler(), List.of(), chosen -> {
-                    main.flashcardSettings = main.flashcardSettings.withScheduler(chosen);
-                    retention.setDisable(FlashcardSettings.SM2.equals(chosen));
-                    main.saveSettings();
+                    keep.accept(f -> f.withScheduler(chosen));
+                    boolean nowSm2 = FlashcardSettings.SM2.equals(chosen);
+                    retention.setDisable(nowSm2);
+                    graduating.setDisable(!nowSm2);
+                    easy.setDisable(!nowSm2);
                 });
         scheduler.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        javafx.scene.control.Spinner<Integer> fresh = new javafx.scene.control.Spinner<>(0, 9999, settings.newPerDay(), 5);
-        fresh.setEditable(true);
-        fresh.setPrefWidth(100);
-        fresh.valueProperty().addListener((o, was, value) -> {
-            main.flashcardSettings = main.flashcardSettings.withNewPerDay(value);
-            main.saveSettings();
-            main.deckController().show();
-        });
-        javafx.scene.control.Spinner<Integer> reviews = new javafx.scene.control.Spinner<>(0, 9999, settings.reviewsPerDay(), 10);
-        reviews.setEditable(true);
-        reviews.setPrefWidth(100);
-        reviews.valueProperty().addListener((o, was, value) -> {
-            main.flashcardSettings = main.flashcardSettings.withReviewsPerDay(value);
-            main.saveSettings();
-            main.deckController().show();
-        });
         Label percent = new Label("%");
         HBox retentionRow = new HBox(6, retention, percent);
         retentionRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        return new VBox(10, labeled("Agendador", scheduler), labeled("Retenção desejada", retentionRow),
-                labeled("Novos por dia", fresh), labeled("Revisões por dia", reviews));
+        HBox order = SettingsPages.segmented(List.of(FlashcardSettings.AFTER, FlashcardSettings.BEFORE,
+                        FlashcardSettings.MIXED), List.of("Depois das revisões", "Antes das revisões", "Misturados"),
+                settings.newOrder(), List.of(), chosen -> keep.accept(f -> f.withOrder(chosen, f.shuffle())));
+        HBox leechAction = SettingsPages.segmented(List.of(FlashcardSettings.MARK, FlashcardSettings.SUSPEND),
+                List.of("Marcar", "Suspender"), settings.leechAction(), List.of(),
+                chosen -> keep.accept(f -> f.withLeech(f.leechLapses(), chosen)));
+        return new VBox(14, new VBox(0,
+                SettingsPages.row("Agendador", scheduler),
+                SettingsPages.row("Retenção desejada", retentionRow),
+                SettingsPages.row("Novos por dia", spinner(0, 9999, settings.newPerDay(), 5,
+                        v -> keep.accept(f -> f.withNewPerDay(v)))),
+                SettingsPages.row("Revisões por dia", spinner(0, 9999, settings.reviewsPerDay(), 10,
+                        v -> keep.accept(f -> f.withReviewsPerDay(v)))),
+                SettingsPages.row("Virada do dia (hora)", spinner(0, 23, settings.dayStartHour(), 1,
+                        v -> keep.accept(f -> f.withDayStartHour(v))))),
+                SettingsPages.heading("Etapas e intervalos"), new VBox(0,
+                SettingsPages.row("Etapas de aprendizado", stepsField(settings.learningSteps(),
+                        steps -> keep.accept(f -> f.withSteps(steps, f.relearningSteps())))),
+                SettingsPages.row("Etapas de reaprendizado", stepsField(settings.relearningSteps(),
+                        steps -> keep.accept(f -> f.withSteps(f.learningSteps(), steps)))),
+                SettingsPages.row("Intervalo de graduação (dias)", graduating),
+                SettingsPages.row("Intervalo do Fácil (dias)", easy),
+                SettingsPages.row("Intervalo máximo (dias)", spinner(1, FlashcardSettings.MAX_DAYS, settings.maxDays(), 30,
+                        v -> keep.accept(f -> f.withIntervals(f.graduatingDays(), f.easyDays(), v))))),
+                SettingsPages.heading("Ordem"), new VBox(0,
+                SettingsPages.row("Novos", order),
+                SettingsPages.row("Embaralhar", flag(settings.shuffle(), v -> keep.accept(f -> f.withOrder(f.newOrder(), v))))),
+                SettingsPages.heading("Sanguessugas"), new VBox(0,
+                SettingsPages.row("Erros até virar sanguessuga", spinner(0, 99, settings.leechLapses(), 1,
+                        v -> keep.accept(f -> f.withLeech(v, f.leechAction())))),
+                SettingsPages.row("Ao virar sanguessuga", leechAction)),
+                SettingsPages.heading("Revisão"), new VBox(0,
+                SettingsPages.row("Tempo até a próxima nos botões", flag(settings.showWaits(),
+                        v -> keep.accept(f -> f.withReview(v, f.numberKeys(), f.spaceGood())))),
+                SettingsPages.row("Responder com 1 a 4", flag(settings.numberKeys(),
+                        v -> keep.accept(f -> f.withReview(f.showWaits(), v, f.spaceGood())))),
+                SettingsPages.row("Espaço e Enter respondem Bom", flag(settings.spaceGood(),
+                        v -> keep.accept(f -> f.withReview(f.showWaits(), f.numberKeys(), v))))));
+    }
+
+    /** Steps as "1m 10m 1h", kept when the field is left or Enter is pressed; a wrong one turns red. */
+    private static javafx.scene.control.TextField stepsField(List<Integer> steps,
+                                                             java.util.function.Consumer<List<Integer>> changed) {
+        javafx.scene.control.TextField field = new javafx.scene.control.TextField(FlashcardSettings.writeSteps(steps));
+        field.setPrefColumnCount(12);
+        javafx.css.PseudoClass wrong = javafx.css.PseudoClass.getPseudoClass("conflict");
+        Runnable keep = () -> {
+            List<Integer> read = FlashcardSettings.readSteps(field.getText());
+            field.pseudoClassStateChanged(wrong, read == null);
+            if (read != null) {
+                changed.accept(read);
+            }
+        };
+        field.setOnAction(e -> keep.run());
+        field.focusedProperty().addListener((o, was, now) -> {
+            if (!now) {
+                keep.run();
+            }
+        });
+        return field;
     }
 }

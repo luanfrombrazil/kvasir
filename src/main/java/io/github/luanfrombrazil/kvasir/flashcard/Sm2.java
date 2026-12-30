@@ -7,6 +7,21 @@ public final class Sm2 extends StepScheduler {
 
     private static final double MIN_EASE = 1.3;
 
+    private final int graduatingDays;
+    private final int easyDays;
+
+    public Sm2() {
+        this(LEARNING, RELEARNING, FlashcardSettings.MAX_DAYS, 1, 4);
+    }
+
+    /** With the steps, the longest interval, and the first intervals of Bom and Fácil, in days. */
+    public Sm2(java.time.Duration[] learning, java.time.Duration[] relearning, int maxDays, int graduatingDays,
+               int easyDays) {
+        super(learning, relearning, maxDays);
+        this.graduatingDays = Math.max(1, graduatingDays);
+        this.easyDays = Math.max(this.graduatingDays, easyDays);
+    }
+
     @Override
     Memory first(ReviewItem item, Answer answer) {
         return new Memory(0, 0, item.ease() <= 0 ? ReviewItem.START_EASE : item.ease());
@@ -22,7 +37,7 @@ public final class Sm2 extends StepScheduler {
         if (relearning) {
             return Math.max(1, item.interval());
         }
-        return answer == Answer.EASY ? 4 : 1;
+        return answer == Answer.EASY ? easyDays : graduatingDays;
     }
 
     @Override

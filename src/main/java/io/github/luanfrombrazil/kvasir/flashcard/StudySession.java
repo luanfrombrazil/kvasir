@@ -75,6 +75,11 @@ public final class StudySession {
         return new Study.Entry(entry.flashcardId(), next);
     }
 
+    /** The questions of that flashcard leave the line, as when it is suspended. */
+    public void drop(String flashcardId) {
+        line = line.stream().filter(e -> !e.flashcardId().equals(flashcardId)).toList();
+    }
+
     /** Sepultar: the current question waits until tomorrow, with its state as it was. */
     public Study.Entry bury(Instant now) {
         Study.Entry entry = current();

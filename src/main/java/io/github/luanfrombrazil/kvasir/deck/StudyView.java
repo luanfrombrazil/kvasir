@@ -151,6 +151,15 @@ public final class StudyView extends StackPane {
         addEventFilter(KeyEvent.KEY_PRESSED, this::key);
     }
 
+    /** Whether 1 to 4 answer, and whether Espaço and Enter answer Bom (Configurações › Flashcards). */
+    private boolean numberKeys = true;
+    private boolean spaceGood = true;
+
+    public void setKeys(boolean numbers, boolean space) {
+        numberKeys = numbers;
+        spaceGood = space;
+    }
+
     public void setActions(Actions actions) {
         this.actions = actions;
     }
@@ -239,7 +248,7 @@ public final class StudyView extends StackPane {
         wait.getStyleClass().add("study-wait");
         Label name = new Label(answer.label());
         name.getStyleClass().addAll("study-answer-name", "study-" + answer.name().toLowerCase(java.util.Locale.ROOT));
-        Label key = new Label(String.valueOf(answer.grade()));
+        Label key = new Label(numberKeys ? String.valueOf(answer.grade()) : "");
         key.getStyleClass().add("study-wait");
         VBox inside = new VBox(1, wait, name, key);
         inside.setAlignment(Pos.CENTER);
@@ -358,10 +367,11 @@ public final class StudyView extends StackPane {
             e.consume();
         } else if (revealed) {
             Answer answer = switch (e.getCode()) {
-                case DIGIT1, NUMPAD1 -> Answer.AGAIN;
-                case DIGIT2, NUMPAD2 -> Answer.HARD;
-                case DIGIT3, NUMPAD3, SPACE, ENTER -> Answer.GOOD;
-                case DIGIT4, NUMPAD4 -> Answer.EASY;
+                case DIGIT1, NUMPAD1 -> numberKeys ? Answer.AGAIN : null;
+                case DIGIT2, NUMPAD2 -> numberKeys ? Answer.HARD : null;
+                case DIGIT3, NUMPAD3 -> numberKeys ? Answer.GOOD : null;
+                case SPACE, ENTER -> spaceGood ? Answer.GOOD : null;
+                case DIGIT4, NUMPAD4 -> numberKeys ? Answer.EASY : null;
                 default -> null;
             };
             if (answer != null) {

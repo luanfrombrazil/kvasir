@@ -5635,6 +5635,10 @@
     -fx-opacity: 0.5;
 }
 
+.deck-leech .deck-when {
+    -fx-text-fill: -sb-blocked;
+}
+
 .deck-toast {
     -fx-background-color: -sb-raised;
     -fx-border-color: -sb-border;
