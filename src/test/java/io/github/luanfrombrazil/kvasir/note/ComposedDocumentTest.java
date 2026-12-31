@@ -35,6 +35,18 @@ class ComposedDocumentTest {
     }
 
     @Test
+    void aTitleWithTheSignsOfLatexIsWrittenAsItReads() throws Exception {
+        Path out = Files.createDirectories(root.resolve("out"));
+        String text = new ComposedDocument("\\documentclass{article}\n", "Resumo", List.of(
+                new ComposedDocument.Part("1", "Lucro & perda_2 em 100% #1", BEGIN + "\nTexto.\n" + END,
+                        root.resolve("a.tex"), 0),
+                new ComposedDocument.Part("2", "Área de $x^2$", BEGIN + "\nTexto.\n" + END, root.resolve("b.tex"), 0)),
+                new ComposedDocument.Options("article", true), out, (keys, prefix) -> "").text();
+        assertTrue(text.contains("{Lucro \\& perda\\_2 em 100\\% \\#1}"), text);
+        assertTrue(text.contains("{Área de $x^2$}"), "the LaTeX of a title is kept: " + text);
+    }
+
+    @Test
     void theNotesBecomeSectionsAndEachLineKnowsItsNote() throws Exception {
         ComposedDocument document = compose(new ComposedDocument.Options("article", true));
         String text = document.text();

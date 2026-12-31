@@ -1268,7 +1268,7 @@ public final class NoteEditorPane extends BorderPane {
             MenuItem item = new MenuItem(target.title() + "  ·  " + target.name());
             item.setOnAction(e -> code.insertText(code.getCaretPosition(), markdown
                     ? target.name() + (target.title().equals(target.name()) ? "" : "|" + target.title()) + "]]"
-                    : target.name() + "}{" + target.title() + "}"));
+                    : target.name() + "}{" + NoteDocument.titleInTex(target.title()) + "}"));
             suggestions.getItems().add(item);
         }
         code.getCaretBounds().ifPresent(bounds -> {

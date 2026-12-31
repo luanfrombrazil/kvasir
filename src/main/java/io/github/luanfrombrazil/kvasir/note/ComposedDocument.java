@@ -90,7 +90,7 @@ public final class ComposedDocument {
             if (options.unified()) {
                 // The title leaves the note's first line in the place it has in the note.
                 body.append('\\').append(LEVELS.get(Math.min(options.level() + part.depth(), LEVELS.size() - 1)))
-                        .append('{').append(part.title()).append("}\n");
+                        .append('{').append(NoteDocument.titleInTex(part.title())).append("}\n");
                 inBody.add(new Range(part.id(), lines(body), lines(body), 1));
             }
             String note = part.source();
