@@ -585,7 +585,7 @@ public final class CalendarView extends BorderPane {
                         .filter(entry -> entry.dateUid().equals(parts[1])).findFirst().orElse(null);
                 LocalTime from = hour != null ? hour : clearTime || grabbed == null ? null : grabbed.time();
                 if (from != null && refuses(day, from, grabbed == null || grabbed.time() == null || grabbed.end() == null
-                        ? settings().endOf(from) : endAfter(from, grabbed.time(), grabbed.end()), parts[1])) {
+                        ? settings().endOf(from) : endAfter(from, grabbed), parts[1])) {
                     e.setDropCompleted(false);
                     e.consume();
                     return;
@@ -604,9 +604,10 @@ public final class CalendarView extends BorderPane {
         });
     }
 
-    /** The end of a date moved to start at that time, as long as it was. */
-    private static LocalTime endAfter(LocalTime start, LocalTime oldStart, LocalTime oldEnd) {
-        int length = Math.max(SNAP, minutes(oldEnd) - minutes(oldStart));
+    /** The end of a date moved to start at that time, as long as it was: on that day, midnight at the latest. */
+    private static LocalTime endAfter(LocalTime start, CalendarEntry moved) {
+        int length = Math.max(SNAP, (int) ChronoUnit.DAYS.between(moved.start(), moved.last()) * DAY_MINUTES
+                + minutes(moved.end()) - minutes(moved.time()));
         int end = minutes(start) + length;
         return end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end);
     }

@@ -68,11 +68,14 @@ final class CalendarBridge {
     }
 
     /**
-     * The end of a date: its own, or, for a Vídeo card whose date has a start and no end, the start
-     * plus the time its videos take to watch, so the calendar shows it as a block of that length.
-     * It ends at midnight at the latest.
+     * The end of a date on its last day: its own, or, for a Vídeo card whose date has a start and no
+     * end, the start plus the time its videos take to watch, so the calendar shows it as a block of
+     * that length. It ends at midnight at the latest.
      */
     static java.time.LocalTime end(DateProperty date, java.time.Duration watch) {
+        if (date.time() != null && date.lastDay().isAfter(date.day())) {
+            return date.end().toLocalTime();
+        }
         if (date.endTime() != null || date.time() == null || watch == null) {
             return date.endTime();
         }

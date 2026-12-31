@@ -85,4 +85,16 @@ class CalendarBridgeTest {
         assertEquals(java.time.LocalTime.of(15, 30), all.get(0).end());
         assertEquals(null, all.get(1).end());
     }
+
+    @Test
+    void aDateOverNightFillsEachDayWithItsOwnHours() {
+        Track track = new Track("e", "Engenharia", "#4f8fea", "e");
+        Card trip = new Card("a", "Viagem", "e/viagem.tex");
+        trip.properties().add(DateProperty.at("Viagem", DAY, java.time.LocalTime.of(22, 0))
+                .withEnd(1, java.time.LocalTime.of(9, 0)));
+        track.cards().add(trip);
+        List<CalendarEntry> all = CalendarBridge.entries(List.of(track), Set.of(), (t, c) -> true, DAY, DAY.plusDays(1));
+        assertEquals(List.of("22:00-23:59:59.999999999", "00:00-09:00"), all.stream()
+                .map(entry -> entry.startThatDay() + "-" + entry.endThatDay()).toList(), "the hours of each day");
+    }
 }
