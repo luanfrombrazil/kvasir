@@ -6,6 +6,7 @@ import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.graph.layout.dependency.Columns;
+import io.github.luanfrombrazil.kvasir.note.NoteFormat;
 import io.github.luanfrombrazil.kvasir.property.Properties;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.property.PropertyKind;
@@ -193,16 +194,20 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         Card owner = parent;
         String title = original.title() + " (cópia)";
         java.nio.file.Path originalNote = vault.notePath(original);
-        String source = java.nio.file.Files.exists(originalNote)
-                ? io.github.luanfrombrazil.kvasir.note.NoteDocument.source(
-                java.nio.file.Files.readString(originalNote, java.nio.charset.StandardCharsets.UTF_8))
-                : io.github.luanfrombrazil.kvasir.note.NoteDocument.EMPTY_SOURCE;
+        // A Markdown note is copied as it is; a LaTeX one gets the title of the copy.
+        NoteFormat format = NoteFormat.of(originalNote);
+        String text = java.nio.file.Files.exists(originalNote)
+                ? java.nio.file.Files.readString(originalNote, java.nio.charset.StandardCharsets.UTF_8) : null;
+        String note = format == NoteFormat.MD ? (text == null ? "" : text)
+                : io.github.luanfrombrazil.kvasir.note.NoteDocument.compose(track.preamble(), title, text == null
+                ? io.github.luanfrombrazil.kvasir.note.NoteDocument.EMPTY_SOURCE
+                : io.github.luanfrombrazil.kvasir.note.NoteDocument.source(text));
         Card[] created = new Card[1];
-        byte[][] note = new byte[1][];
+        byte[][] deleted = new byte[1][];
         perform(new Edit(
                 () -> {
                     if (created[0] == null) {
-                        Card copy = vault.createCard(track, owner, title);
+                        Card copy = vault.createCard(track, owner, title, format);
                         copy.setShape(original.shape());
                         copy.setNoteColor(original.noteColor());
                         copy.properties().clear();
@@ -213,16 +218,14 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                         if (point != null) {
                             copy.setFixedPoint(new double[]{point[0] + 40, point[1] + 40});
                         }
-                        java.nio.file.Files.writeString(vault.notePath(copy),
-                                io.github.luanfrombrazil.kvasir.note.NoteDocument.compose(track.preamble(), title, source),
-                                java.nio.charset.StandardCharsets.UTF_8);
+                        java.nio.file.Files.writeString(vault.notePath(copy), note, java.nio.charset.StandardCharsets.UTF_8);
                         vault.saveCard(track, copy, owner);
                         created[0] = copy;
                     } else {
-                        vault.restoreCard(track, owner, created[0], note[0]);
+                        vault.restoreCard(track, owner, created[0], deleted[0]);
                     }
                 },
-                () -> note[0] = vault.deleteCard(track, owner, created[0]),
+                () -> deleted[0] = vault.deleteCard(track, owner, created[0]),
                 snapshot(), null));
         return created[0];
     }

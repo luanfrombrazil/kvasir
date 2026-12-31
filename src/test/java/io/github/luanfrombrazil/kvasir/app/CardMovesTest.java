@@ -44,6 +44,20 @@ class CardMovesTest {
     }
 
     @Test
+    void aMarkdownCardIsCopiedAsMarkdown() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            LevelEditor editor = new LevelEditor(vault, track);
+            Card limits = vault.createCard(track, null, "Limites", io.github.luanfrombrazil.kvasir.note.NoteFormat.MD);
+            String text = "# Limites\n\nUm **limite** é para onde a função vai.\n";
+            Files.writeString(vault.notePath(limits), text);
+            Card copy = editor.duplicate(limits);
+            assertTrue(copy.notePath().endsWith(".md"), "the copy of a Markdown note is " + copy.notePath());
+            assertEquals(text, Files.readString(vault.notePath(copy)));
+        }
+    }
+
+    @Test
     void aCardCutGoesIntoAnotherCardAndBack() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
