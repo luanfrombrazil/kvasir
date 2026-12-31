@@ -164,6 +164,21 @@ public final class Palette {
                 channel(color.getBlue()));
     }
 
+    /** How far apart two colors are to the eye, from 1 (the same) to 21 (black on white), as WCAG measures it. */
+    public static double contrast(Color one, Color other) {
+        double a = luminance(one);
+        double b = luminance(other);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    private static double luminance(Color color) {
+        return 0.2126 * linear(color.getRed()) + 0.7152 * linear(color.getGreen()) + 0.0722 * linear(color.getBlue());
+    }
+
+    private static double linear(double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
     /** {@code rgba(r,g,b,a)}, as a color with its opacity is written in a style. */
     public static String rgba(Color color) {
         return rgba(color, color.getOpacity());

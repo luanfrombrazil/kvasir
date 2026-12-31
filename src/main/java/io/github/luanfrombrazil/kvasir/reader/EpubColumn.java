@@ -68,7 +68,7 @@ final class EpubColumn {
         // The spacing is a multiple of the size, whatever room the font itself leaves between lines.
         lineGap = Math.max(0, size * settings.spacing().lines - new TextHeight(body).line);
         ink = settings.theme().ink();
-        faint = ink.deriveColor(0, 1, 1, 0.55);
+        faint = settings.theme().faint();
         accent = accent(settings);
         look = PageStyles.of(style);
     }
@@ -573,7 +573,7 @@ final class EpubColumn {
      */
     static Running[] running(EpubBook.Chapter chapter, ReaderSettings settings, int number, boolean onRight, String section) {
         Style style = settings.style();
-        Color faint = settings.theme().ink().deriveColor(0, 1, 1, 0.5);
+        Color faint = settings.theme().faint();
         double small = Math.max(10, settings.size() * 0.68);
         String page = String.valueOf(number);
         Block block = chapter.blocks().stream().filter(b -> b.role() == Role.CHAPTER || b.role() == Role.PART).findFirst().orElse(null);

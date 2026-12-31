@@ -5013,6 +5013,12 @@
 .date-picker .arrow-button .arrow {
     -fx-background-color: -sb-text-2;
 }
+/* The arrows of a number to step, in the color of the other arrows: the Modena's follow how light
+   the button is, and go dark on the buttons of some dark themes. */
+.spinner .increment-arrow-button .increment-arrow,
+.spinner .decrement-arrow-button .decrement-arrow {
+    -fx-background-color: -sb-text-2;
+}
 .date-picker .text-field {
     -fx-background-color: transparent;
     -fx-text-fill: -sb-text;

@@ -25,6 +25,8 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
         LIGHT("Claro", "#ffffff", "#1f1f1f"), SEPIA("Sépia", "#f1e7d0", "#4a3b2a"),
         DARK("Escuro", null, "#d9d7d2");
 
+        /** The least contrast of the faint text on the paper: still soft, and read at a glance. */
+        private static final double FAINT_CONTRAST = 4;
         /** The background of the Escuro, the app's own Escuro, whatever theme the app is in. */
         private static final Color ESCURO = Palette.parse(Palette.stylesheet(), java.util.Set.of()).get("-sb-app");
 
@@ -54,6 +56,23 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
         /** The color of the text: the app's own text on the App. */
         public Color ink() {
             return ink != null ? ink : Palette.TEXT;
+        }
+
+        /**
+         * The color of what goes beside the text, as the number of the page: the ink half over the
+         * paper, and more of it where that is not read well, as on the light themes and on the
+         * Solarized, whose text is already soft.
+         */
+        public Color faint() {
+            Color paper = paper();
+            Color ink = ink();
+            for (double share = 0.5; share < 1; share += 0.05) {
+                Color mixed = paper.interpolate(ink, share);
+                if (Palette.contrast(mixed, paper) >= FAINT_CONTRAST) {
+                    return mixed;
+                }
+            }
+            return ink;
         }
 
         /** Whether the page is dark, as the Escuro is, and the App when the app is in a dark theme. */
