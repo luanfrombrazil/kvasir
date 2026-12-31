@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Themes;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
+import io.github.luanfrombrazil.kvasir.Reports;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -70,7 +71,10 @@ class PenteAbaVelhaTest {
                         try {
                             String now = Files.readString(yaml);
                             report.add("depois de escrever na aba: arquivo " + now.lines().filter(l -> l.startsWith("title")).toList()
-                                    + (now.contains("Limites baixado") ? " (a mudança baixada ficou)" : " (A MUDANÇA BAIXADA SUMIU)"));
+                                    + (now.contains("Limites baixado") ? " (a mudança baixada ficou)" : " (a mudança baixada sumiu)"));
+                            if (!now.contains("Limites baixado")) {
+                                report.add("PROBLEMA a aba velha gravou o card por cima do que chegou");
+                            }
                             done.complete(null);
                         } catch (Exception ex) {
                             done.completeExceptionally(ex);
@@ -87,8 +91,7 @@ class PenteAbaVelhaTest {
             try {
                 done.get(60, TimeUnit.SECONDS);
             } finally {
-                Files.createDirectories(Path.of("target"));
-                Files.write(Path.of("target", "pente-aba-velha.txt"), report);
+                Reports.write("pente-aba-velha.txt", report);
             }
         }
     }

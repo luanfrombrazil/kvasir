@@ -1,9 +1,8 @@
 package io.github.luanfrombrazil.kvasir.focus;
 
+import io.github.luanfrombrazil.kvasir.Reports;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -86,7 +85,6 @@ class PenteFocusTest {
         report.add("relógio do sistema voltou 1 h: passou " + back.elapsedMinutes() + " min");
         report.add("sessões rodadas: " + sessions);
         tails.forEach((k, v) -> report.add("cortes: " + k + " em " + v + " configurações"));
-        Files.createDirectories(Path.of("target"));
-        Files.write(Path.of("target", "pente-foco.txt"), report);
+        Reports.write("pente-foco.txt", report);
     }
 }

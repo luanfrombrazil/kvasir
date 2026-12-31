@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -25,8 +23,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /**
  * With the real mouse: dragging over the text of an EPUB selects it in each mode, the menu does
@@ -878,74 +874,18 @@ class ReaderSelectionTest {
     }
 
     static Path epub(Path file) throws Exception {
-        return epub(file, "Introdução");
+        return TestBooks.epub(file, "Introdução");
     }
 
     private static Path epub(Path file, String... titles) throws Exception {
-        StringBuilder items = new StringBuilder();
-        StringBuilder spine = new StringBuilder();
-        for (int i = 1; i <= titles.length; i++) {
-            items.append("<item id=\"c").append(i).append("\" href=\"c").append(i).append(".xhtml\" media-type=\"application/xhtml+xml\"/>");
-            spine.append("<itemref idref=\"c").append(i).append("\"/>");
-        }
-        try (OutputStream out = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(out)) {
-            put(zip, "mimetype", "application/epub+zip");
-            put(zip, "META-INF/container.xml", """
-                    <?xml version="1.0"?>
-                    <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-                      <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
-                    </container>""");
-            put(zip, "OEBPS/content.opf", """
-                    <?xml version="1.0" encoding="UTF-8"?>
-                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-                      <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Livro</dc:title></metadata>
-                      <manifest>%s</manifest>
-                      <spine>%s</spine>
-                    </package>""".formatted(items, spine));
-            for (int c = 0; c < titles.length; c++) {
-                StringBuilder body = new StringBuilder("<h1>" + titles[c] + "</h1><table><tr><th>Função</th><th>Derivada</th></tr>"
-                        + "<tr><td>seno de x</td><td>cosseno de x</td></tr></table>");
-                for (int i = 1; i <= 30; i++) {
-                    body.append("<p>Parágrafo ").append(i).append(". Suponha que você precise derivar a função composta; ")
-                            .append("a regra da cadeia resolve: deriva-se a função de fora, avaliada na de dentro, ")
-                            .append("e multiplica-se pela derivada da função de dentro.</p>");
-                }
-                body.append("<h2>Exercícios</h2><p>Derive as funções da lista, uma por uma, e confira o resultado.</p>");
-                put(zip, "OEBPS/c" + (c + 1) + ".xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
-                        + "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>1</title></head><body>"
-                        + body + "</body></html>");
-            }
-        }
-        return file;
+        return TestBooks.epub(file, titles);
     }
 
     static Path pdf(Path file) throws Exception {
-        return pdf(file, 1);
+        return TestBooks.pdf(file, 1);
     }
 
     private static Path pdf(Path file, int pages) throws Exception {
-        try (org.apache.pdfbox.pdmodel.PDDocument document = new org.apache.pdfbox.pdmodel.PDDocument()) {
-            org.apache.pdfbox.pdmodel.PDPage page = new org.apache.pdfbox.pdmodel.PDPage();
-            document.addPage(page);
-            try (var content = new org.apache.pdfbox.pdmodel.PDPageContentStream(document, page)) {
-                content.beginText();
-                content.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
-                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA), 14);
-                content.newLineAtOffset(72, 690);
-                content.showText("A regra da cadeia deriva a funcao composta por partes.");
-                content.endText();
-            }
-            for (int i = 1; i < pages; i++) {
-                document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
-            }
-            document.save(file.toFile());
-        }
-        return file;
-    }
-
-    private static void put(ZipOutputStream zip, String name, String text) throws Exception {
-        zip.putNextEntry(new ZipEntry(name));
-        zip.write(text.getBytes(StandardCharsets.UTF_8));
-        zip.closeEntry();
+        return TestBooks.pdf(file, pages);
     }
 }

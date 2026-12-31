@@ -4,11 +4,10 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.reminder.NoticeQueue;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.Reports;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.*;
 import java.util.*;
 
@@ -87,8 +86,7 @@ class PenteNoticesTest {
         report.add("texto: " + DayBridge.when(new NoticeQueue.Due("c", "u", "Prova", "Cálculo", null, start.plusMinutes(10), false,
                 start), start) + " / " + DayBridge.when(new NoticeQueue.Due("c", "u", "Entrega", "Cálculo", null, start.plusDays(1), true,
                 start), start));
-        Files.createDirectories(Path.of("target"));
-        Files.write(Path.of("target", "pente-avisos.txt"), report);
+        Reports.write("pente-avisos.txt", report);
     }
 
     private static void add(Track track, Map<String, List<LocalDateTime>> expected, String what, DateProperty date, List<LocalDateTime> at) {

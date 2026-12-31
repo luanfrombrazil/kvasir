@@ -8,6 +8,8 @@ import io.github.luanfrombrazil.kvasir.property.DateProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Themes;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
+import io.github.luanfrombrazil.kvasir.Reports;
+import io.github.luanfrombrazil.kvasir.reader.TestBooks;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -58,8 +60,8 @@ class PenteTodasTelasTest {
         Path acervo = Files.createDirectories(root.resolve("acervo"));
         try (Vault vault = Vault.open(acervo)) {
             Path library = Files.createDirectories(root.resolve("Biblioteca"));
-            Files.copy(Path.of("/tmp/claude-1000/s/044485149695/scratchpad/livros/Admirável Mundo Novo.epub"), library.resolve("livro.epub"));
-            Files.copy(Path.of("/tmp/claude-1000/s/044485149695/scratchpad/livros-pdf/Livro-teste.pdf"), library.resolve("livro.pdf"));
+            TestBooks.epub(library.resolve("livro.epub"), "Limites", "Derivadas", "Integrais");
+            TestBooks.pdf(library.resolve("livro.pdf"), 3);
             vault.saveSettings(Map.of(Vault.EXTERNAL_LIBRARY, library.toString()));
             Track track = vault.createTrack("Cálculo");
             LevelEditor ed = new LevelEditor(vault, track);
@@ -242,7 +244,7 @@ class PenteTodasTelasTest {
             try {
                 done.get(5400, TimeUnit.SECONDS);
             } finally {
-                Files.write(out.resolve("relatorio.txt"), report);
+                Reports.write("pente-todas-telas/relatorio.txt", report);
             }
         }
     }

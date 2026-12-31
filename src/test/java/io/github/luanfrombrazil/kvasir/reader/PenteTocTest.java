@@ -1,85 +1,84 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.ui.Fonts;
 import javafx.application.Platform;
 import javafx.scene.Scene;
-import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** Sumário: uma seção dentro do capítulo cai na página dela, vindo de outro capítulo ou do mesmo, com e sem janela. */
-@EnabledIfSystemProperty(named = "capture", matches = "true")
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
+/**
+ * Sumário: uma seção dentro do capítulo cai na página dela, vindo de outro capítulo ou do mesmo.
+ * No window opens.
+ */
 class PenteTocTest {
+
+    @TempDir
+    Path root;
 
     @Test
     void sectionsLandOnTheirPage() throws Exception {
-        List<String> report = new ArrayList<>();
+        Path book = TestBooks.epub(root.resolve("livro.epub"), "Limites", "Derivadas", "Integrais");
         try {
             Platform.startup(() -> {
             });
         } catch (IllegalStateException started) {
-            // already
+            // started by another test
         }
         Platform.setImplicitExit(false);
-        Path folder = Path.of("/tmp/claude-1000/s/044485149695/scratchpad/livros");
-        for (String book : List.of("The Discovery of Dynamics - Julian Barbour.epub", "Essencialismo.epub")) {
-            CompletableFuture<Void> done = new CompletableFuture<>();
-            Platform.runLater(() -> {
-                try {
-                    io.github.luanfrombrazil.kvasir.ui.Fonts.load();
-                    ReaderView reader = ReaderView.open(folder.resolve(book), book, ReaderSettings.DEFAULT, 0, 0, new ReaderView.Host() {
-                        public void back() {
-                        }
-
-                        public void moved(int chapter, double fraction, int page, int pages, double progress) {
-                        }
-
-                        public void settingsChanged(ReaderSettings settings) {
-                        }
-                    });
-                    Scene scene = new Scene(reader, 1400, 860);
-                    scene.getStylesheets().add(getClass().getResource("/io/github/luanfrombrazil/kvasir/app/kvasir.css").toExternalForm());
-                    Stage stage = new Stage();
-                    stage.setScene(scene);
-                    stage.show();
-                    reader.applyCss();
-                    reader.layout();
-                    Pages pages = reader.pagesForTest();
-                    int n = 0;
-                    for (Pages.Place place : pages.contents()) {
-                        if (place.depth() == 0 || n++ > 40) {
-                            continue;
-                        }
-                        pages.go(new Pages.Position(0, 0));
-                        reader.layout();
-                        Pages.Position far = pages.positionOf(place.at());
-                        pages.go(far);
-                        reader.layout();
-                        String fromFar = pages.where();
-                        pages.go(new Pages.Position(place.at().chapter(), 0));
-                        reader.layout();
-                        Pages.Position near = pages.positionOf(place.at());
-                        pages.go(near);
-                        reader.layout();
-                        String fromNear = pages.where() + " pos=" + near + " far=" + far + " topOf block=" + place.at().block();
-                        report.add(String.format("%s | %s | de outro capítulo: %s | do mesmo: %s | detalhe %s",
-                                book.substring(0, 12), place.title(), fromFar, fromNear, place.detail()));
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                Fonts.load();
+                ReaderView reader = ReaderView.open(book, "livro", ReaderSettings.DEFAULT, 0, 0, new ReaderView.Host() {
+                    public void back() {
                     }
-                    stage.close();
-                    reader.close();
-                    done.complete(null);
-                } catch (Throwable e) {
-                    done.completeExceptionally(e);
+
+                    public void moved(int chapter, double fraction, int page, int pages, double progress) {
+                    }
+
+                    public void settingsChanged(ReaderSettings settings) {
+                    }
+                });
+                Scene scene = new Scene(reader, 1400, 860);
+                scene.getStylesheets().add(getClass().getResource("/io/github/luanfrombrazil/kvasir/app/kvasir.css").toExternalForm());
+                reader.applyCss();
+                reader.layout();
+                Pages pages = reader.pagesForTest();
+                List<Pages.Place> sections = pages.contents().stream().filter(place -> place.depth() > 0).toList();
+                assertFalse(sections.isEmpty(), "the contents have no section");
+                for (Pages.Place place : sections) {
+                    int chapter = place.at().chapter();
+                    // From another chapter.
+                    pages.go(new Pages.Position(chapter == 0 ? 1 : 0, 0));
+                    reader.layout();
+                    pages.go(pages.positionOf(place.at()));
+                    reader.layout();
+                    String fromFar = pages.where();
+                    // From the start of its own chapter.
+                    pages.go(new Pages.Position(chapter, 0));
+                    reader.layout();
+                    String start = pages.where();
+                    pages.go(pages.positionOf(place.at()));
+                    reader.layout();
+                    String fromNear = pages.where();
+                    assertEquals(fromNear, fromFar, place.title() + ": another page coming from another chapter");
+                    assertNotEquals(start, fromNear, place.title() + ": stayed on the first page of its chapter");
                 }
-            });
-            done.get(300, TimeUnit.SECONDS);
-        }
-        Files.createDirectories(Path.of("target"));
-        Files.write(Path.of("target", "pente-toc.txt"), report);
+                reader.close();
+                done.complete(null);
+            } catch (Throwable e) {
+                done.completeExceptionally(e);
+            }
+        });
+        done.get(120, TimeUnit.SECONDS);
     }
 }

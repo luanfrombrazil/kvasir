@@ -1,12 +1,15 @@
 package io.github.luanfrombrazil.kvasir.note;
 
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.Reports;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Pente fino da compilação: notas de todo tipo com o preâmbulo padrão, em pasta com espaço e acento. */
 class PenteLatexTest {
@@ -17,12 +20,9 @@ class PenteLatexTest {
     @Test
     void everyKindOfNoteCompiles() throws Exception {
         Optional<TectonicCompiler> found = TectonicCompiler.find();
+        // Without Tectonic nor a TeX of the machine there is nothing to compile with.
+        assumeTrue(found.isPresent(), "nenhum compilador de LaTeX nesta máquina");
         List<String> report = new ArrayList<>();
-        if (found.isEmpty()) {
-            report.add("PROBLEMA nenhum compilador achado");
-            Files.write(Path.of("target", "pente-latex.txt"), report);
-            return;
-        }
         TectonicCompiler compiler = found.get();
         report.add("compilador: " + compiler.executable() + " " + TectonicCompiler.engine());
         Path folder = Files.createDirectories(root.resolve("Cálculo Diferencial").resolve("Módulo 1"));
@@ -85,7 +85,6 @@ class PenteLatexTest {
             }
             report.add(line);
         }
-        Files.createDirectories(Path.of("target"));
-        Files.write(Path.of("target", "pente-latex.txt"), report);
+        Reports.write("pente-latex.txt", report);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.ui;
 
+import io.github.luanfrombrazil.kvasir.Reports;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
@@ -60,6 +61,11 @@ class PenteMenuThemeTest {
             first.play();
         });
         done.get(30, TimeUnit.SECONDS);
-        Files.write(Path.of("target", "pente-menu-tema.txt"), out);
+        Reports.write("pente-menu-tema.txt", out);
+        // Each menu shown after the theme changed has the same background, the one of the theme now.
+        List<String> backgrounds = out.stream().map(line -> line.substring(line.indexOf(" fundo ") + 7)).distinct().toList();
+        if (backgrounds.size() != 1 || backgrounds.getFirst().equals("null")) {
+            throw new AssertionError("menus with other backgrounds: " + out);
+        }
     }
 }
