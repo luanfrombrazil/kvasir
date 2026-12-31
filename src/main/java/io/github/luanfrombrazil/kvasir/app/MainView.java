@@ -977,6 +977,16 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         }
 
                         @Override
+                        public void gitStarted() {
+                            outside.hold();
+                        }
+
+                        @Override
+                        public void gitDone() {
+                            outside.release();
+                        }
+
+                        @Override
                         public void suggested(String trackId,
                                               List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Suggestion> suggestions) {
                             attempt(() -> authorSuggestions().add(trackId, suggestions));

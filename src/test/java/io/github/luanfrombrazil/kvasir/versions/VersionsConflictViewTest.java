@@ -47,8 +47,12 @@ class VersionsConflictViewTest {
             // started by another test
         }
         Platform.setImplicitExit(false);
+        // Juntar versões runs git here: a repository of its own, so git never reaches one above.
+        assertEquals(0, new ProcessBuilder("git", "init", "-q").directory(temp.toFile()).start().waitFor());
         VaultVersions.Line line = new VaultVersions.Line("t1", "Matemática", temp, Map.of());
         List<String> answered = new ArrayList<>();
+        List<String> framed = new ArrayList<>();
+        CompletableFuture<Void> gitEnded = new CompletableFuture<>();
         CompletableFuture<List<String>> result = new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
@@ -69,6 +73,17 @@ class VersionsConflictViewTest {
 
                     @Override
                     public void changed(String trackId) {
+                    }
+
+                    @Override
+                    public void gitStarted() {
+                        framed.add("started");
+                    }
+
+                    @Override
+                    public void gitDone() {
+                        framed.add("done");
+                        gitEnded.complete(null);
                     }
 
                     @Override
@@ -94,6 +109,8 @@ class VersionsConflictViewTest {
                 texts.add("join:" + after.isDisabled());
                 ((ButtonBase) labeled(view).stream().filter(l -> "✓".equals(l.getText())).findFirst().orElseThrow()).fire();
                 texts.add("suggestions:" + labeled(view).stream().anyMatch(l -> "Sugestões do autor".equals(l.getText())));
+                after.fire();
+                texts.add("framed:" + framed);
                 result.complete(texts);
             } catch (Throwable e) {
                 result.completeExceptionally(e);
@@ -108,5 +125,9 @@ class VersionsConflictViewTest {
         assertEquals(List.of("join:true", "join:false", "suggestions:false"),
                 texts.stream().filter(t -> t.startsWith("join:") || t.startsWith("suggestions:")).toList());
         assertEquals(List.of("c3true"), answered);
+        // Juntar versões runs git: the app holds what it sees on disk until git is done.
+        assertTrue(texts.contains("framed:[started]"), texts.toString());
+        gitEnded.get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("started", "done"), framed);
     }
 }

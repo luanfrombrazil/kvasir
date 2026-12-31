@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /** A card changed outside the app (a git pull) is read again; the app's own save is not. No window opens. */
 class OutsideChangeTest {
@@ -99,4 +100,63 @@ class OutsideChangeTest {
             done.get(30, TimeUnit.SECONDS);
         }
     }
+
+    @Test
+    void whatGitWritesWhileTheAppWorksIsReadOnceItEnds() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card card = vault.createCard(track, null, "Limites");
+            Path file = root.resolve(track.folder()).resolve(".properties/cards/" + card.id() + ".yaml");
+            String whole = Files.readString(file);
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            MainView[] view = new MainView[1];
+            Track[] before = new Track[1];
+            onFx(() -> {
+                view[0] = new MainView(vault);
+                new Scene(view[0], 1200, 800);
+                before[0] = vault.tracks().getFirst();
+                // A merge half done: the card has conflict marks for a moment.
+                view[0].outside.hold();
+                Files.writeString(file, "<<<<<<< HEAD\n" + whole + "=======\n" + whole + ">>>>>>> theirs\n");
+                view[0].outside.seen(file);
+            });
+            Thread.sleep(800);
+            onFx(() -> assertSame(before[0], vault.tracks().getFirst(), "the track was read in the middle of git's work"));
+            onFx(() -> {
+                Files.writeString(file, whole.replace("Limites", "Limites juntados"));
+                view[0].outside.seen(file);
+                view[0].outside.release();
+            });
+            Thread.sleep(800);
+            onFx(() -> {
+                assertEquals("Limites juntados", vault.tracks().getFirst().cards().getFirst().title(),
+                        "what git wrote was not read once it ended");
+                view[0].close();
+            });
+        }
+    }
+
+    private interface FxStep {
+        void run() throws Exception;
+    }
+
+    private static void onFx(FxStep step) throws Exception {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                step.run();
+                done.complete(null);
+            } catch (Throwable e) {
+                done.completeExceptionally(e);
+            }
+        });
+        done.get(30, TimeUnit.SECONDS);
+    }
+
 }

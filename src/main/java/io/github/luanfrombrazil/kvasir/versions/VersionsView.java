@@ -46,6 +46,14 @@ public final class VersionsView extends VBox {
         /** The files of a track changed on disk by Baixar: the app reads it again (null for the vault). */
         void changed(String trackId);
 
+        /** Git is about to change files of the vault: what it writes until {@link #gitDone} is the app's own work. */
+        default void gitStarted() {
+        }
+
+        /** The git work ended, after {@link #changed} if it changed a track. */
+        default void gitDone() {
+        }
+
         /** The id of the track open now, whose row shows Exportar; null when none is. */
         default String openTrackId() {
             return null;
@@ -615,18 +623,22 @@ public final class VersionsView extends VBox {
         note.setText(id == null ? "Trabalhando…" : "");
         syncAll.setDisable(true);
         rows.getChildren().forEach(node -> node.setDisable(true));
+        host.gitStarted();
         Thread.ofVirtual().start(() -> {
             String failure = null;
             try {
                 work.run();
             } catch (IOException | RuntimeException e) {
                 failure = e.getMessage();
+            } finally {
+                // Always, so the app never stays waiting for a git work that died.
+                String shownFailure = failure;
+                Platform.runLater(() -> {
+                    host.gitDone();
+                    note.setText(shownFailure == null ? "" : shownFailure);
+                    refresh(false);
+                });
             }
-            String shownFailure = failure;
-            Platform.runLater(() -> {
-                note.setText(shownFailure == null ? "" : shownFailure);
-                refresh(false);
-            });
         });
     }
 

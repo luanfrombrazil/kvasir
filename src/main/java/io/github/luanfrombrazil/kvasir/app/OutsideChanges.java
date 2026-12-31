@@ -33,10 +33,29 @@ final class OutsideChanges implements AutoCloseable {
         watcher = new VaultWatcher(vault.root(), path -> Platform.runLater(() -> seen(path)));
     }
 
-    /** A file changed on disk: taken in once the burst is over. */
+    /** How many of the app's own git works are running (Baixar, Juntar versões, Voltar...). */
+    private int held;
+
+    /** A file changed on disk: taken in once the burst is over, or once the app's git work ends. */
     void seen(Path file) {
         pending.add(file.toAbsolutePath().normalize());
-        quiet.playFromStart();
+        if (held == 0) {
+            quiet.playFromStart();
+        }
+    }
+
+    /** The app's own git work begins: what it writes waits until it ends, so nothing half done is read. */
+    void hold() {
+        held++;
+        quiet.stop();
+    }
+
+    /** The git work ended: what it changed, and the app did not read again itself, is taken in once. */
+    void release() {
+        held--;
+        if (held == 0 && !pending.isEmpty()) {
+            quiet.playFromStart();
+        }
     }
 
     /** Takes in what changed since the last time. */
