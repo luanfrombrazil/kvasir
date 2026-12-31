@@ -6,6 +6,7 @@ import io.github.luanfrombrazil.kvasir.flashcard.Study;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -192,6 +193,36 @@ public final class Deck {
             }
         }
         return deck;
+    }
+
+    /**
+     * Becomes the other version of itself, as another computer left it (a pull, Baixar), keeping
+     * its own object and those of its flashcards for whoever holds them: the page, a review, an
+     * editor. The next change made in the app goes into what came from outside.
+     */
+    public void takeFrom(Deck other) {
+        name = other.name;
+        color = other.color;
+        track = other.track;
+        placements.clear();
+        placements.addAll(other.placements);
+        cards.clear();
+        cards.addAll(other.cards);
+        Map<String, Flashcard> mine = new HashMap<>();
+        flashcards.forEach(f -> mine.put(f.id(), f));
+        List<Flashcard> now = new ArrayList<>();
+        for (Flashcard theirs : other.flashcards) {
+            // Taken out once used: a file listing an id twice keeps two flashcards, as it did before.
+            Flashcard kept = mine.remove(theirs.id());
+            if (kept == null) {
+                now.add(theirs);
+            } else {
+                kept.takeFrom(theirs);
+                now.add(kept);
+            }
+        }
+        flashcards.clear();
+        flashcards.addAll(now);
     }
 
     private static double number(Object value) {

@@ -4,7 +4,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -73,6 +75,34 @@ public final class StudySession {
         done++;
         line = List.copyOf(rest);
         return new Study.Entry(entry.flashcardId(), next);
+    }
+
+    /**
+     * The flashcards were read again (a pull): each question still in the line takes its item as
+     * it is now, so the answer goes on from there. One whose flashcard or question is gone, that is
+     * suspended, or that was answered elsewhere and is not due today any more leaves the line.
+     */
+    public void retake(List<Study.Source> sources, Instant now) {
+        Map<List<String>, ReviewItem> items = new HashMap<>();
+        for (Study.Source source : sources) {
+            source.items().forEach(item -> items.put(List.of(source.flashcardId(), item.key()), item));
+        }
+        LocalDate today = now.atZone(zone).toLocalDate();
+        List<Study.Entry> kept = new ArrayList<>();
+        for (Study.Entry entry : line) {
+            ReviewItem item = items.get(List.of(entry.flashcardId(), entry.item().key()));
+            if (item != null && dueToday(item, today)) {
+                kept.add(new Study.Entry(entry.flashcardId(), item));
+            }
+        }
+        line = List.copyOf(kept);
+    }
+
+    private boolean dueToday(ReviewItem item, LocalDate today) {
+        if (item.buried() != null && today.isBefore(item.buried())) {
+            return false;
+        }
+        return item.phase() == Phase.NEW || item.due() == null || !item.due().atZone(zone).toLocalDate().isAfter(today);
     }
 
     /** The questions of that flashcard leave the line, as when it is suspended. */

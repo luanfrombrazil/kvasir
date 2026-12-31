@@ -340,34 +340,53 @@ public final class Flashcard {
     static Flashcard fromData(Map<?, ?> data) {
         Object id = data.get("id");
         Flashcard flashcard = id == null ? new Flashcard() : new Flashcard(id.toString());
-        flashcard.type = FlashcardType.fromKey(data.get("type"));
-        flashcard.front = text(data.get("front"));
-        flashcard.back = text(data.get("back"));
-        flashcard.inverter = Boolean.TRUE.equals(data.get("inverter"));
+        flashcard.read(data);
+        return flashcard;
+    }
+
+    /**
+     * Becomes the other version of itself, as another computer left it, keeping its own object for
+     * whoever holds it (an editor, a review in progress).
+     */
+    void takeFrom(Flashcard other) {
+        choices.clear();
+        regions.clear();
+        frontImages.clear();
+        backImages.clear();
+        items.clear();
+        history.clear();
+        read(other.toData());
+    }
+
+    private void read(Map<?, ?> data) {
+        type = FlashcardType.fromKey(data.get("type"));
+        front = text(data.get("front"));
+        back = text(data.get("back"));
+        inverter = Boolean.TRUE.equals(data.get("inverter"));
         if (data.get("choices") instanceof List<?> list) {
             for (Object entry : list) {
                 if (entry instanceof Map<?, ?> c) {
-                    flashcard.choices.add(new Choice(text(c.get("text")), Boolean.TRUE.equals(c.get("correct"))));
+                    choices.add(new Choice(text(c.get("text")), Boolean.TRUE.equals(c.get("correct"))));
                 }
             }
         }
-        flashcard.image = data.get("image") == null ? null : data.get("image").toString();
+        image = data.get("image") == null ? null : data.get("image").toString();
         if (data.get("regions") instanceof List<?> list) {
             for (Object entry : list) {
                 if (entry instanceof Map<?, ?> r) {
-                    flashcard.regions.add(new Region(ReviewItems.number(r.get("x")), ReviewItems.number(r.get("y")),
+                    regions.add(new Region(ReviewItems.number(r.get("x")), ReviewItems.number(r.get("y")),
                             ReviewItems.number(r.get("w")), ReviewItems.number(r.get("h")), Cover.fromKey(r.get("cover"))));
                 }
             }
         }
-        flashcard.suspended = Boolean.TRUE.equals(data.get("suspended"));
-        flashcard.leech = Boolean.TRUE.equals(data.get("leech"));
-        strings(data.get("frontImages"), flashcard.frontImages);
-        strings(data.get("backImages"), flashcard.backImages);
+        suspended = Boolean.TRUE.equals(data.get("suspended"));
+        leech = Boolean.TRUE.equals(data.get("leech"));
+        strings(data.get("frontImages"), frontImages);
+        strings(data.get("backImages"), backImages);
         if (data.get("items") instanceof Map<?, ?> found) {
             found.forEach((key, value) -> {
                 if (key != null && value instanceof Map<?, ?> item) {
-                    flashcard.items.put(key.toString(), ReviewItems.fromData(key.toString(), item));
+                    items.put(key.toString(), ReviewItems.fromData(key.toString(), item));
                 }
             });
         }
@@ -377,13 +396,12 @@ public final class Flashcard {
                     Instant at = ReviewItems.instant(r.get("at"));
                     int grade = (int) ReviewItems.number(r.get("answer"));
                     if (at != null && grade >= 1 && grade <= 4) {
-                        flashcard.history.add(new Review(at, text(r.get("key")), Answer.values()[grade - 1],
+                        history.add(new Review(at, text(r.get("key")), Answer.values()[grade - 1],
                                 ReviewItems.number(r.get("interval"))));
                     }
                 }
             }
         }
-        return flashcard;
     }
 
     private static void strings(Object value, List<String> into) {

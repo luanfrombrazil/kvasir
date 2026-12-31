@@ -1495,23 +1495,25 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
      */
     private void afterDownload(String trackId) {
         attempt(() -> {
+            Track old = trackId == null ? null
+                    : vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
+            boolean open = old != null && editor != null && editor.track() == old;
+            Track fresh = null;
             if (trackId == null) {
                 vault.readNewTracks();
-            } else {
-                Track old = vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
-                if (old != null) {
-                    boolean open = editor != null && editor.track() == old;
-                    Track fresh = vault.reloadTrack(old);
-                    editors.remove(old);
-                    if (open) {
-                        notes.closeNoteEditor();
-                        closeCardEditor();
-                        editor = new LevelEditor(vault, fresh);
-                        editors.put(fresh, editor);
-                        editor.open(null);
-                        showLevel(true);
-                    }
-                }
+            } else if (old != null) {
+                fresh = vault.reloadTrack(old);
+                editors.remove(old);
+            }
+            // The decks first, so the level drawn again places them as they came.
+            deckController.reload();
+            if (open) {
+                notes.closeNoteEditor();
+                closeCardEditor();
+                editor = new LevelEditor(vault, fresh);
+                editors.put(fresh, editor);
+                editor.open(null);
+                showLevel(true);
             }
             renewDocs();
             // A note left open on a card read again writes through the new card from now on.
@@ -1519,7 +1521,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     && cardEditor.card() != current(cardEditor.card())) {
                 notes.openNoteOf(activeDoc.card());
             }
-            deckController.reload();
             explorerPane.rebuildExplorer();
         });
     }

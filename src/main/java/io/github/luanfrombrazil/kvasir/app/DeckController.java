@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -184,11 +185,67 @@ final class DeckController {
         decks.remove(deck);
     }
 
-    /** Reads the decks again from disk, as after Baixar. */
+    /**
+     * Reads the decks again from disk, as after Baixar. A deck still there takes its new version in
+     * place, so the page, a review and the editors go on with it; the file is newer than what was
+     * typed in the last instant, so that waits no more. A deck gone from disk leaves its page.
+     */
     void reload() throws IOException {
+        deckSave.stop();
+        deckToSave = null;
+        Map<String, Deck> mine = new HashMap<>();
+        decks.forEach(d -> mine.put(d.id(), d));
         decks.clear();
-        decks.addAll(store.load());
+        for (Deck fresh : store.load()) {
+            Deck kept = mine.get(fresh.id());
+            if (kept == null) {
+                decks.add(fresh);
+            } else {
+                kept.takeFrom(fresh);
+                decks.add(kept);
+            }
+        }
         sortDecks();
+        refreshFields();
+        if (study != null) {
+            retakeStudy();
+        }
+        show();
+    }
+
+    /**
+     * The fields of the flashcard last opened show it as read again, also while the module is
+     * hidden, so they are right when it comes back; they close if the flashcard is gone.
+     */
+    private void refreshFields() {
+        if (fieldsOnScreen == null) {
+            return;
+        }
+        Flashcard flashcard = fieldsOnScreen.flashcard();
+        if (decks.stream().anyMatch(d -> d.flashcards().stream().anyMatch(f -> f == flashcard))) {
+            fieldsOnScreen.edit(flashcard);
+            return;
+        }
+        fieldsOnScreen = null;
+        if (study != null) {
+            deckArea.getChildren().setAll(studyView);
+        } else {
+            deckPage.select(null);
+        }
+    }
+
+    /** The review goes on over the decks as read again: each question as it is now. */
+    private void retakeStudy() {
+        studyDecks.clear();
+        List<Study.Source> sources = new ArrayList<>();
+        for (var deck : decks) {
+            if (studyDeckIds.contains(deck.id())) {
+                deck.flashcards().forEach(f -> studyDecks.put(f.id(), deck));
+                sources.addAll(deck.sources());
+            }
+        }
+        study.retake(sources, java.time.Instant.now());
+        showQuestion();
     }
 
     /** The track is gone: so are its decks. */
@@ -250,6 +307,9 @@ final class DeckController {
     void closeDeck() {
         deckArea.getChildren().setAll(deckView);
     }
+
+    /** The fields of the flashcard last opened (E2), on the page or beside the review; null once closed. */
+    private FlashcardEditor fieldsOnScreen;
 
     /** Saves the deck a little after the last change, so typing does not write the file at each key. */
     private final javafx.animation.PauseTransition deckSave = new javafx.animation.PauseTransition(
@@ -314,11 +374,13 @@ final class DeckController {
         var fields = new FlashcardEditor(flashcardPictures(deck),
                 () -> deckChanged(deck));
         fields.edit(flashcard);
+        fieldsOnScreen = fields;
         Button close = new Button();
         close.setGraphic(io.github.luanfrombrazil.kvasir.ui.Icons.icon("close", 14));
         close.getStyleClass().add("deck-back");
         close.setOnAction(e -> {
             saveDeckNow();
+            fieldsOnScreen = null;
             closed.run();
         });
         javafx.scene.layout.Pane space = new javafx.scene.layout.Pane();
