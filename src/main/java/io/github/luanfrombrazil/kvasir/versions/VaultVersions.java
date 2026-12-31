@@ -806,8 +806,14 @@ public final class VaultVersions {
         return suggestions;
     }
 
-    /** Baixar: brings the versions from there; when both sides changed, the two are joined. */
-    public void download(Path folder) throws IOException {
+    /**
+     * Baixar: brings the versions from there; when both sides changed, the two are joined. For the
+     * vault, the tracks that came with the news are cloned; one that cannot come does not stop the
+     * others.
+     *
+     * @return the folders of the tracks that could not come, for {@link #notBrought}
+     */
+    public List<String> download(Path folder) throws IOException {
         Git git = git(folder);
         onBranch(git);
         if (Files.exists(gitDir(folder).resolve("shallow"))) {
@@ -823,9 +829,9 @@ public final class VaultVersions {
                         + "ou resolva no git: " + joined.lastLine());
             }
         }
+        List<String> missing = new ArrayList<>();
         if (folder.equals(root)) {
             // Tracks that came with the news are cloned into their folders.
-            List<String> missing = new ArrayList<>();
             for (String path : submodulePaths()) {
                 Path track = root.resolve(path);
                 if (!Files.exists(track.resolve(".git"))) {
@@ -837,12 +843,14 @@ public final class VaultVersions {
                     }
                 }
             }
-            if (!missing.isEmpty()) {
-                // Said, not hidden: the track would just not be there.
-                throw new IOException("As novidades chegaram, mas não deu para trazer a trilha " + String.join(", ", missing)
-                        + ": o link dela no acervo não abre daqui. Publique a trilha na máquina de onde ela veio.");
-            }
         }
+        return missing;
+    }
+
+    /** What to say of the tracks a Baixar could not bring: said, not hidden, or they would just not be there. */
+    public static String notBrought(List<String> folders) {
+        return "As novidades chegaram, mas não deu para trazer a trilha " + String.join(", ", folders)
+                + ": o link dela no acervo não abre daqui. Publique a trilha na máquina de onde ela veio.";
     }
 
     /** Enviar: the versions saved here go there. */
@@ -953,14 +961,18 @@ public final class VaultVersions {
             if (vaultStatus(false).changed()) {
                 saveVault();
             }
-            sync(root);
+            List<String> missing = sync(root);
+            if (!missing.isEmpty()) {
+                failed.put("", notBrought(missing));
+            }
             saveVault();
             if (remoteUrl(git(root)) != null && git(root).run("rev-parse", "-q", "--verify", "@{u}").ok()
                     && count(git(root), "@{u}..HEAD") > 0) {
                 send(root);
             }
         } catch (IOException e) {
-            failed.put("", e.getMessage());
+            // Beside what Baixar could not bring, if it was said already.
+            failed.merge("", e.getMessage(), (said, now) -> said + " " + now);
         }
         return failed;
     }
@@ -992,15 +1004,17 @@ public final class VaultVersions {
         }
     }
 
-    private void sync(Path folder) throws IOException {
+    /** Baixar and Enviar of the vault; returns the tracks Baixar could not bring. */
+    private List<String> sync(Path folder) throws IOException {
         Git git = git(folder);
         if (remoteUrl(git) == null) {
-            return;
+            return List.of();
         }
         git.run("fetch", "-q", "origin");
+        List<String> missing = List.of();
         if (git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
             if (count(git, "HEAD..@{u}") > 0) {
-                download(folder);
+                missing = download(folder);
             }
             if (count(git, "@{u}..HEAD") > 0) {
                 send(folder);
@@ -1008,6 +1022,7 @@ public final class VaultVersions {
         } else {
             send(folder);
         }
+        return missing;
     }
 
     /** A version made in a detached submodule would be lost: the work goes on a branch first. */

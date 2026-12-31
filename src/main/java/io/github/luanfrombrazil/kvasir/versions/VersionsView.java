@@ -590,8 +590,9 @@ public final class VersionsView extends VBox {
                 }
             });
             case DOWNLOAD -> work(row.id(), () -> {
+                List<String> missing = List.of();
                 if (line == null) {
-                    versions.download(folder);
+                    missing = versions.download(folder);
                 } else if (versions.fromAuthor(folder)) {
                     List<VaultVersions.Suggestion> suggestions = versions.downloadFromAuthor(line,
                             cardId -> host.cardTitle(line.id(), cardId));
@@ -605,6 +606,10 @@ public final class VersionsView extends VBox {
                     }
                 }
                 Platform.runLater(() -> host.changed(row.id()));
+                if (!missing.isEmpty()) {
+                    // The rest came and the screen is up to date; the track that did not come is said.
+                    throw new IOException(VaultVersions.notBrought(missing));
+                }
             });
             case SEND -> work(row.id(), () -> versions.send(folder));
             case PUBLISH -> host.publishLink(row.name())
