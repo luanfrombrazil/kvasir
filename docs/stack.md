@@ -23,17 +23,34 @@ mvn javafx:run
 - Tudo que muda entre Windows, Linux e Mac passa por `system.OperatingSystem`: a pasta de configuração do usuário, o nome dos executáveis (`tectonic.exe` ou `tectonic`), abrir arquivo e link (`xdg-open` no Linux, `open` no Mac) e mostrar um arquivo na pasta (Explorer com a seleção no Windows, Finder no Mac, o gerenciador de arquivos pelo D-Bus no Linux, ou a pasta aberta). A lixeira segue a especificação do freedesktop no Linux (`vault.Trash`).
 - O visual vem de CSS, em `src/main/resources/.../app/kvasir.css`.
 
-## Instalador para Windows
+## Instaladores
+
+O ícone mora só em `packaging/icon/`: `kvasir.svg` (o logo original), `kvasir.ico` (Windows, de 16 a 256 px) e `kvasir.png` (512 px, Linux e a janela do app, que o Maven copia para os recursos). Para trocar o logo, basta trocar esses arquivos.
+
+As opções comuns do `jpackage` (nome, classe inicial, módulos do Java embutido, opções da JVM) ficam em `packaging/jpackage.args`, usado pelos dois scripts. O programa roda pelo class path, começando em `app.Launcher` (o JavaFX não aceita começar do class path por uma classe que é `Application`).
+
+### Linux: AppImage
 
 ```
-powershell -ExecutionPolicy Bypass -File packaging\empacotar.ps1
+packaging/linux/empacotar.sh [versão]
 ```
 
-- Roda `mvn clean package` (o `maven-dependency-plugin` copia as bibliotecas para `target/libs`) e o `jpackage` do JDK 25.
-- Sai sempre `target/dist/Kvasir/` (com o `Kvasir.exe`, o Java embutido em `runtime/` e as bibliotecas em `app/`) e `target/dist/Kvasir-<versão>.zip`. Com o WiX Toolset instalado, sai também `Kvasir-<versão>.exe`: instala por usuário, deixa escolher a pasta e cria atalho no menu Iniciar e na área de trabalho.
-- O Tectonic vai junto, em `tools/tectonic/tectonic.exe` da pasta do programa, onde o app já o procura. O script o pega de `tools/tectonic` do projeto, ou de `-Tectonic <caminho>`. Na primeira compilação o Tectonic ainda baixa o pacote do TeX (precisa de internet uma vez).
-- `-SkipTests` pula os testes.
-- O programa instalado roda pelo class path, começando em `app.Launcher` (o JavaFX não aceita começar do class path por uma classe que é `Application`). O ícone fica em `packaging/kvasir.ico`, e a janela usa o `kvasir.png` dos recursos.
+- Roda `mvn clean package`, o `jpackage --type app-image` e o `appimagetool` (baixado para `target/downloads`).
+- Sai `target/dist/Kvasir-<versão>-x86_64.AppImage`. O Tectonic e o git não vão dentro: o app usa os do sistema (PATH), instalados pelo gerenciador de pacotes.
+
+### Windows: instalador .exe
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\windows\empacotar.ps1 [-Version 1.0]
+```
+
+- Roda `mvn clean package`, o `jpackage --type app-image` e o Inno Setup (`packaging/windows/kvasir.iss`).
+- Sai `target/dist/Kvasir-<versão>.exe`. No começo, o instalador pergunta se é só para o usuário ou para todos. Cria atalho no menu Iniciar e na área de trabalho.
+- No fim, caixinhas para instalar o Tectonic e o Git (cada uma só aparece se o programa ainda não estiver no computador). `packaging/windows/extras.ps1` baixa a versão mais nova de cada um do GitHub: o Tectonic vai para `tools/tectonic` da pasta do programa; o Git entra do mesmo jeito que o Kvasir (só para o usuário ou para todos).
+
+### Release pelo GitHub Actions
+
+`.github/workflows/release.yml`: um push de tag `vX.Y` gera o AppImage e o `.exe` nos runners do GitHub e publica os dois numa Release com o nome da tag. Não há verificação automática de atualização.
 
 ## Pacotes
 

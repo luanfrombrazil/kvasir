@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kvasir
+Exec=Kvasir %F
+Icon=kvasir
+Categories=Office;Education;
+Terminal=false
