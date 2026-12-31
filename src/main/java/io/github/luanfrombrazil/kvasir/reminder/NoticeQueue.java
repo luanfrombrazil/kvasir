@@ -57,10 +57,12 @@ public final class NoticeQueue {
         /** The other way; empty when the data is not a whole notice, which is then left out. */
         public static Optional<Due> from(Object data) {
             if (!(data instanceof Map<?, ?> map) || !(map.get("uid") instanceof String uid)
-                    || !(map.get("title") instanceof String title) || !(map.get("place") instanceof String place)
                     || !(map.get("start") instanceof String start) || !(map.get("at") instanceof String at)) {
                 return Optional.empty();
             }
+            // A card or a track without a name gives a notice without one, as the vault gave it.
+            String title = map.get("title") instanceof String text ? text : null;
+            String place = map.get("place") instanceof String text ? text : null;
             try {
                 return Optional.of(new Due(map.get("card") instanceof String card ? card : null, uid, title, place,
                         map.get("color") instanceof String color && COLOR.matcher(color).matches() ? color : null,

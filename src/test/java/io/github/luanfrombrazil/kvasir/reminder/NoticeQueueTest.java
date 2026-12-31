@@ -124,6 +124,8 @@ class NoticeQueueTest {
         badColor.put("color", "vermelho");
         assertEquals(Optional.of(CALL), Due.from(badColor), "a color that cannot be read is left out");
         assertEquals(Optional.of(CALL), Due.from(CALL.toData()));
+        Due untitled = new Due("c", "d", null, null, null, AT, false, AT);
+        assertEquals(Optional.of(untitled), Due.from(untitled.toData()), "a card or a track without a name loses its notice");
     }
 
     @Test
