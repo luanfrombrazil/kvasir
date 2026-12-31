@@ -1,8 +1,12 @@
 ﻿; Instalador do Kvasir para Windows (Inno Setup 6 ou 7).
-; O empacotar.ps1 passa AppVersion, AppImage (a pasta que o jpackage gerou) e OutputDir.
+; O empacotar.ps1 passa AppVersion (só os números), AppFullVersion (com o rótulo de uma
+; pré-versão, como 0.1-alpha), AppImage (a pasta que o jpackage gerou) e OutputDir.
 
 #ifndef AppVersion
   #define AppVersion "0.1"
+#endif
+#ifndef AppFullVersion
+  #define AppFullVersion AppVersion
 #endif
 #ifndef AppImage
   #define AppImage "..\..\target\dist\Kvasir"
@@ -15,6 +19,7 @@
 AppId={{6F1C2B7E-3D1A-4F5E-9A3B-2C7D8E9F0A14}
 AppName=Kvasir
 AppVersion={#AppVersion}
+AppVerName=Kvasir {#AppFullVersion}
 AppPublisher=Kvasir
 DefaultDirName={autopf}\Kvasir
 DefaultGroupName=Kvasir
@@ -27,7 +32,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\icon\kvasir.ico
 UninstallDisplayIcon={app}\Kvasir.exe
 OutputDir={#OutputDir}
-OutputBaseFilename=Kvasir-{#AppVersion}
+OutputBaseFilename=Kvasir-{#AppFullVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

@@ -55,7 +55,7 @@ class UpdateNoticeScreenTest {
         Release release = new Release(Version.of("v0.2").orElseThrow(), "Kvasir-0.2.exe",
                 "http://127.0.0.1:" + server.getAddress().getPort() + "/Kvasir-0.2.exe");
         AppUpdate update = new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(downloads),
-                new Releases(() -> "{}"));
+                new Releases(() -> "[]"));
         AtomicReference<List<String>> ran = new AtomicReference<>();
         try (Vault vault = Vault.open(Files.createDirectories(root.resolve("acervo")))) {
             MainView[] view = new MainView[1];
@@ -85,7 +85,7 @@ class UpdateNoticeScreenTest {
     @Test
     void geralShowsBothVersionsAndAtualizar() throws Exception {
         String answer = """
-                {"tag_name": "v0.2", "assets": [{"name": "Kvasir-0.2.exe", "browser_download_url": "http://127.0.0.1:9/Kvasir-0.2.exe"}]}""";
+                [{"tag_name": "v0.2", "assets": [{"name": "Kvasir-0.2.exe", "browser_download_url": "http://127.0.0.1:9/Kvasir-0.2.exe"}]}]""";
         boolean warned = Themes.flashWarning();
         AppUpdate update = new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(root),
                 new Releases(() -> answer));

@@ -2,9 +2,10 @@
 #
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\empacotar.ps1 [-Version 1.0]
 #
-# Sem -Version, usa a do pom.xml. Precisa do JDK 25 (jpackage), do Maven e do Inno Setup
-# (iscc.exe no PATH ou na pasta padrão). O Tectonic e o Git não vão dentro: o instalador
-# oferece os dois em caixinhas no fim.
+# Sem -Version, usa a do pom.xml. Numa pré-versão (0.1-alpha) o jpackage e o Inno Setup recebem
+# só os números, que é o que o Windows aceita; o app e o nome do instalador levam a versão
+# inteira. Precisa do JDK 25 (jpackage), do Maven e do Inno Setup (iscc.exe no PATH ou na pasta
+# padrão). O Tectonic e o Git não vão dentro: o instalador oferece os dois em caixinhas no fim.
 param(
     [string]$Version = ""
 )
@@ -17,6 +18,7 @@ Set-Location $root
 if ($Version -eq "") {
     $Version = $pom.project.version -replace "-SNAPSHOT", ""
 }
+$Number = $Version -replace "-.*$", ""
 $artifact = "$($pom.project.artifactId)-$($pom.project.version).jar"
 
 & mvn -q clean package -DskipTests
@@ -30,7 +32,8 @@ $dist = Join-Path $root "target\dist"
 
 & jpackage "@packaging\jpackage.args" `
     --type app-image `
-    --app-version $Version `
+    --app-version $Number `
+    --java-options "-Dkvasir.version=$Version" `
     --input $libs `
     --main-jar $artifact `
     --icon (Join-Path $root "packaging\icon\kvasir.ico") `
@@ -52,7 +55,7 @@ if (-not $iscc) {
     throw "Inno Setup não encontrado. Instale de https://jrsoftware.org/isdl.php ou com: winget install JRSoftware.InnoSetup"
 }
 
-& $iscc "/DAppVersion=$Version" "/DAppImage=$dist\Kvasir" "/DOutputDir=$dist" (Join-Path $PSScriptRoot "kvasir.iss")
+& $iscc "/DAppVersion=$Number" "/DAppFullVersion=$Version" "/DAppImage=$dist\Kvasir" "/DOutputDir=$dist" (Join-Path $PSScriptRoot "kvasir.iss")
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup falhou"
 }

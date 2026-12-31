@@ -56,7 +56,7 @@ class AppUpdateTest {
 
     private AppUpdate update() {
         return new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(folder),
-                new Releases(() -> "{}"));
+                new Releases(() -> "[]"));
     }
 
     @Test

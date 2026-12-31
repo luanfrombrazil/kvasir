@@ -17,8 +17,12 @@ import java.util.Optional;
  */
 public final class AppUpdate {
 
-    /** The version the launcher of jpackage gives the app; absent when it runs from Maven. */
-    static final String VERSION_PROPERTY = "jpackage.app-version";
+    /**
+     * The version the launcher gives the app, label included (0.1-alpha), as the packaging scripts
+     * write it in the launcher; absent when it runs from Maven. The version jpackage keeps on its
+     * own has only the numbers that Windows takes.
+     */
+    static final String VERSION_PROPERTY = "kvasir.version";
     private static final Duration DOWNLOAD = Duration.ofMinutes(10);
 
     private final Version running;
@@ -44,7 +48,7 @@ public final class AppUpdate {
         return running;
     }
 
-    /** The latest Release when it is newer than this version. */
+    /** The newest Release that this version may update to. */
     public Optional<Release> check() throws IOException {
         return releases.newerThan(running, installation);
     }
