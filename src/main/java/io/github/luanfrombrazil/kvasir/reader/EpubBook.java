@@ -1,11 +1,11 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
+import io.github.luanfrombrazil.kvasir.xml.Xml;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -203,7 +203,7 @@ public final class EpubBook {
     }
 
     static Page page(String xhtml, EpubStructure.Label... labels) throws IOException {
-        Document page = xml(new ByteArrayInputStream(xhtml.getBytes(StandardCharsets.UTF_8)));
+        Document page = Xml.parse(new ByteArrayInputStream(xhtml.getBytes(StandardCharsets.UTF_8)));
         return page(page, styles(null, "", page, new HashMap<>()), List.of(labels));
     }
 
@@ -512,19 +512,8 @@ public final class EpubBook {
             throw new IOException("Missing entry in EPUB: " + name);
         }
         try (InputStream in = zip.getInputStream(entry)) {
-            return xml(in);
+            return Xml.parse(in);
         }
     }
 
-    private static Document xml(InputStream in) throws IOException {
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-            factory.setExpandEntityReferences(false);
-            return factory.newDocumentBuilder().parse(in);
-        } catch (javax.xml.parsers.ParserConfigurationException | org.xml.sax.SAXException e) {
-            throw new IOException(e);
-        }
-    }
 }
