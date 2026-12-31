@@ -80,6 +80,30 @@ class DeckPageViewTest {
         });
     }
 
+    @Test
+    void anotherDeckShowsNothingOfTheOneBefore() throws Exception {
+        run(() -> {
+            Deck first = new Deck("track", "Cálculo");
+            Flashcard flashcard = new Flashcard();
+            flashcard.setFront("Derivada de sen(x)");
+            first.flashcards().add(flashcard);
+            Deck second = new Deck("track", "Física");
+            DeckPageView page = new DeckPageView();
+            new Scene(page, 1000, 700);
+            page.show(first, first.today(NOW, NOW.atZone(ZoneOffset.UTC).toLocalDate(), 20, 200), NOW, ZoneOffset.UTC);
+            page.select(flashcard.id());
+            Label fields = new Label("campos do flashcard");
+            page.showEditor(fields);
+            page.setProposed(List.of(new DeckPageView.Proposed("m1", 0, "basic", "Proposta da IA")));
+            assertNotNull(fields.getParent());
+
+            page.show(second, second.today(NOW, NOW.atZone(ZoneOffset.UTC).toLocalDate(), 20, 200), NOW, ZoneOffset.UTC);
+            assertEquals(null, fields.getParent(), "the fields of the deck before are still open");
+            assertEquals(List.of(), page.proposed(), "the proposals of the deck before are still there");
+            assertEquals(null, page.selected());
+        });
+    }
+
     private static Scene scene(javafx.scene.Parent view) {
         Fonts.load();
         Scene scene = new Scene(view, 1280, 720);

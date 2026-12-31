@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -296,9 +297,14 @@ final class DeckController {
         if (deck == null) {
             return;
         }
+        if (deckPage.deck() != deck) {
+            // The fields open on the page were of a flashcard of the deck before.
+            fieldsOnScreen = null;
+        }
         java.time.Instant now = java.time.Instant.now();
         deckPage.show(deck, deck.today(now, host.settings().studyDay(now, CalendarSettings.appZone()),
                 host.settings().newPerDay(), host.settings().reviewsPerDay()), now, CalendarSettings.appZone());
+        deckPage.setProposed(host.proposed(deck));
         deckArea.getChildren().setAll(deckPage);
         host.showModule();
     }
@@ -499,7 +505,7 @@ final class DeckController {
     }
 
     private void sortDecks() {
-        decks.sort(java.util.Comparator.comparing(Deck::name,
+        decks.sort(Comparator.comparing(Deck::name,
                 String.CASE_INSENSITIVE_ORDER));
     }
 
@@ -584,7 +590,7 @@ final class DeckController {
 
     /** Importar: a .baralho file becomes a deck of the open track, or of the first one. */
     void importDeck() {
-        Track track = host.currentTrack();
+        Track track = newDeckTrack();
         if (track == null) {
             return;
         }
@@ -622,8 +628,18 @@ final class DeckController {
             return;
         }
         for (var deck : gone) {
+            if (deckToSave == deck) {
+                deckSave.stop();
+                deckToSave = null;
+            }
             host.attempt(() -> store.delete(deck));
             decks.remove(deck);
+        }
+        // The fields of one of its flashcards close, and its questions leave the review: neither
+        // an edit nor an answer writes a deck deleted again.
+        refreshFields();
+        if (study != null && gone.stream().anyMatch(d -> studyDeckIds.contains(d.id()))) {
+            retakeStudy();
         }
         show();
         host.levelChanged();
@@ -721,26 +737,35 @@ final class DeckController {
         if (deck == null) {
             return;
         }
-        List<Flashcard> before = new ArrayList<>(deck.flashcards());
-        var gone = pageFlashcards(ids);
+        var gone = pageFlashcards(ids).stream()
+                .sorted(Comparator.comparingInt(deck.flashcards()::indexOf)).toList();
         if (gone.isEmpty()) {
             return;
         }
+        // Where each was, so that Desfazer puts back only them, among what came after.
+        List<Integer> places = gone.stream().map(deck.flashcards()::indexOf).toList();
         deck.flashcards().removeAll(gone);
         deckPage.select(null);
         pageChanged();
         String trackThen = deck.track();
         undoDelete = () -> {
             undoDelete = null;
-            deck.flashcards().clear();
-            deck.flashcards().addAll(before);
+            hideDeckToast();
+            if (!decks.contains(deck)) {
+                // The deck itself was deleted meanwhile: it does not come back for them.
+                return;
+            }
+            for (int i = 0; i < gone.size(); i++) {
+                if (deck.flashcard(gone.get(i).id()) == null) {
+                    deck.flashcards().add(Math.min(places.get(i), deck.flashcards().size()), gone.get(i));
+                }
+            }
             host.attempt(() -> {
                 store.save(deck);
                 // The deck may have gone to another track meanwhile, without them.
                 store.pictures().carry(gone, trackThen, deck.track(), decks);
             });
             show();
-            hideDeckToast();
         };
         showDeckToast(gone.size() == 1 ? "Flashcard excluído" : gone.size() + " flashcards excluídos");
     }
@@ -800,13 +825,13 @@ final class DeckController {
         LocalDate today = host.settings().studyDay(now, zone);
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
-        studyDecks.clear();
+        Map<String, Deck> of = new HashMap<>();
         List<Study.Source> sources = new ArrayList<>();
         List<String> chosen = new ArrayList<>();
         for (var deck : decks) {
             if (deckIds.contains(deck.id()) && trackIds.contains(deck.track())) {
                 chosen.add(deck.id());
-                deck.flashcards().forEach(f -> studyDecks.put(f.id(), deck));
+                deck.flashcards().forEach(f -> of.put(f.id(), deck));
                 sources.addAll(deck.sources());
             }
         }
@@ -814,8 +839,11 @@ final class DeckController {
                 host.settings().newPerDay(), host.settings().reviewsPerDay(), host.settings().newOrder(),
                 host.settings().shuffle());
         if (line.isEmpty()) {
+            // Nothing to review: the review going on, if any, goes on as it was.
             return;
         }
+        studyDecks.clear();
+        studyDecks.putAll(of);
         studyDeckIds = List.copyOf(chosen);
         study = new StudySession(line,
                 host.settings().schedulerInUse(), zone);
@@ -1058,7 +1086,7 @@ final class DeckController {
 
     /** Novo baralho: in the open track, or the first one. */
     void createDeck(String name) {
-        Track track = host.currentTrack();
+        Track track = newDeckTrack();
         if (track == null) {
             return;
         }
@@ -1067,5 +1095,15 @@ final class DeckController {
         decks.add(deck);
         sortDecks();
         show();
+    }
+
+    /**
+     * The track a new deck goes to: the open one, or the first one when what is open is not a
+     * track whose decks the list shows (the Caixa de entrada).
+     */
+    private Track newDeckTrack() {
+        List<Track> tracks = host.vault().tracks();
+        Track open = host.currentTrack();
+        return open != null && tracks.contains(open) ? open : tracks.isEmpty() ? null : tracks.getFirst();
     }
 }

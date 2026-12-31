@@ -154,7 +154,12 @@ public final class DeckPageView extends BorderPane {
     /** Shows the deck, with the counts of today already made. */
     public void show(Deck deck, Study.Today today, Instant now, ZoneId zone) {
         if (this.deck != deck) {
+            // Another deck: nothing of the one before stays, neither its fields, its picks nor its proposals.
             chosen.clear();
+            selected = null;
+            editor = null;
+            history = false;
+            proposed = List.of();
         }
         this.deck = deck;
         this.now = now;
@@ -237,6 +242,7 @@ public final class DeckPageView extends BorderPane {
             fillSide(deck.flashcard(selected));
             setRight(side);
         } else {
+            side.getChildren().clear();
             setRight(null);
         }
     }
