@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +39,19 @@ class LevelEditorTest {
     @AfterEach
     void tearDown() throws IOException {
         vault.close();
+    }
+
+    @Test
+    void anArrowToAProposalAFileOrADeckIsAskedAboutWithoutError() throws IOException {
+        // The right-click menu of an arrow asks these of both of its ends, which are not always cards of the level.
+        Card card = editor.createCard("A", null);
+        for (String end : List.of("draft:1", "file:livro.pdf", "deck:baralho")) {
+            assertFalse(editor.linkedByHand(card.id(), end), end);
+            assertFalse(editor.linked(card.id(), end), end);
+            assertFalse(editor.canReverse(card.id(), end), end);
+            assertFalse(editor.unlink(end, card.id()), end);
+            assertFalse(editor.disconnect(card.id(), end), end);
+        }
     }
 
     @Test

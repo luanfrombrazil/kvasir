@@ -538,8 +538,8 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
 
     /** Takes off a link made by hand, whichever card holds it; a link written in a note stays. */
     public boolean unlink(String a, String b) throws IOException {
-        Card first = find(level(), a);
-        Card second = find(level(), b);
+        Card first = inLevel(level(), a);
+        Card second = inLevel(level(), b);
         Card holder = first != null && first.links().contains(b) ? first
                 : second != null && second.links().contains(a) ? second : null;
         if (holder == null) {
@@ -562,16 +562,16 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
 
     /** Whether the link between the two was made by hand, and so can be taken off. */
     public boolean linkedByHand(String a, String b) {
-        Card first = find(level(), a);
-        Card second = find(level(), b);
+        Card first = inLevel(level(), a);
+        Card second = inLevel(level(), b);
         return first != null && first.links().contains(b) || second != null && second.links().contains(a);
     }
 
     /** Whether the connection can turn the other way without closing a cycle. */
     public boolean canReverse(String prerequisiteId, String dependentId) {
         List<Card> level = level();
-        Card prerequisite = find(level, prerequisiteId);
-        Card dependent = find(level, dependentId);
+        Card prerequisite = inLevel(level, prerequisiteId);
+        Card dependent = inLevel(level, dependentId);
         if (prerequisite == null || dependent == null || !dependent.dependencies().contains(prerequisiteId)) {
             return false;
         }
@@ -718,8 +718,8 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
 
     /** Whether one of the two cards of the level depends directly on the other. */
     public boolean linked(String a, String b) {
-        Card first = find(level(), a);
-        Card second = find(level(), b);
+        Card first = inLevel(level(), a);
+        Card second = inLevel(level(), b);
         return first != null && second != null
                 && (second.dependencies().contains(a) || first.dependencies().contains(b));
     }
@@ -1378,7 +1378,18 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     }
 
     private static Card find(List<Card> level, String id) {
-        return level.stream().filter(c -> c.id().equals(id)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown card: " + id));
+        Card card = inLevel(level, id);
+        if (card == null) {
+            throw new IllegalArgumentException("Unknown card: " + id);
+        }
+        return card;
+    }
+
+    /**
+     * The card of the level with that id, or null: an arrow's end may be a proposal, a file or a deck,
+     * and a question about the arrow is then answered no.
+     */
+    private static Card inLevel(List<Card> level, String id) {
+        return level.stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
     }
 }
