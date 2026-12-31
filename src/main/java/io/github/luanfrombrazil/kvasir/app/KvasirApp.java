@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.desk.TrayDesk;
 import io.github.luanfrombrazil.kvasir.desk.WindowsKeys;
 import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
+import io.github.luanfrombrazil.kvasir.update.AppUpdate;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import io.github.luanfrombrazil.kvasir.vault.VaultInUseException;
 import javafx.animation.Animation;
@@ -65,6 +66,9 @@ public class KvasirApp extends Application {
     private MainView mainView;
     private TrayDesk tray;
     private WindowsKeys keys;
+    private UpdateNotice update;
+    /** What installs a new version, run once the app has closed. */
+    private List<String> afterClose = List.of();
     private final Timeline clock = new Timeline();
 
     @Override
@@ -183,6 +187,12 @@ public class KvasirApp extends Application {
             mainView.day().setDesk(tray);
         }
         mainView.checkAuthorNews();
+        if (update == null) {
+            AppUpdate.ofThisApp().ifPresent(found -> {
+                update = new UpdateNotice(found, mainView.day(), this::closeThenRun);
+                update.check();
+            });
+        }
         if (keys == null) {
             keys = WindowsKeys.listen(Shortcuts.of(Shortcuts.CAPTURE), this::capture, this::captureTaken);
             if (keys != null) {
@@ -198,6 +208,11 @@ public class KvasirApp extends Application {
         }));
         clock.setCycleCount(Animation.INDEFINITE);
         clock.playFromStart();
+    }
+
+    private void closeThenRun(List<String> command) {
+        afterClose = command;
+        javafx.application.Platform.exit();
     }
 
     /** The keys of the inbox are held by another program: said once for each keys, in the tray. */
@@ -299,6 +314,10 @@ public class KvasirApp extends Application {
         }
         if (vault != null) {
             vault.close();
+        }
+        // With the vault free, the new version can open it.
+        if (!afterClose.isEmpty()) {
+            new ProcessBuilder(afterClose).start();
         }
     }
 
