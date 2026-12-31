@@ -10,8 +10,11 @@ import org.w3c.dom.NodeList;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -19,9 +22,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -54,18 +57,12 @@ public final class LibraryScanner {
         if (folder == null || !Files.isDirectory(folder)) {
             return new Scan(items, kept);
         }
-        List<Path> files;
-        try (Stream<Path> walk = Files.walk(folder)) {
-            files = walk.filter(Files::isRegularFile)
-                    .filter(file -> LibraryItem.Format.of(file) != null)
-                    .filter(file -> !hidden(folder, file))
-                    .sorted()
-                    .toList();
-        }
-        for (Path file : files) {
+        Walk walk = walk(folder);
+        for (Map.Entry<Path, BasicFileAttributes> found : walk.documents().entrySet()) {
+            Path file = found.getKey();
             String key = folder.relativize(file).toString().replace('\\', '/');
-            long size = Files.size(file);
-            long modified = Files.getLastModifiedTime(file).toMillis();
+            long size = found.getValue().size();
+            long modified = found.getValue().lastModifiedTime().toMillis();
             LibraryItem item = null;
             Map<?, ?> entry = cache != null && cache.get(key) instanceof Map<?, ?> map ? map : null;
             if (entry != null && number(entry.get("size")) == size && number(entry.get("modified")) == modified
@@ -76,7 +73,8 @@ public final class LibraryScanner {
                 item = read(file, kind(folder, file));
             }
             // The day it came in stays when the file changes; the first time, the file's own creation.
-            long added = entry != null && number(entry.get("added")) > 0 ? number(entry.get("added")) : created(file);
+            long added = entry != null && number(entry.get("added")) > 0 ? number(entry.get("added"))
+                    : found.getValue().creationTime().toMillis();
             item = item.withAdded(added);
             items.add(item);
             Map<String, Object> data = toData(item);
@@ -85,6 +83,15 @@ public final class LibraryScanner {
             data.put("added", added);
             data.put("v", CACHE_VERSION);
             kept.put(key, data);
+        }
+        // What a folder not read this time had stays for when it is read again: its dates, its data.
+        if (cache != null) {
+            cache.forEach((key, data) -> {
+                Path file = folder.resolve(key.toString());
+                if (!kept.containsKey(key.toString()) && walk.unread().stream().anyMatch(file::startsWith)) {
+                    kept.put(key.toString(), data);
+                }
+            });
         }
         items.sort(Comparator.comparing(i -> i.title().toLowerCase(Locale.ROOT)));
         return new Scan(items, kept);
@@ -104,12 +111,65 @@ public final class LibraryScanner {
         }
     }
 
-    private static long created(Path file) {
-        try {
-            return Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class).creationTime().toMillis();
-        } catch (IOException unreadable) {
-            return 0;
-        }
+    /** The documents found, in the order of their paths, and the folders that could not be read (all of them or part). */
+    private record Walk(Map<Path, BasicFileAttributes> documents, List<Path> unread) {
+    }
+
+    /**
+     * The documents of the folder, with what the scan keeps of each: a folder or file that cannot be read
+     * is left out and the others are still found; a hidden one (".Trash-1000", ".git") is not gone into.
+     * Only the folder itself not read stops the scan.
+     */
+    private static Walk walk(Path folder) throws IOException {
+        Map<Path, BasicFileAttributes> found = new TreeMap<>();
+        List<Path> unread = new ArrayList<>();
+        Files.walkFileTree(folder, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
+                return !dir.equals(folder) && hidden(dir) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                if (hidden(file) || LibraryItem.Format.of(file) == null) {
+                    return FileVisitResult.CONTINUE;
+                }
+                // A link to a book is the book: its file as it is where the link leads.
+                BasicFileAttributes read = attributes;
+                if (attributes.isSymbolicLink()) {
+                    try {
+                        read = Files.readAttributes(file, BasicFileAttributes.class);
+                    } catch (IOException leadsNowhere) {
+                        return visitFileFailed(file, leadsNowhere);
+                    }
+                }
+                if (read.isRegularFile()) {
+                    found.put(file, read);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException unreadable) throws IOException {
+                if (file.equals(folder)) {
+                    throw unreadable;
+                }
+                unread.add(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException brokenMidway) throws IOException {
+                if (brokenMidway != null && dir.equals(folder)) {
+                    throw brokenMidway;
+                }
+                if (brokenMidway != null) {
+                    unread.add(dir);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        return new Walk(found, unread);
     }
 
     static LibraryItem.Kind kind(Path folder, Path file) {
@@ -125,13 +185,8 @@ public final class LibraryScanner {
         return LibraryItem.Kind.BOOK;
     }
 
-    private static boolean hidden(Path folder, Path file) {
-        for (Path part : folder.relativize(file)) {
-            if (part.toString().startsWith(".")) {
-                return true;
-            }
-        }
-        return false;
+    private static boolean hidden(Path path) {
+        return path.getFileName() != null && path.getFileName().toString().startsWith(".");
     }
 
     private static LibraryItem readPdf(Path file, LibraryItem.Kind kind) throws IOException {
