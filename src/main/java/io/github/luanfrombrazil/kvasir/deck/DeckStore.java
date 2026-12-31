@@ -52,7 +52,7 @@ public final class DeckStore {
     public List<Deck> load() throws IOException {
         List<Deck> decks = new ArrayList<>();
         files.clear();
-        Path legacy = root.resolve(".kvasir").resolve(DECKS);
+        Path legacy = folder(null);
         for (Path folder : Vault.dataFolders(root)) {
             Path directory = folder.resolve(DECKS);
             if (!Files.isDirectory(directory)) {
@@ -95,6 +95,12 @@ public final class DeckStore {
 
     public void save(Deck deck) throws IOException {
         Path file = folder(deck.track()).resolve(deck.id() + ".yaml");
+        Path known = files.get(deck.id());
+        if (known != null && deck.track() != null && file.startsWith(folder(null)) && Files.isRegularFile(known)) {
+            // Its track cannot be read now (a git done outside left its marks): the deck stays where it is.
+            // A track folder that is gone is not made again: the deck goes to .kvasir, where it is seen.
+            file = known;
+        }
         YamlFiles.write(file, deck.toData(VERSION));
         Path before = files.put(deck.id(), file);
         if (before != null && !before.equals(file)) {
