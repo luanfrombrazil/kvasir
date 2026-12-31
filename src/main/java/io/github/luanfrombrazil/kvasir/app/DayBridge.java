@@ -81,7 +81,8 @@ final class DayBridge {
         Map<String, Object> saved = vault.readData(REMINDERS);
         reminders.addAll(Reminder.listFrom(saved.get("reminders")));
         queue = new NoticeQueue(this::due,
-                saved.get("checked") instanceof String checked ? LocalDateTime.parse(checked) : null, now);
+                saved.get("checked") instanceof String checked ? LocalDateTime.parse(checked) : null,
+                kept(saved.get("held"), false), kept(saved.get("postponed"), true), now);
         focus = new Focus(new FocusStore(new FocusStore.Files() {
             @Override
             public Map<String, Object> read(String name) throws IOException {
@@ -169,7 +170,10 @@ final class DayBridge {
 
     private void save() {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("checked", queue.checked().truncatedTo(ChronoUnit.SECONDS).toString());
+        // Not rounded: a notice taken in the last second is not taken again from the vault.
+        data.put("checked", queue.checked().toString());
+        data.put("held", queue.heldNotices().stream().map(Due::toData).toList());
+        data.put("postponed", queue.postponedNotices().stream().map(Due::toData).toList());
         data.put("reminders", reminders.stream().map(Reminder::toData).toList());
         try {
             vault.saveData(REMINDERS, data);
@@ -192,6 +196,42 @@ final class DayBridge {
             collect(track, track.cards(), after, upTo, due);
         }
         return due;
+    }
+
+    /** The notices kept from the last time that still have something to tell. */
+    private List<Due> kept(Object data, boolean postponed) {
+        return data instanceof List<?> list
+                ? list.stream().flatMap(item -> Due.from(item).stream()).filter(due -> stillDue(due, postponed)).toList()
+                : List.of();
+    }
+
+    /**
+     * Whether a notice kept from the last time still says what the vault says now, which may have
+     * changed meanwhile (a git pull, another computer): its reminder not done and at the same
+     * times, or a date of its card, not cancelled and starting when the notice says; one held for a
+     * focus block also needs the alarm that made it. A date is found by its times and not by its
+     * uid, which a date written without one gets anew each time the vault opens. A postponed
+     * reminder is never kept here: Adiar moves the reminder itself.
+     */
+    private boolean stillDue(Due due, boolean postponed) {
+        if (due.cardId() == null) {
+            return !postponed && reminders.stream().anyMatch(r -> due.uid().equals(r.uid()) && !r.done()
+                    && due.start().equals(r.at()) && due.at().equals(r.notifyAt()));
+        }
+        long minutes = ChronoUnit.MINUTES.between(due.at(), due.start());
+        return vault.tracks().stream().flatMap(track -> CardTree.stream(track.cards()))
+                .filter(card -> due.cardId().equals(card.id()))
+                .flatMap(card -> card.properties().stream())
+                .anyMatch(property -> property instanceof DateProperty date && !"CANCELLED".equals(date.status())
+                        && startsAt(date, due.start())
+                        && (postponed ? !date.alarms().isEmpty() : date.alarms().contains((int) minutes)));
+    }
+
+    /** Whether the date, or one of its repetitions, starts at that moment. */
+    private static boolean startsAt(DateProperty date, LocalDateTime start) {
+        LocalTime time = date.allDay() ? LocalTime.MIDNIGHT : date.time();
+        return start.toLocalTime().equals(time)
+                && Recurrence.startsTouching(date, start.toLocalDate(), start.toLocalDate()).contains(start.toLocalDate());
     }
 
     private static void collect(Track track, List<Card> cards, LocalDateTime after, LocalDateTime upTo, List<Due> into) {

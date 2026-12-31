@@ -8,7 +8,11 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -37,7 +41,7 @@ class NoticeQueueTest {
         assertEquals(List.of(), queue.tick(AT.plusMinutes(1), true));
         assertEquals(1, queue.held());
         // Closed like this, the notice comes the next time the app opens.
-        assertEquals(List.of(CALL), new NoticeQueue(source, queue.checked(), AT.plusHours(2)).tick(AT.plusHours(2), false));
+        assertEquals(List.of(CALL), reopened(queue, AT.plusHours(2)).tick(AT.plusHours(2), false));
         assertEquals(List.of(CALL), queue.tick(AT.plusMinutes(20), false));
         assertEquals(0, queue.held());
     }
@@ -54,5 +58,124 @@ class NoticeQueueTest {
         assertEquals("10 min antes", AlarmText.describe(10, false));
         assertEquals("1 h antes", AlarmText.describe(60, false));
         assertEquals("Na hora", AlarmText.describe(0, false));
+    }
+
+    /** Closes the app and opens it again at "then", with what the queue kept. */
+    private static NoticeQueue reopened(NoticeQueue queue, NoticeQueue.Source source, LocalDateTime then) {
+        return new NoticeQueue(source, queue.checked(), stored(queue.heldNotices()), stored(queue.postponedNotices()), then);
+    }
+
+    private NoticeQueue reopened(NoticeQueue queue, LocalDateTime then) {
+        return reopened(queue, source, then);
+    }
+
+    /** As written to the vault and read back. */
+    private static List<Due> stored(List<Due> notices) {
+        return notices.stream().map(Due::toData).map(Due::from).map(Optional::orElseThrow).toList();
+    }
+
+    @Test
+    void aNoticePostponedTwiceSurvivesTheAppClosing() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        assertEquals(List.of(CALL), queue.tick(AT, false));
+        queue.postpone(CALL, AT.plusMinutes(10));
+        Due again = queue.tick(AT.plusMinutes(10), false).getFirst();
+        queue.postpone(again, AT.plusMinutes(30));
+        NoticeQueue next = reopened(queue, AT.plusMinutes(15));
+        assertEquals(List.of(), next.tick(AT.plusMinutes(20), false), "not before its time");
+        List<Due> came = next.tick(AT.plusMinutes(30), false);
+        assertEquals(1, came.size(), "the notice postponed twice was lost");
+        assertEquals("Ligar pro banco", came.getFirst().title());
+    }
+
+    @Test
+    void aPostponedNoticeComesBackAloneAndAtItsTime() {
+        LocalDateTime other = AT.plusMinutes(5);
+        Due meeting = new Due(null, "m", "Reunião", "Lembrete", null, other, false, other);
+        NoticeQueue.Source two = (after, upTo) -> Stream.of(CALL, meeting)
+                .filter(due -> due.at().isAfter(after) && !due.at().isAfter(upTo)).toList();
+        NoticeQueue queue = new NoticeQueue(two, null, AT.minusMinutes(1));
+        assertEquals(List.of(CALL), queue.tick(AT, false));
+        queue.postpone(CALL, AT.plusHours(1));
+        // The other one came and was seen.
+        assertEquals(List.of(meeting), queue.tick(other, false));
+        NoticeQueue next = reopened(queue, two, AT.plusMinutes(10));
+        assertEquals(List.of(), next.tick(AT.plusMinutes(10), false), "notices already seen came again");
+        assertEquals(1, next.tick(AT.plusHours(1), false).size(), "the postponed one at its time");
+    }
+
+    @Test
+    void aNoticeHeldByTheFocusSurvivesTheAppClosing() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        assertEquals(List.of(), queue.tick(AT, true));
+        NoticeQueue next = reopened(queue, AT.plusHours(3));
+        assertEquals(List.of(CALL), next.tick(AT.plusHours(3), false));
+        assertEquals(List.of(), next.tick(AT.plusHours(3).plusSeconds(1), false), "only once");
+    }
+
+    @Test
+    void aBrokenKeptNoticeIsLeftOut() {
+        assertEquals(Optional.empty(), Due.from(Map.of("uid", "r", "at", "ontem")));
+        assertEquals(Optional.empty(), Due.from("texto"));
+        Map<String, Object> noStart = new LinkedHashMap<>(CALL.toData());
+        noStart.remove("start");
+        assertEquals(Optional.empty(), Due.from(noStart), "a notice without its start cannot be shown");
+        Map<String, Object> badColor = new LinkedHashMap<>(CALL.toData());
+        badColor.put("color", "vermelho");
+        assertEquals(Optional.of(CALL), Due.from(badColor), "a color that cannot be read is left out");
+        assertEquals(Optional.of(CALL), Due.from(CALL.toData()));
+    }
+
+    @Test
+    void aKeptNoticeOlderThanTheMissedOnesIsLeftOut() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        assertEquals(List.of(), queue.tick(AT, true));
+        // Opened a week later: what was missed goes back a day, and so do the kept notices.
+        assertEquals(List.of(), reopened(queue, AT.plusDays(7)).tick(AT.plusDays(7), false));
+    }
+
+    @Test
+    void aHeldNoticeComesOnceWhenTheClockGoesBack() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        assertEquals(List.of(), queue.tick(AT.plusMinutes(10), true));
+        // Closed at 15:10 and opened at 14:20 (the hour went back, or another time zone).
+        NoticeQueue next = reopened(queue, AT.minusMinutes(40));
+        assertEquals(List.of(), next.tick(AT.minusMinutes(40), false), "the kept copy and then the vault's");
+        assertEquals(List.of(CALL), next.tick(AT, false), "at its time again");
+    }
+
+    @Test
+    void aNoticeCreatedAfterTheClockWentBackComes() {
+        Due meeting = new Due(null, "m", "Reunião", "Lembrete", null, AT.minusMinutes(20), false, AT.minusMinutes(20));
+        NoticeQueue.Source later = (after, upTo) -> meeting.at().isAfter(after) && !meeting.at().isAfter(upTo)
+                ? List.of(meeting) : List.of();
+        NoticeQueue next = new NoticeQueue(later, AT.plusMinutes(10), List.of(), List.of(), AT.minusMinutes(40));
+        assertEquals(List.of(meeting), next.tick(AT.minusMinutes(20), false));
+    }
+
+    @Test
+    void aPostponedNoticeHeldByTheFocusStaysPostponed() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        Due again = queue.tick(AT, false).getFirst();
+        queue.postpone(again, AT.plusMinutes(5));
+        assertEquals(List.of(), queue.tick(AT.plusMinutes(5), true));
+        assertEquals(1, queue.held());
+        assertEquals(List.of(), queue.heldNotices());
+        assertEquals(1, queue.postponedNotices().size(), "kept as postponed when the app closes");
+        assertEquals(1, reopened(queue, AT.plusMinutes(8)).tick(AT.plusMinutes(8), false).size());
+        assertEquals(1, queue.tick(AT.plusMinutes(6), false).size(), "at the break");
+        assertEquals(0, queue.held());
+    }
+
+    @Test
+    void aNoticeTakenInTheLastSecondIsNotTakenAgain() {
+        LocalDateTime notifyAt = AT.plusNanos(345_000_000);
+        Due late = new Due(null, "r", "Ligar pro banco", "Lembrete", null, AT, false, notifyAt);
+        NoticeQueue.Source postponed = (after, upTo) ->
+                notifyAt.isAfter(after) && !notifyAt.isAfter(upTo) ? List.of(late) : List.of();
+        NoticeQueue queue = new NoticeQueue(postponed, null, AT.minusMinutes(1));
+        assertEquals(List.of(), queue.tick(AT.plusNanos(900_000_000), true));
+        NoticeQueue next = reopened(queue, postponed, AT.plusMinutes(5));
+        assertEquals(List.of(late), next.tick(AT.plusMinutes(5), false));
     }
 }

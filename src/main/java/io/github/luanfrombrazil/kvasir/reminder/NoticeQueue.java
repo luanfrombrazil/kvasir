@@ -1,9 +1,15 @@
 package io.github.luanfrombrazil.kvasir.reminder;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /** Which notices come now. During a focus block they wait for the break. */
 public final class NoticeQueue {
@@ -24,8 +30,44 @@ public final class NoticeQueue {
     public record Due(String cardId, String uid, String title, String place, String color, LocalDateTime start,
                       boolean allDay, LocalDateTime at) {
 
+        private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+
         private Due at(LocalDateTime when) {
             return new Due(cardId, uid, title, place, color, start, allDay, when);
+        }
+
+        /** As the vault keeps it while it waits: held for a focus block, or postponed. */
+        public Map<String, Object> toData() {
+            Map<String, Object> data = new LinkedHashMap<>();
+            if (cardId != null) {
+                data.put("card", cardId);
+            }
+            data.put("uid", uid);
+            data.put("title", title);
+            data.put("place", place);
+            if (color != null) {
+                data.put("color", color);
+            }
+            data.put("start", start.toString());
+            data.put("allDay", allDay);
+            data.put("at", at.toString());
+            return data;
+        }
+
+        /** The other way; empty when the data is not a whole notice, which is then left out. */
+        public static Optional<Due> from(Object data) {
+            if (!(data instanceof Map<?, ?> map) || !(map.get("uid") instanceof String uid)
+                    || !(map.get("title") instanceof String title) || !(map.get("place") instanceof String place)
+                    || !(map.get("start") instanceof String start) || !(map.get("at") instanceof String at)) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(new Due(map.get("card") instanceof String card ? card : null, uid, title, place,
+                        map.get("color") instanceof String color && COLOR.matcher(color).matches() ? color : null,
+                        LocalDateTime.parse(start), Boolean.TRUE.equals(map.get("allDay")), LocalDateTime.parse(at)));
+            } catch (DateTimeParseException broken) {
+                return Optional.empty();
+            }
         }
     }
 
@@ -39,53 +81,67 @@ public final class NoticeQueue {
     private final List<Due> postponed = new ArrayList<>();
     private LocalDateTime last;
 
-    /** @param checked up to when the notices were shown the last time, or null */
+    /** @param checked up to when the notices were taken the last time, or null */
     public NoticeQueue(Source source, LocalDateTime checked, LocalDateTime now) {
+        this(source, checked, List.of(), List.of(), now);
+    }
+
+    /**
+     * @param checked   up to when the notices were taken the last time, or null
+     * @param held      the notices of the vault then held for a focus block: they come now
+     * @param postponed the notices then postponed: each comes at its time
+     */
+    public NoticeQueue(Source source, LocalDateTime checked, List<Due> held, List<Due> postponed, LocalDateTime now) {
         this.source = source;
         LocalDateTime oldest = now.minusHours(MISSED_HOURS);
         last = checked == null || checked.isAfter(now) ? now : checked.isBefore(oldest) ? oldest : checked;
+        // As old as the notices missed while the app was closed, and no older; and one still to come
+        // (the clock went back) is taken from the vault again at its time.
+        held.stream().filter(due -> !due.at().isBefore(oldest) && !due.at().isAfter(now)).forEach(waiting::add);
+        postponed.stream().filter(due -> !due.at().isBefore(oldest)).forEach(this.postponed::add);
     }
 
-    /** The notices to show now, in their order. */
+    /**
+     * The notices to show now, in their order. A postponed one held for a focus block stays with
+     * the postponed ones, so that it is kept as postponed when the app closes.
+     */
     public List<Due> tick(LocalDateTime now, boolean silent) {
         if (now.isAfter(last)) {
             waiting.addAll(source.between(last, now));
             last = now;
         }
-        for (Due due : List.copyOf(postponed)) {
-            if (!due.at().isAfter(now)) {
-                postponed.remove(due);
-                firstAt.remove(due);
-                waiting.add(due);
-            }
-        }
         if (silent) {
             return List.of();
         }
-        List<Due> due = waiting.stream().sorted(Comparator.comparing(Due::at)).toList();
+        List<Due> back = postponed.stream().filter(due -> !due.at().isAfter(now)).toList();
+        postponed.removeAll(back);
+        List<Due> due = Stream.concat(waiting.stream(), back.stream()).sorted(Comparator.comparing(Due::at)).toList();
         waiting.clear();
         return due;
     }
 
     /** The same notice again, later. */
     public void postpone(Due due, LocalDateTime to) {
-        Due later = due.at(to);
-        postponed.add(later);
-        // When it first came: a notice postponed past the closing of the app comes again when it opens.
-        firstAt.put(later, firstAt.getOrDefault(due, due.at()));
+        postponed.add(due.at(to));
     }
 
-    private final java.util.Map<Due, LocalDateTime> firstAt = new java.util.HashMap<>();
-
+    /** How many notices a focus block is holding. */
     public int held() {
-        return waiting.size();
+        return waiting.size() + (int) postponed.stream().filter(due -> !due.at().isAfter(last)).count();
     }
 
-    /** Where to go on from the next time the app opens; what was still held comes again. */
+    /** Up to when the notices were taken: where to go on from the next time the app opens. */
     public LocalDateTime checked() {
-        return java.util.stream.Stream.concat(waiting.stream().map(Due::at),
-                        postponed.stream().map(due -> firstAt.getOrDefault(due, due.at())).filter(at -> !at.isAfter(last)))
-                .min(Comparator.naturalOrder())
-                .map(first -> first.minusSeconds(1)).orElse(last);
+        return last;
+    }
+
+    /** The notices taken from the vault but held for a focus block: kept for the next time. */
+    public List<Due> heldNotices() {
+        return List.copyOf(waiting);
+    }
+
+    /** The notices postponed, held for a focus block or not: kept for the next time. */
+    public List<Due> postponedNotices() {
+        return List.copyOf(postponed);
     }
 }

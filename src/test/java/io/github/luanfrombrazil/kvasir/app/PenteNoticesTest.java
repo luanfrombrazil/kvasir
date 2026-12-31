@@ -66,9 +66,8 @@ class PenteNoticesTest {
                 now = now.plusSeconds(30);
                 if (closedAtNight && now.equals(start.plusDays(1).withHour(14).withMinute(0))) {
                     // Closed at 14:00, opened at 16:00: what passed comes when it opens.
-                    LocalDateTime checked = queue.checked();
                     now = now.plusHours(2);
-                    queue = new NoticeQueue(source, checked, now);
+                    queue = new NoticeQueue(source, queue.checked(), queue.heldNotices(), queue.postponedNotices(), now);
                 }
                 for (NoticeQueue.Due due : queue.tick(now, false)) {
                     got.computeIfAbsent(due.title(), k -> new ArrayList<>()).add(due.at());
