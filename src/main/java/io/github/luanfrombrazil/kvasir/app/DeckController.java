@@ -966,7 +966,10 @@ final class DeckController {
         showQuestion();
     }
 
-    /** Editar: the fields of the flashcard beside the review; closing shows the question again. */
+    /**
+     * Editar: the fields of the flashcard beside the review; closing goes on with the questions as they are
+     * now, without one the edit took out.
+     */
     private void studyEdit() {
         if (study == null || study.current() == null) {
             return;
@@ -976,7 +979,7 @@ final class DeckController {
         var flashcard = flashcardOf(entry);
         javafx.scene.Node panel = flashcardPanel(deck, flashcard, () -> {
             deckArea.getChildren().setAll(studyView);
-            showQuestion();
+            retakeStudy();
         }, null);
         javafx.scene.layout.StackPane side = new javafx.scene.layout.StackPane(panel);
         side.getStyleClass().add("deck-side");

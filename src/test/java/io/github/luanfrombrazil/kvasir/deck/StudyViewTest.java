@@ -47,7 +47,7 @@ class StudyViewTest {
         Flashcard cloze = new Flashcard();
         cloze.setType(FlashcardType.CLOZE);
         cloze.setFront("A derivada de {x²} é {2x}.");
-        var second = StudyPrompts.prompt("Cálculo", cloze, "c2", "", WAITS, p -> null);
+        var second = StudyPrompts.prompt("Cálculo", cloze, cloze.keys().get(1), "", WAITS, p -> null);
         assertEquals("Lacuna 2 de 2", second.detail());
         assertTrue(second.question().stream().anyMatch(p -> p.marked() && p.text().equals("[...]")));
 
@@ -70,11 +70,12 @@ class StudyViewTest {
         occlusion.setImage("Flashcards/a.png");
         occlusion.regions().add(new Flashcard.Region(0.1, 0.1, 0.2, 0.2, Flashcard.Cover.HATCH));
         occlusion.regions().add(new Flashcard.Region(0.5, 0.5, 0.2, 0.2, Flashcard.Cover.GRID));
-        var region = StudyPrompts.prompt("Anatomia", occlusion, "r1", "", WAITS, p -> "file:/" + p);
+        var region = StudyPrompts.prompt("Anatomia", occlusion, occlusion.keys().get(1), "", WAITS,
+                p -> "file:/" + p);
         assertNotNull(region.picture());
         assertEquals(1, region.picture().asked());
         assertEquals("hatch", region.picture().areas().getFirst().cover());
-        assertNull(StudyPrompts.prompt("Anatomia", occlusion, "r0", "", WAITS, p -> null).picture(),
+        assertNull(StudyPrompts.prompt("Anatomia", occlusion, occlusion.keys().getFirst(), "", WAITS, p -> null).picture(),
                 "a picture that is gone is not shown");
     }
 
@@ -152,7 +153,7 @@ class StudyViewTest {
             occlusion.regions().add(new Flashcard.Region(0.35, 0.25, 0.3, 0.5, Flashcard.Cover.HATCH));
             occlusion.regions().add(new Flashcard.Region(0.7, 0.1, 0.25, 0.3, Flashcard.Cover.GRID));
             occlusion.regions().add(new Flashcard.Region(0.7, 0.6, 0.25, 0.3, Flashcard.Cover.BLUR));
-            view.show(StudyPrompts.prompt("Anatomia", occlusion, "r1", "2 de 4 hoje", WAITS,
+            view.show(StudyPrompts.prompt("Anatomia", occlusion, occlusion.keys().get(1), "2 de 4 hoje", WAITS,
                     p -> folder.resolve(p).toUri().toString()));
             layout(scene);
             assertEquals(1, view.lookupAll(".study-area-hatch").size());

@@ -107,7 +107,7 @@ class FlashcardEditorTest {
             text.selectRange(14, 16);
             text.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "{", "{", KeyCode.UNDEFINED, false, false, false, false));
             assertEquals("A derivada de {x²} é 2x.", flashcard.front(), "typing { over a selection wraps it");
-            assertEquals(List.of("c1"), flashcard.keys());
+            assertEquals(List.of("c:x²"), flashcard.keys());
             capture(scene, "flashcard-cloze.png");
 
             choose(editor, FlashcardType.CHOICE);

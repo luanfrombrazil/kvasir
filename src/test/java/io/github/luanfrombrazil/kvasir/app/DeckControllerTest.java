@@ -5,6 +5,7 @@ import io.github.luanfrombrazil.kvasir.deck.DeckPageView;
 import io.github.luanfrombrazil.kvasir.deck.DeckStore;
 import io.github.luanfrombrazil.kvasir.deck.Flashcard;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings;
+import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.application.Platform;
@@ -79,6 +80,31 @@ class DeckControllerTest {
             press(decks.studyView(), KeyCode.SPACE, false);
             press(decks.studyView(), KeyCode.DIGIT3, false);
             assertTrue(new DeckStore(root).load().isEmpty(), "an answer wrote the deck deleted again");
+        });
+    }
+
+    @Test
+    void aGapTakenOutWhileEditedIsNotAnswered() throws Exception {
+        onFx((decks, track) -> {
+            Deck deck = deck(decks, "Capitais");
+            Flashcard cloze = new Flashcard();
+            cloze.setType(FlashcardType.CLOZE);
+            cloze.setFront("{França}: a capital é {Paris}.");
+            deck.flashcards().add(cloze);
+            decks.save(deck);
+            decks.startStudy(List.of(deck.id()));
+            decks.studyView().applyCss();
+            decks.studyView().lookupAll(".hyperlink").stream().filter(Hyperlink.class::isInstance).map(Hyperlink.class::cast)
+                    .filter(link -> "Editar".equals(link.getText())).findFirst().orElseThrow().fire();
+            cloze.setFront("A capital é {Paris}.");
+            decks.area().applyCss();
+            decks.area().lookupAll(".deck-back").stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .findFirst().orElseThrow().fire();
+            press(decks.studyView(), KeyCode.SPACE, false);
+            press(decks.studyView(), KeyCode.DIGIT3, false);
+            Flashcard saved = new DeckStore(root).load().getFirst().flashcards().getFirst();
+            assertEquals(saved.keys(), saved.history().stream().map(Flashcard.Review::key).toList(),
+                    "the answer went to the gap taken out");
         });
     }
 

@@ -478,8 +478,7 @@ public final class FlashcardEditor extends VBox {
             button.setOnAction(e -> {
                 cover = option;
                 if (picked != null) {
-                    flashcard.regions().set(pickedRegion, new Flashcard.Region(picked.x(), picked.y(), picked.width(),
-                            picked.height(), option));
+                    flashcard.regions().set(pickedRegion, picked.covered(option));
                     changed.run();
                 }
                 fill();

@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * One flashcard of a deck (2.3.3, D-115). Every type keeps its text in the front and the back, so
@@ -55,13 +57,35 @@ public final class Flashcard {
         }
     }
 
-    /** A covered region of the picture, in fractions of its width and height. */
-    public record Region(double x, double y, double width, double height, Cover cover) {
+    /**
+     * A covered region of the picture, in fractions of its width and height. Its id names its question, so
+     * taking out another region leaves it its own schedule.
+     */
+    public record Region(String id, double x, double y, double width, double height, Cover cover) {
+
+        /** A region just drawn, with an id of its own. */
+        public Region(double x, double y, double width, double height, Cover cover) {
+            this(UUID.randomUUID().toString().substring(0, 8), x, y, width, height, cover);
+        }
+
+        /** The question it asks. */
+        public String key() {
+            return "r:" + id;
+        }
+
+        /** The same region under another cover. */
+        public Region covered(Cover other) {
+            return new Region(id, x, y, width, height, other);
+        }
     }
+
 
     /** One answer given, for the Histórico. */
     public record Review(Instant at, String key, Answer answer, double interval) {
     }
+
+    /** A question named by its place, as gaps ("c1", from 1) and regions ("r0", from 0) were before. */
+    private static final Pattern NUMBERED = Pattern.compile("([cr])(\\d{1,4})");
 
     private final String id;
     private FlashcardType type = FlashcardType.BASIC;
@@ -157,20 +181,8 @@ public final class Flashcard {
         return switch (type) {
             case BASIC -> inverter ? List.of("front", "back") : List.of("front");
             case TYPE_ANSWER, CHOICE -> List.of("front");
-            case CLOZE -> {
-                List<String> keys = new ArrayList<>();
-                for (int n = 1; n <= Cloze.count(front); n++) {
-                    keys.add("c" + n);
-                }
-                yield keys;
-            }
-            case OCCLUSION -> {
-                List<String> keys = new ArrayList<>();
-                for (int i = 0; i < regions.size(); i++) {
-                    keys.add("r" + i);
-                }
-                yield keys;
-            }
+            case CLOZE -> Cloze.keys(front);
+            case OCCLUSION -> regions.stream().map(Region::key).toList();
         };
     }
 
@@ -292,6 +304,7 @@ public final class Flashcard {
             List<Map<String, Object>> list = new ArrayList<>();
             for (Region region : regions) {
                 Map<String, Object> r = new LinkedHashMap<>();
+                r.put("id", region.id());
                 r.put("x", region.x());
                 r.put("y", region.y());
                 r.put("w", region.width());
@@ -374,8 +387,14 @@ public final class Flashcard {
         if (data.get("regions") instanceof List<?> list) {
             for (Object entry : list) {
                 if (entry instanceof Map<?, ?> r) {
-                    regions.add(new Region(ReviewItems.number(r.get("x")), ReviewItems.number(r.get("y")),
-                            ReviewItems.number(r.get("w")), ReviewItems.number(r.get("h")), Cover.fromKey(r.get("cover"))));
+                    double x = ReviewItems.number(r.get("x"));
+                    double y = ReviewItems.number(r.get("y"));
+                    double w = ReviewItems.number(r.get("w"));
+                    double h = ReviewItems.number(r.get("h"));
+                    Cover cover = Cover.fromKey(r.get("cover"));
+                    // One saved before regions had ids takes its place as id, the same at every reading.
+                    String region = r.get("id") == null ? String.valueOf(regions.size()) : r.get("id").toString();
+                    regions.add(new Region(region, x, y, w, h, cover));
                 }
             }
         }
@@ -386,7 +405,8 @@ public final class Flashcard {
         if (data.get("items") instanceof Map<?, ?> found) {
             found.forEach((key, value) -> {
                 if (key != null && value instanceof Map<?, ?> item) {
-                    items.put(key.toString(), ReviewItems.fromData(key.toString(), item));
+                    String name = named(key.toString());
+                    items.merge(name, ReviewItems.fromData(name, item), Flashcard::later);
                 }
             });
         }
@@ -396,12 +416,31 @@ public final class Flashcard {
                     Instant at = ReviewItems.instant(r.get("at"));
                     int grade = (int) ReviewItems.number(r.get("answer"));
                     if (at != null && grade >= 1 && grade <= 4) {
-                        history.add(new Review(at, text(r.get("key")), Answer.values()[grade - 1],
+                        history.add(new Review(at, named(text(r.get("key"))), Answer.values()[grade - 1],
                                 ReviewItems.number(r.get("interval"))));
                     }
                 }
             }
         }
+    }
+
+    /** Of two items of one question (by its place and by its name), the one answered last. */
+    private static ReviewItem later(ReviewItem one, ReviewItem other) {
+        return other.last() != null && (one.last() == null || other.last().isAfter(one.last())) ? other : one;
+    }
+
+    /** The name of a question kept by its place, as files had it before; any other name as it is. */
+    private String named(String key) {
+        Matcher numbered = NUMBERED.matcher(key);
+        if (!numbered.matches()) {
+            return key;
+        }
+        int place = Integer.parseInt(numbered.group(2));
+        if (numbered.group(1).equals("c")) {
+            List<String> gaps = Cloze.keys(front);
+            return place >= 1 && place <= gaps.size() ? gaps.get(place - 1) : key;
+        }
+        return place < regions.size() ? regions.get(place).key() : key;
     }
 
     private static void strings(Object value, List<String> into) {

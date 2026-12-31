@@ -3,16 +3,21 @@ package io.github.luanfrombrazil.kvasir.deck;
 import io.github.luanfrombrazil.kvasir.flashcard.Answer;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.flashcard.Fsrs;
+import io.github.luanfrombrazil.kvasir.flashcard.Phase;
 import io.github.luanfrombrazil.kvasir.flashcard.ReviewItem;
+import io.github.luanfrombrazil.kvasir.flashcard.ReviewItems;
 import io.github.luanfrombrazil.kvasir.flashcard.Study;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,7 +43,7 @@ class DeckModelTest {
         assertEquals(List.of("front", "back"), card.keys(), "the Inversor asks both ways");
         card.setType(FlashcardType.CLOZE);
         card.setFront("A derivada de {x²} é {2x}.");
-        assertEquals(List.of("c1", "c2"), card.keys());
+        assertEquals(2, card.keys().size(), "one question a gap");
         card.setType(FlashcardType.TYPE_ANSWER);
         assertEquals(List.of("front"), card.keys());
         card.setType(FlashcardType.CHOICE);
@@ -46,7 +51,65 @@ class DeckModelTest {
         card.setType(FlashcardType.OCCLUSION);
         card.regions().add(new Flashcard.Region(0.1, 0.1, 0.2, 0.2, Flashcard.Cover.BLUR));
         card.regions().add(new Flashcard.Region(0.5, 0.5, 0.2, 0.2, Flashcard.Cover.GRID));
-        assertEquals(List.of("r0", "r1"), card.keys());
+        assertEquals(card.regions().stream().map(Flashcard.Region::key).toList(), card.keys(), "one question an area");
+    }
+
+    @Test
+    void aGapPutBeforeAnotherLeavesItItsSchedule() {
+        Flashcard card = new Flashcard();
+        card.setType(FlashcardType.CLOZE);
+        card.setFront("A capital é {Paris}.");
+        card.setItem(reviewed(card.keys().getFirst()));
+        card.setFront("{França}: a capital é {Paris}.");
+        assertEquals(List.of(Phase.NEW, Phase.REVIEW), phases(card), "França is new, Paris keeps its review");
+        card.setFront("A capital é {Paris}.");
+        assertEquals(List.of(Phase.REVIEW), phases(card), "taking França out gives Paris back its own");
+    }
+
+    @Test
+    void anAreaTakenOutLeavesTheOthersTheirSchedule() {
+        Flashcard card = new Flashcard();
+        card.setType(FlashcardType.OCCLUSION);
+        card.regions().add(new Flashcard.Region(0.1, 0.1, 0.2, 0.2, Flashcard.Cover.BLUR));
+        card.regions().add(new Flashcard.Region(0.5, 0.5, 0.2, 0.2, Flashcard.Cover.GRID));
+        card.setItem(reviewed(card.keys().get(1)));
+        card.regions().removeFirst();
+        assertEquals(List.of(Phase.REVIEW), phases(card), "the area left keeps its review");
+        card.regions().set(0, card.regions().getFirst().covered(Flashcard.Cover.HATCH));
+        assertEquals(List.of(Phase.REVIEW), phases(card), "another cover is the same area");
+    }
+
+    @Test
+    void questionsKeptByTheirNumberKeepTheirSchedule() {
+        Map<String, Object> gaps = new LinkedHashMap<>();
+        gaps.put("type", FlashcardType.CLOZE.key());
+        gaps.put("front", "{França}: a capital é {Paris}.");
+        gaps.put("items", Map.of("c2", ReviewItems.toData(reviewed("c2"))));
+        gaps.put("history", List.of(Map.of("at", NOW.toString(), "key", "c2", "answer", 3, "interval", 3)));
+        Flashcard cloze = Flashcard.fromData(gaps);
+        assertEquals(List.of(Phase.NEW, Phase.REVIEW), phases(cloze));
+        cloze.setFront("A capital é {Paris}.");
+        assertEquals(List.of(Phase.REVIEW), phases(cloze), "once named, the gap goes on being Paris");
+        assertEquals(cloze.keys(), cloze.history().stream().map(Flashcard.Review::key).toList());
+
+        Map<String, Object> areas = new LinkedHashMap<>();
+        areas.put("type", FlashcardType.OCCLUSION.key());
+        areas.put("regions", List.of(Map.of("x", 0.1, "y", 0.1, "w", 0.2, "h", 0.2, "cover", "blur"),
+                Map.of("x", 0.5, "y", 0.5, "w", 0.2, "h", 0.2, "cover", "grid")));
+        areas.put("items", Map.of("r1", ReviewItems.toData(reviewed("r1"))));
+        Flashcard occlusion = Flashcard.fromData(Flashcard.fromData(areas).toData());
+        assertEquals(List.of(Phase.NEW, Phase.REVIEW), phases(occlusion), "the names stay through the file");
+        occlusion.regions().removeFirst();
+        assertEquals(List.of(Phase.REVIEW), phases(occlusion));
+    }
+
+    private static ReviewItem reviewed(String key) {
+        return new ReviewItem(key, Phase.REVIEW, NOW.plus(Duration.ofDays(3)), 3, 0, ReviewItem.START_EASE, 3, 5, 1,
+                0, null, NOW);
+    }
+
+    private static List<Phase> phases(Flashcard card) {
+        return card.reviewItems().stream().map(ReviewItem::phase).toList();
     }
 
     @Test

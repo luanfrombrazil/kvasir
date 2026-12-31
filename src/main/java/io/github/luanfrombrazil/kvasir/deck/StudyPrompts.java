@@ -50,14 +50,15 @@ public final class StudyPrompts {
                         choices, correct, frontImages, backImages);
             }
             case CLOZE -> {
-                int n = number(key, "c") + 1;
-                int count = Cloze.count(front);
+                List<String> gaps = Cloze.keys(front);
+                int n = Math.max(1, gaps.indexOf(key) + 1);
+                int count = gaps.size();
                 yield new StudyView.Prompt(deck, count > 1 ? detail + " " + n + " de " + count : detail, progress,
                         pieces(Cloze.question(front, n)), pieces(Cloze.answer(front, n)), null, null, waits,
                         List.of(), -1, frontImages, backImages);
             }
             case OCCLUSION -> {
-                int asked = number(key, "r");
+                int asked = Math.max(0, flashcard.regions().stream().map(Flashcard.Region::key).toList().indexOf(key));
                 List<StudyView.Area> areas = flashcard.regions().stream()
                         .map(r -> new StudyView.Area(r.x(), r.y(), r.width(), r.height(), r.cover().key()))
                         .toList();
@@ -69,16 +70,6 @@ public final class StudyPrompts {
                         List.of(), -1, frontImages, backImages);
             }
         };
-    }
-
-    /** c3 is the third gap (2 counting from 0), r0 the first region. */
-    private static int number(String key, String prefix) {
-        try {
-            int n = Integer.parseInt(key.substring(prefix.length()));
-            return prefix.equals("c") ? n - 1 : n;
-        } catch (RuntimeException e) {
-            return 0;
-        }
     }
 
     private static List<StudyView.Piece> plain(String text) {

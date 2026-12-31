@@ -1,13 +1,15 @@
 package io.github.luanfrombrazil.kvasir.flashcard;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The text of a Lacuna (2.3.3): each {trecho} is a gap, numbered from 1 in the order of the text,
- * and each gap is a question. An empty {} is not a gap.
+ * and each gap is a question, named by its own text. An empty {} is not a gap.
  */
 public final class Cloze {
 
@@ -31,6 +33,25 @@ public final class Cloze {
             count++;
         }
         return count;
+    }
+
+    /**
+     * The name of each gap's question, in the order of the text: "c:" and its text, so that a gap put in or
+     * taken out before it leaves it its own schedule. The same text again is "c2:", "c3:"... A gap whose text
+     * is changed is another question.
+     */
+    public static List<String> keys(String text) {
+        List<String> keys = new ArrayList<>();
+        if (text == null) {
+            return keys;
+        }
+        Map<String, Integer> seen = new HashMap<>();
+        Matcher matcher = GAP.matcher(text);
+        while (matcher.find()) {
+            int times = seen.merge(matcher.group(1), 1, Integer::sum);
+            keys.add("c" + (times == 1 ? "" : times) + ":" + matcher.group(1));
+        }
+        return keys;
     }
 
     /** The question of gap n: it as [...], the other gaps with their text. */

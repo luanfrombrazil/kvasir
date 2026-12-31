@@ -7,7 +7,7 @@ import java.time.LocalDate;
  * One question of a flashcard and where it is in the spaced repetition (2.3.3). The scheduler
  * gives a new one at each answer; burying only hides it until a day.
  *
- * @param key        which question: "front", "back", "c1", "a0"...
+ * @param key        which question: "front", "back", "c:" and a gap's text, "r:" and a region's id
  * @param due        when it is asked next, or null while new
  * @param interval   the days until the next review, once in review
  * @param step       the short step it is in, while learning
