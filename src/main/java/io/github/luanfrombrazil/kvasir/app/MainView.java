@@ -142,6 +142,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     boolean sideCollapsed;
     boolean barOnRight;
     boolean panelOnRight;
+    /** Aparência › Botões da janela: minimize, maximize and close on the right of the top bar. */
+    boolean windowButtonsShown = true;
+    private final HBox windowButtons = windowButtons();
     private final io.github.luanfrombrazil.kvasir.shell.DocumentTabs documentTabs =
             new io.github.luanfrombrazil.kvasir.shell.DocumentTabs(new io.github.luanfrombrazil.kvasir.shell.DocumentTabs.Host() {
                 @Override
@@ -194,6 +197,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private static final String HIDDEN_MODULES = "hiddenModules";
     private static final String BAR_ON_RIGHT = "moduleBarOnRight";
     private static final String PANEL_ON_RIGHT = "sidePanelOnRight";
+    private static final String WINDOW_BUTTONS = "windowButtons";
     private static final String SIDE_COLLAPSED = "sidePanelCollapsed";
     /** What a track without its own display uses, and what a new track starts with (item 19). */
     private static final String DEFAULT_DISPLAY = "defaultDisplay";
@@ -290,6 +294,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         GlobalSettings.load(saved);
         barOnRight = Boolean.TRUE.equals(saved.get(BAR_ON_RIGHT));
         panelOnRight = Boolean.TRUE.equals(saved.get(PANEL_ON_RIGHT));
+        windowButtonsShown = !Boolean.FALSE.equals(saved.get(WINDOW_BUTTONS));
         sideCollapsed = Boolean.TRUE.equals(saved.get(SIDE_COLLAPSED));
         if (saved.get(DEFAULT_DISPLAY) instanceof Map<?, ?> shown) {
             defaultDisplay = Track.Display.fromData(shown);
@@ -1950,18 +1955,27 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         views.listTools();
         views.viewTools();
         HBox bar = new HBox(6, path, pathDivider, documentTabs, space, viewTools, graphTools, kanbanTools, listTools,
-                windowButtons());
+                windowButtons);
         bar.setFillHeight(false);
         documentTabs.setMinHeight(TITLE_BAR);
         documentTabs.setPrefHeight(TITLE_BAR);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        // The window buttons touch the right edge, as in Windows: no padding on that side.
-        bar.setPadding(new Insets(0, 0, 0, 8));
+        showWindowButtons();
         bar.setMinHeight(TITLE_BAR);
         bar.setPrefHeight(TITLE_BAR);
         bar.getStyleClass().add("track-bar");
         io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(bar);
         return bar;
+    }
+
+    /** Shows or hides the window buttons of the top bar, as Aparência › Botões da janela asks. */
+    void showWindowButtons() {
+        windowButtons.setVisible(windowButtonsShown);
+        windowButtons.setManaged(windowButtonsShown);
+        // The window buttons touch the right edge, as in Windows: no padding on that side while they show.
+        if (windowButtons.getParent() instanceof HBox bar) {
+            bar.setPadding(new Insets(0, windowButtonsShown ? 0 : 8, 0, 8));
+        }
     }
 
     /** The height of the bar that is also the window's title bar, as in IntelliJ's New UI. */
@@ -3398,6 +3412,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             settings.put(HIDDEN_MODULES, new ArrayList<>(moduleBar.hidden()));
             settings.put(BAR_ON_RIGHT, barOnRight);
             settings.put(PANEL_ON_RIGHT, panelOnRight);
+            settings.put(WINDOW_BUTTONS, windowButtonsShown);
             settings.put(SIDE_COLLAPSED, sideCollapsed);
             settings.put(DEFAULT_DISPLAY, defaultDisplay.toData());
             settings.put(library.READER_SETTINGS, library.readerSettings.toData());

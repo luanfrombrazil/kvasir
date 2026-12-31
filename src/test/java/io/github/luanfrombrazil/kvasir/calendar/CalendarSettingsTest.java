@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,5 +44,15 @@ class CalendarSettingsTest {
         assertEquals(LocalTime.of(23, 59), settings.endOf(LocalTime.of(23, 45)));
         assertEquals(settings, CalendarSettings.fromData(settings.toData()));
         assertEquals("", CalendarSettings.DEFAULT.withClock(true, "Lugar/Nenhum").zone(), "an unknown zone is the system's");
+    }
+
+    @Test
+    void theLineOfTheTimeNowIsOnUntilTurnedOffAndComesBackAsSaved() {
+        assertTrue(CalendarSettings.DEFAULT.nowLine());
+        assertTrue(CalendarSettings.fromData(Map.of("overlap", "allow")).nowLine(), "settings saved before it");
+        CalendarSettings off = CalendarSettings.DEFAULT.withNowLine(false);
+        assertFalse(off.nowLine());
+        assertFalse(off.withWorkHours(9, 17).withOverlap(CalendarSettings.HIGHLIGHT).nowLine(), "kept by the other changes");
+        assertEquals(off, CalendarSettings.fromData(off.toData()));
     }
 }

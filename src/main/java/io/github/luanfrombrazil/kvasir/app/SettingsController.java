@@ -497,7 +497,8 @@ final class SettingsController {
                 SettingsPages.row("Fim do dia de trabalho", spinner(1, 24, c.workEnd(), 1,
                         v -> keep.accept(s -> s.withWorkHours(Math.min(s.workStart(), v - 1), v)))),
                 SettingsPages.row("Formato da hora", clock),
-                SettingsPages.row("Fuso horário", zone)),
+                SettingsPages.row("Fuso horário", zone),
+                SettingsPages.row("Linha da hora atual", flag(c.nowLine(), v -> keep.accept(s -> s.withNowLine(v))))),
                 SettingsPages.heading("Novas datas"), new VBox(0,
                 SettingsPages.row("Duração (min)", spinner(5, 24 * 60, c.eventMinutes(), 15,
                         v -> keep.accept(s -> s.withEventMinutes(v)))),
@@ -686,6 +687,13 @@ final class SettingsController {
             main.arrangeSides();
             main.saveSettings();
         });
+        CheckBox windowButtons = new CheckBox();
+        windowButtons.setSelected(main.windowButtonsShown);
+        windowButtons.setOnAction(e -> {
+            main.windowButtonsShown = windowButtons.isSelected();
+            main.showWindowButtons();
+            main.saveSettings();
+        });
         CheckBox shadows = new CheckBox();
         shadows.setSelected(io.github.luanfrombrazil.kvasir.ui.PopupShadows.shown());
         shadows.setOnAction(e -> main.attempt(() -> {
@@ -694,7 +702,8 @@ final class SettingsController {
         }));
         return SettingsPages.appearancePage(List.of(SettingsPages.row("Sombras", shadows),
                 SettingsPages.row("Barra de módulos à direita", bar),
-                SettingsPages.row("Painel lateral à direita", panel)), () -> main.attempt(() ->
+                SettingsPages.row("Painel lateral à direita", panel),
+                SettingsPages.row("Botões da janela", windowButtons)), () -> main.attempt(() ->
                 io.github.luanfrombrazil.kvasir.config.UserConfig.setTheme(io.github.luanfrombrazil.kvasir.ui.Themes.theme().id,
                         io.github.luanfrombrazil.kvasir.ui.Themes.contrast())));
     }

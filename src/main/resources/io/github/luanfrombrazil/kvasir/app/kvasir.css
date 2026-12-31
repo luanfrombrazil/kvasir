@@ -5804,11 +5804,11 @@
 
 /* The time now on today's hours. */
 .calendar-now-line {
-    -fx-background-color: -sb-blocked;
+    -fx-background-color: -sb-accent;
 }
 
 .calendar-now-dot {
-    -fx-fill: -sb-blocked;
+    -fx-fill: -sb-accent;
 }
 
 /* On a button of the accent color, the icon takes the color of its text, as the text does. */
