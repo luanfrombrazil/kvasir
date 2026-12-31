@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
@@ -48,6 +49,9 @@ final class AiBridge {
 
         /** The editor of the track, the one whose undo the user's own edits go to. */
         LevelEditor editorFor(io.github.luanfrombrazil.kvasir.track.Track track) throws IOException;
+
+        /** Before accepted changes delete these cards; false keeps them all, as when the open note of one could not be saved. */
+        boolean mayDelete(List<String> cardIds);
 
         /** An accepted change edited these tracks, or the decks: the app shows them again. */
         void tracksChanged(java.util.Set<String> trackIds, boolean decks);
@@ -125,8 +129,16 @@ final class AiBridge {
 
     /** The check of one or more proposals (M-16, M-20), in the order the AI made them. */
     void accept(List<String> changeIds) {
-        List<String> ordered = draft().changes().stream().map(Draft.Change::id).filter(changeIds::contains).toList();
-        act(applier -> applier.accept(access.currentDraft(), ordered));
+        List<Draft.Change> chosen = draft().changes().stream().filter(change -> changeIds.contains(change.id())).toList();
+        if (host.mayDelete(cardsDeleted(chosen))) {
+            List<String> ordered = chosen.stream().map(Draft.Change::id).toList();
+            act(applier -> applier.accept(access.currentDraft(), ordered));
+        }
+    }
+
+    private static List<String> cardsDeleted(List<Draft.Change> changes) {
+        return changes.stream().filter(change -> change.kind() == Draft.Kind.DELETE_CARD)
+                .map(change -> change.text("card")).filter(Objects::nonNull).toList();
     }
 
     /** The X of one or more proposals, and those that depend on them. */
@@ -137,7 +149,9 @@ final class AiBridge {
 
     /** Aceitar todas as propostas, on the menu of the graph's empty space (M-20). */
     void acceptAll() {
-        act(applier -> applier.acceptAll(access.currentDraft()));
+        if (host.mayDelete(cardsDeleted(draft().changes()))) {
+            act(applier -> applier.acceptAll(access.currentDraft()));
+        }
     }
 
     /** Recusar todas. */

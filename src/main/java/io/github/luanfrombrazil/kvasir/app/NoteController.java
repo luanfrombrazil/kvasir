@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
 import io.github.luanfrombrazil.kvasir.note.NoteLinks;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -8,14 +9,18 @@ import io.github.luanfrombrazil.kvasir.track.Track;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** O editor de notas (D-84): a nota em sua aba, as citações, os links entre notas e o que muda no disco por fora. */
 final class NoteController {
 
     private final MainView main;
+    /** The card of the open note. */
+    private String noteCardId;
 
     NoteController(MainView main) {
         this.main = main;
@@ -44,12 +49,13 @@ final class NoteController {
             main.vault.fillIfEmpty(main.editor.track(), card);
             main.noteEditor = new NoteEditorPane(() -> main.vault.notePath(card), main.vault.cacheFolder(card),
                     main.editor.track()::preamble, card::title, () -> linkTargets(card), this::closeNoteEditor);
+            noteCardId = card.id();
+            main.noteEditor.setCardExists(() -> main.locate(card.id()).isPresent());
             main.noteEditor.setCitations(() -> citations(card));
-            Track writing = main.editor.track();
             main.noteEditor.setOnSaved(() -> {
                 main.media.scheduleRelated();
-                // Writing the note starts a card without tasks.
-                main.cardUsed(writing, card);
+                // Writing the note starts a card without tasks: the card as the track has it now.
+                main.cardUsed(card.id());
             });
             main.noteEditor.setOnNoteLink(this::openNoteNamed);
             main.noteEditor.setOnOpenLink(main::openLink);
@@ -214,6 +220,34 @@ final class NoteController {
             main.openHome();
         } else {
             main.showCenter(main.viewArea());
+        }
+    }
+
+    /**
+     * Before those cards are deleted: the open note of one of them, or of a card inside one, is
+     * saved and closed, so that it goes with them as it was last written.
+     *
+     * @return false when the note changed outside and the user is asked which one stays: it stays
+     * open, and the cards are not deleted yet
+     */
+    boolean closeNoteOf(Collection<String> cardIds) {
+        boolean going = main.noteEditor != null && cardIds.stream().map(main::locate).flatMap(Optional::stream)
+                .anyMatch(where -> CardTree.stream(List.of(where.card())).anyMatch(card -> card.id().equals(noteCardId)));
+        if (!going) {
+            return true;
+        }
+        if (!main.noteEditor.saveQuietly() && main.noteEditor.asking()) {
+            main.status.setText("O card não foi excluído: a nota mudou fora do app e espera a sua escolha.");
+            return false;
+        }
+        closeNoteEditor();
+        return true;
+    }
+
+    /** After a Ctrl Z, a Ctrl Y or a proposal of the AI that took the card of the open note away: the note closes. */
+    void closeIfCardGone() {
+        if (main.noteEditor != null && main.locate(noteCardId).isEmpty()) {
+            closeNoteEditor();
         }
     }
 

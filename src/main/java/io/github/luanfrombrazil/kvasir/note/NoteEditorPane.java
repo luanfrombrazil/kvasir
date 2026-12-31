@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -447,8 +448,9 @@ public final class NoteEditorPane extends BorderPane {
         });
         code.setStyleSpans(0, highlight(code.getText()));
         typingPause.setOnFinished(e -> {
-            saveNow();
-            status.setText("Salvo");
+            if (saveNow()) {
+                status.setText("Salvo");
+            }
         });
 
         Button close = toolButton(Icons.icon("close", 14), "Fechar a nota");
@@ -1422,9 +1424,42 @@ public final class NoteEditorPane extends BorderPane {
         onSaved = action;
     }
 
-    /** Writes the note. Called when closing, since the pause may not have ended. */
-    public void saveNow() {
+    private BooleanSupplier cardExists = () -> true;
+
+    /** Whether the card of the note is still in the vault: the note of a card deleted is never written again. */
+    public void setCardExists(BooleanSupplier exists) {
+        cardExists = exists;
+    }
+
+    /**
+     * Writes the note. Called when closing, since the pause may not have ended.
+     *
+     * @return whether the file now holds what is in the editor: not when the note changed outside
+     * and the user is asked first, when its card was deleted, or when the disk failed
+     */
+    public boolean saveNow() {
+        return save(true);
+    }
+
+    /**
+     * Writes what was typed without telling the app, so that nothing else changes with it: before
+     * its card is taken away, the note goes as it is.
+     */
+    public boolean saveQuietly() {
+        return save(false);
+    }
+
+    /** Whether the user is being asked which version of the note stays, after it changed outside. */
+    public boolean asking() {
+        return conflict != null;
+    }
+
+    private boolean save(boolean tell) {
         typingPause.stop();
+        if (!cardExists.getAsBoolean()) {
+            status.setText("O card desta nota foi excluído: nada foi gravado");
+            return false;
+        }
         Path file = texFile.get();
         try {
             String text = markdown ? code.getText() : NoteDocument.compose(preamble.get(), title.get(), code.getText());
@@ -1434,18 +1469,25 @@ public final class NoteEditorPane extends BorderPane {
                 if (conflict == null) {
                     externalChange();
                 }
-                return;
+                // Taken in without a question when only the hidden part changed: written as usual.
+                if (conflict != null || !onDisk.equals(known)) {
+                    return false;
+                }
             }
             if (!text.equals(onDisk)) {
                 write(file, text);
-                onSaved.run();
+                if (tell) {
+                    onSaved.run();
+                }
                 if (onDisk == null) {
                     status.setText("A nota não estava no disco e foi gravada de novo");
                 }
             }
             known = text;
+            return true;
         } catch (IOException e) {
             status.setText("Erro ao salvar: " + e.getMessage());
+            return false;
         }
     }
 

@@ -1219,6 +1219,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
 
             @Override
+            public boolean mayDelete(List<String> cardIds) {
+                return notes.closeNoteOf(cardIds);
+            }
+
+            @Override
             public void tracksChanged(java.util.Set<String> trackIds, boolean changedDecks) {
                 // The edits went through the editors, as the user's own: the screens only draw them again.
                 if (editor != null && trackIds.contains(editor.track().id())) {
@@ -3004,8 +3009,10 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         return;
                     }
                     attempt(() -> {
+                        if (!notes.closeNoteOf(List.of(card.id()))) {
+                            return;
+                        }
                         editor.deleteCard(card.id());
-                        notes.closeNoteEditor();
                         closeCardEditor();
                         afterEdit();
                         status.setText("Card excluído. Ctrl Z desfaz.");
@@ -3205,6 +3212,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
 
     void afterEdit() {
         status.setText("");
+        notes.closeIfCardGone();
         showLevel(false);
         explorerPane.rebuildExplorer();
         if (cardEditor != null) {
@@ -3233,6 +3241,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         attempt(() -> {
+            if (!notes.closeNoteOf(ids)) {
+                return;
+            }
             for (String id : ids) {
                 if (cardIn(id) == null && !vault.elements().containsKey(id)) {
                     continue;
