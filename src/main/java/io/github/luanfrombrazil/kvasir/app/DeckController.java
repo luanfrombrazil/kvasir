@@ -90,7 +90,7 @@ final class DeckController {
 
     DeckController(Vault vault, Host host) throws IOException {
         this.host = host;
-        this.store = new DeckStore(vault.root());
+        this.store = new DeckStore(vault.root(), vault.externalLibrary());
         decks.addAll(store.load());
         deckView.setActions(new DeckListView.Actions() {
             @Override
@@ -406,7 +406,11 @@ final class DeckController {
 
     // The menus of the Flashcards module and their keys (5.11).
     private List<String> copiedDecks = List.of();
-    private List<Flashcard> copiedFlashcards = List.of();
+    /** Copiar: copies of the flashcards, and the deck they came from, whose folder has their pictures. */
+    private record Copied(Deck from, List<Flashcard> flashcards) {
+    }
+
+    private Copied copied = new Copied(null, List.of());
     private Runnable undoDelete;
 
     /** The keys of the list and of the page of a deck; the review takes its own. */
@@ -549,10 +553,14 @@ final class DeckController {
         if (deck == null) {
             return;
         }
+        String from = deck.track();
         deck.setTrack(trackId);
         deck.placements().clear();
         deck.cards().clear();
-        host.attempt(() -> store.save(deck));
+        host.attempt(() -> {
+            store.save(deck);
+            store.pictures().carry(deck.flashcards(), from, trackId, decks);
+        });
         show();
         host.levelChanged();
     }
@@ -570,7 +578,7 @@ final class DeckController {
                 "*" + DeckExport.EXTENSION));
         java.io.File file = chooser.showSaveDialog(host.window());
         if (file != null) {
-            host.attempt(() -> DeckExport.write(deck, file.toPath(), host.vault().root()));
+            host.attempt(() -> DeckExport.write(deck, file.toPath(), store.pictures()));
         }
     }
 
@@ -591,7 +599,7 @@ final class DeckController {
 
     void importDeck(Path file, Track track) {
         host.attempt(() -> {
-            var deck = DeckExport.read(file, host.vault().root(), track.id());
+            var deck = DeckExport.read(file, store.pictures(), track.id());
             store.save(deck);
             decks.add(deck);
         });
@@ -660,11 +668,11 @@ final class DeckController {
     }
 
     void copyFlashcards(List<String> ids) {
-        copiedFlashcards = pageFlashcards(ids).stream().map(f -> f.copy(true)).toList();
+        copied = new Copied(deckPage.deck(), pageFlashcards(ids).stream().map(f -> f.copy(true)).toList());
     }
 
     boolean hasCopiedFlashcards() {
-        return !copiedFlashcards.isEmpty();
+        return !copied.flashcards().isEmpty();
     }
 
     /** Colar: the copied flashcards, new, at the end of the open deck. */
@@ -673,7 +681,10 @@ final class DeckController {
         if (deck == null) {
             return;
         }
-        copiedFlashcards.forEach(f -> deck.flashcards().add(f.copy(true)));
+        copied.flashcards().forEach(f -> deck.flashcards().add(f.copy(true)));
+        if (copied.from() != null) {
+            host.attempt(() -> store.pictures().bring(copied.flashcards(), copied.from().track(), deck.track()));
+        }
         pageChanged();
     }
 
@@ -691,7 +702,10 @@ final class DeckController {
         var moving = pageFlashcards(ids);
         from.flashcards().removeAll(moving);
         to.flashcards().addAll(moving);
-        host.attempt(() -> store.save(to));
+        host.attempt(() -> {
+            store.save(to);
+            store.pictures().carry(moving, from.track(), to.track(), decks);
+        });
         deckPage.select(null);
         pageChanged();
     }
@@ -715,11 +729,16 @@ final class DeckController {
         deck.flashcards().removeAll(gone);
         deckPage.select(null);
         pageChanged();
+        String trackThen = deck.track();
         undoDelete = () -> {
             undoDelete = null;
             deck.flashcards().clear();
             deck.flashcards().addAll(before);
-            host.attempt(() -> store.save(deck));
+            host.attempt(() -> {
+                store.save(deck);
+                // The deck may have gone to another track meanwhile, without them.
+                store.pictures().carry(gone, trackThen, deck.track(), decks);
+            });
             show();
             hideDeckToast();
         };
@@ -862,9 +881,9 @@ final class DeckController {
         java.time.Instant now = java.time.Instant.now();
         studyView.show(StudyPrompts.prompt(deck.name(),
                 flashcardOf(entry), entry.item().key(), study.position() + " de " + study.total() + " hoje",
-                host.settings().showWaits() ? study.waits(now) : java.util.Map.of(), path -> {
-                    Path file = host.vault().root().resolve(path);
-                    return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
+                host.settings().showWaits() ? study.waits(now) : java.util.Map.of(), picture -> {
+                    Path file = store.pictures().file(deck, picture);
+                    return file == null ? null : file.toUri().toString();
                 }));
         studyView.requestFocus();
     }
@@ -989,27 +1008,12 @@ final class DeckController {
         show();
     }
 
-    /**
-     * The pictures of a deck go with its track, in .properties/flashcards: they travel with the
-     * track (a .zip, its repository) as the deck does. A deck of no track keeps them in the
-     * Biblioteca, in Flashcards.
-     */
-    private Path picturesFolder(Deck deck) throws IOException {
-        var vault = host.vault();
-        return vault.tracks().stream().filter(t -> t.id().equals(deck.track())).findFirst()
-                .map(track -> vault.root().resolve(track.folder()).resolve(Vault.PROPERTIES)
-                        .resolve("flashcards"))
-                .orElse(vault.libraryFolder().resolve("Flashcards"));
-    }
-
     private FlashcardEditor.Pictures flashcardPictures(Deck deck) {
         return new FlashcardEditor.Pictures() {
             @Override
             public String store(javafx.scene.image.Image image) {
                 try {
-                    Path folder = picturesFolder(deck);
-                    java.nio.file.Files.createDirectories(folder);
-                    Path file = folder.resolve(java.util.UUID.randomUUID() + ".png");
+                    Path file = store.pictures().newFile(deck, null);
                     int w = (int) image.getWidth();
                     int h = (int) image.getHeight();
                     java.awt.image.BufferedImage output = new java.awt.image.BufferedImage(w, h,
@@ -1020,7 +1024,7 @@ final class DeckController {
                         }
                     }
                     javax.imageio.ImageIO.write(output, "png", file.toFile());
-                    return inVault(file);
+                    return file.getFileName().toString();
                 } catch (IOException | RuntimeException e) {
                     return null;
                 }
@@ -1036,29 +1040,20 @@ final class DeckController {
                     return null;
                 }
                 try {
-                    Path folder = picturesFolder(deck);
-                    java.nio.file.Files.createDirectories(folder);
-                    Path file = folder.resolve(java.util.UUID.randomUUID() + "-" + chosen.getName());
+                    Path file = store.pictures().newFile(deck, chosen.getName());
                     java.nio.file.Files.copy(chosen.toPath(), file);
-                    return inVault(file);
+                    return file.getFileName().toString();
                 } catch (IOException e) {
                     return null;
                 }
             }
 
             @Override
-            public javafx.scene.image.Image load(String path) {
-                Path file = host.vault().root().resolve(path);
-                return java.nio.file.Files.exists(file) ? new javafx.scene.image.Image(file.toUri().toString()) : null;
+            public javafx.scene.image.Image load(String picture) {
+                Path file = store.pictures().file(deck, picture);
+                return file == null ? null : new javafx.scene.image.Image(file.toUri().toString());
             }
         };
-    }
-
-    /** A path of the vault, with / as on every system, or the absolute path when it is outside. */
-    private String inVault(Path file) {
-        Path absolute = file.toAbsolutePath().normalize();
-        Path root = host.vault().root().toAbsolutePath().normalize();
-        return absolute.startsWith(root) ? root.relativize(absolute).toString().replace('\\', '/') : absolute.toString();
     }
 
     /** Novo baralho: in the open track, or the first one. */

@@ -52,17 +52,17 @@ public final class FlashcardEditor extends VBox {
     private static final PseudoClass ON = PseudoClass.getPseudoClass("on");
     private static final KeyCombination PASTE = KeyCombination.keyCombination("Shortcut+V");
 
-    /** Where the pictures go: the Biblioteca of the vault (D-96). */
+    /** Where the pictures go: beside the deck, in its track ({@link DeckPictures}). */
     public interface Pictures {
 
-        /** Keeps a pasted picture and gives its path in the vault, or null. */
+        /** Keeps a pasted picture and gives its name, or null. */
         String store(Image image);
 
-        /** Asks for a PNG or JPG and keeps it; its path in the vault, or null. */
+        /** Asks for a PNG or JPG and keeps it; its name, or null. */
         String choose();
 
-        /** The picture of a path of the vault, or null. */
-        Image load(String path);
+        /** The picture of a name, or null. */
+        Image load(String picture);
     }
 
     private final Pictures pictures;

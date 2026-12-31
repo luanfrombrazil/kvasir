@@ -72,25 +72,25 @@ class DeckMenuModelTest {
     @Test
     void exportAndImportCarryTheFlashcardsAndThePictures() throws Exception {
         Path vault = root.resolve("vault");
-        Path picture = vault.resolve("Biblioteca/Flashcards/a.png");
+        Path picture = vault.resolve(".kvasir/flashcards/a.png");
         Files.createDirectories(picture.getParent());
         Files.write(picture, new byte[]{1, 2, 3});
         Deck deck = new Deck("track", "Anatomia");
         deck.cards().add("card");
         deck.place(null, 1, 2);
         Flashcard card = answered();
-        card.frontImages().add("Biblioteca/Flashcards/a.png");
+        card.frontImages().add("a.png");
         deck.flashcards().add(card);
         Path file = root.resolve("Anatomia" + DeckExport.EXTENSION);
-        DeckExport.write(deck, file, vault);
+        DeckExport.write(deck, file, new DeckPictures(vault, null));
 
         Path other = root.resolve("other");
-        Deck read = DeckExport.read(file, other, "mine");
+        Deck read = DeckExport.read(file, new DeckPictures(other, null), "mine");
         assertEquals("Anatomia", read.name());
         assertEquals("mine", read.track());
         assertTrue(read.cards().isEmpty() && read.placements().isEmpty(), "no graph and no card of the other vault");
         assertNotEquals(card.id(), read.flashcards().getFirst().id());
         assertTrue(read.flashcards().getFirst().studied());
-        assertEquals(3, Files.size(other.resolve("Biblioteca/Flashcards/a.png")));
+        assertEquals(3, Files.size(other.resolve(".kvasir/flashcards/a.png")));
     }
 }

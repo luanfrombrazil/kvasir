@@ -25,16 +25,29 @@ public final class DeckStore {
     private static final String DECKS = "decks";
 
     private final Path root;
+    private final DeckPictures pictures;
     /** Where each deck's file is, so that a deck moved to another track leaves no copy. */
     private final Map<String, Path> files = new HashMap<>();
 
     public DeckStore(Path vaultRoot) {
+        this(vaultRoot, null);
+    }
+
+    /** @param library the Biblioteca outside the vault, where pictures were kept before, or null */
+    public DeckStore(Path vaultRoot, Path library) {
         this.root = vaultRoot;
+        this.pictures = new DeckPictures(vaultRoot, library);
+    }
+
+    /** The pictures of the flashcards, beside the decks of each track. */
+    public DeckPictures pictures() {
+        return pictures;
     }
 
     /**
      * Every deck, by name. A file that cannot be read is left out. A deck from before version 2,
-     * in .kvasir/decks, goes to its track's folder here.
+     * in .kvasir/decks, goes to its track's folder here, and the pictures of a deck from before
+     * they went by name come beside it ({@link DeckPictures#settle}).
      */
     public List<Deck> load() throws IOException {
         List<Deck> decks = new ArrayList<>();
@@ -64,8 +77,9 @@ public final class DeckStore {
                         }
                         decks.add(deck);
                         files.put(deck.id(), file);
-                        if (directory.equals(legacy) && deck.track() != null
-                                && !folder(deck.track()).equals(legacy)) {
+                        boolean elsewhere = directory.equals(legacy) && deck.track() != null
+                                && !folder(deck.track()).equals(legacy);
+                        if (pictures.settle(deck) || elsewhere) {
                             save(deck);
                         }
                     } catch (IOException | RuntimeException e) {

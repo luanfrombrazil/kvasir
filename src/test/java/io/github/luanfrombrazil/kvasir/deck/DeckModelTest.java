@@ -98,7 +98,7 @@ class DeckModelTest {
         Flashcard basic = new Flashcard();
         basic.setFront("d/dx sen(x)");
         basic.setBack("cos(x)");
-        basic.backImages().add(".kvasir/library/grafico.png");
+        basic.backImages().add("grafico.png");
         ReviewItem good = new Fsrs(0.9).next(basic.item("front"), Answer.GOOD, NOW);
         basic.answered(good, Answer.GOOD, NOW);
         Flashcard choice = new Flashcard();
@@ -107,7 +107,7 @@ class DeckModelTest {
         choice.choices().add(new Flashcard.Choice("4", true));
         Flashcard occlusion = new Flashcard();
         occlusion.setType(FlashcardType.OCCLUSION);
-        occlusion.setImage(".kvasir/library/mapa.png");
+        occlusion.setImage("mapa.png");
         occlusion.regions().add(new Flashcard.Region(0.1, 0.2, 0.3, 0.4, Flashcard.Cover.HATCH));
         deck.flashcards().addAll(List.of(basic, choice, occlusion));
         store.save(deck);
@@ -120,7 +120,7 @@ class DeckModelTest {
         assertEquals(new Deck.Placement("card-2", 5, 6), read.placementIn("card-2"));
         Flashcard back = read.flashcard(basic.id());
         assertEquals("cos(x)", back.back());
-        assertEquals(List.of(".kvasir/library/grafico.png"), back.backImages());
+        assertEquals(List.of("grafico.png"), back.backImages());
         assertEquals(good, back.item("front"));
         assertEquals(List.of(new Flashcard.Review(NOW, "front", Answer.GOOD, good.interval())), back.history());
         assertEquals(List.of(new Flashcard.Choice("2", false), new Flashcard.Choice("4", true)),
