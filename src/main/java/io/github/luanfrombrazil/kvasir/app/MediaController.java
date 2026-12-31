@@ -82,15 +82,25 @@ final class MediaController {
     /** What the graph is built with, once the vault is open; none before. */
     TrackGraphBridge.Context graphContext = TrackGraphBridge.Context.NONE;
 
-    void startVideos() {
+    /** What the graph needs of the videos (their pictures, the fetcher), before anything is drawn. */
+    void openVideos() {
         java.nio.file.Path thumbnails = main.vault.cacheFolder("videos");
         videoFetcher = new io.github.luanfrombrazil.kvasir.video.VideoFetcher(videoSource, thumbnails);
         graphContext = new TrackGraphBridge.Context(thumbnails, () -> main.graphView.markDirty(), main.notes::workFound,
                 id -> related.current().getOrDefault(id, List.of()),
                 id -> main.locate(id).map(found -> found.card().title()).orElse(null));
+    }
+
+    /** The videos still without their data are fetched now and tried again every few minutes. */
+    void startVideos() {
+        fetchAllVideos();
         videoRetry.setCycleCount(javafx.animation.Animation.INDEFINITE);
         videoRetry.play();
-        fetchAllVideos();
+    }
+
+    /** No more tries once the vault closes. */
+    void stopVideos() {
+        videoRetry.stop();
     }
 
     /** Every video still without its data, in every track: offline links are tried again here. */

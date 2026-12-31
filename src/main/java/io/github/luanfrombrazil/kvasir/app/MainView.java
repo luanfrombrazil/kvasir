@@ -221,7 +221,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         this.vault = vault;
         this.deckController = new DeckController(vault, deckHost());
         this.settingsPages = new SettingsController(this, vault);
-        media.startVideos();
+        media.openVideos();
         Map<String, Object> saved = vault.readSettings();
         GraphSettingsWindow.apply(saved, layouts, parameters);
         showInnerCards = Boolean.TRUE.equals(saved.get(SHOW_INNER_CARDS));
@@ -249,7 +249,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         ai = new AiBridge(vault, aiHost(), AiBridge.fxExecutor());
         ai.onProposalsChanged(this::proposalsChanged);
         aiCards = io.github.luanfrombrazil.kvasir.mcp.AiOrigin.of(vault, io.github.luanfrombrazil.kvasir.mcp.AiOrigin.CARDS);
-        ai.startIfOn();
         library.externalLibrary = vault.externalLibrary();
         library.libraryFolder = vault.libraryFolder();
         // Files left inside the tracks, from before D-96 or put there by hand, go to the Biblioteca.
@@ -427,7 +426,6 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // is simply not offered. Real errors still go to the log (see fail).
 
         addEventFilter(KeyEvent.KEY_PRESSED, keys::onKey);
-        outside = new OutsideChanges(this, vault);
         explorerPane.rebuildExplorer();
         if (!vault.tracks().isEmpty()) {
             openTrack(vault.tracks().getFirst());
@@ -437,6 +435,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         // The app opens on the start page (Início B), in a tab of its own.
         openHome();
         library.scanLibrary();
+        // What keeps running goes last, once every reading of the opening went well; if starting
+        // it fails, what had started stops: a failed opening leaves nothing running behind.
+        try {
+            media.startVideos();
+            ai.startIfOn();
+            outside = new OutsideChanges(this, vault);
+        } catch (IOException | RuntimeException e) {
+            media.stopVideos();
+            ai.stop();
+            throw e;
+        }
     }
 
     /** The Foco, the reminders and the inbox. */
@@ -3059,6 +3068,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** Stops watching the folder. */
     void close() throws IOException {
         ai.stop();
+        media.stopVideos();
         outside.close();
         day.close();
         notes.closeNoteEditor();
