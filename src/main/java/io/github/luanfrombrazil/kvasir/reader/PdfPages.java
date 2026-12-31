@@ -872,6 +872,11 @@ final class PdfPages implements Pages {
     }
 
     @Override
+    public int chapterCount() {
+        return 0;
+    }
+
+    @Override
     public int page() {
         return page + 1;
     }

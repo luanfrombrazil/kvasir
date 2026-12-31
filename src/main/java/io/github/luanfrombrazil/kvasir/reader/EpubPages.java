@@ -595,6 +595,11 @@ final class EpubPages implements Pages {
     }
 
     @Override
+    public int chapterCount() {
+        return chapters.size();
+    }
+
+    @Override
     public int page() {
         return 0;
     }

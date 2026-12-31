@@ -112,4 +112,30 @@ class FilterTest {
         assertEquals(new Group(Join.ALL, false, List.of(new Rule("state", Operator.IS, List.of("doing")))),
                 Filter.rootFromData(data));
     }
+
+    @Test
+    void anOperatorChangedKeepsOnlyTheValuesItCanRead() {
+        // A day means nothing to "nos próximos dias", which counts days: it goes, and the view is not left empty.
+        assertEquals(List.of(), Filter.valuesFor(Operator.BEFORE, Operator.NEXT_DAYS, List.of("2027-01-08")));
+        assertEquals(List.of("2027-01-08"), Filter.valuesFor(Operator.BEFORE, Operator.BETWEEN, List.of("2027-01-08")));
+        assertEquals(List.of("2027-01-08"), Filter.valuesFor(Operator.BETWEEN, Operator.AFTER, List.of("2027-01-08", "2027-02-01")));
+        assertEquals(List.of(), Filter.valuesFor(Operator.ANY_OF, Operator.EMPTY, List.of("a", "b")));
+    }
+
+    @Test
+    void aGroupLeftBlankIsNeutralEvenNegated() {
+        Group blank = new Group(Join.ALL, true, List.of());
+        assertTrue(accepts(new Group(Join.ALL, false, List.of(blank)), card("doing", null, null)), "a negated blank group hid everything");
+        assertTrue(Filter.isEmpty(new Group(Join.ALL, false, List.of(blank))), "a negated blank group counts as a filter");
+        // OU with a blank group: the blank one lets nothing through by itself.
+        Group any = new Group(Join.ANY, false, List.of(new Rule("state", Operator.IS, List.of("done")), Group.EMPTY));
+        assertFalse(accepts(any, card("doing", null, null)), "a blank group in an OU let everything pass");
+    }
+
+    @Test
+    void aHugeNumberOfNextDaysIsEveryDayAhead() {
+        Map<String, Value> later = card("todo", null, null);
+        later.put("date", new Dates(List.of(TODAY.plusYears(30))));
+        assertTrue(accepts(new Rule("date", Operator.NEXT_DAYS, List.of("99999999999999")), later));
+    }
 }

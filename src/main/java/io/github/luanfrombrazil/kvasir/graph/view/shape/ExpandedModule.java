@@ -239,11 +239,12 @@ public final class ExpandedModule {
                     continue;
                 }
                 if (item.task() >= 0) {
-                    drawTask(pen, f, item, x, row + height / 2, w);
+                    drawTask(pen, f, item, x, row + height / 2, w, visibleTop, bottom);
                 } else {
                     if ("link".equals(item.icon())) {
                         // A related card: the line leads to it.
-                        f.controlFor(item.cardId(), Control.Kind.RELATED, -1, x - 4 * e, row, w + 8 * e, height);
+                        columnControl(f, item.cardId(), Control.Kind.RELATED, -1, x - 4 * e, row, w + 8 * e, height,
+                                visibleTop, bottom);
                     }
                     icon(g, "calendar".equals(item.icon()) ? CALENDAR : "video".equals(item.icon()) ? VIDEO
                             : "book".equals(item.icon()) ? BOOK : "link".equals(item.icon()) ? LINK : DOCUMENT, x, row + 4 * e, 13 * e, Palette.TEXT_2);
@@ -258,13 +259,25 @@ public final class ExpandedModule {
         }
     }
 
-    private static void drawTask(Pen pen, Frame f, Look.Item item, double x, double cy, double w) {
+    /**
+     * A control of a line of the column, cut to the part of it the column shows: a line half out of
+     * the column takes no click outside it.
+     */
+    private static boolean columnControl(Frame f, String cardId, Control.Kind kind, int index, double x, double y,
+                                         double w, double h, double top, double bottom) {
+        double from = Math.max(y, top);
+        double to = Math.min(y + h, bottom);
+        return to > from && f.controlFor(cardId, kind, index, x, from, w, to - from);
+    }
+
+    private static void drawTask(Pen pen, Frame f, Look.Item item, double x, double cy, double w, double top,
+                                 double bottom) {
         GraphicsContext g = pen.g();
         double e = f.e();
         double side = 12 * e;
         double target = Math.max(16, side + 6 * e);
-        boolean hovered = f.controlFor(item.cardId(), Control.Kind.TASK, item.task(),
-                x + side / 2 - target / 2, cy - target / 2, target, target);
+        boolean hovered = columnControl(f, item.cardId(), Control.Kind.TASK, item.task(),
+                x + side / 2 - target / 2, cy - target / 2, target, target, top, bottom);
         if (item.done()) {
             g.setFill(Palette.DONE);
             g.fillRoundRect(x, cy - side / 2, side, side, 3 * e, 3 * e);

@@ -187,6 +187,11 @@ final class MarksList extends VBox {
         return label;
     }
 
+    /** The text of a mark: one over several paragraphs is a part in each, and each part keeps the whole text. */
+    static String passage(List<Mark> group) {
+        return group.getFirst().text();
+    }
+
     private ContextMenu menu(List<Mark> group) {
         Menu colors = new Menu("Mudar cor");
         for (String[] color : ReaderView.MARK_COLORS) {
@@ -209,7 +214,7 @@ final class MarksList extends VBox {
         MenuItem copy = new MenuItem("Copiar texto");
         copy.setOnAction(e -> {
             javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
-            content.putString(String.join(" ", group.stream().map(Mark::text).filter(java.util.Objects::nonNull).toList()));
+            content.putString(passage(group));
             javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
         });
         MenuItem remove = new MenuItem("Remover");

@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.reminder;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -13,6 +14,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -20,6 +23,9 @@ import java.util.function.Consumer;
 public final class NoticeBoard extends VBox {
 
     private static final int MOST = 4;
+
+    /** The notices past the most shown, the newest of them first. */
+    private final Deque<Node> waiting = new ArrayDeque<>();
 
     /** @param run receives the button, to open a menu from it */
     public record Action(String name, boolean keeps, Consumer<Button> run) {
@@ -88,16 +94,21 @@ public final class NoticeBoard extends VBox {
         box.setUserData(notice.key());
         getChildren().add(box);
         if (getChildren().size() > MOST) {
-            getChildren().removeFirst();
+            // The oldest steps aside, to come back when one shown is closed: none is lost unseen.
+            waiting.push(getChildren().removeFirst());
         }
         if (closeAfter > 0) {
             javafx.animation.PauseTransition wait = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(closeAfter));
-            wait.setOnFinished(e -> getChildren().remove(box));
+            wait.setOnFinished(e -> remove(notice.key()));
             wait.play();
         }
     }
 
     public void remove(String key) {
+        waiting.removeIf(box -> key.equals(box.getUserData()));
         getChildren().removeIf(box -> key.equals(box.getUserData()));
+        while (getChildren().size() < MOST && !waiting.isEmpty()) {
+            getChildren().addFirst(waiting.pop());
+        }
     }
 }

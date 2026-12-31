@@ -23,4 +23,12 @@ class MarksListTest {
         Mark second = new Mark(0, 9, 7, 11, "#F2D16B", null, "caos");
         assertEquals(List.of(List.of(first), List.of(second)), MarksList.groups(List.of(first, second)));
     }
+
+    @Test
+    void theTextOfAMarkOverTwoParagraphsIsCopiedOnce() {
+        String text = "fim do primeiro\n\no segundo";
+        Mark first = new Mark(0, 4, 30, 45, "#F2D16B", null, text);
+        Mark second = new Mark(0, 5, 0, 9, "#F2D16B", null, text);
+        assertEquals(text, MarksList.passage(MarksList.groups(List.of(first, second)).getFirst()));
+    }
 }

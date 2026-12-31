@@ -42,7 +42,7 @@ public final class FilterPanel extends VBox {
     private static final class EditedRule {
         String field;
         Filter.Operator operator;
-        final List<String> values = new ArrayList<>();
+        List<String> values = new ArrayList<>();
     }
 
     private final List<Field> fields;
@@ -214,11 +214,10 @@ public final class FilterPanel extends VBox {
         operator.getStyleClass().add("filter-operator");
         operator.setOnAction(e -> {
             if (operator.getValue() != null && operator.getValue() != rule.operator) {
-                rule.operator = operator.getValue();
                 // The values that still fit the new operator are kept; the rest go.
-                if (rule.operator.arity() >= 0 && rule.values.size() > rule.operator.arity()) {
-                    rule.values.subList(rule.operator.arity(), rule.values.size()).clear();
-                }
+                List<String> kept = Filter.valuesFor(rule.operator, operator.getValue(), rule.values);
+                rule.operator = operator.getValue();
+                rule.values = new ArrayList<>(kept);
                 draw();
                 emit();
             }

@@ -63,6 +63,9 @@ public interface Pages {
     /** The number of pages, or 0 when the document has none (an EPUB). */
     int pageCount();
 
+    /** The number of chapters of an EPUB, or 0 for a document of pages. */
+    int chapterCount();
+
     /** The page shown, from 1, or 0 for an EPUB. */
     int page();
 

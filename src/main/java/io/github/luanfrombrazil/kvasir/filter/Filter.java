@@ -4,6 +4,7 @@ import io.github.luanfrombrazil.kvasir.text.Fold;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -145,12 +146,32 @@ public final class Filter {
     private Filter() {
     }
 
-    /** Whether the thing, whose values the function gives by field, passes the condition today. */
+    /**
+     * The values a rule keeps when its operator changes: the ones the new operator reads the same
+     * way, as many as it asks for. A day means nothing to "nos próximos dias", which counts days.
+     */
+    public static List<String> valuesFor(Operator from, Operator to, List<String> values) {
+        if (to.arity() == 0 || (from == Operator.NEXT_DAYS) != (to == Operator.NEXT_DAYS)) {
+            return List.of();
+        }
+        return to.arity() < 0 || values.size() <= to.arity() ? values : values.subList(0, to.arity());
+    }
+
+    /**
+     * Whether the thing, whose values the function gives by field, passes the condition today. A
+     * group with no rules in it, negated or not, is neutral: it lets nothing in or out by itself.
+     */
     public static boolean accepts(Condition condition, Function<String, Value> values, LocalDate today) {
         return switch (condition) {
             case Group group -> {
+                if (isEmpty(group)) {
+                    yield true;
+                }
                 boolean result = group.join() == Join.ALL;
                 for (Condition inner : group.conditions()) {
+                    if (isEmpty(inner)) {
+                        continue;
+                    }
                     boolean passes = accepts(inner, values, today);
                     if (group.join() == Join.ALL && !passes) {
                         result = false;
@@ -161,19 +182,15 @@ public final class Filter {
                         break;
                     }
                 }
-                if (group.conditions().isEmpty()) {
-                    result = true;
-                }
                 yield group.negated() != result;
             }
             case Rule rule -> holds(rule, values.apply(rule.field()), today);
         };
     }
 
-    /** Whether the condition lets anything out: an empty group lets everything through. */
+    /** Whether the condition has no rule, in any of its groups: it lets everything through. */
     public static boolean isEmpty(Condition condition) {
-        return condition instanceof Group group && !group.negated()
-                && group.conditions().stream().allMatch(Filter::isEmpty);
+        return ruleCount(condition) == 0;
     }
 
     /** How many rules it has, in all its groups. */
@@ -253,7 +270,8 @@ public final class Filter {
             }
             case NEXT_DAYS -> {
                 Double days = number(wanted, 0);
-                yield days != null && !day.isBefore(today) && !day.isAfter(today.plusDays(days.longValue()));
+                // Counted from today, so that a huge number is every day ahead, not a date out of range.
+                yield days != null && !day.isBefore(today) && ChronoUnit.DAYS.between(today, day) <= days;
             }
             default -> false;
         };

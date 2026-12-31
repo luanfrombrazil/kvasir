@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.shelf;
 
+import io.github.luanfrombrazil.kvasir.bibliography.BibFile;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
@@ -868,7 +869,8 @@ public final class ShelfView extends BorderPane {
         if (book.citation() != null) {
             items.add(Menus.item("Copiar citação BibTeX", () -> host.copy(book.citation())));
         }
-        items.add(Menus.item("Copiar chave \\cite", () -> host.copy("\\cite{" + id + "}")));
+        // The key its BibTeX entry has: the surname of the first author and the year.
+        items.add(Menus.item("Copiar chave \\cite", () -> host.copy("\\cite{" + BibFile.citeKey(book.author(), book.year()) + "}")));
         items.add(Menus.line());
         items.add(Menus.disabled(Menus.item("Mostrar na pasta", Shortcuts.SHOW_IN_FOLDER, () -> host.reveal(id)),
                 file == null));

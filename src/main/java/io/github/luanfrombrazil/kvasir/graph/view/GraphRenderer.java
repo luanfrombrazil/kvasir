@@ -98,8 +98,8 @@ public final class GraphRenderer {
         List<CardData> expandedCards = new ArrayList<>();
         for (CardData card : t.cards.values()) {
             GraphView.Visual v = t.visuals.get(card.id());
-            boolean openModule = v != null && showsExpanded(t, card) && ExpandedForms.applies(card);
-            if (v == null || (openModule ? moduleOffScreen(c, v, card, width, height) : offScreen(c, v, width, height))) {
+            boolean open = v != null && showsExpanded(t, card);
+            if (v == null || (open ? openOffScreen(c, v, card, width, height) : offScreen(c, v, width, height))) {
                 // A card that leaves the screen closes.
                 t.expanded.remove(card.id());
                 continue;
@@ -135,7 +135,9 @@ public final class GraphRenderer {
         }
         drawProposedEdgeButtons(t, g, c);
         drawLinkedElements(t, g, c);
+        drawnOpen.clear();
         for (CardData card : expandedCards) {
+            drawnOpen.add(openBox(c, t.visuals.get(card.id()), card));
             drawExpanded(t, g, c, card, t.visuals.get(card.id()));
             drawProposal(t, g, c, card, t.visuals.get(card.id()), true);
         }
@@ -393,8 +395,16 @@ public final class GraphRenderer {
 
     private final List<Ghost> drawnGhosts = new ArrayList<>();
 
-    /** The ghost under the screen point, or null. */
+    /** The open cards as last drawn, {x, y, width, height} on the screen: over the chips below them. */
+    private final List<double[]> drawnOpen = new ArrayList<>();
+
+    /** The ghost under the screen point, or null; one covered by an open card is not seen, nor clicked. */
     Ghost ghostAt(double screenX, double screenY) {
+        for (double[] open : drawnOpen) {
+            if (screenX >= open[0] && screenX <= open[0] + open[2] && screenY >= open[1] && screenY <= open[1] + open[3]) {
+                return null;
+            }
+        }
         for (Ghost ghost : drawnGhosts) {
             if (screenX >= ghost.x() && screenX <= ghost.x() + ghost.width()
                     && screenY >= ghost.y() && screenY <= ghost.y() + ghost.height()) {
@@ -621,12 +631,17 @@ public final class GraphRenderer {
         return found;
     }
 
-    /** The open Módulo only closes when all of it has left the screen. */
-    private static boolean moduleOffScreen(Camera c, GraphView.Visual v, CardData card, double width, double height) {
-        double[] size = ExpandedForms.size(card);
-        double left = c.screenX(v.x - Node.WIDTH / 2);
-        double top = c.screenY(v.y - height(card) / 2);
-        return left > width || top > height || left + size[0] * c.scale() < 0 || top + size[1] * c.scale() < 0;
+    /** An open card only closes when all of it has left the screen, not when the middle of the closed card has. */
+    private static boolean openOffScreen(Camera c, GraphView.Visual v, CardData card, double width, double height) {
+        double[] box = openBox(c, v, card);
+        return box[0] > width || box[1] > height || box[0] + box[2] < 0 || box[1] + box[3] < 0;
+    }
+
+    /** Where an open card is drawn on the screen, {x, y, width, height}: from the top left corner of the closed card. */
+    private static double[] openBox(Camera c, GraphView.Visual v, CardData card) {
+        double[] size = openSize(card);
+        return new double[]{c.screenX(v.x - Node.WIDTH / 2), c.screenY(v.y - height(card) / 2),
+                size[0] * c.scale(), size[1] * c.scale()};
     }
 
     private boolean offScreen(Camera c, GraphView.Visual v, double width, double height) {

@@ -369,7 +369,7 @@ public final class ReaderView extends StackPane {
         if (pages.pageCount() > 0) {
             return pages.pageCount();
         }
-        return Math.max(1, pages.chapterMarks().size());
+        return Math.max(1, pages.chapterCount());
     }
 
     public List<Pages.Mark> marks() {

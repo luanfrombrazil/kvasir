@@ -865,11 +865,13 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         Integer columnBefore = card.column();
         perform(new Edit(
                 () -> {
+                    // The note moves first: a move refused leaves the card and the connections as they were.
+                    vault.moveCard(track, owner, card, to, null);
                     Connections.removeKeepingChain(from, card);
                     adoptTrackValues(card, to);
                     card.setFixedPoint(null);
                     card.setColumn(null);
-                    vault.moveCard(track, owner, card, to, null);
+                    vault.saveCards(to, List.of(card));
                     StateRules.reevaluate(to, null).forEach(change -> {
                         try {
                             vault.saveCards(to, List.of(change.card()));

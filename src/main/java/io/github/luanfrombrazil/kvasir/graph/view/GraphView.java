@@ -1219,6 +1219,11 @@ public final class GraphView extends Region {
         return renderer.edgeAt(this, camera, x, y);
     }
 
+    /** The chip of a linked element or a ghost drawn under a point of the view, or null. */
+    GraphRenderer.Ghost ghostAt(double x, double y) {
+        return renderer.ghostAt(x, y);
+    }
+
     /** A button comes up: the end of a drag, a link or a move. */
     private void onMouseReleased(MouseEvent e) {
         // A right click on the empty space, without dragging, opens the menu to create a card there.
@@ -1375,7 +1380,7 @@ public final class GraphView extends Region {
             dirty = true;
             return;
         }
-        GraphRenderer.Ghost ghost = e.getClickCount() == 1 ? renderer.ghostAt(e.getX(), e.getY()) : null;
+        GraphRenderer.Ghost ghost = e.getClickCount() == 1 ? ghostAt(e.getX(), e.getY()) : null;
         if (ghost != null && editor != null) {
             if (ghost.elementId() != null) {
                 editor.elementClicked(ghost.elementId());

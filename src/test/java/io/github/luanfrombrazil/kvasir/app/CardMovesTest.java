@@ -148,4 +148,33 @@ class CardMovesTest {
             assertEquals(CardShape.CONTAINER, outer.shape());
         }
     }
+
+    @Test
+    void aMoveRefusedByTheDiskLeavesTheConnections() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Track other = vault.createTrack("Física");
+            LevelEditor editor = new LevelEditor(vault, track);
+            Card limits = editor.createCard("Limites", null);
+            Card derivatives = editor.createCard("Derivadas", null);
+            Card integrals = editor.createCard("Integrais", null);
+            derivatives.dependencies().add(limits.id());
+            integrals.dependencies().add(derivatives.id());
+            vault.saveCards(track, List.of(derivatives, integrals));
+            // The folder of the other track is a file now: the note cannot go there.
+            Path folder = root.resolve(other.folder());
+            Path aside = root.resolve("fora");
+            Files.move(folder, aside);
+            Files.writeString(folder, "");
+            try {
+                editor.moveToTrack(null, derivatives, other);
+            } catch (java.io.IOException refused) {
+                // what the user sees as the error
+            }
+            assertEquals(java.util.Set.of(limits.id()), java.util.Set.copyOf(derivatives.dependencies()), "the card lost its prerequisite");
+            assertEquals(java.util.Set.of(derivatives.id()), java.util.Set.copyOf(integrals.dependencies()), "the chain was relinked for a move that did not happen");
+            Files.delete(folder);
+            Files.move(aside, folder);
+        }
+    }
 }
