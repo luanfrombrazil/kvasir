@@ -2274,11 +2274,11 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         TrackGraphBridge.View built = TrackGraphBridge.build(editor.track(), editor.level(), notes::readNote, placedFiles(),
                 placedDecks(), media.graphContext);
         Proposals.Overlay proposals = Proposals.overlay(built, editor.track(), editor.parent(), editor.level(),
-                ai == null ? null : ai.draft(), media.graphContext, graphView::placedAt);
+                ai == null ? null : ai.draft(), media.graphContext);
         proposals = AuthorSuggestions.overlay(proposals, editor.track(), editor.level(),
-                authorSuggestions().of(editor.track().id()), this::notePathInTrack, media.graphContext, graphView::placedAt);
+                authorSuggestions().of(editor.track().id()), this::notePathInTrack, media.graphContext);
         TrackGraphBridge.View data = proposals.view();
-        graphView.setProposals(proposals.marks(), proposals.edges());
+        graphView.setProposals(proposals.marks(), proposals.edges(), proposals.beside());
         if (ai != null) {
             java.util.Set<String> here = new java.util.LinkedHashSet<>(proposals.edges().values());
             proposals.marks().values().stream().filter(mark -> !mark.author()).forEach(mark -> here.add(mark.changeId()));

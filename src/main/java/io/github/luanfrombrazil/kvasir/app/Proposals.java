@@ -5,7 +5,6 @@ import io.github.luanfrombrazil.kvasir.dag.Dag;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
-import io.github.luanfrombrazil.kvasir.graph.Point;
 import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
@@ -22,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * Puts what the AI proposed into the graph of one level (M-15 to M-21), with no bar or list: a
@@ -33,7 +31,12 @@ import java.util.function.Function;
 final class Proposals {
 
     /** The level with the proposals in it, and what the graph draws teal. */
-    record Overlay(TrackGraphBridge.View view, Map<String, Proposal> marks, Map<Edge, String> edges) {
+    /**
+     * @param beside each copy of a card that a proposal changes, with the card it stands beside:
+     *               the graph puts it to the right of the card once the layout has placed the card
+     */
+    record Overlay(TrackGraphBridge.View view, Map<String, Proposal> marks, Map<Edge, String> edges,
+                   Map<String, String> beside) {
     }
 
     /** The fields of a change that only touch dependencies: no copy, only arrows. */
@@ -58,17 +61,8 @@ final class Proposals {
     /** @param context the thumbnails and the Biblioteca, so a ghost shows its videos and works as the card would */
     static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
                            TrackGraphBridge.Context context) {
-        return overlay(data, track, parent, level, draft, context, id -> null);
-    }
-
-    /**
-     * @param placed where the graph has a card now, as {x, y}, or null: a ghost of a card that was
-     *               never dragged stands beside it there, not anywhere the layout puts it
-     */
-    static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
-                           TrackGraphBridge.Context context, Function<String, double[]> placed) {
         if (draft == null || draft.isEmpty()) {
-            return new Overlay(data, Map.of(), Map.of());
+            return new Overlay(data, Map.of(), Map.of(), Map.of());
         }
         String owner = parent == null ? null : parent.id();
         Map<String, Card> here = new HashMap<>();
@@ -79,6 +73,7 @@ final class Proposals {
         Map<String, CardData> cards = new LinkedHashMap<>(data.cards());
         Map<String, Proposal> marks = new LinkedHashMap<>();
         Map<Edge, String> edges = new LinkedHashMap<>();
+        Map<String, String> beside = new LinkedHashMap<>();
         Set<String> ids = new HashSet<>(cards.keySet());
 
         // The ghosts first, so the arrows between them find both ends.
@@ -98,9 +93,8 @@ final class Proposals {
                     Card card = here.get(change.text("card"));
                     if (card != null && !(change.kind() == Draft.Kind.UPDATE_CARD && onlyArrows(change))) {
                         String id = node(change.id());
-                        double[] fixed = card.fixedPoint() != null ? card.fixedPoint() : placed.apply(card.id());
-                        nodes.add(new Node(id, null, fixed == null ? null
-                                : new Point(fixed[0] + Node.WIDTH + 40, fixed[1]), card.column()));
+                        nodes.add(new Node(id, null, null));
+                        beside.put(id, card.id());
                         cards.put(id, copy(id, cards.get(card.id()), change));
                         marks.put(id, new Proposal(change.id(), Proposal.Kind.CHANGE));
                         ids.add(id);
@@ -197,7 +191,7 @@ final class Proposals {
                 acyclic.add(edge);
             }
         }
-        return new Overlay(new TrackGraphBridge.View(new Graph(nodes, acyclic, links), cards), marks, edges);
+        return new Overlay(new TrackGraphBridge.View(new Graph(nodes, acyclic, links), cards), marks, edges, beside);
     }
 
     private static boolean onlyArrows(Draft.Change change) {

@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The input of the layouts: nodes, connections (dependencies, acyclic) and links.
@@ -182,6 +184,16 @@ public final class Graph {
     public Graph withHeights(java.util.function.ToDoubleFunction<String> height) {
         return new Graph(nodes.values().stream().map(n -> n.withHeight(height.applyAsDouble(n.id()))).toList(),
                 connections, links);
+    }
+
+    /** The graph without these nodes and the arrows that touch them. */
+    public Graph without(Set<String> ids) {
+        if (ids.isEmpty()) {
+            return this;
+        }
+        Predicate<Edge> kept = e -> !ids.contains(e.source()) && !ids.contains(e.target());
+        return new Graph(nodes.values().stream().filter(n -> !ids.contains(n.id())).toList(),
+                connections.stream().filter(kept).toList(), links.stream().filter(kept).toList());
     }
 
     public Graph withNode(Node node) {

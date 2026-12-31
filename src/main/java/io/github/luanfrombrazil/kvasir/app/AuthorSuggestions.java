@@ -2,7 +2,6 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.graph.Node;
-import io.github.luanfrombrazil.kvasir.graph.Point;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
@@ -136,15 +135,6 @@ final class AuthorSuggestions {
                                      List<VaultVersions.Suggestion> suggestions,
                                      Function<Card, String> notePath,
                                      TrackGraphBridge.Context context) {
-        return overlay(base, track, level, suggestions, notePath, context, id -> null);
-    }
-
-    /** @param placed where the graph has a card now, as {x, y}, or null: the ghost stands beside it */
-    static Proposals.Overlay overlay(Proposals.Overlay base, Track track, List<Card> level,
-                                     List<VaultVersions.Suggestion> suggestions,
-                                     Function<Card, String> notePath,
-                                     TrackGraphBridge.Context context,
-                                     Function<String, double[]> placed) {
         if (suggestions.isEmpty()) {
             return base;
         }
@@ -155,6 +145,7 @@ final class AuthorSuggestions {
         List<Edge> connections = new ArrayList<>(data.graph().connections());
         Map<String, CardData> cards = new LinkedHashMap<>(data.cards());
         Map<String, Proposal> marks = new LinkedHashMap<>(base.marks());
+        Map<String, String> beside = new LinkedHashMap<>(base.beside());
         for (VaultVersions.Suggestion suggestion : suggestions) {
             Card card = suggestion.cardId() == null ? null : here.get(suggestion.cardId());
             if (card == null) {
@@ -178,9 +169,8 @@ final class AuthorSuggestions {
             String path = notePath.apply(card);
             String note = path == null ? null : suggestion.files().get(path);
             String id = node(suggestion.key());
-            double[] fixed = card.fixedPoint() != null ? card.fixedPoint() : placed.apply(card.id());
-            nodes.add(new Node(id, null, fixed == null ? null
-                    : new Point(fixed[0] + Node.WIDTH + 40, fixed[1]), card.column()));
+            nodes.add(new Node(id, null, null));
+            beside.put(id, card.id());
             cards.put(id, TrackGraphBridge.ghost(id, track, theirs, note, level, context, Palette.AUTHOR));
             marks.put(id, new Proposal(id, Proposal.Kind.CHANGE, true));
             for (String dependency : theirs.dependencies()) {
@@ -190,6 +180,6 @@ final class AuthorSuggestions {
             }
         }
         return new Proposals.Overlay(new TrackGraphBridge.View(new Graph(nodes, connections, data.graph().links()), cards),
-                marks, base.edges());
+                marks, base.edges(), beside);
     }
 }

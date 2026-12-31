@@ -12,6 +12,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrops;
 import io.github.luanfrombrazil.kvasir.graph.view.data.PointNote;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
+import io.github.luanfrombrazil.kvasir.graph.view.shape.ExpandedForms;
 import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Node;
 import io.github.luanfrombrazil.kvasir.graph.Point;
@@ -25,6 +26,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -230,13 +232,13 @@ public final class GraphView extends Region {
         simulation = null;
         Map<String, Point> positions;
         if (layout instanceof AnimatedLayout animated) {
-            simulation = animated.start(graph, Map.of());
+            simulation = animated.start(laidOut(), Map.of());
             positions = simulation.positions();
             frameWhenSettled = true;
         } else {
-            positions = layout.compute(graph);
+            positions = layout.compute(laidOut());
         }
-        positions.forEach((id, p) -> visuals.put(id, new Visual(p)));
+        withBeside(positions).forEach((id, p) -> visuals.put(id, new Visual(p)));
         // A Módulo still open, as when coming back from its inner graph, gets its room at once.
         makeRoom();
         visuals.values().forEach(v -> {
@@ -279,10 +281,10 @@ public final class GraphView extends Region {
     /** A parameter changed: arranges again without touching the camera or loose cards. */
     public void recompute() {
         if (layout instanceof AnimatedLayout animated) {
-            simulation = animated.start(graph, currentPositions());
+            simulation = animated.start(laidOut(), currentPositions());
         } else {
             simulation = null;
-            setTargets(layout.compute(graph));
+            setTargets(layout.compute(laidOut()));
         }
         dirty = true;
     }
@@ -430,10 +432,72 @@ public final class GraphView extends Region {
     }
 
     /** The proposals of the AI in this graph (M-15 to M-19); their ghost nodes are already in the graph. */
-    public void setProposals(Map<String, Proposal> marks, Map<io.github.luanfrombrazil.kvasir.graph.Edge, String> edges) {
+    /**
+     * The marks of the proposals and the arrows they bring; beside holds each copy of a card that a
+     * suggestion changes, with the card it goes beside.
+     */
+    public void setProposals(Map<String, Proposal> marks, Map<Edge, String> edges,
+                             Map<String, String> beside) {
         proposals = Map.copyOf(marks);
         proposedEdges = Map.copyOf(edges);
+        // In their order, so the copies of one card keep their places from one drawing to the next.
+        this.beside = Collections.unmodifiableMap(new LinkedHashMap<>(beside));
         dirty = true;
+    }
+
+    /** The copies of cards a suggestion changes, by id, with the card each goes beside. */
+    private Map<String, String> beside = Map.of();
+
+    /**
+     * The graph the layouts arrange: without the copies beside their cards, which go where their
+     * card went after it ({@link #withBeside}), so they never push the layout around. The room they
+     * take is made after it, as for an open Módulo ({@link #makeRoom}).
+     */
+    private Graph laidOut() {
+        return graph.without(beside.keySet());
+    }
+
+    private static final double BESIDE_GAP = 40;
+
+    /** How far from its card the copy stands: the copies of one card one after the other, to its right. */
+    private double besideOffset(String copy) {
+        String card = beside.get(copy);
+        int place = 1;
+        for (var entry : beside.entrySet()) {
+            if (entry.getKey().equals(copy)) {
+                break;
+            }
+            if (entry.getValue().equals(card) && graph.node(entry.getKey()) != null) {
+                place++;
+            }
+        }
+        return place * (Node.WIDTH + BESIDE_GAP);
+    }
+
+    /** How many copies stand to the right of the card. */
+    private int copiesBeside(String card) {
+        int copies = 0;
+        for (var entry : beside.entrySet()) {
+            if (entry.getValue().equals(card) && graph.node(entry.getKey()) != null) {
+                copies++;
+            }
+        }
+        return copies;
+    }
+
+    /** The positions with each copy to the right of the place its card has now. */
+    private Map<String, Point> withBeside(Map<String, Point> positions) {
+        if (beside.isEmpty()) {
+            return positions;
+        }
+        Map<String, Point> all = new HashMap<>(positions);
+        beside.forEach((copy, card) -> {
+            Point at = positions.get(card);
+            if (at != null && graph.node(copy) != null) {
+                all.put(copy, new Point(at.x() + besideOffset(copy), at.y()));
+            }
+        });
+        return all;
     }
 
     public Map<String, Proposal> proposals() {
@@ -632,12 +696,6 @@ public final class GraphView extends Region {
         picked = List.copyOf(ids);
         selected = picked.isEmpty() ? null : picked.getLast();
         dirty = true;
-    }
-
-    /** Where the layout has put the card now, as {x, y} in the world, or null when it is not in the graph. */
-    public double[] placedAt(String id) {
-        Visual visual = visuals.get(id);
-        return visual == null ? null : new double[]{visual.baseX, visual.baseY};
     }
 
     /** The middle of a card, in the coordinates of this view. */
@@ -936,7 +994,7 @@ public final class GraphView extends Region {
     }
 
     private void setTargets(Map<String, Point> positions) {
-        positions.forEach((id, p) -> {
+        withBeside(positions).forEach((id, p) -> {
             Visual v = visuals.computeIfAbsent(id, k -> new Visual(p));
             v.baseX = p.x();
             v.baseY = p.y();
@@ -959,12 +1017,15 @@ public final class GraphView extends Region {
             for (String id : expanded) {
                 CardData card = cards.get(id);
                 if (card != null && visuals.containsKey(id)
-                        && io.github.luanfrombrazil.kvasir.graph.view.shape.ExpandedForms.applies(card)) {
+                        && ExpandedForms.applies(card)) {
                     open.add(id);
                 }
             }
         }
         for (var entry : visuals.entrySet()) {
+            if (beside.containsKey(entry.getKey())) {
+                continue;
+            }
             Visual v = entry.getValue();
             double dx = 0;
             double dy = 0;
@@ -973,7 +1034,7 @@ public final class GraphView extends Region {
                     continue;
                 }
                 Visual m = visuals.get(id);
-                double[] size = io.github.luanfrombrazil.kvasir.graph.view.shape.ExpandedForms.size(cards.get(id));
+                double[] size = ExpandedForms.size(cards.get(id));
                 double left = m.baseX - Node.WIDTH / 2;
                 if (v.baseX - Node.WIDTH / 2 >= m.baseX + Node.WIDTH / 2 - 1) {
                     dx += size[0] - Node.WIDTH;
@@ -982,9 +1043,28 @@ public final class GraphView extends Region {
                     dy += size[1] - heightOf(id);
                 }
             }
+            // The copies a suggestion puts beside a card take room to its right, as an open Módulo does.
+            for (var anchor : visuals.entrySet()) {
+                int copies = beside.containsKey(anchor.getKey()) ? 0 : copiesBeside(anchor.getKey());
+                if (copies > 0 && !anchor.getKey().equals(entry.getKey())
+                        && v.baseX - Node.WIDTH / 2 >= anchor.getValue().baseX + Node.WIDTH / 2 - 1) {
+                    dx += copies * (Node.WIDTH + BESIDE_GAP);
+                }
+            }
             v.targetX = v.baseX + dx;
             v.targetY = v.baseY + dy;
         }
+        // Each copy goes with its card, past the card's own width when it is an open Módulo.
+        beside.forEach((copy, card) -> {
+            Visual v = visuals.get(copy);
+            Visual at = visuals.get(card);
+            if (v != null && at != null) {
+                double grown = open.contains(card)
+                        ? ExpandedForms.size(cards.get(card))[0] - Node.WIDTH : 0;
+                v.targetX = at.targetX + grown + besideOffset(copy);
+                v.targetY = at.targetY;
+            }
+        });
         dirty = true;
     }
 
@@ -1391,8 +1471,8 @@ public final class GraphView extends Region {
             return;
         }
         int column = columns.columnAt(visual.targetX);
-        Integer current = columns.columns(graph).get(id);
-        if ((current != null && current == column) || !columns.allows(graph, id, column)) {
+        Integer current = columns.columns(laidOut()).get(id);
+        if ((current != null && current == column) || !columns.allows(laidOut(), id, column)) {
             visual.targetX = movingStartX;
             visual.baseX = movingStartX;
             return;
