@@ -26,6 +26,15 @@ class DatePropertyTest {
     }
 
     @Test
+    void anEndDaysAfterTheStartIsOnThatDay() {
+        DateProperty trip = DateProperty.at("Viagem", DAY, LocalTime.of(22, 0)).withEnd(2, LocalTime.of(9, 0));
+        assertEquals(DAY.plusDays(2).atTime(9, 0), trip.end());
+        assertEquals(DAY.plusDays(2), trip.lastDay());
+        assertEquals(null, DateProperty.at("Viagem", DAY, LocalTime.of(22, 0)).withEnd(0, LocalTime.of(9, 0)).end(),
+                "an end before the start is no end");
+    }
+
+    @Test
     void anAllDayDateIsSavedAsADayWithoutTimeZone() {
         DateProperty date = DateProperty.onDay("Entrega", DAY);
 

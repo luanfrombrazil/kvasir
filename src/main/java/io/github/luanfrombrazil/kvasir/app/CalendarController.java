@@ -178,15 +178,15 @@ final class CalendarController implements CalendarSource {
     }
 
     @Override
-    public void setDateEnd(String cardId, String dateUid, java.time.LocalTime end) {
+    public void setDateEnd(String cardId, String dateUid, int days, java.time.LocalTime end) {
         if (cardId.startsWith(DayBridge.REMINDER)) {
             main.calendarView.refresh();
             return;
         }
         main.locate(cardId).ifPresent(found -> dateOf(found.card(), dateUid)
-                .filter(date -> !java.util.Objects.equals(date.endTime(), end))
+                .filter(date -> !java.util.Objects.equals(date.end(), date.withEnd(days, end).end()))
                 .ifPresent(date -> main.attempt(() -> {
-                    main.editorFor(found.track()).updateDate(found.card(), date.withEnd(end));
+                    main.editorFor(found.track()).updateDate(found.card(), date.withEnd(days, end));
                     main.afterEdit();
                 })));
     }

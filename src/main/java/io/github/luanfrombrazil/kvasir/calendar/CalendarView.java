@@ -35,6 +35,7 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -856,7 +857,8 @@ public final class CalendarView extends BorderPane {
                     end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end), entry.dateUid())) {
                 hours.setEnd(block, pressedEnd[0]);
             } else if (end != pressedEnd[0]) {
-                source.setDateEnd(entry.cardId(), entry.dateUid(), end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end));
+                source.setDateEnd(entry.cardId(), entry.dateUid(), (int) ChronoUnit.DAYS.between(entry.start(), entry.day()),
+                        end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end));
             }
             e.consume();
         });

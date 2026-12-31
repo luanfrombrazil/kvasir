@@ -90,15 +90,21 @@ public record DateProperty(String uid, String name, String description, LocalDat
         return at(name, day, start).withEnd(end);
     }
 
-    /**
-     * The time it ends on its own day, as the bottom edge of its block on the week sets; null
-     * takes the end away. An end not after the start is ignored.
-     */
+    /** The time it ends on its own day; null takes the end away. An end not after the start is ignored. */
     public DateProperty withEnd(LocalTime endTime) {
+        return withEnd(0, endTime);
+    }
+
+    /**
+     * The time it ends that many days after the day it starts, as the bottom edge of its block on that
+     * day of the week sets; null takes the end away. An end not after the start is ignored.
+     */
+    public DateProperty withEnd(long days, LocalTime endTime) {
         if (allDay) {
             return this;
         }
-        LocalDateTime newEnd = endTime == null || !endTime.isAfter(start.toLocalTime()) ? null : day().atTime(endTime);
+        LocalDateTime at = endTime == null ? null : day().plusDays(days).atTime(endTime);
+        LocalDateTime newEnd = at == null || !at.isAfter(start) ? null : at;
         return new DateProperty(uid, name, description, start, newEnd, false, timeZone, recurrence, status,
                 now(), sequence + 1, alarms);
     }

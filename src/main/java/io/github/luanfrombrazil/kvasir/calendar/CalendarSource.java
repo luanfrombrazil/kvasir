@@ -43,8 +43,11 @@ public interface CalendarSource {
         createCard(title, day, start);
     }
 
-    /** The bottom edge of a date's block dragged on the week: the time it ends that day. */
-    default void setDateEnd(String cardId, String dateUid, LocalTime end) {
+    /**
+     * The bottom edge of a date's block dragged on the week: the time it ends on the day of that block,
+     * {@code days} after the day its occurrence starts.
+     */
+    default void setDateEnd(String cardId, String dateUid, int days, LocalTime end) {
     }
 
     /** False while the vault has no track, so a card has nowhere to go. */
