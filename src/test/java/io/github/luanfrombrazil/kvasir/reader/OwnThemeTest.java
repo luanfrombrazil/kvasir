@@ -49,7 +49,7 @@ class OwnThemeTest {
                     }
 
                     @Override
-                    public void settingsChanged(ReaderSettings settings) {
+                    public void settingsChanged(ReaderSettings before, ReaderSettings settings) {
                         saved.add(settings);
                     }
                 });

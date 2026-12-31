@@ -430,12 +430,14 @@ final class LibraryController {
             }
 
             @Override
-            public void settingsChanged(ReaderSettings settings) {
+            public void settingsChanged(ReaderSettings before, ReaderSettings after) {
+                // Only what this book changed: another open book keeps its own copy of the settings.
                 if (isArticle(id)) {
-                    articleStyle = settings.style();
-                    readerSettings = settings.with(readerSettings.style());
+                    ReaderSettings chosen = after.over(before, readerSettings.with(articleStyle));
+                    articleStyle = chosen.style();
+                    readerSettings = chosen.with(readerSettings.style());
                 } else {
-                    readerSettings = settings;
+                    readerSettings = after.over(before, readerSettings);
                 }
                 main.saveSettings();
                 var reader = readers.get(id);

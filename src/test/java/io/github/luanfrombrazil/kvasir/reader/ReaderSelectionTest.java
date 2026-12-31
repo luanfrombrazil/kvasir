@@ -827,7 +827,7 @@ class ReaderSelectionTest {
             }
 
             @Override
-            public void settingsChanged(ReaderSettings settings) {
+            public void settingsChanged(ReaderSettings before, ReaderSettings settings) {
             }
         };
     }

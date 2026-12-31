@@ -61,7 +61,11 @@ public final class ReaderView extends StackPane {
          */
         void moved(int chapter, double fraction, int page, int pages, double progress);
 
-        void settingsChanged(ReaderSettings settings);
+        /**
+         * A choice in the Aa panel, from the settings the book had to the ones it has: the host keeps
+         * only what changed, as another open book has its own copy of the settings of every book.
+         */
+        void settingsChanged(ReaderSettings before, ReaderSettings after);
 
         /** The marks of the document changed: one was made, given a note or taken away. */
         default void marksChanged(List<Pages.Mark> marks) {
@@ -1085,8 +1089,11 @@ public final class ReaderView extends StackPane {
         if (ownTheme != null && value.theme() != ownTheme) {
             ownTheme = null;
         }
+        ReaderSettings before = settings;
         if (show(value)) {
-            host.settingsChanged(ownTheme == null ? value : value.with(everyBookTheme));
+            // The theme of this book alone never goes to every book.
+            host.settingsChanged(ownTheme == null ? before : before.with(everyBookTheme),
+                    ownTheme == null ? value : value.with(everyBookTheme));
         }
     }
 

@@ -45,7 +45,7 @@ class PenteTocTest {
                     public void moved(int chapter, double fraction, int page, int pages, double progress) {
                     }
 
-                    public void settingsChanged(ReaderSettings settings) {
+                    public void settingsChanged(ReaderSettings before, ReaderSettings settings) {
                     }
                 });
                 Scene scene = new Scene(reader, 1400, 860);

@@ -177,6 +177,17 @@ public record ReaderSettings(Theme theme, Style style, double size, Spacing spac
         }
     }
 
+    /**
+     * The settings {@code base} with what changed from {@code before} to these: what one open book chose,
+     * over the settings of every book, so that another book open with an older copy undoes nothing.
+     */
+    public ReaderSettings over(ReaderSettings before, ReaderSettings base) {
+        return new ReaderSettings(theme != before.theme ? theme : base.theme, style != before.style ? style : base.style,
+                size != before.size ? size : base.size, spacing != before.spacing ? spacing : base.spacing,
+                margins != before.margins ? margins : base.margins,
+                justified != before.justified ? justified : base.justified, mode != before.mode ? mode : base.mode);
+    }
+
     public ReaderSettings with(Theme value) {
         return new ReaderSettings(value, style, size, spacing, margins, justified, mode);
     }

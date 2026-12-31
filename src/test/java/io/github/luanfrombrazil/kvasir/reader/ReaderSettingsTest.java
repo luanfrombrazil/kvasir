@@ -2,9 +2,19 @@ package io.github.luanfrombrazil.kvasir.reader;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReaderSettingsTest {
+
+    @Test
+    void twoBooksOpenEachGiveEveryBookOnlyWhatTheyChanged() {
+        // Both opened with the settings of every book; one changes the size, the other the theme.
+        ReaderSettings opened = ReaderSettings.DEFAULT;
+        ReaderSettings every = opened.withSize(22).over(opened, opened);
+        every = opened.with(ReaderSettings.Theme.SEPIA).over(opened, every);
+        assertEquals(opened.withSize(22).with(ReaderSettings.Theme.SEPIA), every, "a change of one book undid the other's");
+    }
 
     @Test
     void everyMarginGivesAnotherColumnAtAnyWidth() {

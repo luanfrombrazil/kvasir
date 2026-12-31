@@ -44,7 +44,7 @@ class EpubPowersScreenTest {
             }
 
             @Override
-            public void settingsChanged(ReaderSettings settings) {
+            public void settingsChanged(ReaderSettings before, ReaderSettings settings) {
             }
         }), 1300, 800, CSS, hands -> {
             hands.pause(40);

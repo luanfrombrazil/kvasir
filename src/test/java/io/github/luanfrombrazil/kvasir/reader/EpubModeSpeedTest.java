@@ -40,7 +40,7 @@ class EpubModeSpeedTest {
                     }
 
                     @Override
-                    public void settingsChanged(ReaderSettings settings) {
+                    public void settingsChanged(ReaderSettings before, ReaderSettings settings) {
                     }
                 });
                 Scene scene = new Scene(reader, 1400, 820);
