@@ -1,0 +1,4 @@
+#!/bin/sh
+# Abre o lançador que o jpackage gerou, de dentro do AppImage montado.
+here="$(dirname "$(readlink -f "$0")")"
+exec "$here/bin/Kvasir" "$@"

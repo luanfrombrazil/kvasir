@@ -18,7 +18,7 @@
 
 ## Disposição
 
-O grafo pode ser arrumado de várias formas. O usuário não move os cards: escolhe a disposição, e a posição é calculada. A exceção é o card solto, ver "Edição no espaço".
+O grafo pode ser arrumado de várias formas. O usuário escolhe a disposição, e a posição é calculada. Na disposição por dependência ele também pode escolher a **coluna** de um card arrastando-o (ver "Colunas de encaixe"); a altura continua calculada. A outra exceção é o card solto, ver "Edição no espaço".
 
 - **Por dependência (horizontal):** cada card fica à direita de tudo de que depende, e a ordem dentro de cada coluna diminui os cruzamentos. É um layout em camadas, no estilo do algoritmo de Sugiyama.
 - **Por forças:** os cards se repelem e cada conexão ou link puxa os dois cards um para o outro. Notas que se referenciam muito ficam juntas, e os clusters aparecem sozinhos. A simulação assenta sozinha; o usuário não arrasta cards.
@@ -34,9 +34,21 @@ Na disposição por dependência, **os vazios são esperas.** Um card que junta 
 
 A inspiração é a **árvore de habilidades de jogos**: alocar pontos nas habilidades anteriores libera as próximas, e a posição já mostra o que vem antes.
 
+### Colunas de encaixe
+
+O espaço da disposição por dependência é dividido em **colunas invisíveis**, que se estendem sem fim para os dois lados. Nada na tela mostra as colunas: não há faixa, linha nem número. Elas só servem de encaixe (decidido em 28/11/2026, D-83).
+
+- **Arrastar escolhe a coluna.** O usuário arrasta o card na horizontal e, ao soltar, ele encaixa na coluna onde está a maior parte dele. Durante o arraste o card já acompanha a coluna mais próxima, levantado com sombra. Arrastar na vertical não faz nada: a altura vem do layout, com as mesmas regras de setas de sempre.
+- **Um card fica entre os pré-requisitos e os dependentes.** Só pode ficar à direita de todos os seus pré-requisitos e à esquerda de todos os seus dependentes. Soltar fora desse intervalo não vale: o card volta para onde estava e nada mais se mexe. Para levá-lo mais longe, o usuário primeiro move a cadeia (por exemplo, leva os pré-requisitos de Cálculo I para colunas anteriores e só depois move Cálculo I).
+- **Pré-requisito novo vai uma coluna antes.** Quando um card vira pré-requisito de outro, ele se posiciona na coluna logo antes do dependente, mesmo que seja uma coluna à esquerda de tudo ("coluna -1"). O dependente é a referência e não se mexe; a cadeia do pré-requisito anda junto para a esquerda.
+- **Card sem pré-requisito e sem dependente** pode ficar em qualquer coluna, por exemplo Estatística ao lado de Cálculo II.
+- Card que nunca foi arrastado fica na coluna mínima pela cadeia, como antes.
+
+A coluna escolhida fica no arquivo do card em `.kvasir/` (campo `column`). As disposições radial e por forças ignoram as colunas. Protótipo na seção "Colunas de encaixe" da página Ideias do Figma.
+
 ## Edição no espaço
 
-- Criar um card num ponto do espaço. **Card solto fica onde foi criado** (decidido em 07/11/2026). Criar um card num ponto do espaço é a única vez em que o usuário escolhe uma posição: o card fica **fixo** ali enquanto não tiver nenhuma conexão (dependência). Enquanto está fixo, ele **repele** os cards em volta, que se afastam numa animação que parece magnética, para não ficar nada por baixo dele. Quando ganha a primeira conexão com outro card, perde a posição fixa e passa a ser arrumado pela disposição junto com os outros. Link não solta o card; só conexão.
+- Criar um card num ponto do espaço. **Card solto fica onde foi criado** (decidido em 07/11/2026). Criar um card num ponto do espaço é a única vez em que o usuário escolhe uma posição: o card fica **fixo** ali enquanto não tiver nenhuma conexão (dependência). Enquanto está fixo, ele **repele** os cards em volta, que se afastam numa animação que parece magnética, para não ficar nada por baixo dele. Quando ganha a primeira conexão com outro card, perde a posição fixa e passa a ser arrumado pela disposição junto com os outros. Link não solta o card; só conexão. Na disposição por dependência o usuário também pode arrastar o card solto para uma coluna (D-83): ele perde a posição fixa e passa a ser arrumado naquela coluna, junto com os outros cards dela.
 - Arrastar da alça de um card até outro cria uma **conexão** (dependência), só entre cards da mesma trilha.
 - **Links** são automáticos: escrever uma referência na nota (`\href{…}` no `.tex`, `[[…]]` no `.md`) cria o link, e apagar a referência apaga. Soltar um elemento num card cria um link manual, que não aparece no texto.
 - Soltar um arquivo de fora no espaço pergunta se ele vai para a pasta ou se o app guarda só o caminho.
@@ -50,13 +62,13 @@ O que aparece depende da distância. As posições são as mesmas em todos os n�
 | Nível | O card mostra | O que mais aparece |
 |---|---|---|
 | Bolinha (abaixo de 14%) | Uma **bolinha** na cor do estado | Clusters que se formam sozinhos: quanto mais duas notas se referenciam, mais perto ficam. O tamanho da bolinha segue o peso do card. |
-| Miniatura (14% a 55%) | Uma **miniatura sem texto**, só a faixa do estado e o progresso | As conexões |
-| Médio (55% a 86%) | O card menor, com título e progresso legíveis | Só as conexões |
-| Próximo (86% ou mais) | O card completo, com tarefas e botões | Notas pontuais (livros avulsos, artigos, PDFs) e os links |
+| Miniatura (14% a 41,25%) | Uma **miniatura sem texto**, só a faixa do estado e o progresso | As conexões |
+| Médio (41,25% a 70,25%) | O card menor, com título e progresso legíveis | Só as conexões |
+| Próximo (70,25% ou mais) | O card completo, com tarefas e botões | Notas pontuais (livros avulsos, artigos, PDFs) e os links |
 
 - **Hover:** nos níveis afastados, passar o mouse mostra o nome do card perto dele, como o nome de um nó no grafo, e destaca as suas conexões.
 - **Cada card tem um peso** (principal ou pontual), que decide em que nível ele aparece.
-- As trocas de nível são ajustáveis (ver "Ajustes do grafo"). Cada troca tem uma margem de 5% para o card não piscar quando o zoom para em cima do limite.
+- As trocas de nível são fixas no sistema, sem ajuste nas Configurações (07/12/2026): são os níveis 5, 25 e 45 que o antigo ajuste mostrava. Cada troca tem uma margem de 5% para o card não piscar quando o zoom para em cima do limite.
 - O zoom vai de **3% a 250%**. Centralizar o grafo nunca passa de 100%.
 
 ## Ajustes do grafo
@@ -110,17 +122,19 @@ A simulação é determinística: o mesmo grafo com os mesmos ajustes dá sempre
 
 ### Zoom semântico
 
-| Troca | Padrão | Faixa |
-|---|---|---|
-| **Bolinha → miniatura** | 14% | 5% a 150% |
-| **Miniatura → médio** | 55% | 5% a 150% |
-| **Médio → próximo** | 86% | 5% a 150% |
+Saiu dos ajustes em 07/12/2026: as trocas são fixas no sistema, com os valores que estavam em uso (os níveis 5, 25 e 45 do antigo ajuste). Um valor guardado antes é ignorado e some do arquivo de configurações no próximo salvamento.
 
-Cada valor é o zoom em que o card passa de um nível para o próximo. Os três ficam sempre em ordem crescente. Não há o nível intermediário que simulava o card com texto pequeno: ao aproximar, a miniatura sem texto passa direto para o card médio (decidido em 08/11/2026).
+| Troca | Zoom fixo |
+|---|---|
+| **Bolinha → miniatura** | 14% |
+| **Miniatura → médio** | 41,25% |
+| **Médio → próximo** | 70,25% |
+
+Cada valor é o zoom em que o card passa de um nível para o próximo. Não há o nível intermediário que simulava o card com texto pequeno: ao aproximar, a miniatura sem texto passa direto para o card médio (decidido em 08/11/2026).
 
 ### O que não é ajustável
 
-O **resfriamento** (0,08: quanto a agitação da simulação por forças cai a cada quadro), o **raio magnético** do card solto (200 px de folga em volta dele, de onde os vizinhos são empurrados; ver "Edição no espaço"), os números do **fundo** (ver "Fundo" acima), o zoom mínimo e máximo, a margem de 5% das trocas de nível, a força relativa dos links (35% da mola), a folga de 16 px entre cards e o peso maior do card solto na repulsão (3 vezes) são fixos.
+O **resfriamento** (0,08: quanto a agitação da simulação por forças cai a cada quadro), o **raio magnético** do card solto (200 px de folga em volta dele, de onde os vizinhos são empurrados; ver "Edição no espaço"), os números do **fundo** (ver "Fundo" acima), o zoom mínimo e máximo, as trocas de nível do zoom semântico e a margem de 5% delas, a força relativa dos links (35% da mola), a folga de 16 px entre cards e o peso maior do card solto na repulsão (3 vezes) são fixos.
 
 ## Grade de Engenharia de Computação (exemplo usado nos protótipos)
 

@@ -1,6 +1,6 @@
 # Stack
 
-O SecondBrain é um app de desktop em **Java 25** com **JavaFX**, construído com **Maven**.
+O Kvasir é um app de desktop em **Java 25** com **JavaFX**, construído com **Maven**.
 
 ## Versões
 
@@ -17,10 +17,40 @@ O SecondBrain é um app de desktop em **Java 25** com **JavaFX**, construído co
 mvn javafx:run
 ```
 
-- A classe principal é `io.github.luanfrombrazil.secondbrain.app.SecondBrainApp`.
-- O plugin passa `--enable-native-access=javafx.graphics`, para o JavaFX usar acesso nativo sem aviso no Java 25.
-- O projeto é um módulo Java (`module-info.java`): `io.github.luanfrombrazil.secondbrain`, que requer `javafx.controls` e exporta o pacote `app` para o `javafx.graphics`.
-- O visual vem de CSS, em `src/main/resources/.../app/secondbrain.css`.
+- A classe principal é `io.github.luanfrombrazil.kvasir.app.KvasirApp`.
+- O plugin passa `--enable-native-access` para o JavaFX e para o app, que usam acesso nativo sem aviso no Java 25. O app chama o `user32` do Windows direto, pela API de memória externa do Java, para o atalho global da caixa de entrada.
+- O projeto é um módulo Java (`module-info.java`): `io.github.luanfrombrazil.kvasir`, que requer `javafx.controls` e exporta o pacote `app` para o `javafx.graphics`.
+- Tudo que muda entre Windows, Linux e Mac passa por `system.OperatingSystem`: a pasta de configuração do usuário, o nome dos executáveis (`tectonic.exe` ou `tectonic`), abrir arquivo e link (`xdg-open` no Linux, `open` no Mac) e mostrar um arquivo na pasta (Explorer com a seleção no Windows, Finder no Mac, o gerenciador de arquivos pelo D-Bus no Linux, ou a pasta aberta). A lixeira segue a especificação do freedesktop no Linux (`vault.Trash`).
+- O visual vem de CSS, em `src/main/resources/.../app/kvasir.css`.
+
+## Instaladores
+
+O ícone mora só em `packaging/icon/`: `kvasir.svg` (o logo original), `kvasir.ico` (Windows, de 16 a 256 px) e `kvasir.png` (512 px, Linux e a janela do app, que o Maven copia para os recursos). Para trocar o logo, basta trocar esses arquivos.
+
+As opções comuns do `jpackage` (nome, classe inicial, módulos do Java embutido, opções da JVM) ficam em `packaging/jpackage.args`, usado pelos dois scripts. O programa roda pelo class path, começando em `app.Launcher` (o JavaFX não aceita começar do class path por uma classe que é `Application`).
+
+### Linux: AppImage
+
+```
+packaging/linux/empacotar.sh [versão]
+```
+
+- Roda `mvn clean package`, o `jpackage --type app-image` e o `appimagetool` (baixado para `target/downloads`).
+- Sai `target/dist/Kvasir-<versão>-x86_64.AppImage`. O Tectonic e o git não vão dentro: o app usa os do sistema (PATH), instalados pelo gerenciador de pacotes.
+
+### Windows: instalador .exe
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\windows\empacotar.ps1 [-Version 1.0]
+```
+
+- Roda `mvn clean package`, o `jpackage --type app-image` e o Inno Setup (`packaging/windows/kvasir.iss`).
+- Sai `target/dist/Kvasir-<versão>.exe`. No começo, o instalador pergunta se é só para o usuário ou para todos. Cria atalho no menu Iniciar e na área de trabalho.
+- No fim, caixinhas para instalar o Tectonic e o Git (cada uma só aparece se o programa ainda não estiver no computador). `packaging/windows/extras.ps1` baixa a versão mais nova de cada um do GitHub: o Tectonic vai para `tools/tectonic` da pasta do programa; o Git entra do mesmo jeito que o Kvasir (só para o usuário ou para todos).
+
+### Release pelo GitHub Actions
+
+`.github/workflows/release.yml`: um push de tag `vX.Y` gera o AppImage e o `.exe` nos runners do GitHub e publica os dois numa Release com o nome da tag. Não há verificação automática de atualização.
 
 ## Pacotes
 
@@ -30,7 +60,7 @@ Os pacotes seguem as partes do produto, com o modelo e a tela juntos, e não cam
 
 | Pacote | O que tem |
 |---|---|
-| `app` | Inicialização e janela (`SecondBrainApp`) |
+| `app` | Inicialização e janela (`KvasirApp`) |
 | `track`, `card`, `property` | O modelo: trilhas e regras de estado, cards e propriedades |
 | `vault` | O acervo no disco: `Vault`, `Slug` e os arquivos YAML |
 | `graph` | O grafo, sem JavaFX: `Graph`, `Node`, `Edge` e `Point` |
@@ -47,7 +77,7 @@ Os próximos pacotes nascem com as fases de [implementacao.md](implementacao.md)
 
 ## Dependências
 
-O app usa o `javafx-controls` e o SnakeYAML Engine (arquivos de `.secondbrain/`), e os testes usam o JUnit. As disposições, inclusive a simulação de forças, são implementadas no próprio projeto.
+O app usa o `javafx-controls` e o SnakeYAML Engine (arquivos de `.kvasir/`), e os testes usam o JUnit. As disposições, inclusive a simulação de forças, são implementadas no próprio projeto.
 
 ## O que ainda não tem biblioteca
 

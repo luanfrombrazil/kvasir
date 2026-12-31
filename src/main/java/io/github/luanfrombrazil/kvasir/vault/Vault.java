@@ -1,0 +1,1290 @@
+package io.github.luanfrombrazil.kvasir.vault;
+
+import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardShape;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
+import io.github.luanfrombrazil.kvasir.card.NoteTape;
+import io.github.luanfrombrazil.kvasir.log.Log;
+import io.github.luanfrombrazil.kvasir.note.NoteDocument;
+import io.github.luanfrombrazil.kvasir.note.NoteFormat;
+import io.github.luanfrombrazil.kvasir.property.StateProperty;
+import io.github.luanfrombrazil.kvasir.track.StateOption;
+import io.github.luanfrombrazil.kvasir.track.Track;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+/**
+ * The folder with everything the user keeps. Notes stay as plain files; all the rest lives in
+ * .kvasir/, one small YAML file per card, each with a version for future migrations.
+ */
+public final class Vault implements AutoCloseable {
+
+    /** 2: each track keeps its own data in its folder, in .properties (16/12/2026). */
+    private static final int VERSION = 2;
+    static final String APP_FOLDER = ".kvasir";
+    /** The hidden folder in each track's folder with the track, its cards and its decks. */
+    public static final String PROPERTIES = ".properties";
+    public static final String TRACK_FILE = "track.yaml";
+    private static final String BIB_FILE = "track.bib";
+    private static final String SETTINGS_FILE = "settings.yaml";
+
+    private final Path root;
+    private final VaultLock lock;
+    private final List<Track> tracks = new ArrayList<>();
+    private final Map<String, FileElement> elements = new HashMap<>();
+    /** Where each card's file is on disk, so that a card moved to another track leaves no copy. */
+    private final Map<String, Path> cardFiles = new HashMap<>();
+    /** Draws the tape of each new card (D-82). */
+    private final Random tapes = new Random();
+
+    private Vault(Path root, VaultLock lock) {
+        this.root = root;
+        this.lock = lock;
+    }
+
+    /** Opens a folder as a vault, creating .kvasir/ if needed. Only one window per vault (D-63). */
+    public static Vault open(Path root) throws IOException {
+        Path app = root.resolve(APP_FOLDER);
+        Migrations.name(root, APP_FOLDER);
+        Files.createDirectories(app);
+        Vault vault = new Vault(root, VaultLock.take(root, app));
+        boolean loaded = false;
+        try {
+            vault.load();
+            loaded = true;
+        } finally {
+            // The lock was taken before reading: given back, so the vault can be opened again once fixed.
+            if (!loaded) {
+                vault.close();
+            }
+        }
+        return vault;
+    }
+
+    public Path root() {
+        return root;
+    }
+
+    public List<Track> tracks() {
+        return tracks;
+    }
+
+    /** The colors new tracks take in turn; the columns of a selection take the first ones. */
+    public static final List<String> TRACK_COLORS = List.of("#4f8fea", "#e7b53c", "#47b26b", "#8f7fd1",
+            "#e0524d", "#5cc7bd", "#e8a25c", "#d66ba0");
+
+    /** The id of the inbox in the cards' files, and of the Diário among the tracks. */
+    private static final String INBOX = "inbox";
+    private static final String DIARY = "diary";
+    private static final int CAPTURED_TITLE = 60;
+    private final Track inbox = new Track(INBOX, "Caixa de entrada", "#9da0a8", "Caixa de entrada");
+
+    /** The cards with no track yet (D-89): it has no states, and is not in {@link #tracks}. */
+    public Track inbox() {
+        return inbox;
+    }
+
+    /** A card in the inbox with that text: its first line is the title, and all of it goes to the note. */
+    public Card capture(String text, java.time.LocalDateTime when) throws IOException {
+        String whole = text.strip();
+        String title = whole.lines().findFirst().orElse("").replaceAll("[\\\\{}]", "").strip();
+        if (title.length() > CAPTURED_TITLE) {
+            int space = title.lastIndexOf(' ', CAPTURED_TITLE);
+            title = title.substring(0, space > CAPTURED_TITLE / 2 ? space : CAPTURED_TITLE) + "…";
+        }
+        Card card = createCard(inbox, null, title);
+        card.setCaptured(when.truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+        saveCard(inbox, card, null);
+        Files.writeString(notePath(card), NoteDocument.compose(inbox.preamble(), title,
+                "\\begin{document}\n\\maketitle\n\n" + TexText.escape(whole) + "\n\n\\end{document}"), StandardCharsets.UTF_8);
+        return card;
+    }
+
+    /**
+     * A note made in the reader becomes a Nota of a trilha: the note file is named by the note's id,
+     * so \nota{id}{…} links to it, and holds the note and the words it was made on.
+     *
+     * @param parent the Módulo it goes into, or null for the root of the trilha
+     */
+    public Card createBookNote(Track track, Card parent, String id, String note, String quote, String work) throws IOException {
+        NoteFormat format = noteFormat(track);
+        String title = shortTitle(note);
+        Card card = createCard(track, parent, title, id, format);
+        card.setShape(io.github.luanfrombrazil.kvasir.card.CardShape.NOTE);
+        saveCard(track, card, parent);
+        String words = quote == null ? "" : quote.strip().replaceAll("\\s+", " ");
+        String body;
+        if (format == NoteFormat.MD) {
+            body = note.strip() + (words.isEmpty() ? "" : "\n\n> " + words + " (" + work + ")") + "\n";
+        } else {
+            body = NoteDocument.compose(track.preamble(), title, "\\begin{document}\n\\maketitle\n\n" + TexText.escape(note.strip())
+                    + (words.isEmpty() ? "" : "\n\n\\begin{quote}\n" + TexText.escape(words) + " (" + TexText.escape(work) + ")\n\\end{quote}")
+                    + "\n\n\\end{document}");
+        }
+        Files.writeString(notePath(card), body, StandardCharsets.UTF_8);
+        return card;
+    }
+
+    /** The first line of a text, cut short as a captured note's title is. */
+    private static String shortTitle(String text) {
+        String title = text.strip().lines().findFirst().orElse("").replaceAll("[\\\\{}]", "").strip();
+        if (title.length() > CAPTURED_TITLE) {
+            int space = title.lastIndexOf(' ', CAPTURED_TITLE);
+            title = title.substring(0, space > CAPTURED_TITLE / 2 ? space : CAPTURED_TITLE) + "…";
+        }
+        return title;
+    }
+
+    /** The note of that day in the Diário (D-90), made now when the day has none. */
+    public Card diaryNote(java.time.LocalDate day) throws IOException {
+        Track diary = tracks.stream().filter(track -> DIARY.equals(track.id())).findFirst().orElse(null);
+        if (diary == null) {
+            diary = createTrack(DIARY, "Diário");
+        }
+        for (Card card : diary.cards()) {
+            if (baseName(card).equals(day.toString()) || card.properties().stream().anyMatch(property ->
+                    property instanceof io.github.luanfrombrazil.kvasir.property.DateProperty date
+                            && date.allDay() && date.name().isEmpty() && date.day().equals(day))) {
+                return card;
+            }
+        }
+        Card card = createCard(diary, null, day.format(java.time.format.DateTimeFormatter.ofPattern(
+                "d 'de' MMMM 'de' yyyy", java.util.Locale.of("pt", "BR"))), day.toString());
+        card.properties().add(io.github.luanfrombrazil.kvasir.property.DateProperty.onDay("", day));
+        saveCard(diary, card, null);
+        return card;
+    }
+
+    /** Creates a track with the default states, and its folder. */
+    public Track createTrack(String name) throws IOException {
+        return createTrack(UUID.randomUUID().toString(), name);
+    }
+
+    private Track createTrack(String id, String name) throws IOException {
+        String folder = Slug.unique(name, slug -> Files.exists(root.resolve(slug)));
+        Files.createDirectories(root.resolve(folder));
+        // Each track is a calendar with its own color, as the Google "Meus calendários" (5.7).
+        String color = TRACK_COLORS.get(tracks.size() % TRACK_COLORS.size());
+        Track track = new Track(id, name, color, folder);
+        track.states().add(new StateOption("blocked", "Bloqueado", "#e5484d", StateOption.Category.BLOCKED));
+        track.states().add(new StateOption("available", "Disponível", "#b07d12", StateOption.Category.AVAILABLE));
+        track.states().add(new StateOption("in-progress", "Em andamento", "#3574f0", StateOption.Category.IN_PROGRESS));
+        track.states().add(new StateOption("done", "Concluído", "#3a8f5c", StateOption.Category.DONE));
+        tracks.add(track);
+        saveTrack(track);
+        return track;
+    }
+
+    /**
+     * Creates a card and its empty note.
+     *
+     * @param parent the card whose inner graph receives the new one, or null for the track's root
+     */
+    public Card createCard(Track track, Card parent, String title) throws IOException {
+        return createCard(track, parent, title, title);
+    }
+
+    private Card createCard(Track track, Card parent, String title, String fileName) throws IOException {
+        return createCard(track, parent, title, fileName, noteFormat(track));
+    }
+
+    /** The format of a new card's note: the track's own (Configurações › Trilha › Nota), else the app's default. */
+    public static NoteFormat noteFormat(Track track) {
+        return track.noteFormat() != null ? NoteFormat.byId(track.noteFormat()) : NoteFormat.preferred();
+    }
+
+    /** A card whose note is of this format, whatever the track's default. */
+    public Card createCard(Track track, Card parent, String title, NoteFormat format) throws IOException {
+        return createCard(track, parent, title, title, format);
+    }
+
+    private Card createCard(Track track, Card parent, String title, String fileName, NoteFormat format) throws IOException {
+        Path folder = parent == null
+                ? root.resolve(track.folder())
+                : root.resolve(withoutExtension(parent.notePath()));
+        Files.createDirectories(folder);
+        String slug = Slug.unique(fileName, s -> noteTaken(folder, s));
+        Path note = folder.resolve(slug + format.extension());
+        Files.writeString(note, noteTemplate(track, title, format), StandardCharsets.UTF_8);
+
+        Card card = new Card(UUID.randomUUID().toString(), title, root.relativize(note).toString().replace('\\', '/'));
+        // Drawn once, so a card that becomes a note keeps the same tape for good.
+        card.setTape(NoteTape.draw(tapes), NoteTape.drawAngle(tapes));
+        track.firstOption(StateOption.Category.AVAILABLE)
+                .ifPresent(option -> card.properties().add(new StateProperty(option.id())));
+        // Only the state: tasks, dates, a type and the rest come when the user adds them.
+        (parent == null ? track.cards() : parent.innerCards()).add(card);
+        saveCard(track, card, parent);
+        return card;
+    }
+
+    public void saveTrack(Track track) throws IOException {
+        if (track == inbox) {
+            return;
+        }
+        Map<String, Object> data = TrackYaml.track(track, VERSION);
+        writeKnown(trackFile(track), data);
+    }
+
+    public void saveCard(Track track, Card card, Card parent) throws IOException {
+        Map<String, Object> data = TrackYaml.card(card, track.id(), parent == null ? null : parent.id(),
+                storedNote(track, card.notePath()), VERSION);
+        Path file = cardFile(track, card.id());
+        writeKnown(file, data);
+        wrote(card);
+        Path before = cardFiles.put(card.id(), file);
+        if (before != null && !before.equals(file)) {
+            deleteKnown(before);
+        }
+    }
+
+    /** The note's path as a card's file keeps it: from the track's folder, so the folder can travel. */
+    private String storedNote(Track track, String note) {
+        if (note == null || track == inbox) {
+            return note;
+        }
+        return root.resolve(track.folder()).relativize(root.resolve(note)).toString().replace('\\', '/');
+    }
+
+    /** The other way: from the track's folder to the vault's root. */
+    private String vaultNote(Path trackFolder, String note) {
+        return note == null ? null : root.relativize(trackFolder.resolve(note).normalize()).toString().replace('\\', '/');
+    }
+
+    /**
+     * Removes a card with no inner graph: the note goes to the system trash (D-34).
+     *
+     * @return the note's content, for undoing
+     */
+    public byte[] deleteCard(Track track, Card parent, Card card) throws IOException {
+        if (!card.innerCards().isEmpty()) {
+            throw new IOException("Card has an inner graph: " + card.id());
+        }
+        Path note = root.resolve(card.notePath());
+        byte[] content = Files.exists(note) ? Files.readAllBytes(note) : new byte[0];
+        boolean untouched = new String(content, StandardCharsets.UTF_8).equals(noteTemplate(track, card.title(), NoteFormat.of(card.notePath())));
+        moveToTrash(note, untouched ? 0 : content.length);
+        level(track, parent).remove(card);
+        Path file = cardFiles.remove(card.id());
+        deleteKnown(file != null ? file : cardFile(track, card.id()));
+        wrote(card);
+        return content;
+    }
+
+    /** Work on the vault that may fail on disk. */
+    public interface Work {
+        void run() throws IOException;
+    }
+
+    /** The ids of the cards written or deleted while {@link #cardsWrittenBy} runs; null outside of it. */
+    private Set<String> written;
+
+    /** The ids of the cards whose files the work wrote or deleted, as an undo step needs to know. */
+    public Set<String> cardsWrittenBy(Work work) throws IOException {
+        Set<String> outer = written;
+        Set<String> mine = new HashSet<>();
+        written = mine;
+        try {
+            work.run();
+        } finally {
+            written = outer;
+            if (outer != null) {
+                outer.addAll(mine);
+            }
+        }
+        return mine;
+    }
+
+    private void wrote(Card card) {
+        if (written != null) {
+            written.add(card.id());
+        }
+    }
+
+    /**
+     * Takes a whole track out of the vault: its folder, with the notes of all its cards, goes to
+     * the system trash (as a card's note does, D-34), and its records and its cards' records go.
+     * The files of the Biblioteca stay; only their places in the track are forgotten.
+     */
+    public void deleteTrack(Track track) throws IOException {
+        Path folder = root.resolve(track.folder());
+        if (Files.exists(folder)) {
+            Trash.move(folder);
+        }
+        for (Card card : CardTree.all(track.cards())) {
+            Path file = cardFiles.remove(card.id());
+            if (file != null) {
+                deleteKnown(file);
+            }
+        }
+        forgetCardsIn(folder);
+        for (FileElement element : List.copyOf(elements.values())) {
+            if (track.id().equals(element.trackId())) {
+                forgetFile(element);
+            }
+        }
+        deleteKnown(trackFile(track));
+        Path data = key(folder.resolve(PROPERTIES));
+        known.keySet().removeIf(file -> file.startsWith(data));
+        tracks.remove(track);
+    }
+
+    public static String noteTemplate(Track track, String title, NoteFormat format) {
+        return format.template(track.preamble(), title);
+    }
+
+    /** Whether a note of either format already has this name in the folder. */
+    /** A note of that name, or a folder: a note named as a folder beside it would take it as its inner graph. */
+    private static boolean noteTaken(Path folder, String slug) {
+        return Files.exists(folder.resolve(slug))
+                || NoteFormat.names(slug).stream().anyMatch(name -> Files.exists(folder.resolve(name)));
+    }
+
+    /** Gives an empty note the track's starting text, so that it can compile. */
+    public void fillIfEmpty(Track track, Card card) throws IOException {
+        Path note = notePath(card);
+        if (Files.exists(note) && Files.size(note) == 0) {
+            Files.writeString(note, noteTemplate(track, card.title(), NoteFormat.of(card.notePath())), StandardCharsets.UTF_8);
+        }
+    }
+
+    public Map<String, FileElement> elements() {
+        return elements;
+    }
+
+    /** Where the file is now, which may not exist any more. */
+    public Path location(FileElement element) {
+        return element.moved() ? root.resolve(element.path()) : Path.of(element.path());
+    }
+
+    /**
+     * Adds a file to the vault, linked by the caller to a card.
+     *
+     * @param move true to move it into the Biblioteca (D-96), false to keep only its path
+     */
+    public FileElement addFile(Card card, Path file, boolean move) throws IOException {
+        // Files never spread through the tracks: a moved file goes to the Biblioteca (D-96).
+        return store(file, move, move ? libraryFolder() : null, null, null, null);
+    }
+
+    /**
+     * Places a file on its own in a graph, where it was dropped.
+     *
+     * @param parent the card whose inner graph is open, or null for the track's root
+     */
+    public FileElement placeFile(Track track, Card parent, Path file, boolean move, double[] point) throws IOException {
+        return store(file, move, move ? libraryFolder() : null, track.id(), parent == null ? null : parent.id(), point);
+    }
+
+    /** The files placed on their own in this graph. */
+    public List<FileElement> placedFiles(Track track, Card parent) {
+        String parentId = parent == null ? null : parent.id();
+        return elements.values().stream()
+                .filter(e -> track.id().equals(e.trackId()) && java.util.Objects.equals(parentId, e.parentId()))
+                .sorted(java.util.Comparator.comparing(FileElement::name))
+                .toList();
+    }
+
+    private FileElement store(Path file, boolean move, Path folder, String trackId, String parentId, double[] point)
+            throws IOException {
+        String name = file.getFileName().toString();
+        String path;
+        if (move) {
+            Files.createDirectories(folder);
+            Path target = folder.resolve(name);
+            for (int i = 2; Files.exists(target); i++) {
+                int dot = name.lastIndexOf('.');
+                target = folder.resolve(dot > 0 ? name.substring(0, dot) + "-" + i + name.substring(dot) : name + "-" + i);
+            }
+            Files.move(file, target);
+            name = target.getFileName().toString();
+            file = target;
+        }
+        // Inside the vault the path is kept relative; an external Biblioteca keeps the whole path.
+        boolean inside = file.toAbsolutePath().normalize().startsWith(root.toAbsolutePath().normalize());
+        path = move && inside ? root.relativize(file).toString().replace('\\', '/') : file.toAbsolutePath().toString();
+        FileElement element = new FileElement(UUID.randomUUID().toString(), name, path, move && inside, trackId, parentId, point);
+        saveElement(element);
+        return element;
+    }
+
+    /** Writes a file's record; also brings back one that was forgotten. */
+    public void saveElement(FileElement element) throws IOException {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("version", VERSION);
+        data.put("id", element.id());
+        data.put("name", element.name());
+        data.put("path", element.path());
+        data.put("moved", element.moved());
+        if (element.placed()) {
+            data.put("track", element.trackId());
+            if (element.parentId() != null) {
+                data.put("parent", element.parentId());
+            }
+            if (element.point() != null) {
+                data.put("point", List.of(element.point()[0], element.point()[1]));
+            }
+        }
+        YamlFiles.write(elementFile(element.id()), data);
+        elements.put(element.id(), element);
+    }
+
+    /** Stops showing a file; the file itself stays where it is. */
+    public void forgetFile(FileElement element) throws IOException {
+        Files.deleteIfExists(elementFile(element.id()));
+        elements.remove(element.id());
+    }
+
+    /** Forgets a file; a moved one goes back to where it came from. */
+    public void removeFile(FileElement element, Path originalLocation) throws IOException {
+        if (element.moved() && Files.exists(location(element))) {
+            Files.move(location(element), originalLocation);
+        }
+        Files.deleteIfExists(elementFile(element.id()));
+        elements.remove(element.id());
+    }
+
+    private Path elementFile(String id) {
+        return root.resolve(APP_FOLDER).resolve("elements").resolve(id + ".yaml");
+    }
+
+    /** A free file name for the note under a new title; the note's own current name counts as free. */
+    public String freeNoteName(Card card, String title) {
+        Path folder = notePath(card).getParent();
+        String current = baseName(card);
+        return Slug.unique(title, slug -> !slug.equals(current) && noteTaken(folder, slug));
+    }
+
+    /** The note's file name without ".tex" or ".md". */
+    public static String baseName(Card card) {
+        String path = withoutExtension(card.notePath());
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    /**
+     * Renames the note's file and, with it, the folder of its inner graph, the inner notes,
+     * the files moved there and the cached PDF (D-49).
+     */
+    public void renameNote(Track track, Card card, String newBase) throws IOException {
+        String oldRelative = card.notePath();
+        int slash = oldRelative.lastIndexOf('/');
+        String newRelative = (slash < 0 ? "" : oldRelative.substring(0, slash + 1)) + newBase + NoteFormat.of(oldRelative).extension();
+        if (newRelative.equals(oldRelative)) {
+            return;
+        }
+        String oldBase = baseName(card);
+        // Checked before anything moves: a note renamed halfway would lose its inner graph's folder.
+        if (Files.exists(root.resolve(newRelative))) {
+            throw new IOException("Já existe uma nota chamada " + newBase);
+        }
+        if (Files.isDirectory(root.resolve(withoutExtension(oldRelative))) && Files.exists(root.resolve(withoutExtension(newRelative)))) {
+            throw new IOException("Já existe uma pasta chamada " + newBase + " ao lado da nota");
+        }
+        Files.move(root.resolve(oldRelative), root.resolve(newRelative));
+        card.setNotePath(newRelative);
+
+        List<Card> changed = new ArrayList<>(List.of(card));
+        String oldFolder = withoutExtension(oldRelative);
+        String newFolder = withoutExtension(newRelative);
+        if (Files.isDirectory(root.resolve(oldFolder))) {
+            Files.move(root.resolve(oldFolder), root.resolve(newFolder));
+            renameInside(card.innerCards(), oldFolder + "/", newFolder + "/", changed);
+            for (FileElement element : List.copyOf(elements.values())) {
+                if (element.moved() && element.path().startsWith(oldFolder + "/")) {
+                    saveElement(new FileElement(element.id(), element.name(),
+                            newFolder + element.path().substring(oldFolder.length()), true,
+                            element.trackId(), element.parentId(), element.point()));
+                }
+            }
+        }
+        Path oldPdf = cacheFolder(card).resolve(oldBase + ".pdf");
+        if (Files.exists(oldPdf)) {
+            Files.move(oldPdf, cacheFolder(card).resolve(newBase + ".pdf"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        saveCards(track, changed);
+    }
+
+    private static void renameInside(List<Card> cards, String oldPrefix, String newPrefix, List<Card> changed) {
+        for (Card inner : CardTree.all(cards)) {
+            if (inner.notePath().startsWith(oldPrefix)) {
+                inner.setNotePath(newPrefix + inner.notePath().substring(oldPrefix.length()));
+                changed.add(inner);
+            }
+        }
+    }
+
+    /**
+     * Rewrites \\nota{from} as \\nota{to} in the notes of the track, so links survive a rename.
+     *
+     * @param only the notes to look at, or null for all of the track
+     * @return the notes that changed
+     */
+    public List<Path> replaceLinks(Track track, Map<String, String> renames, List<Path> only) throws IOException {
+        List<Path> notes = new ArrayList<>();
+        if (only == null) {
+            collectNotes(track.cards(), notes);
+        } else {
+            notes.addAll(only);
+        }
+        List<Path> changed = new ArrayList<>();
+        for (Path note : notes) {
+            if (!Files.exists(note)) {
+                continue;
+            }
+            String text = Files.readString(note, StandardCharsets.UTF_8);
+            String updated = text;
+            boolean markdown = NoteFormat.of(note) == NoteFormat.MD;
+            for (var rename : renames.entrySet()) {
+                if (markdown) {
+                    // [[name]] and [[name|text]]
+                    updated = updated.replace("[[" + rename.getKey() + "]]", "[[" + rename.getValue() + "]]")
+                            .replace("[[" + rename.getKey() + "|", "[[" + rename.getValue() + "|");
+                } else {
+                    updated = updated.replace("\\nota{" + rename.getKey() + "}", "\\nota{" + rename.getValue() + "}");
+                }
+            }
+            if (!updated.equals(text)) {
+                Files.writeString(note, updated, StandardCharsets.UTF_8);
+                changed.add(note);
+            }
+        }
+        return changed;
+    }
+
+    private void collectNotes(List<Card> cards, List<Path> notes) {
+        for (Card card : CardTree.all(cards)) {
+            notes.add(notePath(card));
+        }
+    }
+
+    public Path notePath(Card card) {
+        return root.resolve(card.notePath());
+    }
+
+    /**
+     * The Biblioteca (D-96): one fixed folder inside .kvasir/, never inside a track, so
+     * books never spread through the tracks. A .gitignore beside it keeps it out of git.
+     */
+    public Path libraryFolder() throws IOException {
+        Path external = externalLibrary();
+        if (external != null) {
+            Files.createDirectories(external);
+            return external;
+        }
+        Path app = root.resolve(APP_FOLDER);
+        Path library = app.resolve(LIBRARY_FOLDER);
+        Files.createDirectories(library);
+        Path ignore = app.resolve(".gitignore");
+        List<String> lines = Files.exists(ignore) ? Files.readAllLines(ignore) : List.of();
+        if (lines.stream().map(String::strip).noneMatch(line -> line.equals(LIBRARY_FOLDER + "/") || line.equals(LIBRARY_FOLDER))) {
+            List<String> kept = new ArrayList<>(lines);
+            kept.add(LIBRARY_FOLDER + "/");
+            Files.write(ignore, kept);
+        }
+        return library;
+    }
+
+    private static final String LIBRARY_FOLDER = "library";
+    /**
+     * Brings the files that still live inside the tracks into the Biblioteca (D-96): the files
+     * moved into the vault before, the documents put in a track's folders by hand (not the
+     * pictures, figures of the notes), and the documents left loose in .kvasir/ itself. A PDF beside a note of the same name (an exported note) stays. The records of the
+     * files follow them, so the cards' links keep working, and a path to the file written in a
+     * note ({@code \includegraphics{...}}, {@code \href{...}}) is rewritten to the new place.
+     *
+     * @return how many files were moved
+     */
+    public int moveFilesToLibrary() throws IOException {
+        return Migrations.filesToLibrary(this, libraryFolder());
+    }
+
+    /** The settings key of an external Biblioteca, chosen in the settings; absent for the default one. */
+    public static final String EXTERNAL_LIBRARY = "externalLibrary";
+
+    /** The folder outside the vault the user pointed the Biblioteca at, or null for the default. */
+    public Path externalLibrary() throws IOException {
+        Object value = readSettings().get(EXTERNAL_LIBRARY);
+        return value instanceof String text && !text.isBlank() ? Path.of(text) : null;
+    }
+
+    /**
+     * The last change to the card, in its note or in its properties (start page, 5.1); null
+     * when neither file is on disk yet.
+     */
+    public java.time.Instant lastChanged(Card card) {
+        java.time.Instant last = null;
+        for (Path file : java.util.stream.Stream.of(cardFiles.get(card.id()), notePath(card)).filter(java.util.Objects::nonNull).toList()) {
+            try {
+                java.time.Instant time = Files.getLastModifiedTime(file).toInstant();
+                if (last == null || time.isAfter(last)) {
+                    last = time;
+                }
+            } catch (IOException missing) {
+                // a card whose note or file was not written yet
+            }
+        }
+        return last;
+    }
+
+    /** The .bib of a track (D-56), beside the track's own file; it may not exist yet. */
+    public Path bibFile(Track track) {
+        return dataFolder(track).resolve(BIB_FILE);
+    }
+
+    /** Where this card's compiled PDF lives. It only leaves the cache on export (D-53). */
+    public Path cacheFolder(Card card) {
+        return root.resolve(APP_FOLDER).resolve("cache").resolve(card.id());
+    }
+
+    /** A folder of the app's cache in .kvasir/cache/, such as "covers"; it can be deleted at any time. */
+    public Path cacheFolder(String name) {
+        if (!name.matches("[a-z][a-z0-9-]*")) {
+            throw new IllegalArgumentException("Not a cache name: " + name);
+        }
+        return root.resolve(APP_FOLDER).resolve("cache").resolve(name);
+    }
+
+    public Path pdfPath(Card card) {
+        String name = NoteFormat.stem(Path.of(card.notePath()).getFileName().toString()) + ".pdf";
+        return cacheFolder(card).resolve(name);
+    }
+
+    /**
+     * Moves a card without an inner graph to the root of another track: the note goes to that
+     * track's folder, keeping its name when it is free.
+     *
+     * @param noteName the file name to use without ".tex" or ".md", or null for the card's own
+     */
+    public void moveCard(Track from, Card parent, Card card, Track to, String noteName) throws IOException {
+        moveCard(from, parent, card, to, null, noteName);
+    }
+
+    /** @param toParent the card of the other track whose inner graph receives it, or null for its root */
+    public void moveCard(Track from, Card parent, Card card, Track to, Card toParent, String noteName) throws IOException {
+        if (!card.innerCards().isEmpty()) {
+            throw new IOException("Card has an inner graph: " + card.id());
+        }
+        Path folder = toParent == null ? root.resolve(to.folder()) : root.resolve(withoutExtension(toParent.notePath()));
+        Files.createDirectories(folder);
+        String wanted = noteName != null ? noteName : baseName(card);
+        String slug = Slug.unique(wanted, s -> noteTaken(folder, s));
+        Path target = folder.resolve(slug + NoteFormat.of(card.notePath()).extension());
+        Path note = root.resolve(card.notePath());
+        if (Files.exists(note)) {
+            Files.move(note, target);
+        }
+        level(from, parent).remove(card);
+        card.setNotePath(root.relativize(target).toString().replace('\\', '/'));
+        level(to, toParent).add(card);
+        saveCard(to, card, toParent);
+    }
+
+    /**
+     * Moves a card to another level of the same track, such as into the inner graph of another
+     * card: its note goes to that level's folder.
+     *
+     * @param from the card whose inner graph has it now, or null for the root
+     * @param to   the card whose inner graph receives it, or null for the root
+     */
+    public void moveCardWithin(Track track, Card from, Card card, Card to) throws IOException {
+        moveCardWithin(track, from, card, to, null);
+    }
+
+    /** @param name the file name the note should have there, or null for the one it has */
+    public void moveCardWithin(Track track, Card from, Card card, Card to, String name) throws IOException {
+        if (!card.innerCards().isEmpty() || card == to) {
+            throw new IOException("Card cannot move there: " + card.id());
+        }
+        Path folder = to == null ? root.resolve(track.folder()) : root.resolve(withoutExtension(to.notePath()));
+        Files.createDirectories(folder);
+        Path note = root.resolve(card.notePath());
+        if (!note.getParent().toAbsolutePath().normalize().equals(folder.toAbsolutePath().normalize())) {
+            String slug = Slug.unique(name == null ? baseName(card) : name, s -> noteTaken(folder, s));
+            Path target = folder.resolve(slug + NoteFormat.of(card.notePath()).extension());
+            if (Files.exists(note)) {
+                Files.move(note, target);
+            }
+            card.setNotePath(root.relativize(target).toString().replace('\\', '/'));
+        }
+        level(track, from).remove(card);
+        level(track, to).add(card);
+        saveCard(track, card, to);
+    }
+
+    /** Puts a deleted card back, with its note. */
+    public void restoreCard(Track track, Card parent, Card card, byte[] noteContent) throws IOException {
+        Path note = root.resolve(card.notePath());
+        Files.createDirectories(note.getParent());
+        Files.write(note, noteContent);
+        level(track, parent).add(card);
+        saveCard(track, card, parent);
+    }
+
+    /**
+     * Saves these cards, wherever they are in the track. One no longer in it (left from before the
+     * track was read again) is not written: it would come back without its place.
+     */
+    public void saveCards(Track track, Collection<Card> cards) throws IOException {
+        Map<Card, Card> parents = new HashMap<>();
+        CardTree.walk(track.cards(), (parent, card) -> parents.put(card, parent));
+        for (Card card : cards) {
+            if (parents.containsKey(card)) {
+                saveCard(track, card, parents.get(card));
+            }
+        }
+    }
+
+    public Map<String, Object> readSettings() throws IOException {
+        Path file = root.resolve(APP_FOLDER).resolve(SETTINGS_FILE);
+        return Files.exists(file) ? YamlFiles.read(file) : Map.of();
+    }
+
+    /**
+     * A small data file of the app in .kvasir/ (the reading positions, the cache of the
+     * Biblioteca...), empty when it does not exist yet.
+     *
+     * @param name a plain name, such as "reading"; the file is name.yaml
+     */
+    public Map<String, Object> readData(String name) throws IOException {
+        Path file = dataFile(name);
+        if (!Files.exists(file)) {
+            return Map.of();
+        }
+        Map<String, Object> data = YamlFiles.read(file);
+        return data == null ? Map.of() : data;
+    }
+
+    public void saveData(String name, Map<String, Object> data) throws IOException {
+        YamlFiles.write(dataFile(name), new LinkedHashMap<>(data));
+    }
+
+    private Path dataFile(String name) {
+        if (!name.matches("[a-z][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*")) {
+            throw new IllegalArgumentException("Not a data file name: " + name);
+        }
+        return root.resolve(APP_FOLDER).resolve(name + ".yaml");
+    }
+
+    public void saveSettings(Map<String, Object> settings) throws IOException {
+        Map<String, Object> data = new LinkedHashMap<>(settings);
+        data.put("version", VERSION);
+        YamlFiles.write(root.resolve(APP_FOLDER).resolve(SETTINGS_FILE), data);
+    }
+
+    private static List<Card> level(Track track, Card parent) {
+        return parent == null ? track.cards() : parent.innerCards();
+    }
+
+    /** An empty note holds nothing to recover, so it can simply go. */
+    private static void moveToTrash(Path note, long size) throws IOException {
+        if (!Files.exists(note)) {
+            return;
+        }
+        if (size == 0) {
+            Files.delete(note);
+            return;
+        }
+        Trash.move(note);
+    }
+
+    /** Asks the app that has this vault open to show its window; it deletes the file when it does. */
+    public static Path callOther(Path root) throws IOException {
+        return VaultLock.callOther(root.resolve(APP_FOLDER));
+    }
+
+    public boolean calledByOther() {
+        return VaultLock.calledByOther(root.resolve(APP_FOLDER));
+    }
+
+    @Override
+    public void close() throws IOException {
+        lock.close();
+    }
+
+    /** While loading: the shape of each type of before D-117, by "track/type". */
+    private final Map<String, CardShape> legacyTypeShapes = new HashMap<>();
+
+    private void load() throws IOException {
+        legacyTypeShapes.clear();
+        for (Path file : yamlFiles("elements")) {
+            Map<String, Object> data = readOrSkip(file);
+            if (data == null) {
+                continue;
+            }
+            List<?> point = (List<?>) data.get("point");
+            FileElement element = new FileElement((String) data.get("id"), (String) data.get("name"),
+                    (String) data.get("path"), Boolean.TRUE.equals(data.get("moved")),
+                    (String) data.get("track"), (String) data.get("parent"),
+                    point == null ? null : new double[]{((Number) point.get(0)).doubleValue(), ((Number) point.get(1)).doubleValue()});
+            elements.put(element.id(), element);
+        }
+        Map<String, Track> byId = new HashMap<>(Map.of(INBOX, inbox));
+        CardsRead read = new CardsRead();
+        // Each track's folder with its .properties.
+        try (Stream<Path> folders = Files.list(root)) {
+            for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                Path file = folder.resolve(PROPERTIES).resolve(TRACK_FILE);
+                if (Files.isRegularFile(file)) {
+                    try {
+                        Track track = readTrackFolder(folder, read);
+                        tracks.add(track);
+                        byId.put(track.id(), track);
+                    } catch (IOException e) {
+                        // Empty or broken (a sync half done, conflict marks): left out, never written over.
+                        leftOut(file, e);
+                    }
+                }
+            }
+        }
+        // Before version 2, every track and card was in the root's .kvasir; and the inbox still is.
+        List<Track> legacy = new ArrayList<>();
+        for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("tracks"))) {
+            Track track;
+            try {
+                track = TrackYaml.track(YamlFiles.read(file), legacyTypeShapes);
+            } catch (IOException e) {
+                leftOut(file, e);
+                continue;
+            }
+            if (byId.containsKey(track.id())) {
+                continue;
+            }
+            tracks.add(track);
+            byId.put(track.id(), track);
+            legacy.add(track);
+        }
+        for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("cards"))) {
+            Map<String, Object> data = readOrSkip(file);
+            if (data == null) {
+                read.broken(file);
+            } else if (!read.cards.containsKey((String) data.get("id"))) {
+                read.add(data, file);
+            }
+        }
+        read.place(byId::get);
+        if (!legacy.isEmpty()) {
+            Migrations.toTrackFolders(this, legacy, root.resolve(APP_FOLDER));
+        }
+        Migrations.typeShapes(this, read, byId, legacyTypeShapes);
+    }
+
+    /**
+     * The cards of one reading of the disk (the vault opening, a track read again or brought in),
+     * before each goes to its place.
+     */
+    final class CardsRead {
+        final Map<String, Card> cards = new HashMap<>();
+        final Map<String, Map<String, Object>> data = new LinkedHashMap<>();
+        /** The cards whose file could not be read, by the id in the file's name. */
+        private final Set<String> broken = new HashSet<>();
+
+        /** A card as its file says; one that makes no card is left out, and listed. */
+        void add(Map<String, Object> card, Path file) {
+            Card read;
+            try {
+                read = TrackYaml.card(card);
+            } catch (IOException e) {
+                leftOut(file, e);
+                broken(file);
+                return;
+            }
+            cards.put(read.id(), read);
+            data.put(read.id(), card);
+            cardFiles.put(read.id(), file);
+        }
+
+        /** A card file that could not be read at all. */
+        void broken(Path file) {
+            broken.add(file.getFileName().toString().replaceFirst("\\.yaml$", ""));
+        }
+
+        /**
+         * Whether the card waits for a parent whose file is broken: it stays out with all that is
+         * inside it, and its file is left as it is, so once the parent's file is fixed the inner
+         * graph is back where it was. A card whose parent is gone altogether goes to the root.
+         */
+        boolean waitsForParent(String id) {
+            return data.get(id).get("parent") instanceof String parent && !cards.containsKey(parent)
+                    && broken.contains(parent);
+        }
+
+        /** Puts each card inside its parent, or at the root of its track. */
+        void place(Function<String, Track> trackOf) {
+            data.forEach((id, card) -> {
+                Card parent = card.get("parent") instanceof String parentId ? cards.get(parentId) : null;
+                Track track = trackOf.apply((String) card.get("track"));
+                if (parent != null) {
+                    parent.innerCards().add(cards.get(id));
+                } else if (!waitsForParent(id) && track != null) {
+                    track.cards().add(cards.get(id));
+                }
+            });
+        }
+    }
+
+    /** A track's folder: its file and its cards. The folder is the track's, whatever the file says. */
+    private Track readTrackFolder(Path folder, CardsRead into) throws IOException {
+        Map<String, Object> data = new LinkedHashMap<>(readKnown(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
+        data.put("folder", folder.getFileName().toString());
+        Track track = TrackYaml.track(data, legacyTypeShapes);
+        for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
+            Map<String, Object> read = readOrSkip(cardFile);
+            if (read == null) {
+                into.broken(cardFile);
+                continue;
+            }
+            Map<String, Object> card = new LinkedHashMap<>(read);
+            card.put("track", track.id());
+            card.put("note", vaultNote(folder, (String) card.get("note")));
+            into.add(card, cardFile);
+        }
+        return track;
+    }
+
+    /**
+     * The id of the track in a folder with .properties, such as one taken out of a .zip or cloned
+     * with git; null when it has none.
+     */
+    public static String trackId(Path folder) {
+        try {
+            Object id = YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)).get("id");
+            return id instanceof String text ? text : null;
+        } catch (IOException none) {
+            return null;
+        }
+    }
+
+    /** A card as its .properties/cards file says, read from its text (as another version of it has it). */
+    public static Card cardOf(String file, String yaml) throws IOException {
+        return TrackYaml.card(YamlFiles.parse(yaml, file));
+    }
+
+    /**
+     * Brings in a track whose folder, with its .properties, is outside the vault: the folder is
+     * moved to the vault's root under a free name. Refused when the vault already has that track or
+     * one of its cards.
+     */
+
+    public Track importTrack(Path folder) throws IOException {
+        String id = trackId(folder);
+        if (id == null) {
+            throw new IOException("Não é uma trilha do Kvasir");
+        }
+        if (id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
+            throw new IOException("Essa trilha já está no acervo");
+        }
+        Map<String, Object> data = YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE));
+        String name = data.get("name") instanceof String text ? text : folder.getFileName().toString();
+        try (Stream<Path> files = Files.list(folder.resolve(PROPERTIES).resolve("cards"))) {
+            for (Path file : files.toList()) {
+                String cardId = file.getFileName().toString().replaceFirst("\\.yaml$", "");
+                if (cardFiles.containsKey(cardId)) {
+                    throw new IOException("Essa trilha já está no acervo");
+                }
+            }
+        } catch (java.nio.file.NoSuchFileException noCards) {
+            // a track with no card yet
+        }
+        String free = Slug.unique(name, slug -> Files.exists(root.resolve(slug)));
+        Path target = root.resolve(free);
+        try {
+            Files.move(folder, target);
+        } catch (IOException otherDisk) {
+            copyTree(folder, target);
+        }
+        CardsRead read = new CardsRead();
+        Track track = readTrackFolder(target, read);
+        read.place(trackId -> track);
+        tracks.add(track);
+        return track;
+    }
+
+    /**
+     * Reads a track again from its folder, after its files changed outside the app, as when
+     * Versões › Baixar brings the versions of another computer. The track and its cards still there
+     * take their new versions in their own objects, so whoever holds them goes on with them.
+     *
+     * @return the ids of the cards that changed or left
+     */
+    public Set<String> reloadTrack(Track old) throws IOException {
+        if (!tracks.contains(old) || old == inbox) {
+            throw new IOException("Track not in the vault: " + old.id());
+        }
+        Map<String, Map<String, Object>> before = cardsData(old);
+        Path folder = root.resolve(old.folder());
+        if (!Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
+            throw new IOException("A trilha não está mais na pasta: " + folder);
+        }
+        forgetCardsIn(folder);
+        readingAgain(folder);
+        CardsRead read = new CardsRead();
+        Track track = readTrackFolder(folder, read);
+        // Read again, each file there is known by its new text; one deleted outside is forgotten.
+        Path data = key(folder.resolve(PROPERTIES));
+        known.keySet().removeIf(file -> file.startsWith(data) && !Files.exists(file));
+        read.place(trackId -> track);
+        old.takeFrom(track);
+        Map<String, Map<String, Object>> after = cardsData(old);
+        Set<String> changed = new LinkedHashSet<>();
+        before.forEach((id, was) -> {
+            if (!was.equals(after.get(id))) {
+                changed.add(id);
+            }
+        });
+        return changed;
+    }
+
+    /** What each card of a track would write, by id: to see which ones a reading changed. */
+    private Map<String, Map<String, Object>> cardsData(Track track) {
+        Map<String, Map<String, Object>> data = new HashMap<>();
+        CardTree.walk(track.cards(), (parent, card) -> data.put(card.id(), TrackYaml.card(card, track.id(),
+                parent == null ? null : parent.id(), storedNote(track, card.notePath()), VERSION)));
+        return data;
+    }
+
+    /** Tracks whose folders appeared in the vault, as those Baixar brings: read and added. */
+    public List<Track> readNewTracks() throws IOException {
+        List<Track> added = new ArrayList<>();
+        try (Stream<Path> folders = Files.list(root)) {
+            for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                String id = trackId(folder);
+                if (id == null || id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
+                    continue;
+                }
+                readingAgain(folder);
+                CardsRead read = new CardsRead();
+                Track track;
+                try {
+                    track = readTrackFolder(folder, read);
+                } catch (IOException e) {
+                    leftOut(folder.resolve(PROPERTIES).resolve(TRACK_FILE), e);
+                    continue;
+                }
+                read.place(trackId -> track);
+                tracks.add(track);
+                added.add(track);
+            }
+        }
+        return added;
+    }
+
+    /** The cards of a track's folder, also those left out waiting for a broken parent. */
+    private void forgetCardsIn(Path folder) {
+        Path data = key(folder.resolve(PROPERTIES));
+        cardFiles.values().removeIf(file -> key(file).startsWith(data));
+    }
+
+    /**
+     * The text of each data file as the vault last read it for its cards and tracks, or wrote it:
+     * a change seen on disk with that same text is the vault's own, and only one with another text
+     * came from outside (a git pull, a sync). A file only looked into (as {@link #trackId} does) is
+     * not counted as read, since the vault did not take in what it says.
+     */
+    private final Map<Path, String> known = new ConcurrentHashMap<>();
+
+    private static Path key(Path file) {
+        return file.toAbsolutePath().normalize();
+    }
+
+    /**
+     * Reads a data file into the vault. Its text is known even when it does not parse (conflict
+     * marks, a typo): the vault has seen it, and only a new change to it is worth reading again.
+     */
+    private Map<String, Object> readKnown(Path file) throws IOException {
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        known.put(key(file), text);
+        return YamlFiles.parse(text, file.getFileName().toString());
+    }
+
+    private void writeKnown(Path file, Map<String, Object> data) throws IOException {
+        known.put(key(file), YamlFiles.write(file, data));
+    }
+
+    private void deleteKnown(Path file) throws IOException {
+        known.remove(key(file));
+        Files.deleteIfExists(file);
+    }
+
+    /**
+     * Whether a data file is not as the vault last read or wrote it: changed, created or deleted
+     * outside. A file the vault never knew and that is not there has not changed.
+     */
+    public boolean changedOutside(Path file) {
+        String text = known.get(key(file));
+        if (!Files.isRegularFile(file)) {
+            return text != null;
+        }
+        try {
+            return !Files.readString(file, StandardCharsets.UTF_8).equals(text);
+        } catch (IOException unreadable) {
+            // being written right now: its own event comes when it is done
+            return false;
+        }
+    }
+
+    /**
+     * The track whose .properties/track.yaml or .properties/cards holds this file; empty for any
+     * other file (the decks have their own reading).
+     */
+    public Optional<Track> trackOfProperties(Path file) {
+        Path folder = key(file).getParent();
+        if (folder == null) {
+            return Optional.empty();
+        }
+        for (Track track : tracks) {
+            Path data = key(root.resolve(track.folder()).resolve(PROPERTIES));
+            if (folder.equals(data) || folder.equals(data.resolve("cards"))) {
+                return Optional.of(track);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The files that could not be read the last time they were read: kept as they are, and left out. */
+    private final List<String> unreadable = new ArrayList<>();
+
+    public List<String> unreadable() {
+        return List.copyOf(unreadable);
+    }
+
+    /** The files of a track that could not be read the last time it was read. */
+    public List<String> unreadable(Track track) {
+        String folder = track.folder() + "/";
+        return unreadable.stream().filter(file -> file.startsWith(folder)).toList();
+    }
+
+    /** A folder about to be read again: what was left out of it before is listed again only if it still is. */
+    private void readingAgain(Path folder) {
+        String inside = root.relativize(folder).toString().replace('\\', '/') + "/";
+        unreadable.removeIf(file -> file.startsWith(inside));
+    }
+
+    /** A file that could not be read: listed, and left as it is. */
+    private void leftOut(Path file, IOException e) {
+        unreadable.add(root.relativize(file).toString().replace('\\', '/'));
+        Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
+    }
+
+    /** One card or element: a broken file leaves that one out, never the whole vault (it is not written over). */
+    private Map<String, Object> readOrSkip(Path file) {
+        try {
+            Map<String, Object> data = readKnown(file);
+            if (!(data.get("id") instanceof String)) {
+                throw new IOException("O arquivo " + file.getFileName() + " não tem id");
+            }
+            return data;
+        } catch (IOException e) {
+            leftOut(file, e);
+            return null;
+        }
+    }
+
+    static void copyTree(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.toList()) {
+                Path target = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(target);
+                } else if (!Files.exists(target)) {
+                    Files.copy(file, target);
+                }
+            }
+        }
+    }
+
+    private List<Path> yamlFiles(String folder) throws IOException {
+        return yamlFiles(root.resolve(APP_FOLDER).resolve(folder));
+    }
+
+    private static List<Path> yamlFiles(Path directory) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(f -> f.toString().endsWith(".yaml")).sorted().toList();
+        }
+    }
+
+    private static String withoutExtension(String path) {
+        int dot = path.lastIndexOf('.');
+        return dot < 0 ? path : path.substring(0, dot);
+    }
+
+    /** The folder with a track's own data: .properties in its folder; the root's for the inbox. */
+    public Path dataFolder(Track track) {
+        return track == inbox ? root.resolve(APP_FOLDER) : root.resolve(track.folder()).resolve(PROPERTIES);
+    }
+
+    /** The same by the track's id, as a deck knows its track; the root's for none. */
+    public static Path dataFolder(Path root, String trackId) {
+        if (trackId != null) {
+            try (Stream<Path> folders = Files.list(root)) {
+                for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
+                    // A broken track.yaml is only that folder's: the others are still looked at.
+                    if (trackId.equals(trackId(folder))) {
+                        return folder.resolve(PROPERTIES);
+                    }
+                }
+            } catch (IOException | UncheckedIOException unreadable) {
+                // the root's folder, below (a folder that goes away while listed comes unchecked)
+                Log.error("Track folders not read", unreadable);
+            }
+        }
+        return root.resolve(APP_FOLDER);
+    }
+
+    /**
+     * Every folder with data: the root's, then each track's. A track whose track.yaml cannot be
+     * read is left out with its decks, as the vault leaves it out: nothing of it is written.
+     */
+    public static List<Path> dataFolders(Path root) throws IOException {
+        List<Path> found = new ArrayList<>(List.of(root.resolve(APP_FOLDER)));
+        try (Stream<Path> folders = Files.list(root)) {
+            folders.filter(f -> trackId(f) != null).sorted().forEach(f -> found.add(f.resolve(PROPERTIES)));
+        }
+        return found;
+    }
+
+    private Path trackFile(Track track) {
+        return dataFolder(track).resolve(TRACK_FILE);
+    }
+
+    /** When the card or its note last changed, whichever is later; the start of time when neither is on disk. */
+    public java.time.Instant modified(Card card) {
+        java.time.Instant latest = java.time.Instant.EPOCH;
+        for (Path file : new Path[]{cardFiles.get(card.id()), card.notePath() == null ? null : notePath(card)}) {
+            try {
+                if (file != null && Files.exists(file)) {
+                    java.time.Instant when = Files.getLastModifiedTime(file).toInstant();
+                    latest = when.isAfter(latest) ? when : latest;
+                }
+            } catch (IOException unreadable) {
+                // a file that cannot be read counts as never changed
+            }
+        }
+        return latest;
+    }
+
+    private Path cardFile(Track track, String id) {
+        return dataFolder(track).resolve("cards").resolve(id + ".yaml");
+    }
+}
