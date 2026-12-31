@@ -45,7 +45,7 @@ public final class GitHubSource implements RepositorySource {
     }
 
     @Override
-    public RepositoryProperty.Repository fetch(String url) throws IOException {
+    public RepositoryProperty.Repository fetch(String url, LocalDate day) throws IOException {
         String[] repository = GitHub.repository(url).orElseThrow(() -> new IOException("Not a GitHub repository: " + url));
         String path = API + "/repos/" + repository[0] + "/" + repository[1];
         String repo = get(path, GitHubApi.JSON);
@@ -60,7 +60,7 @@ public final class GitHubSource implements RepositorySource {
             pulls = GitHub.totalCount(search);
         }
         try {
-            return GitHub.fromApi(url, repo, languages, commits, pulls, readme, LocalDate.now());
+            return GitHub.fromApi(url, repo, languages, commits, pulls, readme, day);
         } catch (RuntimeException e) {
             throw new IOException("Unexpected answer for " + url, e);
         }

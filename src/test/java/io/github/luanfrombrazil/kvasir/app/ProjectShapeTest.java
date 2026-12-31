@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,10 +128,10 @@ class ProjectShapeTest {
                   "committer": {"date": "2026-12-07T10:00:00Z"}}}]
                 """;
         var method = GitHub.class.getDeclaredMethod("fromApi", String.class, String.class, String.class, String.class,
-                int.class, String.class, java.time.LocalDate.class);
+                int.class, String.class, LocalDate.class);
         method.setAccessible(true);
         var found = (RepositoryProperty.Repository) method.invoke(null, "https://github.com/luanfrombrazil/kvasir",
-                repo, languages, commits, 1, "# Kvasir", java.time.LocalDate.of(2026, 12, 7));
+                repo, languages, commits, 1, "# Kvasir", LocalDate.of(2026, 12, 7));
         assertEquals("luanfrombrazil", found.owner());
         assertEquals(4, found.issues(), "the open issues count the pull requests too");
         assertEquals(1, found.pulls());
@@ -139,11 +140,11 @@ class ProjectShapeTest {
         assertEquals(List.of("Java", "CSS"), List.copyOf(found.languages().keySet()));
         assertEquals("2026-12-07", found.fetched());
 
-        RepositoryFetcher fetcher = new RepositoryFetcher(url -> found, Runnable::run);
-        assertEquals(Optional.of(found), fetcher.complete("https://github.com/luanfrombrazil/kvasir").get());
-        RepositoryFetcher offline = new RepositoryFetcher(url -> {
+        RepositoryFetcher fetcher = new RepositoryFetcher((url, day) -> found, Runnable::run);
+        assertEquals(Optional.of(found), fetcher.complete("https://github.com/luanfrombrazil/kvasir", LocalDate.of(2026, 12, 31)).get());
+        RepositoryFetcher offline = new RepositoryFetcher((url, day) -> {
             throw new IOException("offline");
         }, Runnable::run);
-        assertEquals(Optional.empty(), offline.complete("https://github.com/a/b").get());
+        assertEquals(Optional.empty(), offline.complete("https://github.com/a/b", LocalDate.of(2026, 12, 31)).get());
     }
 }

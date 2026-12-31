@@ -3,10 +3,14 @@ package io.github.luanfrombrazil.kvasir.app;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
+import io.github.luanfrombrazil.kvasir.project.GitHubSource;
+import io.github.luanfrombrazil.kvasir.project.RepositoryFetcher;
+import io.github.luanfrombrazil.kvasir.project.RepositorySource;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Os vídeos e os repositórios (5.3, 5.4): o que falta num link colado é buscado longe da janela e guardado no card; e os links que abrem fora. */
@@ -31,10 +35,10 @@ final class MediaController {
     }
 
     // Projetos: the repository's data is fetched away from the window and kept in the card, once a day.
-    private static io.github.luanfrombrazil.kvasir.project.RepositorySource repositorySource =
-            new io.github.luanfrombrazil.kvasir.project.GitHubSource();
-    private final io.github.luanfrombrazil.kvasir.project.RepositoryFetcher repositoryFetcher =
-            new io.github.luanfrombrazil.kvasir.project.RepositoryFetcher(repositorySource);
+    private static RepositorySource repositorySource =
+            new GitHubSource();
+    private final RepositoryFetcher repositoryFetcher =
+            new RepositoryFetcher(repositorySource);
 
     private void fetchAllRepositories(List<Card> cards) {
         for (Card card : CardTree.all(cards)) {
@@ -46,10 +50,11 @@ final class MediaController {
     void fetchRepository(Card card) {
         var repository = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class)
                 .map(io.github.luanfrombrazil.kvasir.property.RepositoryProperty::repository).orElse(null);
-        if (repository == null || CalendarSettings.today().toString().equals(repository.fetched())) {
+        LocalDate today = CalendarSettings.today();
+        if (!RepositoryFetcher.due(repository, today)) {
             return;
         }
-        repositoryFetcher.complete(repository.url()).thenAccept(found -> found.ifPresent(learned ->
+        repositoryFetcher.complete(repository.url(), today).thenAccept(found -> found.ifPresent(learned ->
                 javafx.application.Platform.runLater(() -> learnRepository(card, learned))));
     }
 

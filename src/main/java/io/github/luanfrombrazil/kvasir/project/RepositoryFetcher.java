@@ -3,6 +3,7 @@ package io.github.luanfrombrazil.kvasir.project;
 import io.github.luanfrombrazil.kvasir.property.RepositoryProperty;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -28,15 +29,26 @@ public final class RepositoryFetcher {
         this(source, command -> Thread.ofVirtual().start(command));
     }
 
-    /** The repository with its data, or empty when it could not be had now or is already being fetched. */
-    public CompletableFuture<Optional<RepositoryProperty.Repository>> complete(String url) {
+    /**
+     * Whether the repository's data is to be fetched: it has none, or none from today, the day of
+     * the app's calendar that is also the day the data fetched now is marked with.
+     */
+    public static boolean due(RepositoryProperty.Repository repository, LocalDate today) {
+        return repository != null && !today.toString().equals(repository.fetched());
+    }
+
+    /**
+     * The repository with its data, marked as fetched on that day, or empty when it could not be
+     * had now or is already being fetched.
+     */
+    public CompletableFuture<Optional<RepositoryProperty.Repository>> complete(String url, LocalDate day) {
         if (!pending.add(url)) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
         CompletableFuture<Optional<RepositoryProperty.Repository>> result = new CompletableFuture<>();
         background.execute(() -> {
             try {
-                result.complete(Optional.of(source.fetch(url)));
+                result.complete(Optional.of(source.fetch(url, day)));
             } catch (IOException | RuntimeException e) {
                 result.complete(Optional.empty());
             } finally {

@@ -6,6 +6,7 @@ import io.github.luanfrombrazil.kvasir.project.GitHubSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import java.time.LocalDate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -49,7 +50,7 @@ class PenteOnlineTest {
         for (String repo : List.of("https://github.com/torvalds/linux", "github.com/openjdk/jfx", "openjdk/jfx",
                 "https://github.com/naoexiste-xyz/naoexiste-abc", "https://gitlab.com/x/y")) {
             try {
-                var r = github.fetch(repo);
+                var r = github.fetch(repo, LocalDate.now());
                 report.add(String.format("repositório %s -> %s/%s, %d estrelas, ramo %s, commit '%s', readme %d caracteres", repo,
                         r.owner(), r.name(), r.stars(), r.branch(), r.commitMessage() == null ? null
                                 : r.commitMessage().lines().findFirst().orElse(""), r.readme() == null ? 0 : r.readme().length()));
