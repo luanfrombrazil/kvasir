@@ -47,21 +47,36 @@ final class OutsideChanges implements AutoCloseable {
         // track is read again; the vault's own writes, seen here too, change nothing.
         Set<Track> tracks = new LinkedHashSet<>();
         boolean others = false;
+        boolean newTracks = false;
         for (Path file : files) {
             var track = vault.trackOfProperties(file);
-            if (track.isEmpty()) {
+            if (track.isPresent()) {
+                if (file.getFileName().toString().endsWith(".yaml") && vault.changedOutside(file)) {
+                    tracks.add(track.get());
+                }
+            } else if (isTrackFile(file)) {
+                // A track the vault does not have: brought by a pull, or fixed after a sync left it broken.
+                newTracks |= vault.changedOutside(file);
+            } else {
                 others |= !inProperties(file);
-            } else if (file.getFileName().toString().endsWith(".yaml") && vault.changedOutside(file)) {
-                tracks.add(track.get());
             }
         }
         for (Track track : tracks) {
             main.reloadTrackFromDisk(track.id());
         }
+        if (newTracks) {
+            main.readNewTracksFromDisk();
+        }
         if (others) {
             main.redrawAfterOutsideChange();
         }
         main.notes.changedOutside(files);
+    }
+
+    private static boolean isTrackFile(Path file) {
+        Path folder = file.getParent();
+        return file.getFileName().toString().equals(Vault.TRACK_FILE) && folder != null
+                && folder.getFileName().toString().equals(Vault.PROPERTIES);
     }
 
     private static boolean inProperties(Path file) {

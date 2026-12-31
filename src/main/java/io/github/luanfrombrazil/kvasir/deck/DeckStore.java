@@ -53,7 +53,9 @@ public final class DeckStore {
                 for (Path file : found.stream().sorted().toList()) {
                     try {
                         Map<String, Object> data = YamlFiles.read(file);
-                        if (data == null) {
+                        if (data.isEmpty()) {
+                            // Empty, as a sync half done leaves it: no deck, and nothing is written over it.
+                            Log.warn("Baralho vazio não lido: " + file);
                             continue;
                         }
                         Deck deck = Deck.fromData(data);

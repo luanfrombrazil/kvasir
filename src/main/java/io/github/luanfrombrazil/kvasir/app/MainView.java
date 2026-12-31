@@ -1476,6 +1476,12 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         afterDownload(trackId);
     }
 
+    /** A track the vault did not have appeared on disk, or one left out can be read now: brought in. */
+    void readNewTracksFromDisk() {
+        Log.info("Trilhas novas lidas depois de mudar fora do app");
+        afterDownload(null);
+    }
+
     /** Notes or folders changed outside: the open level is drawn again, unless a note covers it. */
     void redrawAfterOutsideChange() {
         if (editor != null && noteEditor == null) {

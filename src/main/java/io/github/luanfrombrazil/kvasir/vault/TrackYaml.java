@@ -98,12 +98,25 @@ final class TrackYaml {
         return data;
     }
 
-    @SuppressWarnings("unchecked")
     /**
      * The track of its file. The shape each type of before D-117 gave its cards goes into
      * "legacyShapes", by "track/type", for the cards to take it once.
      */
-    static Track track(Map<String, Object> data, Map<String, CardShape> legacyShapes) {
+    static Track track(Map<String, Object> data, Map<String, CardShape> legacyShapes) throws IOException {
+        if (!(data.get("id") instanceof String)) {
+            // An empty file is no track: it would be written back with no id.
+            throw new IOException("A trilha não tem id");
+        }
+        try {
+            return readTrack(data, legacyShapes);
+        } catch (ClassCastException | IndexOutOfBoundsException | IllegalArgumentException | NullPointerException wrong) {
+            // Cut in the middle by a sync, or written by hand: that track is left out, not the vault.
+            throw new IOException("Trilha fora do formato: " + wrong.getMessage(), wrong);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Track readTrack(Map<String, Object> data, Map<String, CardShape> legacyShapes) {
         Track track = new Track((String) data.get("id"), (String) data.get("name"),
                 (String) data.get("color"), (String) data.get("folder"));
         if (data.get("preamble") instanceof String preamble) {

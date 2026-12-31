@@ -57,4 +57,46 @@ class OutsideChangeTest {
             done.get(30, TimeUnit.SECONDS);
         }
     }
+
+    @Test
+    void aTrackLeftOutComesInOnceItsFileIsWhole() throws Exception {
+        Path file;
+        String whole;
+        try (Vault vault = Vault.open(root)) {
+            vault.createTrack("Cálculo");
+            Track physics = vault.createTrack("Física");
+            vault.createCard(physics, null, "Cinemática");
+            file = root.resolve(physics.folder()).resolve(".properties/track.yaml");
+            whole = Files.readString(file);
+        }
+        // A sync had written only part of it when the vault opened.
+        Files.writeString(file, "");
+        try (Vault vault = Vault.open(root)) {
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            CompletableFuture<Void> done = new CompletableFuture<>();
+            Platform.runLater(() -> {
+                try {
+                    MainView view = new MainView(vault);
+                    new Scene(view, 1200, 800);
+                    assertEquals(1, vault.tracks().size());
+                    Files.writeString(file, whole);
+                    view.outside.seen(file);
+                    view.outside.apply();
+                    assertEquals(2, vault.tracks().size(), "the track whose file is whole now did not come in");
+                    assertEquals("Cinemática", vault.tracks().get(1).cards().getFirst().title());
+                    view.close();
+                    done.complete(null);
+                } catch (Throwable e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            done.get(30, TimeUnit.SECONDS);
+        }
+    }
 }

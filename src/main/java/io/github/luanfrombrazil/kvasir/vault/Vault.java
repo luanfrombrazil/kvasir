@@ -42,7 +42,7 @@ public final class Vault implements AutoCloseable {
     static final String APP_FOLDER = ".kvasir";
     /** The hidden folder in each track's folder with the track, its cards and its decks. */
     public static final String PROPERTIES = ".properties";
-    private static final String TRACK_FILE = "track.yaml";
+    public static final String TRACK_FILE = "track.yaml";
     private static final String BIB_FILE = "track.bib";
     private static final String SETTINGS_FILE = "settings.yaml";
 
@@ -802,17 +802,29 @@ public final class Vault implements AutoCloseable {
         // Each track's folder with its .properties.
         try (Stream<Path> folders = Files.list(root)) {
             for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
-                if (Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
-                    Track track = readTrackFolder(folder, read);
-                    tracks.add(track);
-                    byId.put(track.id(), track);
+                Path file = folder.resolve(PROPERTIES).resolve(TRACK_FILE);
+                if (Files.isRegularFile(file)) {
+                    try {
+                        Track track = readTrackFolder(folder, read);
+                        tracks.add(track);
+                        byId.put(track.id(), track);
+                    } catch (IOException e) {
+                        // Empty or broken (a sync half done, conflict marks): left out, never written over.
+                        leftOut(file, e);
+                    }
                 }
             }
         }
         // Before version 2, every track and card was in the root's .kvasir; and the inbox still is.
         List<Track> legacy = new ArrayList<>();
         for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("tracks"))) {
-            Track track = TrackYaml.track(YamlFiles.read(file), legacyTypeShapes);
+            Track track;
+            try {
+                track = TrackYaml.track(YamlFiles.read(file), legacyTypeShapes);
+            } catch (IOException e) {
+                leftOut(file, e);
+                continue;
+            }
             if (byId.containsKey(track.id())) {
                 continue;
             }
@@ -851,8 +863,7 @@ public final class Vault implements AutoCloseable {
             try {
                 read = TrackYaml.card(card);
             } catch (IOException e) {
-                unreadable.add(root.relativize(file).toString().replace('\\', '/'));
-                Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
+                leftOut(file, e);
                 broken(file);
                 return;
             }
@@ -1002,7 +1013,13 @@ public final class Vault implements AutoCloseable {
                     continue;
                 }
                 CardsRead read = new CardsRead();
-                Track track = readTrackFolder(folder, read);
+                Track track;
+                try {
+                    track = readTrackFolder(folder, read);
+                } catch (IOException e) {
+                    leftOut(folder.resolve(PROPERTIES).resolve(TRACK_FILE), e);
+                    continue;
+                }
                 read.place(trackId -> track);
                 tracks.add(track);
                 added.add(track);
@@ -1090,6 +1107,12 @@ public final class Vault implements AutoCloseable {
         return List.copyOf(unreadable);
     }
 
+    /** A file that could not be read: listed, and left as it is. */
+    private void leftOut(Path file, IOException e) {
+        unreadable.add(root.relativize(file).toString().replace('\\', '/'));
+        Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
+    }
+
     /** One card or element: a broken file leaves that one out, never the whole vault (it is not written over). */
     private Map<String, Object> readOrSkip(Path file) {
         try {
@@ -1099,8 +1122,7 @@ public final class Vault implements AutoCloseable {
             }
             return data;
         } catch (IOException e) {
-            unreadable.add(root.relativize(file).toString().replace('\\', '/'));
-            Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
+            leftOut(file, e);
             return null;
         }
     }
@@ -1146,9 +1168,9 @@ public final class Vault implements AutoCloseable {
         if (trackId != null) {
             try (Stream<Path> folders = Files.list(root)) {
                 for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
-                    Path file = folder.resolve(PROPERTIES).resolve(TRACK_FILE);
-                    if (Files.isRegularFile(file) && trackId.equals(YamlFiles.read(file).get("id"))) {
-                        return file.getParent();
+                    // A broken track.yaml is only that folder's: the others are still looked at.
+                    if (trackId.equals(trackId(folder))) {
+                        return folder.resolve(PROPERTIES);
                     }
                 }
             } catch (IOException | UncheckedIOException unreadable) {
@@ -1159,12 +1181,14 @@ public final class Vault implements AutoCloseable {
         return root.resolve(APP_FOLDER);
     }
 
-    /** Every folder with data: the root's, then each track's. */
+    /**
+     * Every folder with data: the root's, then each track's. A track whose track.yaml cannot be
+     * read is left out with its decks, as the vault leaves it out: nothing of it is written.
+     */
     public static List<Path> dataFolders(Path root) throws IOException {
         List<Path> found = new ArrayList<>(List.of(root.resolve(APP_FOLDER)));
         try (Stream<Path> folders = Files.list(root)) {
-            folders.filter(f -> Files.isRegularFile(f.resolve(PROPERTIES).resolve(TRACK_FILE))).sorted()
-                    .forEach(f -> found.add(f.resolve(PROPERTIES)));
+            folders.filter(f -> trackId(f) != null).sorted().forEach(f -> found.add(f.resolve(PROPERTIES)));
         }
         return found;
     }
