@@ -73,6 +73,8 @@ final class DayBridge {
     private final NoticeBoard board = new NoticeBoard();
     private final NoticeQueue queue;
     private final List<Reminder> reminders = new ArrayList<>();
+    /** The reminders written wrong by hand: written back as they are. */
+    private final List<Object> unreadable;
     private Desk desk = Desk.NONE;
     private CaptureBox capture;
 
@@ -80,7 +82,9 @@ final class DayBridge {
         this.vault = vault;
         this.host = host;
         Map<String, Object> saved = vault.readData(REMINDERS);
-        reminders.addAll(Reminder.listFrom(saved.get("reminders")));
+        Reminder.Read read = Reminder.read(saved.get("reminders"));
+        reminders.addAll(read.reminders());
+        unreadable = read.unreadable();
         queue = new NoticeQueue(this::due,
                 saved.get("checked") instanceof String checked ? LocalDateTime.parse(checked) : null,
                 kept(saved.get("held"), false), kept(saved.get("postponed"), true), now);
@@ -186,7 +190,9 @@ final class DayBridge {
         data.put("checked", queue.checked().toString());
         data.put("held", queue.heldNotices().stream().map(Due::toData).toList());
         data.put("postponed", queue.postponedNotices().stream().map(Due::toData).toList());
-        data.put("reminders", reminders.stream().map(Reminder::toData).toList());
+        List<Object> all = new ArrayList<>(reminders.stream().map(Reminder::toData).toList());
+        all.addAll(unreadable);
+        data.put("reminders", all);
         try {
             vault.saveData(REMINDERS, data);
         } catch (IOException e) {
