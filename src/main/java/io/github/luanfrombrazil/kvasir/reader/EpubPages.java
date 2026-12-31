@@ -326,14 +326,14 @@ final class EpubPages implements Pages {
         int loadedTo = loadedFrom + chapterStarts.size() - 1;
         adjusting = true;
         try {
-            if (content - (y + view) < view * 2 && loadedTo + 1 < chapters.size()) {
+            if (content - (y + view) < margin(view) && loadedTo + 1 < chapters.size()) {
                 scrollBox.getChildren().addAll(scrollChapter(loadedTo + 1));
                 scrollFlowsChanged();
                 layOutScroll();
                 setScrollY(y);
                 trimScroll(true);
                 queueExtend();
-            } else if (y < view * 2 && loadedFrom > 0) {
+            } else if (y < margin(view) && loadedFrom > 0) {
                 double before = chapterStarts.getFirst().getBoundsInParent().getMinY();
                 loadedFrom--;
                 scrollBox.getChildren().addAll(0, scrollChapter(loadedFrom));
@@ -349,15 +349,28 @@ final class EpubPages implements Pages {
         }
     }
 
-    /** Drops the chapter farthest from the one read when more than {@link #SCROLL_KEEP} are set. */
+    /** How much text the scroll keeps set beyond the screen on each side: nearer than that, a chapter comes in. */
+    private static double margin(double view) {
+        return view * 2;
+    }
+
+    /**
+     * Drops the chapter farthest from the one read when more than {@link #SCROLL_KEEP} are set, unless
+     * what stays on that side would be less than the margin: it would come in again at once, and short
+     * chapters would go in and out without end.
+     */
     private void trimScroll(boolean grewBelow) {
         if (chapterStarts.size() <= SCROLL_KEEP) {
             return;
         }
+        double y = scrollY();
+        double view = scroll.getViewportBounds().getHeight();
         if (grewBelow) {
-            double y = scrollY();
             double height = chapterStarts.get(1).getBoundsInParent().getMinY()
                     - chapterStarts.getFirst().getBoundsInParent().getMinY();
+            if (y - height < margin(view)) {
+                return;
+            }
             scrollBox.getChildren().remove(0, 2);
             chapterStarts.removeFirst();
             loadedFrom++;
@@ -365,6 +378,11 @@ final class EpubPages implements Pages {
             layOutScroll();
             setScrollY(y - height);
         } else {
+            double content = scroll.getContent().getLayoutBounds().getHeight();
+            double last = chapterEnd(chapterStarts.size() - 1) - chapterStarts.getLast().getBoundsInParent().getMinY();
+            if (content - last - (y + view) < margin(view)) {
+                return;
+            }
             int size = scrollBox.getChildren().size();
             scrollBox.getChildren().remove(size - 2, size);
             chapterStarts.removeLast();
