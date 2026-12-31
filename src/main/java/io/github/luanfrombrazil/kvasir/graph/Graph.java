@@ -21,6 +21,7 @@ public final class Graph {
     private final Map<String, Node> nodes = new LinkedHashMap<>();
     private final List<Edge> connections;
     private final List<Edge> links;
+    private final List<Edge> looseLinks;
     private final Map<String, List<String>> dependencies = new HashMap<>();
     private final Map<String, List<String>> dependents = new HashMap<>();
     private final Map<String, Integer> layers = new HashMap<>();
@@ -43,7 +44,13 @@ public final class Graph {
             require(a.source());
             require(a.target());
         });
+        looseLinks = this.links.stream().filter(a -> !joined(a.source(), a.target())).toList();
         computeLayers();
+    }
+
+    /** Whether a connection goes from one to the other, either way. */
+    private boolean joined(String one, String other) {
+        return dependencies.get(other).contains(one) || dependencies.get(one).contains(other);
     }
 
     private void require(String id) {
@@ -99,6 +106,14 @@ public final class Graph {
 
     public List<Edge> links() {
         return links;
+    }
+
+    /**
+     * The links of two nodes that no connection joins. Between two that a connection joins, its
+     * arrow is what is drawn: their link would only lie over it.
+     */
+    public List<Edge> looseLinks() {
+        return looseLinks;
     }
 
     public List<String> dependenciesOf(String id) {

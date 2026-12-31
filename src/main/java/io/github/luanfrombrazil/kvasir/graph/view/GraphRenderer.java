@@ -428,7 +428,7 @@ public final class GraphRenderer {
             }
         }
         if (t.showLinks) {
-            for (Edge link : t.graph.links()) {
+            for (Edge link : t.graph.looseLinks()) {
                 String other = link.source().equals(t.focus) ? link.target()
                         : link.target().equals(t.focus) ? link.source() : null;
                 GraphView.Visual position = other == null ? null : t.visuals.get(other);
@@ -765,7 +765,7 @@ public final class GraphRenderer {
         if (found != null) {
             return found;
         }
-        for (Edge a : t.graph.links()) {
+        for (Edge a : t.graph.looseLinks()) {
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
             if (linkShown(t, c, o, d, t.getWidth(), t.getHeight())) {
@@ -996,12 +996,15 @@ public final class GraphRenderer {
         }
     }
 
-    /** Only links with both ends on screen: the ones leading off screen would just cross the view. */
+    /**
+     * Only links with both ends on screen: the ones leading off screen would just cross the view. A link
+     * of two cards an arrow joins is not drawn: the arrow is.
+     */
     private void drawLinks(GraphView t, GraphicsContext g, Camera c, double width, double height) {
         g.setStroke(Palette.LINK);
         g.setLineWidth(1.4);
         g.setLineDashes(6, 6);
-        for (Edge a : t.graph.links()) {
+        for (Edge a : t.graph.looseLinks()) {
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
             // A link between two cards on the screen is a dashed line, the focused card's too; a chip

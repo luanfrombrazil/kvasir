@@ -4,7 +4,8 @@ package io.github.luanfrombrazil.kvasir.graph.view.camera;
 public final class Camera {
 
     public static final double MIN_SCALE = 0.0005;
-    public static final double MAX_SCALE = 2.5;
+    /** The closest zoom: a card about 250 pixels wide, as near as one is read at its best. */
+    public static final double MAX_SCALE = 1.13;
     private static final double SPEED = 14;
     private static final double CLOSE_ENOUGH = 0.05;
 

@@ -9,7 +9,12 @@ public final class TwoLevelGrid {
 
     public static final double LINE_WIDTH = 1.2;
 
-    private static final double WORLD_STEP = 230;
+    /**
+     * The step of the larger squares on the screen at the closest zoom, before it is cut into the
+     * levels: there they are 115 pixels, with the smaller ones faint inside them.
+     */
+    private static final double STEP_AT_CLOSEST = 575;
+    private static final double WORLD_STEP = STEP_AT_CLOSEST / Camera.MAX_SCALE;
     private static final double MIN_SCREEN_STEP = 15;
     private static final double OPACITY = 0.2;
 

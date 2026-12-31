@@ -3,12 +3,44 @@ package io.github.luanfrombrazil.kvasir.graph.view;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.ZoomLevel;
 import io.github.luanfrombrazil.kvasir.graph.view.camera.Camera;
 import io.github.luanfrombrazil.kvasir.graph.Node;
+import io.github.luanfrombrazil.kvasir.graph.view.backdrop.common.TwoLevelGrid;
+import javafx.application.Platform;
+import javafx.scene.canvas.Canvas;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CameraAndZoomTest {
+
+    @Test
+    void zoomedAllTheWayInACardIsReadAtItsBestAndTheGridHasItsLargeSquares() throws Exception {
+        Camera camera = new Camera();
+        camera.zoomAtCursor(0, 0, 1000);
+        camera.jumpToTarget();
+        assertEquals(249, Node.WIDTH * camera.scale(), 2, "the width of a card at the closest zoom");
+        try {
+            Platform.startup(() -> {
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            // started by another test
+        }
+        CompletableFuture<List<Double>> drawn = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            List<Double> steps = new ArrayList<>();
+            TwoLevelGrid.draw(new Canvas(10, 10).getGraphicsContext2D(), camera, (step, x0, y0) -> steps.add(step));
+            drawn.complete(steps);
+        });
+        // The smaller squares, faint, and the larger ones, as the closest zoom showed them before.
+        List<Double> steps = drawn.get(30, TimeUnit.SECONDS);
+        assertEquals(23, steps.get(0), 0.5);
+        assertEquals(115, steps.get(1), 0.5);
+    }
 
     @Test
     void aStoppedCameraStaysWhereItIs() {
