@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -44,9 +45,14 @@ final class PdfPages implements Pages {
     /** For pages shown bigger than they are drawn at {@link #DPI}. */
     private static final float SHARP_DPI = 216;
     private static final double GAP = 24;
+    /** How long closing waits for the page being drawn, in seconds. */
+    private static final int CLOSING = 5;
 
+    /** Read only by the painter: PDFBox is not made to be read by two threads at once. */
     private final PDDocument document;
     private final PDFRenderer renderer;
+    /** What the screen needs of each page, read when the file opens, so it never reads the document. */
+    private final List<Shape> shapes;
     private final int count;
     private final List<Place> outline = new ArrayList<>();
     private final StackPane root = new StackPane();
@@ -153,15 +159,37 @@ final class PdfPages implements Pages {
         onSelect = listener;
     }
 
+    /**
+     * A page as the screen lays it out.
+     *
+     * @param ratio   its height over its width, turned by its rotation
+     * @param longest the longest side of its crop box, in points
+     */
+    record Shape(double ratio, double longest) {
+    }
+
+    /** The shape of each page, read once: the document is read by the painter afterwards. */
+    static List<Shape> shapes(PDDocument document) {
+        List<Shape> shapes = new ArrayList<>();
+        // By index, as the painter draws them, and not by walking the tree, which a broken file counts otherwise.
+        for (int i = 0; i < document.getNumberOfPages(); i++) {
+            PDPage each = document.getPage(i);
+            var box = each.getCropBox();
+            shapes.add(new Shape(ratio(each), Math.max(1, Math.max(box.getWidth(), box.getHeight()))));
+        }
+        return List.copyOf(shapes);
+    }
+
     PdfPages(Path file) throws IOException {
+        // All the document is read here, before the painter starts: then only by it.
         document = Loader.loadPDF(file.toFile());
         renderer = new PDFRenderer(document);
-        count = Math.max(1, document.getNumberOfPages());
+        shapes = shapes(document);
+        count = Math.max(1, shapes.size());
         if (document.getDocumentCatalog().getDocumentOutline() != null) {
             readOutline(document.getDocumentCatalog().getDocumentOutline(), 0);
         }
-        PDPage first = document.getPage(0);
-        slides = ratio(first) < 1 / 1.15;
+        slides = !shapes.isEmpty() && shapes.getFirst().ratio() < 1 / 1.15;
         spread.setAlignment(Pos.CENTER);
         spread.setMinWidth(0);
         root.setMinWidth(0);
@@ -241,7 +269,7 @@ final class PdfPages implements Pages {
     }
 
     private double shape(int index) {
-        double ratio = ratio(document.getPage(index));
+        double ratio = index < shapes.size() ? shapes.get(index).ratio() : Math.sqrt(2);
         return view.turns() % 2 == 0 ? ratio : 1 / ratio;
     }
 
@@ -269,9 +297,9 @@ final class PdfPages implements Pages {
 
     /** Pages shown much bigger than they were drawn are drawn again, with more dots. */
     private void chooseDpi(int index, double[] size) {
-        var box = document.getPage(index).getCropBox();
+        double points = index < shapes.size() ? shapes.get(index).longest() : 842;
         double longest = Math.max(size[0], size[1]) * javafx.stage.Screen.getPrimary().getOutputScaleX();
-        dpi = longest / Math.max(1, Math.max(box.getWidth(), box.getHeight())) * 72 > DPI * 1.05 ? SHARP_DPI : DPI;
+        dpi = longest / points * 72 > DPI * 1.05 ? SHARP_DPI : DPI;
     }
 
     /**
@@ -516,12 +544,18 @@ final class PdfPages implements Pages {
         }
         VBox notes = new VBox(10);
         notes.getStyleClass().add("presenter-notes");
-        for (String note : notes(page)) {
-            javafx.scene.control.Label label = new javafx.scene.control.Label(note);
-            label.setWrapText(true);
-            label.getStyleClass().add("presenter-note");
-            notes.getChildren().add(label);
-        }
+        int shownPage = page;
+        painter.submit(() -> {
+            List<String> read = notes(shownPage);
+            Platform.runLater(() -> {
+                for (String note : read) {
+                    javafx.scene.control.Label label = new javafx.scene.control.Label(note);
+                    label.setWrapText(true);
+                    label.getStyleClass().add("presenter-note");
+                    notes.getChildren().add(label);
+                }
+            });
+        });
         ScrollPane notesScroll = new ScrollPane(notes);
         notesScroll.setFitToWidth(true);
         notesScroll.getStyleClass().add("reader-scroll");
@@ -543,7 +577,7 @@ final class PdfPages implements Pages {
         return sheet;
     }
 
-    /** The comments left on the page: the text of its annotations. */
+    /** The comments left on the page: the text of its annotations. Only on the painter. */
     private List<String> notes(int index) {
         List<String> notes = new ArrayList<>();
         try {
@@ -813,7 +847,7 @@ final class PdfPages implements Pages {
             {
                 try {
                     PDFTextStripper stripper = new PDFTextStripper();
-                    for (int i = 0; i < count && places.size() < 100; i++) {
+                    for (int i = 0; i < count && places.size() < 100 && !Thread.currentThread().isInterrupted(); i++) {
                         stripper.setStartPage(i + 1);
                         stripper.setEndPage(i + 1);
                         String body = stripper.getText(document).replaceAll("\\s+", " ");
@@ -853,7 +887,14 @@ final class PdfPages implements Pages {
 
     @Override
     public void close() {
+        // What waits in line is dropped and a search stops; the page being drawn ends before the file
+        // closes, so that the file is free when the tab is. One that takes longer is closed under it.
         painter.shutdownNow();
+        try {
+            painter.awaitTermination(CLOSING, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
         try {
             document.close();
         } catch (IOException ignored) {
