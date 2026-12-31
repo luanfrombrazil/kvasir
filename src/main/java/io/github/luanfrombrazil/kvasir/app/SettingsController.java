@@ -219,10 +219,37 @@ final class SettingsController {
             main.explorerPane.rebuildExplorer();
             main.saveSettings();
         });
-        return new VBox(14, new VBox(0, SettingsPages.row("Pasta do acervo", root),
+        VBox page = new VBox(14, new VBox(0, SettingsPages.row("Pasta do acervo", root),
                 SettingsPages.row("Ao adicionar arquivos", drop),
-                SettingsPages.row("Cards internos no explorador", inner)),
-                SettingsPages.heading("Exibição"), modulesList());
+                SettingsPages.row("Cards internos no explorador", inner)));
+        if (main.updates != null) {
+            page.getChildren().addAll(SettingsPages.heading("Atualização"), updateRows(main.updates));
+        }
+        page.getChildren().addAll(SettingsPages.heading("Exibição"), modulesList());
+        return page;
+    }
+
+    /** The version running and the latest on GitHub, with Atualizar when it is newer: for whoever missed the notice. */
+    private static Node updateRows(UpdateNotice updates) {
+        Label running = new Label(updates.running().toString());
+        running.getStyleClass().add("settings-path");
+        Label latest = new Label("Verificando…");
+        latest.getStyleClass().add("settings-path");
+        Button install = new Button("Atualizar");
+        install.setVisible(false);
+        install.setManaged(false);
+        updates.latest(found -> found.ifPresentOrElse(release -> {
+            latest.setText(release.version().toString());
+            install.setVisible(true);
+            install.setManaged(true);
+            install.setOnAction(e -> {
+                install.setDisable(true);
+                updates.download(release);
+            });
+        }, () -> latest.setText(running.getText())), failed -> latest.setText("Sem conexão"));
+        HBox newest = new HBox(10, latest, install);
+        newest.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return new VBox(0, SettingsPages.row("Versão instalada", running), SettingsPages.row("Versão mais recente", newest));
     }
 
     private io.github.luanfrombrazil.kvasir.versions.VaultVersions versions() {

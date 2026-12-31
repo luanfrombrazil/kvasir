@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.luanfrombrazil.kvasir.github.GitHubApi;
 import io.github.luanfrombrazil.kvasir.ui.Hands;
 import io.github.luanfrombrazil.kvasir.ui.Themes;
 import io.github.luanfrombrazil.kvasir.update.AppUpdate;
@@ -56,7 +55,7 @@ class UpdateNoticeScreenTest {
         Release release = new Release(Version.of("v0.2").orElseThrow(), "Kvasir-0.2.exe",
                 "http://127.0.0.1:" + server.getAddress().getPort() + "/Kvasir-0.2.exe");
         AppUpdate update = new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(downloads),
-                new Releases(new GitHubApi(() -> null)));
+                new Releases(() -> "{}"));
         AtomicReference<List<String>> ran = new AtomicReference<>();
         try (Vault vault = Vault.open(Files.createDirectories(root.resolve("acervo")))) {
             MainView[] view = new MainView[1];
@@ -80,6 +79,39 @@ class UpdateNoticeScreenTest {
         } finally {
             Themes.setFlashWarning(warned);
             server.stop(0);
+        }
+    }
+
+    @Test
+    void geralShowsBothVersionsAndAtualizar() throws Exception {
+        String answer = """
+                {"tag_name": "v0.2", "assets": [{"name": "Kvasir-0.2.exe", "browser_download_url": "http://127.0.0.1:9/Kvasir-0.2.exe"}]}""";
+        boolean warned = Themes.flashWarning();
+        AppUpdate update = new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(root),
+                new Releases(() -> answer));
+        AtomicReference<List<String>> ran = new AtomicReference<>();
+        try (Vault vault = Vault.open(Files.createDirectories(root.resolve("acervo")))) {
+            MainView[] view = new MainView[1];
+            Hands.play(() -> {
+                Themes.setFlashWarning(false);
+                view[0] = new MainView(vault);
+                return view[0];
+            }, 1200, 800, CSS, hands -> {
+                hands.then(() -> {
+                    view[0].useUpdates(new UpdateNotice(update, view[0].day(), ran::set));
+                    view[0].openSettings(SettingsWindow.GENERAL, null);
+                });
+                hands.pause(40);
+                hands.check(() -> hands.shows("Versão instalada") && hands.shows("0.1") && hands.shows("0.2"),
+                        () -> "Geral does not show both versions");
+                hands.check(() -> hands.shows("Atualizar"), () -> "Geral does not offer Atualizar");
+                hands.capture("atualizacao-configuracoes.png");
+                hands.then(() -> view[0].settingsWindow().hide());
+                hands.then(() -> view[0].attempt(view[0]::close));
+            });
+            assertEquals(null, ran.get());
+        } finally {
+            Themes.setFlashWarning(warned);
         }
     }
 

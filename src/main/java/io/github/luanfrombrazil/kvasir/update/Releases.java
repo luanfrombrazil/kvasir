@@ -13,15 +13,26 @@ public final class Releases {
 
     static final String LATEST = "/repos/luanfrombrazil/kvasir/releases/latest";
 
-    private final GitHubApi api;
+    /** The answer of GitHub about the latest Release. */
+    public interface Source {
+        String latest() throws IOException;
+    }
 
-    public Releases(GitHubApi api) {
-        this.api = api;
+    private final Source source;
+
+    public Releases(Source source) {
+        this.source = source;
+    }
+
+    /** The Releases of luanfrombrazil/kvasir, public, so asked without a token. */
+    public static Releases ofGitHub() {
+        GitHubApi api = new GitHubApi(() -> null);
+        return new Releases(() -> api.get(LATEST, GitHubApi.JSON));
     }
 
     /** The latest Release, when it is newer than the running version and has a file that fits. */
     public Optional<Release> newerThan(Version running, Installation installation) throws IOException {
-        return newerThan(api.get(LATEST, GitHubApi.JSON), running, installation);
+        return newerThan(source.latest(), running, installation);
     }
 
     /** The same, from the answer of the API. */
