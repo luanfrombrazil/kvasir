@@ -1,10 +1,12 @@
 package io.github.luanfrombrazil.kvasir.calendar;
 
 import io.github.luanfrombrazil.kvasir.ui.Fonts;
+import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
@@ -109,6 +111,21 @@ class WeekAllDayTest {
                 calendar.setMode(CalendarView.Mode.DAY);
                 layout(calendar);
                 assertEquals(1, calendar.lookupAll(".calendar-now-line").size());
+                // In the accent of the theme, and gone once Linha da hora atual is off.
+                Region line = (Region) calendar.lookup(".calendar-now-line");
+                assertEquals(Palette.ACCENT, line.getBackground().getFills().getFirst().getFill());
+                CalendarSettings before = CalendarSettings.current();
+                try {
+                    CalendarSettings.set(before.withNowLine(false));
+                    calendar.refresh();
+                    layout(calendar);
+                    assertEquals(0, calendar.lookupAll(".calendar-now-line").size(), "day");
+                    calendar.setMode(CalendarView.Mode.WEEK);
+                    layout(calendar);
+                    assertEquals(0, calendar.lookupAll(".calendar-now-line").size(), "week");
+                } finally {
+                    CalendarSettings.set(before);
+                }
                 done.complete(null);
             } catch (Throwable e) {
                 done.completeExceptionally(e);

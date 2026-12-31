@@ -730,7 +730,7 @@ public final class CalendarView extends BorderPane {
             ofDay.stream().filter(e -> e.time() != null).forEach(e -> blocks.add(e, block(e, blocks)));
             createOnHours(slots, blocks, day);
             javafx.scene.layout.StackPane dayColumn = new javafx.scene.layout.StackPane(slots, blocks);
-            if (day.equals(nowDay)) {
+            if (day.equals(nowDay) && settings().nowLine()) {
                 NowLine now = new NowLine();
                 nowLines.add(now);
                 dayColumn.getChildren().add(now);

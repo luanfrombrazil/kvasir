@@ -25,17 +25,18 @@ import java.util.Map;
  * @param weekNumbers     whether the number of the week is shown
  * @param showDone        whether the dates of the cards done are shown
  * @param overlap         two dates at the same time: {@link #ALLOW}, {@link #HIGHLIGHT} or {@link #REFUSE}
+ * @param nowLine         whether a line marks the time now on today's hours, in the Dia and Semana views
  */
 public record CalendarSettings(DayOfWeek firstDay, boolean weekends, int workStart, int workEnd, int eventMinutes,
                                boolean clock24, String zone, int reminderMinutes, boolean weekNumbers,
-                               boolean showDone, String overlap) {
+                               boolean showDone, String overlap, boolean nowLine) {
 
     public static final String ALLOW = "allow";
     public static final String HIGHLIGHT = "highlight";
     public static final String REFUSE = "refuse";
 
     public static final CalendarSettings DEFAULT = new CalendarSettings(DayOfWeek.SUNDAY, true, 8, 18, 60, true, "",
-            -1, false, true, ALLOW);
+            -1, false, true, ALLOW, true);
 
     private static volatile CalendarSettings current = DEFAULT;
 
@@ -124,37 +125,42 @@ public record CalendarSettings(DayOfWeek firstDay, boolean weekends, int workSta
 
     public CalendarSettings withWeek(DayOfWeek first, boolean withWeekends) {
         return new CalendarSettings(first, withWeekends, workStart, workEnd, eventMinutes, clock24, zone,
-                reminderMinutes, weekNumbers, showDone, overlap);
+                reminderMinutes, weekNumbers, showDone, overlap, nowLine);
     }
 
     public CalendarSettings withWorkHours(int start, int end) {
         return new CalendarSettings(firstDay, weekends, start, end, eventMinutes, clock24, zone, reminderMinutes,
-                weekNumbers, showDone, overlap);
+                weekNumbers, showDone, overlap, nowLine);
     }
 
     public CalendarSettings withEventMinutes(int minutes) {
         return new CalendarSettings(firstDay, weekends, workStart, workEnd, minutes, clock24, zone, reminderMinutes,
-                weekNumbers, showDone, overlap);
+                weekNumbers, showDone, overlap, nowLine);
     }
 
     public CalendarSettings withClock(boolean is24, String newZone) {
         return new CalendarSettings(firstDay, weekends, workStart, workEnd, eventMinutes, is24, newZone,
-                reminderMinutes, weekNumbers, showDone, overlap);
+                reminderMinutes, weekNumbers, showDone, overlap, nowLine);
     }
 
     public CalendarSettings withReminder(int minutes) {
         return new CalendarSettings(firstDay, weekends, workStart, workEnd, eventMinutes, clock24, zone, minutes,
-                weekNumbers, showDone, overlap);
+                weekNumbers, showDone, overlap, nowLine);
     }
 
     public CalendarSettings withShown(boolean numbers, boolean done) {
         return new CalendarSettings(firstDay, weekends, workStart, workEnd, eventMinutes, clock24, zone,
-                reminderMinutes, numbers, done, overlap);
+                reminderMinutes, numbers, done, overlap, nowLine);
     }
 
     public CalendarSettings withOverlap(String value) {
         return new CalendarSettings(firstDay, weekends, workStart, workEnd, eventMinutes, clock24, zone,
-                reminderMinutes, weekNumbers, showDone, value);
+                reminderMinutes, weekNumbers, showDone, value, nowLine);
+    }
+
+    public CalendarSettings withNowLine(boolean shown) {
+        return new CalendarSettings(firstDay, weekends, workStart, workEnd, eventMinutes, clock24, zone,
+                reminderMinutes, weekNumbers, showDone, overlap, shown);
     }
 
     public Map<String, Object> toData() {
@@ -170,6 +176,7 @@ public record CalendarSettings(DayOfWeek firstDay, boolean weekends, int workSta
         data.put("weekNumbers", weekNumbers);
         data.put("showDone", showDone);
         data.put("overlap", overlap);
+        data.put("nowLine", nowLine);
         return data;
     }
 
@@ -183,7 +190,8 @@ public record CalendarSettings(DayOfWeek firstDay, boolean weekends, int workSta
                 number(data, "workEnd", d.workEnd), number(data, "eventMinutes", d.eventMinutes),
                 flag(data, "clock24", d.clock24), data.get("zone") instanceof String z ? z : "",
                 number(data, "reminderMinutes", d.reminderMinutes), flag(data, "weekNumbers", d.weekNumbers),
-                flag(data, "showDone", d.showDone), String.valueOf(data.get("overlap")));
+                flag(data, "showDone", d.showDone), String.valueOf(data.get("overlap")),
+                flag(data, "nowLine", d.nowLine));
     }
 
     private static int number(Map<?, ?> data, String key, int fallback) {
