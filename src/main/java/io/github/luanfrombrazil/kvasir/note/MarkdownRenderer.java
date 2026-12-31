@@ -10,24 +10,38 @@ import org.commonmark.node.Node;
 import org.commonmark.node.SourceSpan;
 import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.DefaultUrlSanitizer;
 import org.commonmark.renderer.html.HtmlRenderer;
+import org.commonmark.renderer.html.UrlSanitizer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Turns the text of a .md note into the HTML of its paper (4.5). Each block keeps, in data-line,
  * the line of the .md it came from, counted from 0, so a double click on the paper finds it.
  * Formulas, $…$ and $$…$$, are kept out of the Markdown and left for KaTeX on the paper; a
  * reference [[name]] becomes a link to the note "note:name".
+ *
+ * <p>A note may come from someone else (an imported track, a .zip, the AI), so the HTML written in
+ * it is shown as text, and its links keep only the web, e-mail and other notes.
  */
 public final class MarkdownRenderer {
 
+    private static final String NOTE = "note";
     /** The scheme of a link to another note, as in note:Limites. */
-    public static final String NOTE_SCHEME = "note:";
+    public static final String NOTE_SCHEME = NOTE + ":";
+    /** What a link of a note may open outside the app: a page of the web or an e-mail. */
+    private static final List<String> OUTSIDE = List.of("http", "https", "mailto");
+    private static final UrlSanitizer LINKS = new DefaultUrlSanitizer(
+            Stream.concat(OUTSIDE.stream(), Stream.of(NOTE)).toList());
+    /** A picture comes from the note's folder, the web or the text itself. */
+    private static final UrlSanitizer PICTURES = new DefaultUrlSanitizer(List.of("http", "https", "data"));
 
     private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create(),
             StrikethroughExtension.create(), TaskListItemsExtension.create());
@@ -35,6 +49,19 @@ public final class MarkdownRenderer {
             .includeSourceSpans(IncludeSourceSpans.BLOCKS).build();
     private static final HtmlRenderer RENDERER = HtmlRenderer.builder().extensions(EXTENSIONS)
             .attributeProviderFactory(context -> MarkdownRenderer::lineOf)
+            .escapeHtml(true)
+            .sanitizeUrls(true)
+            .urlSanitizer(new UrlSanitizer() {
+                @Override
+                public String sanitizeLinkUrl(String url) {
+                    return onNetwork(url) ? "" : LINKS.sanitizeLinkUrl(url);
+                }
+
+                @Override
+                public String sanitizeImageUrl(String url) {
+                    return onNetwork(url) ? "" : PICTURES.sanitizeImageUrl(url);
+                }
+            })
             .build();
 
     private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})");
@@ -55,6 +82,21 @@ public final class MarkdownRenderer {
         Document document = (Document) PARSER.parse(prepared);
         String html = RENDERER.render(document);
         return restore(html, formulas);
+    }
+
+    /** True for an address that a click on a link of the paper may open outside the app. */
+    public static boolean opensOutside(String address) {
+        int colon = address.indexOf(':');
+        return colon > 0 && OUTSIDE.contains(address.substring(0, colon).toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * {@code //host/x} or {@code \\host\x}: with no scheme it looks like a place in the note's folder, but the
+     * paper would fetch it from another computer of the network. The paper reads the address without
+     * its tabs, line breaks and control characters, so they are taken out before looking.
+     */
+    private static boolean onNetwork(String url) {
+        return url.replaceAll("[\\x00-\\x20]", "").replace('\\', '/').startsWith("//");
     }
 
     private static void lineOf(Node node, String tag, Map<String, String> attributes) {

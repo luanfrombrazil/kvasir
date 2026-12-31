@@ -5,16 +5,23 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 
+import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
  * The paper of a .md note: its HTML in a WebView, with the formulas drawn by KaTeX (4.5). It
  * changes at each pause in the typing, keeping its scroll. A double click on a block tells the
- * line of the .md it came from; a click on a link tells the note or the address.
+ * line of the .md it came from; a click on a link tells the note or the address of the web.
  */
 public final class MarkdownPaper extends StackPane {
+
+    private static final String OPEN = "open:";
 
     private final WebView view = new WebView();
     private final Path katex;
@@ -52,10 +59,11 @@ public final class MarkdownPaper extends StackPane {
                     // not a line
                 }
             } else if (status.startsWith(MarkdownRenderer.NOTE_SCHEME)) {
-                onNote.accept(java.net.URLDecoder.decode(status.substring(MarkdownRenderer.NOTE_SCHEME.length()),
-                        java.nio.charset.StandardCharsets.UTF_8));
-            } else if (status.startsWith("open:")) {
-                onOpen.accept(status.substring(5));
+                onNote.accept(URLDecoder.decode(status.substring(MarkdownRenderer.NOTE_SCHEME.length()),
+                        StandardCharsets.UTF_8));
+            } else if (status.startsWith(OPEN) && MarkdownRenderer.opensOutside(status.substring(OPEN.length()))) {
+                // Never a file or a program of the computer, whatever the note says.
+                onOpen.accept(status.substring(OPEN.length()));
             }
         });
         engine.getLoadWorker().stateProperty().addListener((o, a, state) -> {
@@ -99,12 +107,12 @@ public final class MarkdownPaper extends StackPane {
     private void load(String html) {
         if (katex != null) {
             try {
-                Path pages = java.nio.file.Files.createDirectories(katex.resolve("pages"));
-                Path page = pages.resolve("note-" + Integer.toHexString(java.util.Objects.hashCode(noteFolder)) + ".html");
-                java.nio.file.Files.writeString(page, html, java.nio.charset.StandardCharsets.UTF_8);
+                Path pages = Files.createDirectories(katex.resolve("pages"));
+                Path page = pages.resolve("note-" + Integer.toHexString(Objects.hashCode(noteFolder)) + ".html");
+                Files.writeString(page, html, StandardCharsets.UTF_8);
                 view.getEngine().load(page.toUri().toString());
                 return;
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 // Without the file, the page goes as text, and the formulas as their TeX.
             }
         }
@@ -129,7 +137,7 @@ public final class MarkdownPaper extends StackPane {
         onNote = handler;
     }
 
-    /** A click on a link to a page or a file. */
+    /** A click on a link to a page of the web or an e-mail. */
     public void setOnOpen(Consumer<String> handler) {
         onOpen = handler;
     }

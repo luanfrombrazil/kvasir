@@ -69,8 +69,8 @@ class MarkdownTest {
     @Test
     void referencesBecomeLinksButNotInCode() {
         String html = MarkdownRenderer.body(NOTE);
-        assertTrue(html.contains("<a href=\"note:Limites\">Limites</a>"), html);
-        assertTrue(html.contains("<a href=\"note:Derivadas\">a derivada</a>"), html);
+        assertTrue(html.contains("href=\"note:Limites\">Limites</a>"), html);
+        assertTrue(html.contains("href=\"note:Derivadas\">a derivada</a>"), html);
         assertTrue(html.contains("<code>[[código]]</code>"), html);
         assertTrue(html.contains("# não é título [[Nada]]"), html);
         assertTrue(html.contains("type=\"checkbox\""), html);
