@@ -281,7 +281,8 @@ public final class GraphView extends Region {
     /** A parameter changed: arranges again without touching the camera or loose cards. */
     public void recompute() {
         if (layout instanceof AnimatedLayout animated) {
-            simulation = animated.start(laidOut(), currentPositions());
+            // From where the layout put them: the room of an open Módulo is added after, never into the layout.
+            simulation = animated.start(laidOut(), basePositions());
         } else {
             simulation = null;
             setTargets(layout.compute(laidOut()));
@@ -983,9 +984,9 @@ public final class GraphView extends Region {
         }
     }
 
-    private Map<String, Point> currentPositions() {
+    private Map<String, Point> basePositions() {
         Map<String, Point> positions = new HashMap<>();
-        visuals.forEach((id, v) -> positions.put(id, new Point(v.x, v.y)));
+        visuals.forEach((id, v) -> positions.put(id, new Point(v.baseX, v.baseY)));
         return positions;
     }
 
@@ -1012,46 +1013,23 @@ public final class GraphView extends Region {
     void makeRoom() {
         roomFor.clear();
         roomFor.addAll(expanded);
-        List<String> open = new ArrayList<>();
-        if (level != ZoomLevel.FARTHEST) {
-            for (String id : expanded) {
-                CardData card = cards.get(id);
-                if (card != null && visuals.containsKey(id)
-                        && ExpandedForms.applies(card)) {
-                    open.add(id);
-                }
-            }
-        }
+        List<String> open = openModulos();
         for (var entry : visuals.entrySet()) {
             if (beside.containsKey(entry.getKey())) {
                 continue;
             }
             Visual v = entry.getValue();
-            double dx = 0;
             double dy = 0;
             for (String id : open) {
-                if (id.equals(entry.getKey())) {
-                    continue;
-                }
                 Visual m = visuals.get(id);
                 double[] size = ExpandedForms.size(cards.get(id));
                 double left = m.baseX - Node.WIDTH / 2;
-                if (v.baseX - Node.WIDTH / 2 >= m.baseX + Node.WIDTH / 2 - 1) {
-                    dx += size[0] - Node.WIDTH;
-                } else if (v.baseX + Node.WIDTH / 2 > left && v.baseX - Node.WIDTH / 2 < left + size[0]
-                        && v.baseY > m.baseY) {
+                if (!id.equals(entry.getKey()) && !rightOf(v.baseX, m.baseX)
+                        && v.baseX + Node.WIDTH / 2 > left && v.baseX - Node.WIDTH / 2 < left + size[0] && v.baseY > m.baseY) {
                     dy += size[1] - heightOf(id);
                 }
             }
-            // The copies a suggestion puts beside a card take room to its right, as an open Módulo does.
-            for (var anchor : visuals.entrySet()) {
-                int copies = beside.containsKey(anchor.getKey()) ? 0 : copiesBeside(anchor.getKey());
-                if (copies > 0 && !anchor.getKey().equals(entry.getKey())
-                        && v.baseX - Node.WIDTH / 2 >= anchor.getValue().baseX + Node.WIDTH / 2 - 1) {
-                    dx += copies * (Node.WIDTH + BESIDE_GAP);
-                }
-            }
-            v.targetX = v.baseX + dx;
+            v.targetX = v.baseX + roomBefore(v.baseX, entry.getKey(), open);
             v.targetY = v.baseY + dy;
         }
         // Each copy goes with its card, past the card's own width when it is an open Módulo.
@@ -1066,6 +1044,64 @@ public final class GraphView extends Region {
             }
         });
         dirty = true;
+    }
+
+    /** The Módulos open in place now, which take room to their right and below. */
+    private List<String> openModulos() {
+        List<String> open = new ArrayList<>();
+        if (level != ZoomLevel.FARTHEST) {
+            for (String id : expanded) {
+                CardData card = cards.get(id);
+                if (card != null && visuals.containsKey(id) && ExpandedForms.applies(card)) {
+                    open.add(id);
+                }
+            }
+        }
+        return open;
+    }
+
+    private static boolean rightOf(double x, double ofX) {
+        return x - Node.WIDTH / 2 >= ofX + Node.WIDTH / 2 - 1;
+    }
+
+    /**
+     * How much further right than the layout put it a card at that x is drawn: the room taken by the
+     * open Módulos to its left, and by the copies a suggestion puts beside the cards to its left.
+     *
+     * @param self the card itself, whose own room does not push it, or null
+     */
+    private double roomBefore(double x, String self, List<String> open) {
+        double dx = 0;
+        for (String id : open) {
+            if (!id.equals(self) && rightOf(x, visuals.get(id).baseX)) {
+                dx += ExpandedForms.size(cards.get(id))[0] - Node.WIDTH;
+            }
+        }
+        for (var anchor : visuals.entrySet()) {
+            int copies = beside.containsKey(anchor.getKey()) ? 0 : copiesBeside(anchor.getKey());
+            if (copies > 0 && !anchor.getKey().equals(self) && rightOf(x, anchor.getValue().baseX)) {
+                dx += copies * (Node.WIDTH + BESIDE_GAP);
+            }
+        }
+        return dx;
+    }
+
+    /** The column of the layout drawn under that x, with the room taken to the left of each one. */
+    int columnUnder(double worldX, String self) {
+        ColumnLayout columns = (ColumnLayout) layout;
+        List<String> open = openModulos();
+        double most = roomBefore(Double.MAX_VALUE, self, open);
+        int best = columns.columnAt(worldX);
+        double nearest = Double.MAX_VALUE;
+        for (int column = columns.columnAt(worldX - most); column <= columns.columnAt(worldX); column++) {
+            double x = columns.columnX(column);
+            double distance = Math.abs(x + roomBefore(x, self, open) - worldX);
+            if (distance < nearest) {
+                nearest = distance;
+                best = column;
+            }
+        }
+        return best;
     }
 
     private void frameTargets() {
@@ -1156,7 +1192,7 @@ public final class GraphView extends Region {
             if (card != null && movable(card)) {
                 Visual visual = visuals.get(card);
                 moving = card;
-                movingStartX = visual.targetX;
+                movingStartX = visual.baseX;
                 movingGrab = visual.x - camera.worldX(e.getX());
             }
         }
@@ -1456,8 +1492,8 @@ public final class GraphView extends Region {
             return;
         }
         lifted = id;
-        visual.targetX = columns.columnX(columns.columnAt(worldX));
-        visual.baseX = visual.targetX;
+        visual.baseX = columns.columnX(columnUnder(worldX, id));
+        visual.targetX = visual.baseX + roomBefore(visual.baseX, id, openModulos());
         dirty = true;
     }
 
@@ -1470,11 +1506,11 @@ public final class GraphView extends Region {
         if (visual == null || !(layout instanceof ColumnLayout columns)) {
             return;
         }
-        int column = columns.columnAt(visual.targetX);
+        int column = columns.columnAt(visual.baseX);
         Integer current = columns.columns(laidOut()).get(id);
         if ((current != null && current == column) || !columns.allows(laidOut(), id, column)) {
-            visual.targetX = movingStartX;
             visual.baseX = movingStartX;
+            visual.targetX = movingStartX + roomBefore(movingStartX, id, openModulos());
             return;
         }
         if (editor == null) {
