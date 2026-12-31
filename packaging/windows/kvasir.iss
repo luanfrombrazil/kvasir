@@ -68,9 +68,9 @@ Filename: "{app}\Kvasir.exe"; Description: "{cm:LaunchProgram,Kvasir}"; Flags: p
 Type: filesandordirs; Name: "{app}\tools"
 
 [Code]
-function OnPath(Program: String): Boolean;
+function OnPath(FileName: String): Boolean;
 begin
-  Result := FileSearch(Program, GetEnv('PATH')) <> '';
+  Result := FileSearch(FileName, GetEnv('PATH')) <> '';
 end;
 
 function NeedsTectonic: Boolean;
