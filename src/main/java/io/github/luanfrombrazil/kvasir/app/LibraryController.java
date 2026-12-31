@@ -588,6 +588,13 @@ final class LibraryController {
         });
     }
 
+    /** The app changed its theme: the book shown, on the App page, follows it at once and never asks. */
+    void followAppTheme() {
+        var reader = main.workspaceCenter() instanceof ReaderView shown ? shown : null;
+        Themes.showPageAtOnce(main.getScene(), reader == null
+                ? null : Themes.forPage(reader.pageTheme()));
+    }
+
     /**
      * While a book is shown the window takes the theme of its page (the app's own, Escuro, Claro or
      * Sépia), so nothing changes color under the mouse; without a reader, the app's theme comes back.
@@ -597,13 +604,6 @@ final class LibraryController {
      *
      * @param shown whether the reader is being put on screen now
      */
-    /** The app changed its theme: the book shown, on the App page, follows it at once and never asks. */
-    void followAppTheme() {
-        var reader = main.workspaceCenter() instanceof ReaderView shown ? shown : null;
-        Themes.showPageAtOnce(main.getScene(), reader == null
-                ? null : Themes.forPage(reader.pageTheme()));
-    }
-
     void showPage(ReaderView reader, boolean shown) {
         if (reader != null && warns(shown, flashes(reader), flashAllowed.contains(reader))) {
             warnFlash(reader);

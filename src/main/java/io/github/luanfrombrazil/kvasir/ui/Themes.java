@@ -269,11 +269,7 @@ public final class Themes {
     /** The colors a scene shows now in the middle of a fade, to start the next one from them. */
     private static final Map<Scene, Map<String, javafx.scene.paint.Color>> showing = new WeakHashMap<>();
 
-    /**
-     * Goes from the colors of one theme to those of the other over {@link #fade()}: the root
-     * carries every variable of the palette in its own style, each a mix of the two, and gives it
-     * up at the end, when the classes of the new theme (already on it) give the same colors.
-     */
+    /** A fade still going stops, and the root gives up the colors it carried for it. */
     private static void stopFade(Scene scene) {
         Transition running = fades.remove(scene);
         if (running != null) {
@@ -286,6 +282,11 @@ public final class Themes {
         }
     }
 
+    /**
+     * Goes from the colors of one theme to those of the other over {@link #fade()}: the root
+     * carries every variable of the palette in its own style, each a mix of the two, and gives it
+     * up at the end, when the classes of the new theme (already on it) give the same colors.
+     */
     private static void fade(Scene scene, Theme from, Theme to) {
         Parent root = scene.getRoot();
         if (root == null) {
