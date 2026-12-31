@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -249,6 +250,7 @@ public final class Vault implements AutoCloseable {
                 storedNote(track, card.notePath()), VERSION);
         Path file = cardFile(track, card.id());
         writeKnown(file, data);
+        wrote(card);
         Path before = cardFiles.put(card.id(), file);
         if (before != null && !before.equals(file)) {
             deleteKnown(before);
@@ -284,7 +286,38 @@ public final class Vault implements AutoCloseable {
         level(track, parent).remove(card);
         Path file = cardFiles.remove(card.id());
         deleteKnown(file != null ? file : cardFile(track, card.id()));
+        wrote(card);
         return content;
+    }
+
+    /** Work on the vault that may fail on disk. */
+    public interface Work {
+        void run() throws IOException;
+    }
+
+    /** The ids of the cards written or deleted while {@link #cardsWrittenBy} runs; null outside of it. */
+    private Set<String> written;
+
+    /** The ids of the cards whose files the work wrote or deleted, as an undo step needs to know. */
+    public Set<String> cardsWrittenBy(Work work) throws IOException {
+        Set<String> outer = written;
+        Set<String> mine = new HashSet<>();
+        written = mine;
+        try {
+            work.run();
+        } finally {
+            written = outer;
+            if (outer != null) {
+                outer.addAll(mine);
+            }
+        }
+        return mine;
+    }
+
+    private void wrote(Card card) {
+        if (written != null) {
+            written.add(card.id());
+        }
     }
 
     /**
@@ -980,14 +1013,16 @@ public final class Vault implements AutoCloseable {
 
     /**
      * Reads a track again from its folder, after its files changed outside the app, as when
-     * Versões › Baixar brings the versions of another computer. The track takes the place of the
-     * one it was; the cards of before are forgotten.
+     * Versões › Baixar brings the versions of another computer. The track and its cards still there
+     * take their new versions in their own objects, so whoever holds them goes on with them.
+     *
+     * @return the ids of the cards that changed or left
      */
-    public Track reloadTrack(Track old) throws IOException {
-        int at = tracks.indexOf(old);
-        if (at < 0 || old == inbox) {
+    public Set<String> reloadTrack(Track old) throws IOException {
+        if (!tracks.contains(old) || old == inbox) {
             throw new IOException("Track not in the vault: " + old.id());
         }
+        Map<String, Map<String, Object>> before = cardsData(old);
         Path folder = root.resolve(old.folder());
         if (!Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
             throw new IOException("A trilha não está mais na pasta: " + folder);
@@ -999,8 +1034,23 @@ public final class Vault implements AutoCloseable {
         Path data = key(folder.resolve(PROPERTIES));
         known.keySet().removeIf(file -> file.startsWith(data) && !Files.exists(file));
         read.place(trackId -> track);
-        tracks.set(at, track);
-        return track;
+        old.takeFrom(track);
+        Map<String, Map<String, Object>> after = cardsData(old);
+        Set<String> changed = new LinkedHashSet<>();
+        before.forEach((id, was) -> {
+            if (!was.equals(after.get(id))) {
+                changed.add(id);
+            }
+        });
+        return changed;
+    }
+
+    /** What each card of a track would write, by id: to see which ones a reading changed. */
+    private Map<String, Map<String, Object>> cardsData(Track track) {
+        Map<String, Map<String, Object>> data = new HashMap<>();
+        CardTree.walk(track.cards(), (parent, card) -> data.put(card.id(), TrackYaml.card(card, track.id(),
+                parent == null ? null : parent.id(), storedNote(track, card.notePath()), VERSION)));
+        return data;
     }
 
     /** Tracks whose folders appeared in the vault, as those Baixar brings: read and added. */

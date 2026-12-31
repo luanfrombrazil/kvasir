@@ -1,9 +1,12 @@
 package io.github.luanfrombrazil.kvasir.track;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.card.CardTree;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** A root graph of cards, with its own states, types and color. Inner graphs are not tracks (D-54). */
@@ -92,6 +95,44 @@ public final class Track {
 
     public Optional<StateOption> option(String optionId) {
         return states.stream().filter(s -> s.id().equals(optionId)).findFirst();
+    }
+
+    /**
+     * Becomes the version of itself read again from disk, keeping its own object and those of its
+     * cards still there, so the level open, the undo and an open note go on with them.
+     */
+    public void takeFrom(Track fresh) {
+        name = fresh.name;
+        color = fresh.color;
+        preamble = fresh.preamble;
+        states.clear();
+        states.addAll(fresh.states);
+        selections.clear();
+        selections.addAll(fresh.selections);
+        display = fresh.display;
+        aiVisible = fresh.aiVisible;
+        noteFormat = fresh.noteFormat;
+        views.clear();
+        views.putAll(fresh.views);
+        Map<String, Card> mine = new HashMap<>();
+        CardTree.walk(cards, (parent, card) -> mine.put(card.id(), card));
+        List<Card> now = fresh.cards.stream().map(card -> kept(card, mine)).toList();
+        cards.clear();
+        cards.addAll(now);
+    }
+
+    /** The card as read again, in the object it had; taken out once used, so an id twice stays two cards. */
+    private static Card kept(Card fresh, Map<String, Card> mine) {
+        List<Card> inner = fresh.innerCards().stream().map(card -> kept(card, mine)).toList();
+        Card card = mine.remove(fresh.id());
+        if (card == null) {
+            card = fresh;
+        } else {
+            card.takeFrom(fresh);
+        }
+        card.innerCards().clear();
+        card.innerCards().addAll(inner);
+        return card;
     }
 
     public String id() {

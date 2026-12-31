@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
+import io.github.luanfrombrazil.kvasir.property.StateProperty;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.application.Platform;
@@ -14,7 +15,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A card changed outside the app (a git pull) is read again; the app's own save is not. No window opens. */
 class OutsideChangeTest {
@@ -138,6 +143,94 @@ class OutsideChangeTest {
                 assertEquals("Limites juntados", vault.tracks().getFirst().cards().getFirst().title(),
                         "what git wrote was not read once it ended");
                 view[0].close();
+            });
+        }
+    }
+
+    @Test
+    void aChangeToAnotherCardKeepsTheNoteTheLevelAndCtrlZ() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card module = vault.createCard(track, null, "Limites");
+            Card inner = vault.createCard(track, module, "Laterais");
+            Card other = vault.createCard(track, null, "Derivadas");
+            Path cards = root.resolve(track.folder()).resolve(".properties/cards");
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            onFx(() -> {
+                MainView view = new MainView(vault);
+                new Scene(view, 1400, 850);
+                view.openCard(inner.id());
+                view.home.openCardNote(inner.id());
+                Card parent = view.editor.parent();
+                Card created = view.editor.createCard("Continuidade", null);
+                // A pull changes another card of the same track.
+                Path otherFile = cards.resolve(other.id() + ".yaml");
+                Files.writeString(otherFile, Files.readString(otherFile).replace("Derivadas", "Derivadas de fora"));
+                view.outside.seen(otherFile);
+                view.outside.apply();
+                assertEquals("Derivadas de fora", vault.tracks().getFirst().cards().stream()
+                        .filter(c -> c.id().equals(other.id())).findFirst().orElseThrow().title());
+                assertSame(parent, view.editor.parent(), "the level went back to the root");
+                assertNotNull(view.noteEditor, "the note of a card that did not change closed");
+                assertEquals(inner.id(), view.cardEditor.card().id(), "the editor of a card that did not change closed");
+                assertTrue(view.editor.undo(), "Ctrl Z was lost");
+                assertFalse(module.innerCards().contains(created), "Ctrl Z did not take the new card away");
+                // Now the card of the note changes: its note and its editor close.
+                Path innerFile = cards.resolve(inner.id() + ".yaml");
+                Files.writeString(innerFile, Files.readString(innerFile).replace("Laterais", "Laterais de fora"));
+                view.outside.seen(innerFile);
+                view.outside.apply();
+                assertNull(view.noteEditor, "the note of the card that changed stayed open");
+                assertNull(view.cardEditor, "the editor of the card that changed stayed open");
+                assertEquals("Laterais de fora", inner.title());
+                view.close();
+            });
+        }
+    }
+
+    @Test
+    void ctrlZAfterAPullLeavesWhatCameAlone() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card other = vault.createCard(track, null, "Derivadas");
+            String first = track.states().get(0).id();
+            String second = track.states().get(1).id();
+            new LevelEditor(vault, track).setState(other, first);
+            Path otherFile = root.resolve(track.folder()).resolve(".properties/cards/" + other.id() + ".yaml");
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            onFx(() -> {
+                MainView view = new MainView(vault);
+                new Scene(view, 1400, 850);
+                view.openCard(other.id());
+                Card created = view.editor.createCard("Limites", null);
+                // A pull moves the other card to another state.
+                Files.writeString(otherFile, Files.readString(otherFile).replace(first, second));
+                view.outside.seen(otherFile);
+                view.outside.apply();
+                assertTrue(view.editor.undo(), "Ctrl Z was lost");
+                assertFalse(track.cards().contains(created), "Ctrl Z did not take the new card away");
+                assertEquals(second, other.property(StateProperty.class).orElseThrow().optionId(),
+                        "Ctrl Z put back the state of before over the one that came");
+                // A step that wrote a card that came changed is not undone over it.
+                view.editor.setTitle(other, "Derivadas minhas");
+                Files.writeString(otherFile, Files.readString(otherFile).replace("Derivadas minhas", "Derivadas de fora"));
+                view.outside.seen(otherFile);
+                view.outside.apply();
+                assertFalse(view.editor.undo(), "Ctrl Z would write over the card that came changed");
+                assertEquals("Derivadas de fora", other.title());
+                view.close();
             });
         }
     }

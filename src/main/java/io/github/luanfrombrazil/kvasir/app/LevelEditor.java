@@ -50,7 +50,13 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     /**
      * @param chosenByUser a card whose state the user has just picked: the rules leave it alone
      */
-    private record Edit(Step apply, Step revert, Map<Card, StateValue> statesBefore, Card chosenByUser) {
+    /** One step of the undo; wrote holds the ids of the cards it wrote, filled as it is done. */
+    private record Edit(Step apply, Step revert, Map<Card, StateValue> statesBefore, Card chosenByUser,
+                        Set<String> wrote) {
+
+        Edit(Step apply, Step revert, Map<Card, StateValue> statesBefore, Card chosenByUser) {
+            this(apply, revert, statesBefore, chosenByUser, new HashSet<>());
+        }
     }
 
     private static final double PLACED_FILE_STEP = 40;
@@ -100,8 +106,14 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                         done.get(i).revert().run();
                     }
                 },
-                done.getFirst().statesBefore(), null));
+                done.getFirst().statesBefore(), null, wroteBy(done)));
         redoStack.clear();
+    }
+
+    private static Set<String> wroteBy(List<Edit> edits) {
+        Set<String> wrote = new HashSet<>();
+        edits.forEach(edit -> wrote.addAll(edit.wrote()));
+        return wrote;
     }
 
     public Track track() {
@@ -1300,14 +1312,38 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
     }
 
     private void perform(Edit edit) throws IOException {
-        edit.apply().run();
-        saveRuleChanges(edit.chosenByUser());
+        edit.wrote().addAll(vault.cardsWrittenBy(() -> {
+            edit.apply().run();
+            saveRuleChanges(edit.chosenByUser());
+        }));
         if (together != null) {
             together.add(edit);
             return;
         }
         undoStack.push(edit);
         redoStack.clear();
+    }
+
+    /**
+     * The track was read again from disk, with these cards changed or gone. Ctrl Z goes on, but
+     * never over what came: the states it puts back leave those cards alone, and a step that wrote
+     * one of them goes, with the steps before it. The rules of the states run over what came.
+     */
+    public void readAgain(Set<String> changed) throws IOException {
+        if (!changed.isEmpty()) {
+            redoStack.clear();
+            List<Edit> kept = new ArrayList<>();
+            for (Edit edit : undoStack) {
+                if (edit.wrote().stream().anyMatch(changed::contains)) {
+                    break;
+                }
+                kept.add(edit);
+            }
+            undoStack.clear();
+            kept.reversed().forEach(undoStack::push);
+            undoStack.forEach(edit -> edit.statesBefore().keySet().removeIf(card -> changed.contains(card.id())));
+        }
+        saveRuleChanges(null);
     }
 
     private void saveRuleChanges(Card chosenByUser) throws IOException {

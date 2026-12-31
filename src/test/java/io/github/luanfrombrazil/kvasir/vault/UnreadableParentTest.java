@@ -50,11 +50,13 @@ class UnreadableParentTest {
         String good = Files.readString(file);
         try (Vault vault = Vault.open(root)) {
             Files.writeString(file, "id: [quebrado\n");
-            Track track = vault.reloadTrack(vault.tracks().getFirst());
+            Track track = vault.tracks().getFirst();
+            vault.reloadTrack(track);
             assertEquals(List.of("Derivadas"), titles(track.cards()), "the inner cards went to the root");
             vault.saveCards(track, CardTree.all(track.cards()));
             Files.writeString(file, good);
-            assertBackInside(vault.reloadTrack(track), ids);
+            vault.reloadTrack(track);
+            assertBackInside(track, ids);
         }
     }
 
@@ -67,11 +69,13 @@ class UnreadableParentTest {
             Track before = vault.tracks().getFirst();
             Card inner = CardTree.all(before.cards()).stream().filter(c -> c.id().equals(ids.inner)).findFirst().orElseThrow();
             Files.writeString(file, "id: [quebrado\n");
-            Track track = vault.reloadTrack(before);
+            Track track = before;
+            vault.reloadTrack(track);
             // An editor still holding the card of before saves it.
             vault.saveCards(track, List.of(inner));
             Files.writeString(file, good);
-            assertBackInside(vault.reloadTrack(track), ids);
+            vault.reloadTrack(track);
+            assertBackInside(track, ids);
         }
     }
 

@@ -52,6 +52,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /** The main screen: explorer on the left, the graph of the open level in the middle. */
@@ -1505,32 +1506,40 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
      */
     private void afterDownload(String trackId) {
         attempt(() -> {
-            Track old = trackId == null ? null
+            Track track = trackId == null ? null
                     : vault.tracks().stream().filter(t -> t.id().equals(trackId)).findFirst().orElse(null);
-            boolean open = old != null && editor != null && editor.track() == old;
-            Track fresh = null;
+            Set<String> changed = Set.of();
             if (trackId == null) {
                 vault.readNewTracks();
-            } else if (old != null) {
-                fresh = vault.reloadTrack(old);
-                editors.remove(old);
+            } else if (track != null) {
+                changed = vault.reloadTrack(track);
+                LevelEditor kept = editors.get(track);
+                if (kept != null) {
+                    kept.readAgain(changed);
+                }
             }
             // The decks first, so the level drawn again places them as they came.
             deckController.reload();
-            if (open) {
+            // The track keeps its objects: only the note and the editor of a card that changed
+            // close, and the level open and Ctrl Z stay.
+            Card noteCard = activeDoc != null && activeDoc.note() ? activeDoc.card()
+                    : cardEditor == null ? null : cardEditor.card();
+            if (noteEditor != null && noteCard != null && changed.contains(noteCard.id())) {
                 notes.closeNoteEditor();
+            }
+            if (cardEditor != null && changed.contains(cardEditor.card().id())) {
                 closeCardEditor();
-                editor = new LevelEditor(vault, fresh);
-                editors.put(fresh, editor);
-                editor.open(null);
-                showLevel(true);
+            } else if (cardEditor != null) {
+                // Its card is as it was, but the states, the choices and the color of the track may not be.
+                cardEditor.refresh();
+            }
+            if (editor != null && editor.track() == track) {
+                if (editor.parent() != null && locate(editor.parent().id()).isEmpty()) {
+                    editor.open(null);
+                }
+                showLevel(false);
             }
             renewDocs();
-            // A note left open on a card read again writes through the new card from now on.
-            if (noteEditor != null && activeDoc != null && activeDoc.note() && cardEditor != null
-                    && cardEditor.card() != current(cardEditor.card())) {
-                notes.openNoteOf(activeDoc.card());
-            }
             explorerPane.rebuildExplorer();
         });
     }

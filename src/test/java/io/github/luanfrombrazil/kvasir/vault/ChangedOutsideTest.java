@@ -76,8 +76,8 @@ class ChangedOutsideTest {
             Path goneFile = cardFile(track, gone);
             Files.writeString(keptFile, Files.readString(keptFile).replace("Limites", "De fora"));
             Files.delete(goneFile);
-            Track fresh = vault.reloadTrack(track);
-            assertEquals(1, fresh.cards().size());
+            vault.reloadTrack(track);
+            assertEquals(1, track.cards().size());
             assertFalse(vault.changedOutside(keptFile), "read again, it is the vault's");
             assertFalse(vault.changedOutside(goneFile), "gone, and the vault knows it");
         }
@@ -106,12 +106,13 @@ class ChangedOutsideTest {
             String good = Files.readString(file);
             Files.writeString(file, "id: [quebrado\n");
             assertTrue(vault.changedOutside(file));
-            Track fresh = vault.reloadTrack(track);
-            assertTrue(fresh.cards().isEmpty(), "the broken card is left out");
+            vault.reloadTrack(track);
+            assertTrue(track.cards().isEmpty(), "the broken card is left out");
             assertFalse(vault.changedOutside(file), "seen as it is");
             Files.writeString(file, good);
             assertTrue(vault.changedOutside(file), "fixed outside: read again");
-            assertEquals(1, vault.reloadTrack(fresh).cards().size());
+            vault.reloadTrack(track);
+            assertEquals(1, track.cards().size());
         }
     }
 

@@ -33,6 +33,31 @@ public final class Card {
         this.notePath = notePath;
     }
 
+    /**
+     * Becomes the version of itself read again from disk, keeping its own object for whoever holds
+     * it (the level open, the undo, a note). The inner cards are left to the caller, who knows which
+     * of them are kept.
+     */
+    public void takeFrom(Card fresh) {
+        title = fresh.title;
+        notePath = fresh.notePath;
+        properties.clear();
+        properties.addAll(fresh.properties);
+        dependencies.clear();
+        dependencies.addAll(fresh.dependencies);
+        links.clear();
+        links.addAll(fresh.links);
+        fixedPoint = fresh.fixedPoint;
+        column = fresh.column;
+        captured = fresh.captured;
+        refusedSections.clear();
+        refusedSections.addAll(fresh.refusedSections);
+        noteColor = fresh.noteColor;
+        shape = fresh.shape;
+        tape = fresh.tape;
+        tapeAngle = fresh.tapeAngle;
+    }
+
     public <P extends Property> Optional<P> property(Class<P> type) {
         return properties.stream().filter(type::isInstance).map(type::cast).findFirst();
     }
