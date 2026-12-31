@@ -687,6 +687,13 @@ final class SettingsController {
             main.arrangeSides();
             main.saveSettings();
         });
+        CheckBox windowButtons = new CheckBox();
+        windowButtons.setSelected(main.windowButtonsShown);
+        windowButtons.setOnAction(e -> {
+            main.windowButtonsShown = windowButtons.isSelected();
+            main.showWindowButtons();
+            main.saveSettings();
+        });
         CheckBox shadows = new CheckBox();
         shadows.setSelected(io.github.luanfrombrazil.kvasir.ui.PopupShadows.shown());
         shadows.setOnAction(e -> main.attempt(() -> {
@@ -695,7 +702,8 @@ final class SettingsController {
         }));
         return SettingsPages.appearancePage(List.of(SettingsPages.row("Sombras", shadows),
                 SettingsPages.row("Barra de módulos à direita", bar),
-                SettingsPages.row("Painel lateral à direita", panel)), () -> main.attempt(() ->
+                SettingsPages.row("Painel lateral à direita", panel),
+                SettingsPages.row("Botões da janela", windowButtons)), () -> main.attempt(() ->
                 io.github.luanfrombrazil.kvasir.config.UserConfig.setTheme(io.github.luanfrombrazil.kvasir.ui.Themes.theme().id,
                         io.github.luanfrombrazil.kvasir.ui.Themes.contrast())));
     }
