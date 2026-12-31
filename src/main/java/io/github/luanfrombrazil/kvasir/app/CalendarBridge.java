@@ -58,7 +58,7 @@ final class CalendarBridge {
                         for (LocalDate day = start; !day.isAfter(start.plusDays(length)); day = day.plusDays(1)) {
                             if (!day.isBefore(from) && !day.isAfter(to)) {
                                 into.add(new CalendarEntry(card.id(), date.uid(), track.id(), label(date, card),
-                                        color(track), day, date.time(), done, start, end(date, watch)));
+                                        color(track), day, date.time(), done, start, end(date, watch), start.plusDays(length)));
                             }
                         }
                     }

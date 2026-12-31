@@ -24,17 +24,21 @@ class WeekBlockEdgeTest {
 
     @Test
     void aClickOnTheEdgeKeepsTheEndAndADragChangesIt() throws Exception {
-        assertEquals(List.of("0 11:00"), dragged(0));
+        assertEquals(List.of("0 11:00"), dragged(0, LocalTime.of(9, 0), null));
     }
 
     @Test
     void theEdgeOfADayAfterTheStartEndsTheDateOnThatDay() throws Exception {
-        // A date from yesterday at 9:00 that goes on today: the edge of today's block ends it today.
-        assertEquals(List.of("1 11:00"), dragged(1));
+        // A date from yesterday at 22:00 to today at 9:00: today's block starts at midnight, and its
+        // edge, a little lower, ends the date today a little later.
+        assertEquals(List.of("1 10:00"), dragged(1, LocalTime.of(22, 0), LocalTime.of(9, 0)));
     }
 
-    /** The end each drag gave, as days after the start and the time: the block shown today, of a date started that many days before. */
-    private static List<String> dragged(int startedBefore) throws Exception {
+    /**
+     * The end each drag gave, as days after the start and the time: the block shown today, of a
+     * date started that many days before at that time, ending today at that end.
+     */
+    private static List<String> dragged(int startedBefore, LocalTime time, LocalTime end) throws Exception {
         List<String> ends = new ArrayList<>();
         try {
             Platform.startup(() -> {
@@ -48,7 +52,7 @@ class WeekBlockEdgeTest {
             try {
                 LocalDate today = CalendarSettings.today();
                 List<CalendarEntry> list = List.of(new CalendarEntry("c", "d", "t", "Viagem", Color.web("#3574f0"),
-                        today, LocalTime.of(9, 0), false, today.minusDays(startedBefore)));
+                        today, time, false, today.minusDays(startedBefore), end, today));
                 CalendarView calendar = new CalendarView();
                 calendar.setSource(new CalendarSource() {
                     @Override

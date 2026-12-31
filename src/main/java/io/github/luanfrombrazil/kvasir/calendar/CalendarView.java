@@ -624,8 +624,9 @@ public final class CalendarView extends BorderPane {
         boolean busy = source.entries(day, day).stream()
                 .filter(entry -> entry.time() != null && !entry.dateUid().equals(uid))
                 .anyMatch(entry -> {
-                    int otherFrom = minutes(entry.time());
-                    int otherTo = entry.end() == null ? minutes(settings().endOf(entry.time())) : minutes(entry.end());
+                    int otherFrom = minutes(entry.startThatDay());
+                    int otherTo = entry.endThatDay() == null ? minutes(settings().endOf(entry.startThatDay()))
+                            : minutes(entry.endThatDay());
                     return from < Math.max(otherFrom + 1, otherTo) && otherFrom < to;
                 });
         if (busy) {
@@ -843,7 +844,7 @@ public final class CalendarView extends BorderPane {
         javafx.scene.layout.StackPane block = new javafx.scene.layout.StackPane(label, edge);
         javafx.scene.layout.StackPane.setAlignment(edge, Pos.BOTTOM_CENTER);
         block.getStyleClass().add("calendar-block");
-        int start = minutes(entry.time());
+        int start = minutes(entry.startThatDay());
         // The end when the edge was pressed: a click that moves nothing changes nothing, so a date
         // with no end, or one that ends on another day, keeps its end.
         int[] pressedEnd = {-1};
@@ -859,7 +860,7 @@ public final class CalendarView extends BorderPane {
         });
         edge.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
             int end = hours.end(block);
-            if (end != pressedEnd[0] && refuses(entry.day(), entry.time(),
+            if (end != pressedEnd[0] && refuses(entry.day(), entry.startThatDay(),
                     end >= DAY_MINUTES ? LocalTime.of(23, 59) : time(end), entry.dateUid())) {
                 hours.setEnd(block, pressedEnd[0]);
             } else if (end != pressedEnd[0]) {
@@ -913,8 +914,10 @@ public final class CalendarView extends BorderPane {
         }
 
         void add(CalendarEntry entry, Region block) {
-            int start = minutes(entry.time());
-            int end = entry.end() == null ? start + settings().eventMinutes() : Math.max(start + SNAP, minutes(entry.end()));
+            // A date over several days fills each day it covers, from its start to its end.
+            int start = minutes(entry.startThatDay());
+            int end = entry.endThatDay() == null ? start + settings().eventMinutes()
+                    : Math.max(start + SNAP, minutes(entry.endThatDay()));
             spans.put(block, new int[]{start, Math.min(DAY_MINUTES, end)});
             getChildren().add(block);
         }

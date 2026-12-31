@@ -43,7 +43,7 @@ class WeekAllDayTest {
                             today, null, false, today));
                 }
                 list.add(new CalendarEntry("x", "y", "t", "Aula", Color.web("#3574f0"), today, LocalTime.of(9, 0),
-                        false, today, LocalTime.of(10, 30)));
+                        false, today, LocalTime.of(10, 30), today));
                 CalendarView calendar = new CalendarView();
                 calendar.setSource(new CalendarSource() {
                     @Override
