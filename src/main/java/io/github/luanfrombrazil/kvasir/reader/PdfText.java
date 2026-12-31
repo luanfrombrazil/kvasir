@@ -112,12 +112,14 @@ final class PdfText {
                     double width = Math.max(1, sideways ? position.getPageHeight() : position.getPageWidth());
                     double height = Math.max(1, sideways ? position.getPageWidth() : position.getPageHeight());
                     // Where the letter starts on the line it stands on, how far it goes along it and how tall it is,
-                    // seen on the turned page: the line runs down on a page turned right, up on one turned left.
+                    // seen on the turned page. The line runs where the page's turn and the text's own turn take it:
+                    // down, left or up, as a landscape page whose text is turned back runs to the right.
                     double x = position.getX() / width;
                     double y = position.getY() / height;
                     double along = position.getWidthDirAdj();
                     double tall = position.getHeight();
-                    Box box = switch (rotation) {
+                    int runs = Math.floorMod(rotation - Math.round(position.getDir() / 90f) * 90, 360);
+                    Box box = switch (runs) {
                         case 90 -> new Box(x - under, y, x + tall / width, y + along / height);
                         case 180 -> new Box(x - along / width, y - under, x, y + tall / height);
                         case 270 -> new Box(x - tall / width, y - along / height, x + under, y);

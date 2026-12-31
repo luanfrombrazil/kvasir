@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -94,6 +95,12 @@ final class BibliographyBridge {
     /** Each work by the key that cites it in the track: the one in the .bib, or a free one. */
     Map<String, Reference> keys(Track track) throws IOException {
         return keys(BibFile.read(vault.bibFile(track)));
+    }
+
+    /** The key that cites this work in the track; with no track, the one it has in a .bib still empty. */
+    Optional<String> key(String id, Track track) throws IOException {
+        Map<String, Reference> keys = track == null ? keys(new BibFile("")) : keys(track);
+        return keys.entrySet().stream().filter(entry -> entry.getValue().id().equals(id)).map(Map.Entry::getKey).findFirst();
     }
 
     private Map<String, Reference> keys(BibFile bib) {

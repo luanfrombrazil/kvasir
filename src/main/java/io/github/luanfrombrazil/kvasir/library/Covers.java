@@ -78,10 +78,11 @@ public final class Covers {
 
     /**
      * Writes the picture beside the kept one and puts it in its place at once: a writing cut in the
-     * middle leaves the picture there was, or none, never half of one that would stay so.
+     * middle leaves the picture there was, or none, never half of one that would stay so. Each writing
+     * has a file of its own, as the scan of the library and the graph can draw the same cover at once.
      */
     static void keep(RenderedImage picture, Path kept) throws IOException {
-        Path part = kept.resolveSibling(kept.getFileName() + ".part");
+        Path part = Files.createTempFile(kept.getParent(), kept.getFileName().toString(), ".part");
         try {
             if (!ImageIO.write(picture, "png", part.toFile())) {
                 throw new IOException("No writer of PNG");

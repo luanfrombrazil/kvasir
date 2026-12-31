@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.reminder;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -13,6 +14,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -98,8 +100,8 @@ public final class NoticeBoard extends VBox {
             waiting.push(getChildren().removeFirst());
         }
         if (closeAfter > 0) {
-            javafx.animation.PauseTransition wait = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(closeAfter));
-            wait.setOnFinished(e -> remove(notice.key()));
+            PauseTransition wait = new PauseTransition(Duration.seconds(closeAfter));
+            wait.setOnFinished(e -> close(box));
             wait.play();
         }
     }
@@ -107,6 +109,17 @@ public final class NoticeBoard extends VBox {
     public void remove(String key) {
         waiting.removeIf(box -> key.equals(box.getUserData()));
         getChildren().removeIf(box -> key.equals(box.getUserData()));
+        refill();
+    }
+
+    /** Takes this notice away, and not one shown since under the same key. */
+    private void close(Node box) {
+        waiting.remove(box);
+        getChildren().remove(box);
+        refill();
+    }
+
+    private void refill() {
         while (getChildren().size() < MOST && !waiting.isEmpty()) {
             getChildren().addFirst(waiting.pop());
         }

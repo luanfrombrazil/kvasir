@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Copiar chave \cite gives the key a .bib knows the book by (N-25), not its path in the Biblioteca. */
+/** Copiar chave \cite gives the key the app gives the book in the bibliography (N-25), not its path in the Biblioteca. */
 class CiteKeyCopyTest {
 
     @Test
@@ -40,6 +40,11 @@ class CiteKeyCopyTest {
                     public void copy(String text) {
                         copied.add(text);
                     }
+
+                    @Override
+                    public String citeKey(String id) {
+                        return id.equals("Livros/calculo.pdf") ? "stewart2013b" : null;
+                    }
                 });
                 ShelfView.Book book = new ShelfView.Book("Livros/calculo.pdf", ShelfView.Kind.BOOK, "Cálculo",
                         "James Stewart", "PDF", null, "2013", 900, null, null, Color.GRAY, null, 0, 0, false, List.of(),
@@ -53,6 +58,6 @@ class CiteKeyCopyTest {
             }
         });
         done.get(30, TimeUnit.SECONDS);
-        assertEquals(List.of("\\cite{stewart2013}"), copied);
+        assertEquals(List.of("\\cite{stewart2013b}"), copied);
     }
 }

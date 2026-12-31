@@ -161,7 +161,8 @@ public final class TexIndent {
     /**
      * Pasted text on several lines keeps its own nesting, moved to the indent of the place. Copied with
      * the spaces before it, the first line goes there and the others keep their depth against it; copied
-     * from where its text starts, its depth is not known, and the least indented of the others goes there.
+     * from where its text starts, or with a line under it further out, the least indented of the others
+     * goes there, so no line lands further out than the place.
      */
     public static String pasted(String clip, String indent) {
         String text = clip.replace("\r\n", "\n").replace('\r', '\n');
@@ -169,28 +170,20 @@ public final class TexIndent {
             return text;
         }
         String[] lines = text.split("\n", -1);
-        int base = TexEnter.indentOf(lines[0]).length();
-        if (base == 0) {
-            base = Integer.MAX_VALUE;
-            for (int i = 1; i < lines.length; i++) {
-                if (!lines[i].isBlank()) {
-                    base = Math.min(base, TexEnter.indentOf(lines[i]).length());
-                }
-            }
-            if (base == Integer.MAX_VALUE) {
-                base = 0;
+        int least = Integer.MAX_VALUE;
+        for (int i = 1; i < lines.length; i++) {
+            if (!lines[i].isBlank()) {
+                least = Math.min(least, TexEnter.indentOf(lines[i]).length());
             }
         }
+        int first = TexEnter.indentOf(lines[0]).length();
+        int base = first > 0 && first <= least ? first : least == Integer.MAX_VALUE ? 0 : least;
         StringBuilder out = new StringBuilder(lines[0].stripLeading());
         for (int i = 1; i < lines.length; i++) {
             String line = lines[i];
             out.append('\n');
             if (!line.isBlank()) {
-                int own = TexEnter.indentOf(line).length();
-                // A line less indented than the first goes back as far as it was, no further than the margin.
-                String placed = own >= base ? indent + line.substring(base, own)
-                        : indent.substring(0, Math.max(0, indent.length() - (base - own)));
-                out.append(placed).append(line.substring(own));
+                out.append(indent).append(line.substring(base));
             }
         }
         return out.toString();

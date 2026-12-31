@@ -7,6 +7,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.util.Matrix;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -60,30 +61,37 @@ class PdfTextTest {
 
     @Test
     void onATurnedPageTheLettersAreWhereThePageDrawsThem() throws IOException {
+        // The page turned, and the text turned on it as well, as a landscape page turned back shows it upright.
         for (int rotation : new int[]{0, 90, 180, 270}) {
-            try (PDDocument document = new PDDocument()) {
-                PDPage turned = new PDPage(PDRectangle.A4);
-                document.addPage(turned);
-                try (PDPageContentStream content = new PDPageContentStream(document, turned)) {
-                    content.beginText();
-                    content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 20);
-                    content.newLineAtOffset(72, 700);
-                    content.showText("Primeira linha");
-                    content.endText();
+            for (int text : new int[]{0, 90, 180, 270}) {
+                check(rotation, text);
+            }
+        }
+    }
+
+    private static void check(int rotation, int textTurn) throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            PDPage turned = new PDPage(PDRectangle.A4);
+            document.addPage(turned);
+            try (PDPageContentStream content = new PDPageContentStream(document, turned)) {
+                content.beginText();
+                content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 20);
+                content.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(textTurn), 300, 420));
+                content.showText("Primeira linha");
+                content.endText();
+            }
+            turned.setRotation(rotation);
+            double[] letters = {1, 1, 0, 0};
+            for (PdfText.Box box : PdfText.read(document, 0).boxes()) {
+                if (box != null) {
+                    letters = new double[]{Math.min(letters[0], box.left()), Math.min(letters[1], box.top()),
+                            Math.max(letters[2], box.right()), Math.max(letters[3], box.bottom())};
                 }
-                turned.setRotation(rotation);
-                double[] letters = {1, 1, 0, 0};
-                for (PdfText.Box box : PdfText.read(document, 0).boxes()) {
-                    if (box != null) {
-                        letters = new double[]{Math.min(letters[0], box.left()), Math.min(letters[1], box.top()),
-                                Math.max(letters[2], box.right()), Math.max(letters[3], box.bottom())};
-                    }
-                }
-                double[] ink = ink(new PDFRenderer(document).renderImage(0, 1));
-                for (int side = 0; side < 4; side++) {
-                    assertEquals(ink[side], letters[side], 0.02, "turned " + rotation + ": the letters are at "
-                            + Arrays.toString(letters) + ", drawn at " + Arrays.toString(ink));
-                }
+            }
+            double[] ink = ink(new PDFRenderer(document).renderImage(0, 1));
+            for (int side = 0; side < 4; side++) {
+                assertEquals(ink[side], letters[side], 0.02, "turned " + rotation + ", text " + textTurn + ": the letters are at "
+                        + Arrays.toString(letters) + ", drawn at " + Arrays.toString(ink));
             }
         }
     }

@@ -89,7 +89,8 @@ class TexIndentTest {
     void linesCopiedWithTheirSpacesKeepTheirDepthAgainstTheFirst() {
         String clip = "  \\item a\n    \\item dentro\n      \\item mais dentro";
         assertEquals("\\item a\n      \\item dentro\n        \\item mais dentro", TexIndent.pasted(clip, "    "));
-        String back = "      \\item a\n    \\end{itemize}";
-        assertEquals("\\item a\n    \\end{itemize}", TexIndent.pasted(back, "      "));
+        // A paragraph copied with the spaces of its first line: the lines under it stay at the place.
+        String paragraph = "    Olá\nmundo\nde novo";
+        assertEquals("Olá\n    mundo\n    de novo", TexIndent.pasted(paragraph, "    "));
     }
 }

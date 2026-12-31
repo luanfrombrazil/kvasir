@@ -59,6 +59,16 @@ final class LibraryController {
                 }
 
                 @Override
+                public String citeKey(String id) {
+                    try {
+                        return main.bibliography.key(id, main.editor == null ? null : main.editor.track()).orElse(null);
+                    } catch (IOException e) {
+                        main.fail("Erro: " + e.getMessage(), e);
+                        return null;
+                    }
+                }
+
+                @Override
                 public void classify(String id, io.github.luanfrombrazil.kvasir.shelf.ShelfView.Kind kind) {
                     kinds.put(id, ShelfBridge.kind(kind).name());
                     main.attempt(() -> main.vault.saveData(KINDS, kinds));

@@ -1,5 +1,7 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.bibliography.BibFile;
+import io.github.luanfrombrazil.kvasir.bibliography.Reference;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
 import io.github.luanfrombrazil.kvasir.property.BibliographyProperty;
@@ -73,6 +75,24 @@ class BibliographyTest {
         return ShelfBridge.citeKey(new io.github.luanfrombrazil.kvasir.library.LibraryItem(Path.of("a.pdf"),
                 io.github.luanfrombrazil.kvasir.library.LibraryItem.Kind.BOOK,
                 io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.PDF, "A", author, null, year, 0, null, null));
+    }
+
+    @Test
+    void twoWorksOfTheSameAuthorAndYearAreCitedByTheKeysOfTheBib() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Reference first = new Reference("Livros/silva-a.pdf", "Análise", "João Silva", null, "2020", null, null, false, true);
+            Reference second = new Reference("Livros/silva-b.pdf", "Topologia", "João Silva", null, "2020", null, null, false, true);
+            BibliographyBridge bibliography = new BibliographyBridge(vault, () -> List.of(first, second));
+            assertEquals("silva2020b", bibliography.key(second.id(), track).orElseThrow());
+            assertEquals("silva2020b", bibliography.key(second.id(), null).orElseThrow());
+            // A .bib that already knows the work by another key keeps it.
+            BibFile bib = new BibFile("");
+            bib.add("topologia", second);
+            bib.save(vault.bibFile(track));
+            assertEquals("topologia", bibliography.key(second.id(), track).orElseThrow());
+            assertEquals("silva2020", bibliography.key(first.id(), track).orElseThrow());
+        }
     }
 
     @Test

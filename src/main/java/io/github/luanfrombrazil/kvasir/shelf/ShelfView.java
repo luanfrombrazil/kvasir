@@ -1,6 +1,5 @@
 package io.github.luanfrombrazil.kvasir.shelf;
 
-import io.github.luanfrombrazil.kvasir.bibliography.BibFile;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
 import io.github.luanfrombrazil.kvasir.text.Fold;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
@@ -121,6 +120,11 @@ public final class ShelfView extends BorderPane {
 
         /** Copiar citação: puts the text in the clipboard. */
         void copy(String text);
+
+        /** The key that cites a work in the bibliography of the track, as the .bib knows it; null when none does. */
+        default String citeKey(String id) {
+            return null;
+        }
 
         /** Livro, Slides or Artigo, chosen on the shelf; it wins over the folder the file is in. */
         default void classify(String id, Kind kind) {
@@ -869,8 +873,8 @@ public final class ShelfView extends BorderPane {
         if (book.citation() != null) {
             items.add(Menus.item("Copiar citação BibTeX", () -> host.copy(book.citation())));
         }
-        // The key its BibTeX entry has: the surname of the first author and the year.
-        items.add(Menus.item("Copiar chave \\cite", () -> host.copy("\\cite{" + BibFile.citeKey(book.author(), book.year()) + "}")));
+        String key = host.citeKey(id);
+        items.add(Menus.disabled(Menus.item("Copiar chave \\cite", () -> host.copy("\\cite{" + key + "}")), key == null));
         items.add(Menus.line());
         items.add(Menus.disabled(Menus.item("Mostrar na pasta", Shortcuts.SHOW_IN_FOLDER, () -> host.reveal(id)),
                 file == null));
