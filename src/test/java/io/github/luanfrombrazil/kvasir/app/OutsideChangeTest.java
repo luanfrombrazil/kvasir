@@ -235,6 +235,46 @@ class OutsideChangeTest {
         }
     }
 
+    @Test
+    void baixarReadsTheTrackOnce() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card card = vault.createCard(track, null, "Limites");
+            Path file = root.resolve(track.folder()).resolve(".properties/cards/" + card.id() + ".yaml");
+            try {
+                Platform.startup(() -> {
+                });
+            } catch (IllegalStateException alreadyStarted) {
+                // started by another test
+            }
+            Platform.setImplicitExit(false);
+            MainView[] view = new MainView[1];
+            // A title only in memory tells whether the track was read again: a reading takes the file's.
+            onFx(() -> {
+                view[0] = new MainView(vault);
+                new Scene(view[0], 1200, 800);
+                card.setTitle("antes de ler");
+                view[0].outside.hold();
+                Files.writeString(file, Files.readString(file).replace("Limites", "Limites baixados"));
+                view[0].outside.seen(file);
+            });
+            Thread.sleep(800);
+            onFx(() -> {
+                assertEquals("antes de ler", card.title(), "read while git was still working");
+                // Baixar is done: Versões tells the app, which reads the track; then git lets go.
+                view[0].reloadTrackFromDisk(track.id());
+                assertEquals("Limites baixados", card.title());
+                card.setTitle("depois de ler");
+                view[0].outside.release();
+            });
+            Thread.sleep(800);
+            onFx(() -> {
+                assertEquals("depois de ler", card.title(), "the track was read a second time");
+                view[0].close();
+            });
+        }
+    }
+
     private interface FxStep {
         void run() throws Exception;
     }
