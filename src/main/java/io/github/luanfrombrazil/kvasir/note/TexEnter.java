@@ -288,6 +288,23 @@ public final class TexEnter {
         }
     }
 
+    /** Where a \verb at that backslash ends, at its closing mark or the end of its line; -1 when it is no \verb. */
+    private static int verbEnd(String text, int backslash) {
+        int mark = backslash + 5;
+        if (!text.startsWith("\\verb", backslash) || mark >= text.length()) {
+            return -1;
+        }
+        if (text.charAt(mark) == '*') {
+            mark++;
+        }
+        if (mark >= text.length() || Character.isLetter(text.charAt(mark)) || Character.isWhitespace(text.charAt(mark))) {
+            return -1;
+        }
+        int close = text.indexOf(text.charAt(mark), mark + 1);
+        int line = lineEnd(text, mark);
+        return close < 0 || close > line ? line : close;
+    }
+
     /** The math open at the caret, read from the start of the text, or null. */
     private static OpenMath math(String text, int caret) {
         OpenMath open = null;
@@ -302,12 +319,30 @@ public final class TexEnter {
                     break;
                 }
                 char next = text.charAt(i + 1);
+                int verb = open == null ? verbEnd(text, i) : -1;
+                if (verb >= 0) {
+                    // \verb|...| is written as it is: a $ in it opens nothing.
+                    if (verb >= caret) {
+                        return null;
+                    }
+                    i = verb;
+                    continue;
+                }
                 if (open == null && (next == '(' || next == '[')) {
                     open = new OpenMath(i, next == '(' ? "\\)" : "\\]", false);
                 } else if (open != null && (next == ')' || next == ']') && open.closing.equals("\\" + next)) {
                     open = null;
                 } else if (Character.isLetter(next) && env.region(i, text.length()).lookingAt()) {
                     String name = env.group(2).strip();
+                    if (open == null && env.group(1).equals("begin") && TexIndent.RAW.contains(name)) {
+                        // The text of a verbatim is written as it is, up to its \end: a $ in it opens nothing.
+                        int end = text.indexOf("\\end{" + name + "}", env.end());
+                        if (end < 0 || end >= caret) {
+                            return new OpenMath(-1, "", true);
+                        }
+                        i = end + ("\\end{" + name + "}").length() - 1;
+                        continue;
+                    }
                     if (env.group(1).equals("begin")) {
                         environments.push(name);
                     } else if (!environments.isEmpty()) {

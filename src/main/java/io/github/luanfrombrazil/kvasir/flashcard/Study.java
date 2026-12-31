@@ -117,11 +117,11 @@ public final class Study {
      * when it is due again within the learning steps of today.
      */
     public static List<Entry> answered(List<Entry> line, Entry entry, ReviewItem next, LocalDate today,
-                                       java.time.ZoneId zone) {
+                                       java.util.function.Function<Instant, LocalDate> studyDay) {
         List<Entry> rest = new ArrayList<>(line);
         rest.removeIf(e -> e.flashcardId().equals(entry.flashcardId()) && e.item().key().equals(entry.item().key()));
         if ((next.phase() == Phase.LEARNING || next.phase() == Phase.RELEARNING) && next.due() != null
-                && !next.due().atZone(zone).toLocalDate().isAfter(today)) {
+                && !studyDay.apply(next.due()).isAfter(today)) {
             int at = 0;
             while (at < rest.size() && rest.get(at).item().phase() != Phase.NEW && rest.get(at).item().phase() != Phase.REVIEW
                     && rest.get(at).item().due() != null && !rest.get(at).item().due().isAfter(next.due())) {

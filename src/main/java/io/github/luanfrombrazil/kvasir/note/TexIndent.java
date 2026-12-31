@@ -14,7 +14,8 @@ public final class TexIndent {
 
     private static final Pattern ENV = Pattern.compile("\\\\(begin|end)\\s*\\{([^}]*)}");
     private static final Pattern END_LINE = Pattern.compile("^(\\s*)\\\\end\\b.*");
-    private static final Set<String> RAW = Set.of("verbatim", "verbatim*", "lstlisting", "minted", "comment");
+    /** The environments whose text is written as it is, not read as TeX. */
+    static final Set<String> RAW = Set.of("verbatim", "verbatim*", "lstlisting", "minted", "comment");
 
     private TexIndent() {
     }
@@ -158,8 +159,9 @@ public final class TexIndent {
     }
 
     /**
-     * Pasted text on several lines keeps its own nesting, moved to the indent of the place: its least
-     * indented line goes there.
+     * Pasted text on several lines keeps its own nesting, moved to the indent of the place. Copied with
+     * the spaces before it, the first line goes there and the others keep their depth against it; copied
+     * from where its text starts, its depth is not known, and the least indented of the others goes there.
      */
     public static String pasted(String clip, String indent) {
         String text = clip.replace("\r\n", "\n").replace('\r', '\n');
@@ -167,21 +169,28 @@ public final class TexIndent {
             return text;
         }
         String[] lines = text.split("\n", -1);
-        int least = Integer.MAX_VALUE;
-        for (int i = 1; i < lines.length; i++) {
-            if (!lines[i].isBlank()) {
-                least = Math.min(least, TexEnter.indentOf(lines[i]).length());
+        int base = TexEnter.indentOf(lines[0]).length();
+        if (base == 0) {
+            base = Integer.MAX_VALUE;
+            for (int i = 1; i < lines.length; i++) {
+                if (!lines[i].isBlank()) {
+                    base = Math.min(base, TexEnter.indentOf(lines[i]).length());
+                }
             }
-        }
-        if (least == Integer.MAX_VALUE) {
-            least = 0;
+            if (base == Integer.MAX_VALUE) {
+                base = 0;
+            }
         }
         StringBuilder out = new StringBuilder(lines[0].stripLeading());
         for (int i = 1; i < lines.length; i++) {
             String line = lines[i];
             out.append('\n');
             if (!line.isBlank()) {
-                out.append(indent).append(line.substring(Math.min(least, TexEnter.indentOf(line).length())));
+                int own = TexEnter.indentOf(line).length();
+                // A line less indented than the first goes back as far as it was, no further than the margin.
+                String placed = own >= base ? indent + line.substring(base, own)
+                        : indent.substring(0, Math.max(0, indent.length() - (base - own)));
+                out.append(placed).append(line.substring(own));
             }
         }
         return out.toString();

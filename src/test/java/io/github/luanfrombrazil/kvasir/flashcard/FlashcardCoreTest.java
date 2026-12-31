@@ -111,7 +111,8 @@ class FlashcardCoreTest {
         assertEquals(new Study.Today(1, 1, 1), Study.today(line));
         Study.Entry first = line.getFirst();
         ReviewItem again = fsrs.next(first.item(), Answer.AGAIN, NOW);
-        List<Study.Entry> after = Study.answered(line, first, again, LocalDate.of(2026, 12, 7), ZoneOffset.UTC);
+        List<Study.Entry> after = Study.answered(line, first, again, LocalDate.of(2026, 12, 7),
+                moment -> moment.atZone(ZoneOffset.UTC).toLocalDate());
         assertEquals(3, after.size(), "a learning item due today comes back");
         assertFalse(after.getFirst().flashcardId().equals("b"), "not twice in a row");
     }

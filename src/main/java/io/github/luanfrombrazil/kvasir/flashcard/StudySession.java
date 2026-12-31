@@ -3,12 +3,12 @@ package io.github.luanfrombrazil.kvasir.flashcard;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * A study session (5.11): the line of today, one question at a time. Each answer gives the item
@@ -17,14 +17,15 @@ import java.util.Map;
 public final class StudySession {
 
     private final Scheduler scheduler;
-    private final ZoneId zone;
+    /** The day of study of a moment, which turns at the hour set in Configurações, not at midnight. */
+    private final Function<Instant, LocalDate> studyDay;
     private List<Study.Entry> line;
     private int done;
 
-    public StudySession(List<Study.Entry> line, Scheduler scheduler, ZoneId zone) {
+    public StudySession(List<Study.Entry> line, Scheduler scheduler, Function<Instant, LocalDate> studyDay) {
         this.line = List.copyOf(line);
         this.scheduler = scheduler;
-        this.zone = zone;
+        this.studyDay = studyDay;
     }
 
     public boolean finished() {
@@ -70,8 +71,7 @@ public final class StudySession {
             throw new IllegalStateException("the session is over");
         }
         ReviewItem next = scheduler.next(entry.item(), answer, now);
-        LocalDate today = now.atZone(zone).toLocalDate();
-        List<Study.Entry> rest = Study.answered(line, entry, next, today, zone);
+        List<Study.Entry> rest = Study.answered(line, entry, next, studyDay.apply(now), studyDay);
         done++;
         line = List.copyOf(rest);
         return new Study.Entry(entry.flashcardId(), next);
@@ -87,7 +87,7 @@ public final class StudySession {
         for (Study.Source source : sources) {
             source.items().forEach(item -> items.put(List.of(source.flashcardId(), item.key()), item));
         }
-        LocalDate today = now.atZone(zone).toLocalDate();
+        LocalDate today = studyDay.apply(now);
         List<Study.Entry> kept = new ArrayList<>();
         for (Study.Entry entry : line) {
             ReviewItem item = items.get(List.of(entry.flashcardId(), entry.item().key()));
@@ -102,7 +102,7 @@ public final class StudySession {
         if (item.buried() != null && today.isBefore(item.buried())) {
             return false;
         }
-        return item.phase() == Phase.NEW || item.due() == null || !item.due().atZone(zone).toLocalDate().isAfter(today);
+        return item.phase() == Phase.NEW || item.due() == null || !studyDay.apply(item.due()).isAfter(today);
     }
 
     /** The questions of that flashcard leave the line, as when it is suspended. */
@@ -110,13 +110,13 @@ public final class StudySession {
         line = line.stream().filter(e -> !e.flashcardId().equals(flashcardId)).toList();
     }
 
-    /** Sepultar: the current question waits until tomorrow, with its state as it was. */
+    /** Sepultar: the current question waits until the next day of study, with its state as it was. */
     public Study.Entry bury(Instant now) {
         Study.Entry entry = current();
         if (entry == null) {
             throw new IllegalStateException("the session is over");
         }
-        LocalDate tomorrow = now.atZone(zone).toLocalDate().plusDays(1);
+        LocalDate tomorrow = studyDay.apply(now).plusDays(1);
         line = List.copyOf(line.subList(1, line.size()));
         return new Study.Entry(entry.flashcardId(), entry.item().buriedUntil(tomorrow));
     }

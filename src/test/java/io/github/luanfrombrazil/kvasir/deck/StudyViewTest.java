@@ -21,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -77,6 +78,18 @@ class StudyViewTest {
         assertEquals("hatch", region.picture().areas().getFirst().cover());
         assertNull(StudyPrompts.prompt("Anatomia", occlusion, occlusion.keys().getFirst(), "", WAITS, p -> null).picture(),
                 "a picture that is gone is not shown");
+    }
+
+    @Test
+    void theAnswerOfAGapShowsTheVersoAfterTheText() {
+        Flashcard cloze = new Flashcard();
+        cloze.setType(FlashcardType.CLOZE);
+        cloze.setFront("A derivada de {x²} é 2x.");
+        cloze.setBack("Pela regra da potência.");
+        var prompt = StudyPrompts.prompt("Cálculo", cloze, cloze.keys().getFirst(), "", WAITS, p -> null);
+        String answer = prompt.answer().stream().map(StudyView.Piece::text).reduce("", String::concat);
+        assertEquals("A derivada de x² é 2x.\n\nPela regra da potência.", answer);
+        assertFalse(prompt.question().stream().anyMatch(p -> p.text().contains("regra")), "the Verso is the answer's");
     }
 
     @Test

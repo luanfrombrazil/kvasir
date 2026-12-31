@@ -25,6 +25,23 @@ class TectonicCompilerTest {
     }
 
     @Test
+    void tectonicSaysTheFileAndTheLineInItsOwnWay() {
+        assertEquals(List.of(new TectonicCompiler.Problem(7, "Undefined control sequence"),
+                        new TectonicCompiler.Problem(0, "halted on potentially-recoverable error as specified")),
+                TectonicCompiler.parseProblems("""
+                        note: Running TeX ...
+                        error: nota.tex:7: Undefined control sequence
+                        error: halted on potentially-recoverable error as specified
+                        """));
+        assertEquals(List.of(new TectonicCompiler.Problem(7, "Undefined control sequence.")),
+                TectonicCompiler.parseProblems("""
+                        ! Undefined control sequence.
+                        l.7 \\comandoinexistente
+                        error: nota.tex:7: Undefined control sequence
+                        """), "told both ways, it is one error");
+    }
+
+    @Test
     void aCleanLogHasNoProblems() {
         assertEquals(0, TectonicCompiler.parseProblems("note: Running TeX ...\nnote: Writing nota.pdf").size());
     }

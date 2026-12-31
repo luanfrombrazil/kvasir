@@ -196,9 +196,7 @@ final class LibraryController {
                     if (folder.equals(libraryFolder)) {
                         libraryItems = scan.items();
                         showShelf();
-                        if (main.workspace.getCenter() == main.homeView) {
-                            main.refreshHome();
-                        }
+                        main.refreshHomeIfShown();
                     }
                 });
                 // Then the real covers, a few at a time; a document without one keeps the drawn cover.
@@ -216,9 +214,7 @@ final class LibraryController {
                             if (folder.equals(libraryFolder)) {
                                 covers = ready;
                                 showShelf();
-                                if (main.workspace.getCenter() == main.homeView) {
-                                    main.refreshHome();
-                                }
+                                main.refreshHomeIfShown();
                             }
                         });
                     }

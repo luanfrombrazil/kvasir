@@ -38,6 +38,15 @@ class TexEnterTest {
     }
 
     @Test
+    void aDollarWrittenAsItIsOpensNoMath() {
+        assertEquals("\\begin{verbatim}\ncusta $5\n\\end{verbatim}\nTexto\n|depois $x$",
+                enter("\\begin{verbatim}\ncusta $5\n\\end{verbatim}\nTexto|depois $x$"));
+        assertEquals("Use \\verb+$+ e\n|depois $x$", enter("Use \\verb+$+ e|depois $x$"));
+        assertEquals("\\begin{verbatim}\ncusta $5\n|e $6\n\\end{verbatim}",
+                enter("\\begin{verbatim}\ncusta $5|e $6\n\\end{verbatim}"), "inside, Enter only breaks the line");
+    }
+
+    @Test
     void enterLeavesTheMath() {
         assertEquals("a $x^2$\n|", enter("a $x^|2$"));
         assertEquals("$$x$$\n|", enter("$$x|$$"));

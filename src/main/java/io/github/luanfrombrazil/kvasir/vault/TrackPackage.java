@@ -71,22 +71,28 @@ public final class TrackPackage {
      */
     public static Path unzip(Path zip, Path temporary) throws IOException {
         Path into = Files.createTempDirectory(temporary, "trilha-");
-        try (InputStream in = Files.newInputStream(zip); ZipInputStream entries = new ZipInputStream(in)) {
-            for (ZipEntry entry; (entry = entries.getNextEntry()) != null; ) {
-                Path target = into.resolve(entry.getName()).normalize();
-                // A name with .. would write outside the folder.
-                if (!target.startsWith(into)) {
-                    throw new IOException("Arquivo inválido no .zip: " + entry.getName());
-                }
-                if (entry.isDirectory()) {
-                    Files.createDirectories(target);
-                } else {
-                    Files.createDirectories(target.getParent());
-                    Files.copy(entries, target);
+        try {
+            try (InputStream in = Files.newInputStream(zip); ZipInputStream entries = new ZipInputStream(in)) {
+                for (ZipEntry entry; (entry = entries.getNextEntry()) != null; ) {
+                    Path target = into.resolve(entry.getName()).normalize();
+                    // A name with .. would write outside the folder.
+                    if (!target.startsWith(into)) {
+                        throw new IOException("Arquivo inválido no .zip: " + entry.getName());
+                    }
+                    if (entry.isDirectory()) {
+                        Files.createDirectories(target);
+                    } else {
+                        Files.createDirectories(target.getParent());
+                        Files.copy(entries, target);
+                    }
                 }
             }
+            return trackFolder(into);
+        } catch (IOException | RuntimeException failed) {
+            // What came out of a .zip that is no track goes away with the error.
+            deleteQuietly(into);
+            throw failed;
         }
-        return trackFolder(into);
     }
 
     /** Clones the repository into a new folder in temporary and gives the track's folder in it. */
@@ -96,6 +102,16 @@ public final class TrackPackage {
             throw new IOException("Link de repositório inválido");
         }
         Path into = Files.createTempDirectory(temporary, "trilha-");
+        try {
+            return cloneInto(link, into);
+        } catch (IOException | InterruptedException | RuntimeException failed) {
+            // A clone that failed or is no track goes away with the error.
+            deleteQuietly(into);
+            throw failed;
+        }
+    }
+
+    private static Path cloneInto(String link, Path into) throws IOException, InterruptedException {
         Path clone = into.resolve("repositorio");
         List<String> command = new ArrayList<>(List.of(OperatingSystem.current().executable("git"),
                 "clone", "--depth", "1", "--", link, clone.toString()));

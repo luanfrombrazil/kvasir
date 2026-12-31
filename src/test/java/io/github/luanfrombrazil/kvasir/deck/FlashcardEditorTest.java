@@ -137,6 +137,30 @@ class FlashcardEditorTest {
         });
     }
 
+    @Test
+    void theRegionPickedOnThePictureIsDeletedWithDelete() throws Exception {
+        run(() -> {
+            FlashcardEditor editor = new FlashcardEditor(PICTURES, null);
+            Flashcard flashcard = new Flashcard();
+            flashcard.setType(FlashcardType.OCCLUSION);
+            flashcard.setImage("map.png");
+            flashcard.regions().add(new Flashcard.Region(0.1, 0.1, 0.3, 0.3, Flashcard.Cover.OUTLINE));
+            flashcard.regions().add(new Flashcard.Region(0.5, 0.5, 0.3, 0.3, Flashcard.Cover.HATCH));
+            editor.edit(flashcard);
+            Scene scene = scene(editor);
+            Node region = List.copyOf(editor.lookupAll(".flashcard-region")).get(1);
+            for (var type : List.of(javafx.scene.input.MouseEvent.MOUSE_PRESSED, javafx.scene.input.MouseEvent.MOUSE_CLICKED)) {
+                region.fireEvent(new javafx.scene.input.MouseEvent(type, 0, 0, 0, 0,
+                        javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
+                        true, false, false, null));
+            }
+            Node focused = scene.getFocusOwner();
+            assertSame(editor.lookup(".flashcard-occlusion"), focused, "the picture takes the keys");
+            focused.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DELETE, false, false, false, false));
+            assertEquals(List.of(Flashcard.Cover.OUTLINE), flashcard.regions().stream().map(Flashcard.Region::cover).toList());
+        });
+    }
+
     private static void choose(FlashcardEditor editor, FlashcardType type) {
         editor.lookupAll(".shelf-chip").stream()
                 .filter(n -> n instanceof Button b && b.getText().equals(type.label()))

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A track from a git repository: a local one here, made with the git of the machine. */
@@ -27,6 +28,28 @@ class TrackCloneTest {
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
         process.getInputStream().readAllBytes();
         assertEquals(0, process.waitFor());
+    }
+
+    @Test
+    void aZipOrARepositoryThatIsNoTrackLeavesNoFolderBehind() throws Exception {
+        Path zip = away.resolve("nada.zip");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("leia.txt"));
+            out.write("não é uma trilha".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        Path temporary = Files.createDirectories(root.resolve("temporaria"));
+        assertThrows(java.io.IOException.class, () -> TrackPackage.unzip(zip, temporary));
+        try {
+            new ProcessBuilder("git", "--version").start().waitFor();
+            assertThrows(java.io.IOException.class,
+                    () -> TrackPackage.cloneRepository(away.resolve("sem-repositorio").toUri().toString(), temporary));
+        } catch (java.io.IOException noGit) {
+            // without git only the .zip is tried
+        }
+        try (var left = Files.list(temporary)) {
+            assertEquals(List.of(), left.toList());
+        }
     }
 
     @Test

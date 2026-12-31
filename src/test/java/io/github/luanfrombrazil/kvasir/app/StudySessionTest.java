@@ -30,7 +30,7 @@ class StudySessionTest {
         Instant now = Instant.parse("2026-12-09T12:00:00Z");
         LocalDate today = now.atZone(UTC).toLocalDate();
         List<Study.Entry> line = Study.queue(List.of(new Study.Source("x", cloze)), now, today, 20, 200);
-        StudySession session = new StudySession(line, new Fsrs(0.9), UTC);
+        StudySession session = new StudySession(line, new Fsrs(0.9), moment -> moment.atZone(UTC).toLocalDate());
         assertEquals("c1", session.current().item().key());
         assertEquals(1, session.position());
         assertEquals(2, session.total());
@@ -47,6 +47,19 @@ class StudySessionTest {
         session.answer(Answer.EASY, now);
         assertTrue(session.finished());
         assertNull(session.current());
+    }
+
+    @Test
+    void aQuestionBuriedAfterMidnightBeforeTheDayTurnsComesBackOnTheNextDayOfStudy() {
+        FlashcardSettings settings = FlashcardSettings.fromData(Map.of("dayStartHour", 4));
+        // One in the morning of the 10th is still the day of study of the 9th, which turns at four.
+        Instant now = Instant.parse("2026-12-10T01:00:00Z");
+        LocalDate today = settings.studyDay(now, UTC);
+        List<Study.Entry> line = Study.queue(List.of(new Study.Source("x",
+                List.of(io.github.luanfrombrazil.kvasir.flashcard.ReviewItem.fresh("front")))), now, today, 20, 200);
+        StudySession session = new StudySession(line, new Fsrs(0.9), moment -> settings.studyDay(moment, UTC));
+        assertEquals(LocalDate.of(2026, 12, 10), session.bury(now).item().buried(),
+                "it comes back at four on the 10th, not on the 11th");
     }
 
     @Test

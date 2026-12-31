@@ -1,6 +1,7 @@
 package io.github.luanfrombrazil.kvasir.deck;
 
 import io.github.luanfrombrazil.kvasir.ui.Icons;
+import io.github.luanfrombrazil.kvasir.ui.InlineName;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -15,7 +16,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -507,7 +507,7 @@ public final class DeckListView extends VBox {
     }
 
     private Node renameField(Row row) {
-        TextField field = io.github.luanfrombrazil.kvasir.ui.InlineName.rename(row.name(),
+        TextField field = InlineName.rename(row.name(),
                 name -> actions.rename(row.id(), name), () -> {
                     renaming = null;
                     javafx.application.Platform.runLater(this::fill);
@@ -520,37 +520,14 @@ public final class DeckListView extends VBox {
         return field;
     }
 
+    /** Enter creates the deck; Esc, or the field losing the keys, gives up: no deck has half a name. */
     private Node nameField() {
-        TextField field = new TextField();
-        field.setPromptText("Nome do baralho");
+        TextField field = InlineName.field("Nome do baralho", name -> actions.create(name), () -> {
+            naming = false;
+            javafx.application.Platform.runLater(this::fill);
+        });
         field.getStyleClass().add("deck-name-field");
         field.setPrefWidth(280);
-        field.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER) {
-                String name = field.getText() == null ? "" : field.getText().strip();
-                naming = false;
-                if (!name.isEmpty()) {
-                    actions.create(name);
-                }
-                fill();
-                e.consume();
-            } else if (e.getCode() == KeyCode.ESCAPE) {
-                naming = false;
-                fill();
-                e.consume();
-            }
-        });
-        field.focusedProperty().addListener((o, was, now) -> {
-            if (!now && naming) {
-                naming = false;
-                String name = field.getText() == null ? "" : field.getText().strip();
-                if (!name.isEmpty()) {
-                    actions.create(name);
-                }
-                javafx.application.Platform.runLater(this::fill);
-            }
-        });
-        javafx.application.Platform.runLater(field::requestFocus);
         return field;
     }
 

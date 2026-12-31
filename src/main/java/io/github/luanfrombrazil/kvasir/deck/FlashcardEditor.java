@@ -25,6 +25,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -347,6 +348,15 @@ public final class FlashcardEditor extends VBox {
         return box;
     }
 
+    /** Draws the editor again, its picture keeping the keys it had. */
+    private void fillKeepingArea() {
+        fill();
+        Node area = lookup(".flashcard-occlusion");
+        if (area != null) {
+            area.requestFocus();
+        }
+    }
+
     /** The picture with its regions, drawn by dragging; the covers stacked on its right. */
     private Node occlusion() {
         Pane area = new Pane();
@@ -380,6 +390,19 @@ public final class FlashcardEditor extends VBox {
         area.setMinSize(width, height);
         area.setMaxSize(width, height);
         area.setFocusTraversable(true);
+        // A press anywhere on it, a region included, gives it the keys: Delete and Ctrl V.
+        area.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> area.requestFocus());
+        area.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (PASTE.match(e) && Clipboard.getSystemClipboard().hasImage()) {
+                String path = pictures.store(Clipboard.getSystemClipboard().getImage());
+                if (path != null) {
+                    flashcard.setImage(path);
+                    changed.run();
+                    fillKeepingArea();
+                }
+                e.consume();
+            }
+        });
         double w = width;
         double h = height;
         for (int i = 0; i < flashcard.regions().size(); i++) {
@@ -399,7 +422,7 @@ public final class FlashcardEditor extends VBox {
                     pickedRegion = index;
                 }
                 e.consume();
-                fill();
+                fillKeepingArea();
             });
             area.getChildren().add(shape);
         }
@@ -439,7 +462,7 @@ public final class FlashcardEditor extends VBox {
                             drawing.getWidth() / w, drawing.getHeight() / h, cover));
                     pickedRegion = flashcard.regions().size() - 1;
                     changed.run();
-                    fill();
+                    fillKeepingArea();
                 }
             });
             area.setOnKeyPressed(e -> {
@@ -448,18 +471,7 @@ public final class FlashcardEditor extends VBox {
                     flashcard.regions().remove(pickedRegion);
                     pickedRegion = -1;
                     changed.run();
-                    fill();
-                    e.consume();
-                }
-            });
-            area.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-                if (PASTE.match(e) && Clipboard.getSystemClipboard().hasImage()) {
-                    String path = pictures.store(Clipboard.getSystemClipboard().getImage());
-                    if (path != null) {
-                        flashcard.setImage(path);
-                        changed.run();
-                        fill();
-                    }
+                    fillKeepingArea();
                     e.consume();
                 }
             });

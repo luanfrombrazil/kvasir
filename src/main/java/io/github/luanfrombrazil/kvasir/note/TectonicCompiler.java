@@ -34,6 +34,8 @@ public final class TectonicCompiler {
     private static final Pattern TEX_ERROR = Pattern.compile("^! (.*)$");
     private static final Pattern TEX_LINE = Pattern.compile("^l\\.(\\d+) .*$");
     private static final Pattern GENERAL_ERROR = Pattern.compile("^error: (.*)$");
+    /** Tectonic's own way: "error: nota.tex:5: Undefined control sequence". */
+    private static final Pattern PLACED_ERROR = Pattern.compile("^error: (?:[A-Za-z]:)?[^:]+:(\\d+): (.*)$");
     private static final long TIMEOUT_SECONDS = 600;
     private static final String PROPERTY = "kvasir.tectonic";
     private static final String EXECUTABLE = OperatingSystem.current().executable("tectonic");
@@ -239,6 +241,7 @@ public final class TectonicCompiler {
         for (String line : log.split("\\R")) {
             Matcher tex = TEX_ERROR.matcher(line);
             Matcher position = TEX_LINE.matcher(line);
+            Matcher placed = PLACED_ERROR.matcher(line);
             Matcher other = GENERAL_ERROR.matcher(line);
             if (tex.matches()) {
                 if (pending != null) {
@@ -246,8 +249,10 @@ public final class TectonicCompiler {
                 }
                 pending = tex.group(1);
             } else if (position.matches() && pending != null) {
-                withLine.add(new Problem(Integer.parseInt(position.group(1)), pending));
+                addOnce(withLine, new Problem(Integer.parseInt(position.group(1)), pending));
                 pending = null;
+            } else if (placed.matches()) {
+                addOnce(withLine, new Problem(Integer.parseInt(placed.group(1)), placed.group(2)));
             } else if (other.matches()) {
                 general.add(new Problem(0, other.group(1)));
             }
@@ -258,6 +263,14 @@ public final class TectonicCompiler {
         }
         withLine.addAll(general);
         return withLine;
+    }
+
+    /** The same error, told by TeX and again by Tectonic, is listed once. */
+    private static void addOnce(List<Problem> problems, Problem problem) {
+        String message = problem.message().replaceFirst("\\.$", "");
+        if (problems.stream().noneMatch(p -> p.line() == problem.line() && p.message().replaceFirst("\\.$", "").equals(message))) {
+            problems.add(problem);
+        }
     }
 
     /** What some errors without a line mean, said with them. */

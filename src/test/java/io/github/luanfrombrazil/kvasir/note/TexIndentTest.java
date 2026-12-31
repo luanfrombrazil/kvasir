@@ -84,4 +84,12 @@ class TexIndentTest {
         assertEquals("x\n  y\n    z", TexIndent.pasted(deep, "  "));
         assertEquals("só uma", TexIndent.pasted("só uma", "    "));
     }
+
+    @Test
+    void linesCopiedWithTheirSpacesKeepTheirDepthAgainstTheFirst() {
+        String clip = "  \\item a\n    \\item dentro\n      \\item mais dentro";
+        assertEquals("\\item a\n      \\item dentro\n        \\item mais dentro", TexIndent.pasted(clip, "    "));
+        String back = "      \\item a\n    \\end{itemize}";
+        assertEquals("\\item a\n    \\end{itemize}", TexIndent.pasted(back, "      "));
+    }
 }

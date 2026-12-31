@@ -845,8 +845,7 @@ final class DeckController {
         studyDecks.clear();
         studyDecks.putAll(of);
         studyDeckIds = List.copyOf(chosen);
-        study = new StudySession(line,
-                host.settings().schedulerInUse(), zone);
+        study = new StudySession(line, host.settings().schedulerInUse(), moment -> host.settings().studyDay(moment, zone));
         studyStart = now;
         studyAnswered = 0;
         studyRight = 0;

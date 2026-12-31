@@ -1554,6 +1554,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
             renewDocs();
             explorerPane.rebuildExplorer();
+            refreshHomeIfShown();
         });
     }
 
@@ -1797,6 +1798,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             showDoc(docs.get(Math.max(0, index - 1)));
         } else {
             showCenter(viewArea());
+        }
+    }
+
+    /** The Início on screen shows the cards as they are now: a card renamed there shows its new name. */
+    void refreshHomeIfShown() {
+        if (workspace.getCenter() == homeView) {
+            refreshHome();
         }
     }
 
@@ -3269,6 +3277,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         notes.closeIfCardGone();
         showLevel(false);
         explorerPane.rebuildExplorer();
+        refreshHomeIfShown();
         if (cardEditor != null) {
             if (editor.level().contains(cardEditor.card())) {
                 cardEditor.refresh();

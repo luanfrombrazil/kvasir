@@ -53,8 +53,13 @@ public final class StudyPrompts {
                 List<String> gaps = Cloze.keys(front);
                 int n = Math.max(1, gaps.indexOf(key) + 1);
                 int count = gaps.size();
+                List<StudyView.Piece> answer = new ArrayList<>(pieces(Cloze.answer(front, n)));
+                if (back != null && !back.isBlank()) {
+                    // The Verso comes after the filled text, as what the answer adds.
+                    answer.add(new StudyView.Piece("\n\n" + back.strip(), false));
+                }
                 yield new StudyView.Prompt(deck, count > 1 ? detail + " " + n + " de " + count : detail, progress,
-                        pieces(Cloze.question(front, n)), pieces(Cloze.answer(front, n)), null, null, waits,
+                        pieces(Cloze.question(front, n)), answer, null, null, waits,
                         List.of(), -1, frontImages, backImages);
             }
             case OCCLUSION -> {
