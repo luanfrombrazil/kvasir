@@ -9,14 +9,19 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.image.RenderedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -30,6 +35,8 @@ public final class Covers {
 
     /** The width of the kept picture: twice the cover on the shelf, for sharp screens. */
     private static final int WIDTH = 360;
+    /** The most points of a picture read for a cover, far more than any cover has. */
+    private static final long MOST_POINTS = 40_000_000L;
 
     private Covers() {
     }
@@ -62,10 +69,26 @@ public final class Covers {
                 Files.writeString(none, "");
                 return null;
             }
-            ImageIO.write(shrink(picture), "png", kept.toFile());
+            keep(shrink(picture), kept);
             return kept;
         } catch (IOException | RuntimeException | java.security.NoSuchAlgorithmException broken) {
             return null;
+        }
+    }
+
+    /**
+     * Writes the picture beside the kept one and puts it in its place at once: a writing cut in the
+     * middle leaves the picture there was, or none, never half of one that would stay so.
+     */
+    static void keep(RenderedImage picture, Path kept) throws IOException {
+        Path part = kept.resolveSibling(kept.getFileName() + ".part");
+        try {
+            if (!ImageIO.write(picture, "png", part.toFile())) {
+                throw new IOException("No writer of PNG");
+            }
+            Files.move(part, kept, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(part);
         }
     }
 
@@ -88,12 +111,15 @@ public final class Covers {
                     .digest(stamp.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             Path kept = cache.resolve(key + ".png");
             if (!Files.exists(kept)) {
-                BufferedImage picture = ImageIO.read(file.toFile());
+                BufferedImage picture;
+                try (ImageInputStream in = ImageIO.createImageInputStream(file.toFile())) {
+                    picture = picture(in);
+                }
                 if (picture == null) {
                     return null;
                 }
                 Files.createDirectories(cache);
-                ImageIO.write(shrink(picture), "png", kept.toFile());
+                keep(shrink(picture), kept);
             }
             return kept;
         } catch (IOException | RuntimeException | java.security.NoSuchAlgorithmException broken) {
@@ -157,9 +183,30 @@ public final class Covers {
             if (entry == null) {
                 return null;
             }
-            try (InputStream in = zip.getInputStream(entry)) {
-                return ImageIO.read(in);
+            try (InputStream zipped = zip.getInputStream(entry); ImageInputStream in = ImageIO.createImageInputStream(zipped)) {
+                return picture(in);
             }
+        }
+    }
+
+    /**
+     * The picture a stream holds, or null when it holds none or one too large to draw a cover from: a few
+     * bytes can say a picture of billions of points, which would fill the memory.
+     */
+    static BufferedImage picture(ImageInputStream in) throws IOException {
+        Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+        if (readers == null || !readers.hasNext()) {
+            return null;
+        }
+        ImageReader reader = readers.next();
+        try {
+            reader.setInput(in, true, true);
+            if ((long) reader.getWidth(0) * reader.getHeight(0) > MOST_POINTS) {
+                return null;
+            }
+            return reader.read(0);
+        } finally {
+            reader.dispose();
         }
     }
 

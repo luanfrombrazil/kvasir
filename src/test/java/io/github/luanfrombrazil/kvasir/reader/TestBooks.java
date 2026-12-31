@@ -41,7 +41,13 @@ public final class TestBooks {
 
     /** An EPUB with one chapter for each body given, as written. */
     public static Path chapters(Path file, String... bodies) throws Exception {
-        StringBuilder items = new StringBuilder();
+        return withNav(file, null, bodies);
+    }
+
+    /** The same, with this body of an EPUB 3 nav document (nav.xhtml), or null for none. */
+    public static Path withNav(Path file, String nav, String... bodies) throws Exception {
+        StringBuilder items = new StringBuilder(nav == null ? ""
+                : "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>");
         StringBuilder spine = new StringBuilder();
         for (int i = 1; i <= bodies.length; i++) {
             items.append("<item id=\"c").append(i).append("\" href=\"c").append(i).append(".xhtml\" media-type=\"application/xhtml+xml\"/>");
@@ -61,6 +67,11 @@ public final class TestBooks {
                       <manifest>%s</manifest>
                       <spine>%s</spine>
                     </package>""".formatted(items, spine));
+            if (nav != null) {
+                put(zip, "OEBPS/nav.xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                        + "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\">"
+                        + "<head><title>Sumário</title></head><body>" + nav + "</body></html>");
+            }
             for (int c = 0; c < bodies.length; c++) {
                 put(zip, "OEBPS/c" + (c + 1) + ".xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                         + "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>1</title></head><body>"

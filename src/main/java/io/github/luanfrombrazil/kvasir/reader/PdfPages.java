@@ -472,6 +472,8 @@ final class PdfPages implements Pages {
             }
             next.add(sheet);
         }
+        // After the pictures, so the painter draws the pages before reading their text.
+        layers.forEach(PdfTextLayer::readText);
         // The pages on screen stay until the new ones are drawn, so moving through the book does
         // not flash empty paper; the first opening, or a page that takes long, shows the sheets at once.
         if (missing[0] == 0 || !wasShowing) {
@@ -613,6 +615,7 @@ final class PdfPages implements Pages {
                 if (drawn == null ? picture(sheet) == null : drawn.dpi() < dpi) {
                     draw(index, done -> setPicture(sheet, done));
                 }
+                layers.get(index).readText();
             } else if (!images.containsKey(index)) {
                 draw(index, done -> {
                 });

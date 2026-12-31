@@ -263,10 +263,11 @@ public final class TexCompletion {
             while (end < text.length() && "},".indexOf(text.charAt(end)) < 0 && text.charAt(end) != '\n') {
                 end++;
             }
-            boolean closed = end < text.length() && text.charAt(end) == '}';
-            snippet = entry.snippet() + (closed ? "" : "}") + "#";
-            if (closed) {
-                snippet = entry.snippet() + "}#";
+            char next = end < text.length() ? text.charAt(end) : '\n';
+            // Before a comma the list goes on, and its brace is further on; before its brace the cursor
+            // goes past it; at the end of the line the brace is still to be written.
+            snippet = entry.snippet() + (next == ',' ? "" : "}") + "#";
+            if (next == '}') {
                 end++;
             }
         } else if (query.kind() == Kind.ENVIRONMENT) {

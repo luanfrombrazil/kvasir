@@ -96,6 +96,11 @@ final class PdfText {
     static Page read(PDDocument document, int index) throws IOException {
         StringBuilder text = new StringBuilder();
         List<Box> boxes = new ArrayList<>();
+        // The letters come where the page is seen, turned; its size comes as it is stored, unturned.
+        int rotation = ((document.getPage(index).getRotation() % 360) + 360) % 360;
+        boolean sideways = rotation == 90 || rotation == 270;
+        // A little below the line the letters stand on, for the letters that go under it.
+        double under = 0.002;
         PDFTextStripper stripper = new PDFTextStripper() {
             @Override
             protected void writeString(String string, List<TextPosition> positions) {
@@ -104,11 +109,20 @@ final class PdfText {
                     if (letters == null || letters.isEmpty()) {
                         continue;
                     }
-                    double width = Math.max(1, position.getPageWidth());
-                    double height = Math.max(1, position.getPageHeight());
-                    double top = (position.getY() - position.getHeight()) / height;
-                    Box box = new Box(position.getX() / width, top,
-                            (position.getX() + position.getWidth()) / width, position.getY() / height + 0.002);
+                    double width = Math.max(1, sideways ? position.getPageHeight() : position.getPageWidth());
+                    double height = Math.max(1, sideways ? position.getPageWidth() : position.getPageHeight());
+                    // Where the letter starts on the line it stands on, how far it goes along it and how tall it is,
+                    // seen on the turned page: the line runs down on a page turned right, up on one turned left.
+                    double x = position.getX() / width;
+                    double y = position.getY() / height;
+                    double along = position.getWidthDirAdj();
+                    double tall = position.getHeight();
+                    Box box = switch (rotation) {
+                        case 90 -> new Box(x - under, y, x + tall / width, y + along / height);
+                        case 180 -> new Box(x - along / width, y - under, x, y + tall / height);
+                        case 270 -> new Box(x - tall / width, y - along / height, x + under, y);
+                        default -> new Box(x, y - tall / height, x + along / width, y + under);
+                    };
                     for (int i = 0; i < letters.length(); i++) {
                         text.append(letters.charAt(i));
                         boxes.add(box);

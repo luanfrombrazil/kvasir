@@ -255,7 +255,7 @@ public final class LibraryScanner {
                 continue;
             }
             try (InputStream in = zip.getInputStream(entry)) {
-                letters += letters(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                letters += letters(new String(Xml.read(in), java.nio.charset.StandardCharsets.UTF_8));
             } catch (IOException unreadable) {
                 // the other chapters still count
             }

@@ -195,4 +195,17 @@ class EpubBookTest {
                         + "<head><style>.f { text-align: center }</style></head><body><div epub:type=\"imprint\">"
                         + "<h3>Ficha Técnica</h3><p class=\"f\">Autor: David Eagleman</p><p class=\"f\">" + LONG + "</p></div></body></html>")));
     }
+
+    @Test
+    void onlyTheNavOfTheContentsNamesTheChapters(@TempDir Path folder) throws Exception {
+        // The page list and the landmarks point at the same files, and come first in the nav document.
+        Path book = TestBooks.withNav(folder.resolve("livro.epub"),
+                "<nav epub:type=\"page-list\"><ol><li><a href=\"c1.xhtml#p12\">12</a></li>"
+                        + "<li><a href=\"c2.xhtml#p40\">40</a></li></ol></nav>"
+                        + "<nav epub:type=\"landmarks\"><ol><li><a href=\"c2.xhtml\">Começo</a></li></ol></nav>"
+                        + "<nav epub:type=\"toc\"><ol><li><a href=\"c1.xhtml\">Capítulo Um</a></li>"
+                        + "<li><a href=\"c2.xhtml\">Capítulo Dois</a></li></ol></nav>",
+                "<p>Primeiro texto.</p>", "<p>Segundo texto.</p>");
+        assertEquals(List.of("Capítulo Um", "Capítulo Dois"), EpubBook.read(book).stream().map(EpubBook.Chapter::title).toList());
+    }
 }

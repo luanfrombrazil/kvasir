@@ -19,6 +19,21 @@ class NoteDocumentTest {
     }
 
     @Test
+    void aLineNoteInThePreambleIsOnlyAComment() {
+        String preamble = PREAMBLE + "% note\n\\usepackage{xcolor}\n";
+        String file = NoteDocument.compose(preamble, "Cálculo", SOURCE);
+        assertEquals(SOURCE, NoteDocument.source(file));
+        assertEquals("\\begin{document}", file.split("\n")[NoteDocument.headerLines(file)]);
+    }
+
+    @Test
+    void aLineNoteInAFileWrittenElsewhereIsOnlyAComment() {
+        String file = "\\documentclass{article}\n% note\n\\usepackage{xcolor}\n" + SOURCE + "\n";
+        assertEquals(SOURCE, NoteDocument.source(file));
+        assertEquals(3, NoteDocument.headerLines(file));
+    }
+
+    @Test
     void headerLinesPointToTheBeginningOfTheDocument() {
         String file = NoteDocument.compose(PREAMBLE, "T", SOURCE);
         assertEquals("\\begin{document}", file.split("\n")[NoteDocument.headerLines(PREAMBLE, "T", SOURCE)]);

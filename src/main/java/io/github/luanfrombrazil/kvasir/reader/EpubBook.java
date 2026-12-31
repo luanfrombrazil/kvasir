@@ -240,7 +240,7 @@ public final class EpubBook {
             return "";
         }
         try (InputStream in = zip.getInputStream(entry)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(Xml.read(in), StandardCharsets.UTF_8);
         } catch (IOException unreadable) {
             return "";
         }
@@ -457,7 +457,9 @@ public final class EpubBook {
             }
             String path = resolve(opfPath, item.getAttribute("href"));
             try {
-                NodeList points = xml(zip, path).getElementsByTagNameNS("*", ncx ? "navPoint" : "a");
+                Document read = xml(zip, path);
+                NodeList points = ncx ? read.getElementsByTagNameNS("*", "navPoint")
+                        : tableOfContents(read).getElementsByTagNameNS("*", "a");
                 for (int p = 0; p < points.getLength(); p++) {
                     Element point = (Element) points.item(p);
                     Element label = ncx ? (Element) point.getElementsByTagNameNS("*", "text").item(0) : point;
@@ -479,6 +481,18 @@ public final class EpubBook {
             }
         }
         return labels;
+    }
+
+    /** The EPUB 3 nav of the contents: not the page list nor the landmarks; the first nav when none says. */
+    private static Element tableOfContents(Document nav) {
+        NodeList navs = nav.getElementsByTagNameNS("*", "nav");
+        for (int i = 0; i < navs.getLength(); i++) {
+            Element candidate = (Element) navs.item(i);
+            if (EpubStructure.types(candidate).contains(" toc ")) {
+                return candidate;
+            }
+        }
+        return navs.getLength() > 0 ? (Element) navs.item(0) : nav.getDocumentElement();
     }
 
     private static String withoutAnchor(String path) {

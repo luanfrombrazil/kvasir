@@ -91,4 +91,16 @@ class LibraryScannerTest {
     private static List<String> names(LibraryScanner.Scan scan) {
         return scan.items().stream().map(item -> item.file().getFileName().toString()).sorted().toList();
     }
+
+    @Test
+    void aPageThatUnzipsPastWhatAPageMayHaveIsLeftOutOfTheCount(@TempDir Path folder) throws Exception {
+        TestBooks.chapters(folder.resolve("livro.epub"), "<p>" + "palavra ".repeat(3000) + "</p>");
+        int pages = LibraryScanner.scan(folder, Map.of()).items().getFirst().pages();
+        Files.delete(folder.resolve("livro.epub"));
+        // A few hundred kilobytes in the zip that unzip into more than 64 MB.
+        TestBooks.chapters(folder.resolve("livro.epub"), "<p>" + "palavra ".repeat(3000) + "</p>",
+                "<p>" + "a ".repeat(34_000_000) + "</p>");
+
+        assertEquals(pages, LibraryScanner.scan(folder, Map.of()).items().getFirst().pages());
+    }
 }

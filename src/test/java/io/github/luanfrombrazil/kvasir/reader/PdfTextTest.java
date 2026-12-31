@@ -6,9 +6,12 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,5 +56,51 @@ class PdfTextTest {
             assertEquals(0, page.indexAt(first.left() + 0.001, first.middleY()));
             assertEquals(2, page.lines(0, page.text().indexOf("Segunda") + 3).size());
         }
+    }
+
+    @Test
+    void onATurnedPageTheLettersAreWhereThePageDrawsThem() throws IOException {
+        for (int rotation : new int[]{0, 90, 180, 270}) {
+            try (PDDocument document = new PDDocument()) {
+                PDPage turned = new PDPage(PDRectangle.A4);
+                document.addPage(turned);
+                try (PDPageContentStream content = new PDPageContentStream(document, turned)) {
+                    content.beginText();
+                    content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 20);
+                    content.newLineAtOffset(72, 700);
+                    content.showText("Primeira linha");
+                    content.endText();
+                }
+                turned.setRotation(rotation);
+                double[] letters = {1, 1, 0, 0};
+                for (PdfText.Box box : PdfText.read(document, 0).boxes()) {
+                    if (box != null) {
+                        letters = new double[]{Math.min(letters[0], box.left()), Math.min(letters[1], box.top()),
+                                Math.max(letters[2], box.right()), Math.max(letters[3], box.bottom())};
+                    }
+                }
+                double[] ink = ink(new PDFRenderer(document).renderImage(0, 1));
+                for (int side = 0; side < 4; side++) {
+                    assertEquals(ink[side], letters[side], 0.02, "turned " + rotation + ": the letters are at "
+                            + Arrays.toString(letters) + ", drawn at " + Arrays.toString(ink));
+                }
+            }
+        }
+    }
+
+    /** Left, top, right and bottom of what is drawn on the picture, each over its side. */
+    private static double[] ink(BufferedImage drawn) {
+        double[] ink = {1, 1, 0, 0};
+        for (int y = 0; y < drawn.getHeight(); y++) {
+            for (int x = 0; x < drawn.getWidth(); x++) {
+                if ((drawn.getRGB(x, y) & 0xff) < 128) {
+                    double left = (double) x / drawn.getWidth();
+                    double top = (double) y / drawn.getHeight();
+                    ink = new double[]{Math.min(ink[0], left), Math.min(ink[1], top),
+                            Math.max(ink[2], (x + 1.0) / drawn.getWidth()), Math.max(ink[3], (y + 1.0) / drawn.getHeight())};
+                }
+            }
+        }
+        return ink;
     }
 }

@@ -130,8 +130,9 @@ public final class MarkdownRenderer {
                 if (open.find()) {
                     fence = open.group(1);
                     out.append(line);
-                } else if (line.strip().startsWith("$$") && !DISPLAY_ON_LINE.matcher(line.strip()).matches()) {
-                    // A formula over several lines, up to the line that closes it.
+                } else if (line.strip().startsWith("$$") && !DISPLAY_ON_LINE.matcher(line.strip()).lookingAt()) {
+                    // A formula over several lines, up to the line that closes it; one closed on its own
+                    // line, even with text after it, is that line's.
                     int end = i;
                     StringBuilder tex = new StringBuilder(line.strip().substring(2));
                     while (++end < lines.length) {

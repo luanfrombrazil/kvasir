@@ -16,7 +16,10 @@ public final class NoteDocument {
 
     private static final String BEGIN = "\\begin{document}";
     private static final String END = "\\end{document}";
+    /** The last line of the header the app writes: the note the user edits comes after it. */
     private static final String SOURCE_MARK = "% note\n";
+    /** Where the header the app writes starts its own part, after the trilha's preamble. */
+    private static final String HEADER = NoteLinks.FALLBACK_DEFINITION + "\n\n\\title{";
     private static final Pattern OVERRIDE = Pattern.compile("(?m)^(?:[^%\\n]*?)(\\\\(?:title|author|date)\\{)");
 
     private static final Pattern CITE =
@@ -72,15 +75,23 @@ public final class NoteDocument {
 
     /** What the user edits. A text with no \begin{document} is placed inside an empty document. */
     public static String source(String file) {
-        int mark = file.indexOf(SOURCE_MARK);
-        if (mark >= 0) {
-            return file.substring(mark + SOURCE_MARK.length()).strip();
-        }
-        int begin = file.indexOf(BEGIN);
-        if (begin < 0) {
+        int start = bodyStart(file);
+        if (start < 0) {
             return file.isBlank() ? EMPTY_SOURCE : BEGIN + "\n" + file.strip() + "\n" + END;
         }
-        return file.substring(begin).strip();
+        return file.substring(start).strip();
+    }
+
+    /**
+     * Where the note the user edits starts in the file: after the header the app wrote, or at its
+     * \begin{document} when another program wrote it; -1 when it has neither. Only the mark that ends
+     * the app's header counts: a line "% note" in the trilha's preamble, or in a file written
+     * elsewhere, is a comment like any other.
+     */
+    private static int bodyStart(String file) {
+        int header = file.indexOf(HEADER);
+        int mark = header < 0 ? -1 : file.indexOf("\n" + SOURCE_MARK, header);
+        return mark >= 0 ? mark + 1 + SOURCE_MARK.length() : file.indexOf(BEGIN);
     }
 
     /** How many lines of the file come before the first line the user sees. */
@@ -90,9 +101,7 @@ public final class NoteDocument {
 
     /** The same for a whole file, such as the one a PDF was compiled from. */
     public static int headerLines(String file) {
-        int mark = file.indexOf(SOURCE_MARK);
-        int begin = mark >= 0 ? mark + SOURCE_MARK.length() : Math.max(0, file.indexOf(BEGIN));
-        return (int) file.substring(0, begin).chars().filter(c -> c == '\n').count();
+        return (int) file.substring(0, Math.max(0, bodyStart(file))).chars().filter(c -> c == '\n').count();
     }
 
     private static String header(String preamble, String title, String source) {

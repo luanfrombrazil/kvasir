@@ -266,7 +266,8 @@ final class EpubStructure {
         return false;
     }
 
-    private static String types(Element element) {
+    /** The epub:type and the role of an element, each word between spaces. */
+    static String types(Element element) {
         String type = element.getAttributeNS("http://www.idpf.org/2007/ops", "type");
         return " " + (type.isEmpty() ? element.getAttribute("epub:type") : type) + " " + element.getAttribute("role") + " ";
     }

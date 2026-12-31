@@ -82,6 +82,8 @@ class TexCompletionTest {
         List<TexCompletion.Entry> keys = List.of(new TexCompletion.Entry("knuth1984", "The TeXbook", "knuth1984", 1));
         assertEquals("\\cite{stewart,knuth1984}|", write("\\cite{stewart,kn|}", "knuth1984", keys));
         assertEquals("\\cite{knuth1984}|", write("\\cite{kn|", "knuth1984", keys));
+        assertEquals("\\cite{knuth1984|,stewart}", write("\\cite{kn|,stewart}", "knuth1984", keys));
+        assertEquals("\\cite{apostol,knuth1984|,stewart}", write("\\cite{apostol,kn|,stewart}", "knuth1984", keys));
         List<TexCompletion.Entry> labels = TexCompletion.labels("\\label{eq:cadeia} e \\label{fig:grafico}");
         assertEquals("ver \\ref{fig:grafico}|", write("ver \\ref{gra|}", "fig:grafico", labels));
     }

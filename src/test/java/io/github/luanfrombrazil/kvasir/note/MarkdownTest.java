@@ -67,6 +67,14 @@ class MarkdownTest {
     }
 
     @Test
+    void aFormulaClosedOnItsLineWithTextAfterItLeavesTheNextLinesAlone() {
+        String html = MarkdownRenderer.body("$$x^2$$ é a área.\n\nSegundo parágrafo.\n\n$$\ny\n$$\n");
+        assertTrue(html.contains("<span class=\"math display\">x^2</span> é a área."), html);
+        assertTrue(html.contains("<p data-line=\"2\">Segundo parágrafo.</p>"), html);
+        assertTrue(html.contains("<span class=\"math display\">y</span>"), html);
+    }
+
+    @Test
     void referencesBecomeLinksButNotInCode() {
         String html = MarkdownRenderer.body(NOTE);
         assertTrue(html.contains("href=\"note:Limites\">Limites</a>"), html);

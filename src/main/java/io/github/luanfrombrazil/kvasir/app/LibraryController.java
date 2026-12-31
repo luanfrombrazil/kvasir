@@ -167,6 +167,14 @@ final class LibraryController {
         openBook(key);
     }
 
+    private void scanEnded() {
+        scanning = false;
+        if (scanAgain) {
+            scanAgain = false;
+            scanLibrary();
+        }
+    }
+
     /** Reads the Biblioteca in the background: opening every PDF takes a while the first time. */
     void scanLibrary() {
         showShelf();
@@ -204,7 +212,6 @@ final class LibraryController {
                     }
                     if (++count % 6 == 0 || count == scan.items().size()) {
                         Map<String, java.nio.file.Path> ready = Map.copyOf(found);
-                        boolean last = count == scan.items().size();
                         javafx.application.Platform.runLater(() -> {
                             if (folder.equals(libraryFolder)) {
                                 covers = ready;
@@ -213,24 +220,14 @@ final class LibraryController {
                                     main.refreshHome();
                                 }
                             }
-                            if (last) {
-                                scanning = false;
-                                if (scanAgain) {
-                                    scanAgain = false;
-                                    scanLibrary();
-                                }
-                            }
                         });
                     }
                 }
-                if (scan.items().isEmpty()) {
-                    javafx.application.Platform.runLater(() -> scanning = false);
-                }
             } catch (IOException | RuntimeException e) {
-                javafx.application.Platform.runLater(() -> {
-                    scanning = false;
-                    main.fail("Erro ao ler a Biblioteca: " + e.getMessage(), e);
-                });
+                javafx.application.Platform.runLater(() -> main.fail("Erro ao ler a Biblioteca: " + e.getMessage(), e));
+            } finally {
+                // However the reading ended, even by a book that filled the memory, the shelf stops waiting for it.
+                javafx.application.Platform.runLater(this::scanEnded);
             }
         }, "library-scan");
         worker.setDaemon(true);

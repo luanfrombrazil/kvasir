@@ -40,6 +40,7 @@ final class PdfTextLayer extends Pane {
     private final Pane marks = new Pane();
     private final Pane selection = new Pane();
     private PdfText.Page text;
+    private boolean asked;
     private int anchor = -1;
     private int start;
     private int end;
@@ -74,6 +75,7 @@ final class PdfTextLayer extends Pane {
             }
             clearSelection();
             source.selecting(this);
+            readText();
             anchor = text == null ? -1 : text.indexAt(e.getX() / width(), e.getY() / height());
         });
         addEventHandler(MouseEvent.MOUSE_DRAGGED, e -> {
@@ -87,6 +89,17 @@ final class PdfTextLayer extends Pane {
             e.consume();
         });
         addEventHandler(MouseEvent.MOUSE_RELEASED, e -> anchor = -1);
+    }
+
+    /**
+     * Asks for the text of the page, once: only the pages on screen ask, so a long book in the scroll
+     * does not read the text of every page before the first is drawn.
+     */
+    void readText() {
+        if (asked) {
+            return;
+        }
+        asked = true;
         source.text(page, read -> {
             text = read;
             drawMarks();

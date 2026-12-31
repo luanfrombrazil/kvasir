@@ -40,10 +40,7 @@ public final class Xml {
     }
 
     public static Document parse(InputStream in) throws IOException {
-        byte[] bytes = in.readNBytes(MOST + 1);
-        if (bytes.length > MOST) {
-            throw new IOException("XML larger than " + MOST + " bytes");
-        }
+        byte[] bytes = read(in);
         Charset charset = charset(bytes);
         byte[] numbered = numbered(new String(bytes, charset)).getBytes(charset);
         try {
@@ -61,6 +58,18 @@ public final class Xml {
         } catch (ParserConfigurationException | SAXException e) {
             throw new IOException(e);
         }
+    }
+
+    /**
+     * The bytes of a document, as many as a document may have: a larger one, such as a page of a book
+     * unzipped from a few bytes into gigabytes, is an error rather than filling the memory.
+     */
+    public static byte[] read(InputStream in) throws IOException {
+        byte[] bytes = in.readNBytes(MOST + 1);
+        if (bytes.length > MOST) {
+            throw new IOException("XML larger than " + MOST + " bytes");
+        }
+        return bytes;
     }
 
     /**
