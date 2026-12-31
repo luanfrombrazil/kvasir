@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -95,7 +96,7 @@ final class Migrations {
      * Documents found loose in a track. Images are not among them: they are the figures of the
      * notes (\includegraphics{fig}, ![](fig.png), \graphicspath), whose links a move would break.
      */
-    private static final java.util.Set<String> LIBRARY_FILES = java.util.Set.of("pdf", "epub",
+    private static final Set<String> LIBRARY_FILES = Set.of("pdf", "epub",
             "ppt", "pptx", "odp", "doc", "docx", "odt", "djvu", "mobi");
 
     /** D-96: the files still inside the tracks go to the Biblioteca (see Vault.moveFilesToLibrary). */

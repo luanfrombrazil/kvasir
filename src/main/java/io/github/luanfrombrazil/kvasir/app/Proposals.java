@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Puts what the AI proposed into the graph of one level (M-15 to M-21), with no bar or list: a
@@ -65,7 +66,7 @@ final class Proposals {
      *               never dragged stands beside it there, not anywhere the layout puts it
      */
     static Overlay overlay(TrackGraphBridge.View data, Track track, Card parent, List<Card> level, Draft draft,
-                           TrackGraphBridge.Context context, java.util.function.Function<String, double[]> placed) {
+                           TrackGraphBridge.Context context, Function<String, double[]> placed) {
         if (draft == null || draft.isEmpty()) {
             return new Overlay(data, Map.of(), Map.of());
         }

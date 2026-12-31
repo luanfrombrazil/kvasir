@@ -6,6 +6,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import io.github.luanfrombrazil.kvasir.reader.ReaderSettings;
+import io.github.luanfrombrazil.kvasir.reader.ReaderView;
+import io.github.luanfrombrazil.kvasir.ui.Themes;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -276,7 +280,7 @@ final class LibraryController {
         main.saveSettings();
         main.attempt(() -> libraryFolder = main.vault.libraryFolder());
         libraryItems = List.of();
-        readers.values().forEach(io.github.luanfrombrazil.kvasir.reader.ReaderView::close);
+        readers.values().forEach(ReaderView::close);
         readers.clear();
         main.docs.removeIf(MainView.Doc::reading);
         if (main.activeDoc != null && main.activeDoc.reading()) {
@@ -318,18 +322,18 @@ final class LibraryController {
         main.showDoc(doc);
     }
 
-    final Map<String, io.github.luanfrombrazil.kvasir.reader.ReaderView> readers = new HashMap<>();
+    final Map<String, ReaderView> readers = new HashMap<>();
     static final String READER_SETTINGS = "reader";
     static final String ARTICLE_STYLE = "reader-article-style";
     /** The articles have a page style of their own; the other choices are the same for every document. */
-    io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style articleStyle =
-            io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Style.LATEX;
-    io.github.luanfrombrazil.kvasir.reader.ReaderSettings readerSettings =
-            io.github.luanfrombrazil.kvasir.reader.ReaderSettings.DEFAULT;
+    ReaderSettings.Style articleStyle =
+            ReaderSettings.Style.LATEX;
+    ReaderSettings readerSettings =
+            ReaderSettings.DEFAULT;
     final javafx.animation.PauseTransition readingPause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
 
     /** For tests: the reader of an open document. */
-    io.github.luanfrombrazil.kvasir.reader.ReaderView reader(String id) {
+    ReaderView reader(String id) {
         return readers.get(id);
     }
 
@@ -355,7 +359,7 @@ final class LibraryController {
                     : entry.get("page") instanceof Number p && item.format() == io.github.luanfrombrazil.kvasir.library.LibraryItem.Format.PDF
                     ? Math.max(0, p.intValue() - 1) : 0;
             try {
-                reader = io.github.luanfrombrazil.kvasir.reader.ReaderView.open(item.file(), item.title(),
+                reader = ReaderView.open(item.file(), item.title(),
                         isArticle(doc.book()) ? readerSettings.with(articleStyle) : readerSettings,
                         chapter, fraction, readerHost(doc.book()));
             } catch (IOException | RuntimeException e) {
@@ -395,8 +399,8 @@ final class LibraryController {
         }
     }
 
-    private io.github.luanfrombrazil.kvasir.reader.ReaderView.Host readerHost(String id) {
-        return new io.github.luanfrombrazil.kvasir.reader.ReaderView.Host() {
+    private ReaderView.Host readerHost(String id) {
+        return new ReaderView.Host() {
             @Override
             public void back() {
                 main.lastReading = null;
@@ -426,7 +430,7 @@ final class LibraryController {
             }
 
             @Override
-            public void settingsChanged(io.github.luanfrombrazil.kvasir.reader.ReaderSettings settings) {
+            public void settingsChanged(ReaderSettings settings) {
                 if (isArticle(id)) {
                     articleStyle = settings.style();
                     readerSettings = settings.with(readerSettings.style());
@@ -472,7 +476,7 @@ final class LibraryController {
             }
 
             @Override
-            public List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> noteTracks() {
+            public List<ReaderView.NoteTrack> noteTracks() {
                 return LibraryController.this.noteTracks();
             }
 
@@ -519,10 +523,10 @@ final class LibraryController {
     }
 
     /** The reader the Flashbang! is asking about now, or null. */
-    private io.github.luanfrombrazil.kvasir.reader.ReaderView warning;
+    private ReaderView warning;
 
     /** The readers whose light page the user chose to see in a dark window: not asked again. */
-    private final java.util.Set<io.github.luanfrombrazil.kvasir.reader.ReaderView> flashAllowed =
+    private final java.util.Set<ReaderView> flashAllowed =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     /** Whether the Flashbang! asks: only for a book being put on screen, light in a dark window, not let yet. */
@@ -534,30 +538,30 @@ final class LibraryController {
      * Whether the reader would show a light page all at once in a dark window: the transition
      * off and the user asked to be warned in Aparência.
      */
-    private boolean flashes(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+    private boolean flashes(ReaderView reader) {
         var scene = main.getScene();
-        if (scene == null || io.github.luanfrombrazil.kvasir.ui.Themes.fading()
-                || !io.github.luanfrombrazil.kvasir.ui.Themes.flashWarning()) {
+        if (scene == null || Themes.fading()
+                || !Themes.flashWarning()) {
             return false;
         }
-        var page = io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme());
-        return io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene).isDark() && !page.isDark();
+        var page = Themes.forPage(reader.pageTheme());
+        return Themes.shown(scene).isDark() && !page.isDark();
     }
 
     /**
      * Flashbang!: the page stays covered in the color of the window while the user chooses to
      * open it so, or with the page in a dark one (the App page when the app is dark).
      */
-    private void warnFlash(io.github.luanfrombrazil.kvasir.reader.ReaderView reader) {
+    private void warnFlash(ReaderView reader) {
         if (warning != null) {
             // One Flashbang! at a time: the book shown when it is answered asks in its turn.
             return;
         }
         warning = reader;
         var scene = main.getScene();
-        javafx.scene.Node cover = reader.cover(io.github.luanfrombrazil.kvasir.ui.Themes.colors(
-                io.github.luanfrombrazil.kvasir.ui.Themes.shown(scene),
-                io.github.luanfrombrazil.kvasir.ui.Themes.contrast()).get("-sb-app"));
+        javafx.scene.Node cover = reader.cover(Themes.colors(
+                Themes.shown(scene),
+                Themes.contrast()).get("-sb-app"));
         io.github.luanfrombrazil.kvasir.ui.AppDialog dialog = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
                 scene.getWindow(), "Flashbang!");
         dialog.text("Esse livro está com tema claro. Deseja abrir assim mesmo?");
@@ -571,14 +575,14 @@ final class LibraryController {
             } else {
                 // Modo Escuro, and also Esc or the x, which must never give the flash the warning avoids.
                 // The page of the app when the app is dark, the dark page when it is not; for this book only.
-                var dark = io.github.luanfrombrazil.kvasir.ui.Themes.theme().isDark()
-                        ? io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.APP
-                        : io.github.luanfrombrazil.kvasir.reader.ReaderSettings.Theme.DARK;
+                var dark = Themes.theme().isDark()
+                        ? ReaderSettings.Theme.APP
+                        : ReaderSettings.Theme.DARK;
                 reader.useThemeHere(dark);
             }
             if (main.workspaceCenter() == reader) {
                 showPage(reader, false);
-            } else if (main.workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView shownNow) {
+            } else if (main.workspaceCenter() instanceof ReaderView shownNow) {
                 showPage(shownNow, true);
             }
         });
@@ -595,18 +599,18 @@ final class LibraryController {
      */
     /** The app changed its theme: the book shown, on the App page, follows it at once and never asks. */
     void followAppTheme() {
-        var reader = main.workspaceCenter() instanceof io.github.luanfrombrazil.kvasir.reader.ReaderView shown ? shown : null;
-        io.github.luanfrombrazil.kvasir.ui.Themes.showPageAtOnce(main.getScene(), reader == null
-                ? null : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
+        var reader = main.workspaceCenter() instanceof ReaderView shown ? shown : null;
+        Themes.showPageAtOnce(main.getScene(), reader == null
+                ? null : Themes.forPage(reader.pageTheme()));
     }
 
-    void showPage(io.github.luanfrombrazil.kvasir.reader.ReaderView reader, boolean shown) {
+    void showPage(ReaderView reader, boolean shown) {
         if (reader != null && warns(shown, flashes(reader), flashAllowed.contains(reader))) {
             warnFlash(reader);
             return;
         }
-        javafx.scene.paint.Color was = io.github.luanfrombrazil.kvasir.ui.Themes.showPage(main.getScene(), reader == null
-                ? null : io.github.luanfrombrazil.kvasir.ui.Themes.forPage(reader.pageTheme()));
+        javafx.scene.paint.Color was = Themes.showPage(main.getScene(), reader == null
+                ? null : Themes.forPage(reader.pageTheme()));
         // The page comes in with the window, not at once in full brightness.
         if (was != null && reader != null) {
             reader.veil(was);
@@ -741,22 +745,22 @@ final class LibraryController {
     }
 
     /** The trilhas of the vault with their Módulos at any depth, each named by its path. */
-    private List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> noteTracks() {
-        List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack> tracks = new ArrayList<>();
+    private List<ReaderView.NoteTrack> noteTracks() {
+        List<ReaderView.NoteTrack> tracks = new ArrayList<>();
         for (var track : main.vault.tracks()) {
-            List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule> modules = new ArrayList<>();
+            List<ReaderView.NoteModule> modules = new ArrayList<>();
             addModules(track.cards(), "", modules);
-            tracks.add(new io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteTrack(track.id(), track.name(), modules));
+            tracks.add(new ReaderView.NoteTrack(track.id(), track.name(), modules));
         }
         return tracks;
     }
 
     private static void addModules(List<io.github.luanfrombrazil.kvasir.card.Card> level, String path,
-                                   List<io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule> modules) {
+                                   List<ReaderView.NoteModule> modules) {
         for (var card : level) {
             if (card.shape() == io.github.luanfrombrazil.kvasir.card.CardShape.CONTAINER) {
                 String name = path + card.title();
-                modules.add(new io.github.luanfrombrazil.kvasir.reader.ReaderView.NoteModule(card.id(), name));
+                modules.add(new ReaderView.NoteModule(card.id(), name));
                 addModules(card.innerCards(), name + " › ", modules);
             } else {
                 addModules(card.innerCards(), path + card.title() + " › ", modules);

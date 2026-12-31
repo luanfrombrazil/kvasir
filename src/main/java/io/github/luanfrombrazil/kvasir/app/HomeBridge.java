@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.home.HomeView;
@@ -115,8 +116,8 @@ final class HomeBridge {
         if (gone.toMinutes() < 60) {
             return "há " + gone.toMinutes() + " min";
         }
-        LocalDate day = LocalDate.ofInstant(when, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
-        LocalDate today = LocalDate.ofInstant(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        LocalDate day = LocalDate.ofInstant(when, CalendarSettings.appZone());
+        LocalDate today = LocalDate.ofInstant(now, CalendarSettings.appZone());
         if (day.equals(today)) {
             return "há " + gone.toHours() + " h";
         }

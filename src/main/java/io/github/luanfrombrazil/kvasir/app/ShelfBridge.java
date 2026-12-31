@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
@@ -104,7 +105,7 @@ final class ShelfBridge {
                     linked.stream().map(l -> l.card().title()).distinct().toList(), item.summary(), item.doi(),
                     kind == LibraryItem.Kind.ARTICLE ? bibtex(item) : null, language(item.language()),
                     item.added() > 0 ? java.time.Instant.ofEpochMilli(item.added())
-                            .atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate() : null));
+                            .atZone(CalendarSettings.appZone()).toLocalDate() : null));
         }
         books.addAll(missing(books, tracks));
         return books;

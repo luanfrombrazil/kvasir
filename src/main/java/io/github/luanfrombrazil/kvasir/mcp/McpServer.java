@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.luanfrombrazil.kvasir.json.Json;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -92,7 +93,7 @@ public final class McpServer implements AutoCloseable {
             if (bytes.length > MAX_BODY) {
                 // The rest is read and dropped (up to a bound), so the client, still sending, gets the
                 // answer instead of a closed connection.
-                java.io.InputStream rest = exchange.getRequestBody();
+                InputStream rest = exchange.getRequestBody();
                 long dropped = 0;
                 byte[] buffer = new byte[64 * 1024];
                 for (int read; dropped < 8L * MAX_BODY && (read = rest.read(buffer)) > 0; ) {

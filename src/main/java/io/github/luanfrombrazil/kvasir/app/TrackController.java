@@ -1,9 +1,11 @@
 package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.vault.TrackPackage;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -118,11 +120,11 @@ final class TrackController {
     /** Exportar trilha: the .zip of its folder, which Importar trilha reads back. */
     void exportTrack(Track track) {
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-        chooser.setInitialFileName(track.folder() + io.github.luanfrombrazil.kvasir.vault.TrackPackage.EXTENSION);
+        chooser.setInitialFileName(track.folder() + TrackPackage.EXTENSION);
         chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Trilha", "*.zip"));
         java.io.File file = chooser.showSaveDialog(main.window());
         if (file != null) {
-            main.attempt(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.export(
+            main.attempt(() -> TrackPackage.export(
                     main.vault.root().resolve(track.folder()), file.toPath()));
         }
     }
@@ -131,12 +133,12 @@ final class TrackController {
     void importTrack() {
         new ImportTrackDialog(main.window()).showAndWait().ifPresent(choice -> {
             if (choice.zip() != null) {
-                importTrackFrom(() -> io.github.luanfrombrazil.kvasir.vault.TrackPackage.unzip(choice.zip(), temporaryFolder()));
+                importTrackFrom(() -> TrackPackage.unzip(choice.zip(), temporaryFolder()));
             } else {
                 main.status.setText("Clonando…");
                 // A track cloned from a repository is another person's: Baixar brings the author's news (G-4).
                 importTrackFrom(() -> {
-                    java.nio.file.Path cloned = io.github.luanfrombrazil.kvasir.vault.TrackPackage.cloneRepository(choice.url(), temporaryFolder());
+                    Path cloned = TrackPackage.cloneRepository(choice.url(), temporaryFolder());
                     io.github.luanfrombrazil.kvasir.versions.VaultVersions.markFromAuthor(cloned);
                     return cloned;
                 });
@@ -145,17 +147,17 @@ final class TrackController {
     }
 
     interface TrackSource {
-        java.nio.file.Path folder() throws Exception;
+        Path folder() throws Exception;
     }
 
-    private static java.nio.file.Path temporaryFolder() {
-        return java.nio.file.Path.of(System.getProperty("java.io.tmpdir"));
+    private static Path temporaryFolder() {
+        return Path.of(System.getProperty("java.io.tmpdir"));
     }
 
     /** Takes the folder out (a .zip, a clone) away from the screen, and brings the track in. */
     void importTrackFrom(TrackSource source) {
         Thread.ofVirtual().start(() -> {
-            java.nio.file.Path folder;
+            Path folder;
             try {
                 folder = source.folder();
             } catch (Exception e) {
@@ -164,7 +166,7 @@ final class TrackController {
             }
             javafx.application.Platform.runLater(() -> {
                 // Only the folder the app made (trilha-… in the temporary folder) goes, never the temporary folder itself.
-                java.nio.file.Path temporary = io.github.luanfrombrazil.kvasir.vault.TrackPackage.madeFolder(folder, temporaryFolder());
+                Path temporary = TrackPackage.madeFolder(folder, temporaryFolder());
                 main.attempt(() -> {
                     Track track = main.vault.importTrack(folder);
                     main.deckController.reload();
@@ -173,7 +175,7 @@ final class TrackController {
                     main.openTrack(track);
                 });
                 if (temporary != null) {
-                    io.github.luanfrombrazil.kvasir.vault.TrackPackage.deleteQuietly(temporary);
+                    TrackPackage.deleteQuietly(temporary);
                 }
             });
         });

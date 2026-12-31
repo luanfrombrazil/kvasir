@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
 import io.github.luanfrombrazil.kvasir.track.Track;
@@ -45,7 +46,7 @@ final class MediaController {
     void fetchRepository(Card card) {
         var repository = card.property(io.github.luanfrombrazil.kvasir.property.RepositoryProperty.class)
                 .map(io.github.luanfrombrazil.kvasir.property.RepositoryProperty::repository).orElse(null);
-        if (repository == null || io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today().toString().equals(repository.fetched())) {
+        if (repository == null || CalendarSettings.today().toString().equals(repository.fetched())) {
             return;
         }
         repositoryFetcher.complete(repository.url()).thenAccept(found -> found.ifPresent(learned ->

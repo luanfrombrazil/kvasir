@@ -1,9 +1,11 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.graph.view.data.Look;
 import javafx.scene.paint.Color;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +87,7 @@ final class ProjectLook {
         if (days < 30) {
             return "há " + days + " dias";
         }
-        java.time.LocalDate day = then.atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate();
+        LocalDate day = then.atZone(CalendarSettings.appZone()).toLocalDate();
         return String.format("%02d/%02d/%d", day.getDayOfMonth(), day.getMonthValue(), day.getYear());
     }
 }

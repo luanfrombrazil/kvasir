@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.explorer;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -163,7 +164,7 @@ public final class ExplorerView extends ScrollPane {
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, Priority.ALWAYS);
         Label kind = meta(item.kind(), KIND);
-        Label modified = meta(item.modified() == null ? "" : WHEN.format(item.modified().atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone())), MODIFIED);
+        Label modified = meta(item.modified() == null ? "" : WHEN.format(item.modified().atZone(CalendarSettings.appZone())), MODIFIED);
         modified.getStyleClass().add("explorer-mono");
         Label size = meta(item.size() == null ? "" : size(item.size()), SIZE);
         size.getStyleClass().add("explorer-mono");

@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.deck.Deck;
 import io.github.luanfrombrazil.kvasir.deck.DeckExport;
 import io.github.luanfrombrazil.kvasir.deck.DeckListView;
@@ -28,6 +29,9 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -200,7 +204,7 @@ final class DeckController {
     /** Draws the Flashcards module again (5.11): every deck whose track is still there. */
     void show() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        LocalDate today = host.settings().studyDay(now, CalendarSettings.appZone());
         Map<String, Track> tracks = new java.util.HashMap<>();
         host.vault().tracks().forEach(t -> tracks.put(t.id(), t));
         List<DeckListView.Row> rows = new ArrayList<>();
@@ -223,7 +227,7 @@ final class DeckController {
                 closeDeck();
             } else {
                 deckPage.show(open, open.today(now, today, host.settings().newPerDay(),
-                        host.settings().reviewsPerDay()), now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+                        host.settings().reviewsPerDay()), now, CalendarSettings.appZone());
                 deckPage.setProposed(host.proposed(open));
             }
         }
@@ -236,8 +240,8 @@ final class DeckController {
             return;
         }
         java.time.Instant now = java.time.Instant.now();
-        deckPage.show(deck, deck.today(now, host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()),
-                host.settings().newPerDay(), host.settings().reviewsPerDay()), now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        deckPage.show(deck, deck.today(now, host.settings().studyDay(now, CalendarSettings.appZone()),
+                host.settings().newPerDay(), host.settings().reviewsPerDay()), now, CalendarSettings.appZone());
         deckArea.getChildren().setAll(deckPage);
         host.showModule();
     }
@@ -398,7 +402,7 @@ final class DeckController {
 
     boolean anyDue(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        LocalDate today = host.settings().studyDay(now, CalendarSettings.appZone());
         return deckIds.stream().map(this::deck).filter(java.util.Objects::nonNull).anyMatch(d -> d.today(now, today,
                 host.settings().newPerDay(), host.settings().reviewsPerDay()).total() > 0);
     }
@@ -523,7 +527,7 @@ final class DeckController {
         }
     }
 
-    void importDeck(java.nio.file.Path file, Track track) {
+    void importDeck(Path file, Track track) {
         host.attempt(() -> {
             var deck = DeckExport.read(file, host.vault().root(), track.id());
             store.save(deck);
@@ -711,8 +715,8 @@ final class DeckController {
     /** Estudar: the line of today of these decks, in the place of the list or the page. */
     void startStudy(List<String> deckIds) {
         java.time.Instant now = java.time.Instant.now();
-        java.time.ZoneId zone = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone();
-        java.time.LocalDate today = host.settings().studyDay(now, zone);
+        ZoneId zone = CalendarSettings.appZone();
+        LocalDate today = host.settings().studyDay(now, zone);
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
         studyDecks.clear();
@@ -797,7 +801,7 @@ final class DeckController {
         studyView.show(StudyPrompts.prompt(deck.name(),
                 flashcardOf(entry), entry.item().key(), study.position() + " de " + study.total() + " hoje",
                 host.settings().showWaits() ? study.waits(now) : java.util.Map.of(), path -> {
-                    java.nio.file.Path file = host.vault().root().resolve(path);
+                    Path file = host.vault().root().resolve(path);
                     return java.nio.file.Files.exists(file) ? file.toUri().toString() : null;
                 }));
         studyView.requestFocus();
@@ -877,8 +881,8 @@ final class DeckController {
     private void showStudyEnd() {
         saveDeckNow();
         java.time.Instant now = java.time.Instant.now();
-        java.time.ZoneId zone = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone();
-        java.time.LocalDate tomorrow = host.settings().studyDay(now, zone).plusDays(1);
+        ZoneId zone = CalendarSettings.appZone();
+        LocalDate tomorrow = host.settings().studyDay(now, zone).plusDays(1);
         java.time.Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(zone)
                 .plusHours(host.settings().dayStartHour()).toInstant().minusSeconds(1);
         List<Deck> studied = decks.stream()
@@ -902,7 +906,7 @@ final class DeckController {
     /** The first deck, in the order of the list, with something due today. */
     private String nextDueDeck() {
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = host.settings().studyDay(now, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone());
+        LocalDate today = host.settings().studyDay(now, CalendarSettings.appZone());
         java.util.Set<String> trackIds = new java.util.HashSet<>();
         host.vault().tracks().forEach(t -> trackIds.add(t.id()));
         return decks.stream().filter(d -> trackIds.contains(d.track()))
@@ -928,22 +932,22 @@ final class DeckController {
      * track (a .zip, its repository) as the deck does. A deck of no track keeps them in the
      * Biblioteca, in Flashcards.
      */
-    private java.nio.file.Path picturesFolder(io.github.luanfrombrazil.kvasir.deck.Deck deck) throws IOException {
+    private Path picturesFolder(Deck deck) throws IOException {
         var vault = host.vault();
         return vault.tracks().stream().filter(t -> t.id().equals(deck.track())).findFirst()
-                .map(track -> vault.root().resolve(track.folder()).resolve(io.github.luanfrombrazil.kvasir.vault.Vault.PROPERTIES)
+                .map(track -> vault.root().resolve(track.folder()).resolve(Vault.PROPERTIES)
                         .resolve("flashcards"))
                 .orElse(vault.libraryFolder().resolve("Flashcards"));
     }
 
-    private FlashcardEditor.Pictures flashcardPictures(io.github.luanfrombrazil.kvasir.deck.Deck deck) {
+    private FlashcardEditor.Pictures flashcardPictures(Deck deck) {
         return new FlashcardEditor.Pictures() {
             @Override
             public String store(javafx.scene.image.Image image) {
                 try {
-                    java.nio.file.Path folder = picturesFolder(deck);
+                    Path folder = picturesFolder(deck);
                     java.nio.file.Files.createDirectories(folder);
-                    java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + ".png");
+                    Path file = folder.resolve(java.util.UUID.randomUUID() + ".png");
                     int w = (int) image.getWidth();
                     int h = (int) image.getHeight();
                     java.awt.image.BufferedImage output = new java.awt.image.BufferedImage(w, h,
@@ -970,9 +974,9 @@ final class DeckController {
                     return null;
                 }
                 try {
-                    java.nio.file.Path folder = picturesFolder(deck);
+                    Path folder = picturesFolder(deck);
                     java.nio.file.Files.createDirectories(folder);
-                    java.nio.file.Path file = folder.resolve(java.util.UUID.randomUUID() + "-" + chosen.getName());
+                    Path file = folder.resolve(java.util.UUID.randomUUID() + "-" + chosen.getName());
                     java.nio.file.Files.copy(chosen.toPath(), file);
                     return inVault(file);
                 } catch (IOException e) {
@@ -982,16 +986,16 @@ final class DeckController {
 
             @Override
             public javafx.scene.image.Image load(String path) {
-                java.nio.file.Path file = host.vault().root().resolve(path);
+                Path file = host.vault().root().resolve(path);
                 return java.nio.file.Files.exists(file) ? new javafx.scene.image.Image(file.toUri().toString()) : null;
             }
         };
     }
 
     /** A path of the vault, with / as on every system, or the absolute path when it is outside. */
-    private String inVault(java.nio.file.Path file) {
-        java.nio.file.Path absolute = file.toAbsolutePath().normalize();
-        java.nio.file.Path root = host.vault().root().toAbsolutePath().normalize();
+    private String inVault(Path file) {
+        Path absolute = file.toAbsolutePath().normalize();
+        Path root = host.vault().root().toAbsolutePath().normalize();
         return absolute.startsWith(root) ? root.relativize(absolute).toString().replace('\\', '/') : absolute.toString();
     }
 

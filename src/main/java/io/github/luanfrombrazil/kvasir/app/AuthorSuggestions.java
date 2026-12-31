@@ -7,6 +7,7 @@ import io.github.luanfrombrazil.kvasir.graph.Graph;
 import io.github.luanfrombrazil.kvasir.graph.Edge;
 import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.graph.view.data.CardData;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The suggestions of the author of a track brought from another person (G-4): what the author
@@ -60,7 +62,7 @@ final class AuthorSuggestions {
             return found;
         } catch (IOException | RuntimeException e) {
             // Not quietly: the suggestions would vanish with nothing said.
-            io.github.luanfrombrazil.kvasir.log.Log.error("Sugestões do autor não lidas", e);
+            Log.error("Sugestões do autor não lidas", e);
             return List.of();
         }
     }
@@ -132,7 +134,7 @@ final class AuthorSuggestions {
      */
     static Proposals.Overlay overlay(Proposals.Overlay base, Track track, List<Card> level,
                                      List<VaultVersions.Suggestion> suggestions,
-                                     java.util.function.Function<Card, String> notePath,
+                                     Function<Card, String> notePath,
                                      TrackGraphBridge.Context context) {
         return overlay(base, track, level, suggestions, notePath, context, id -> null);
     }
@@ -140,9 +142,9 @@ final class AuthorSuggestions {
     /** @param placed where the graph has a card now, as {x, y}, or null: the ghost stands beside it */
     static Proposals.Overlay overlay(Proposals.Overlay base, Track track, List<Card> level,
                                      List<VaultVersions.Suggestion> suggestions,
-                                     java.util.function.Function<Card, String> notePath,
+                                     Function<Card, String> notePath,
                                      TrackGraphBridge.Context context,
-                                     java.util.function.Function<String, double[]> placed) {
+                                     Function<String, double[]> placed) {
         if (suggestions.isEmpty()) {
             return base;
         }
@@ -167,9 +169,9 @@ final class AuthorSuggestions {
             String yaml = suggestion.files().get(properties);
             if (yaml != null) {
                 try {
-                    theirs = Vault.cardOf(yaml);
-                } catch (RuntimeException unreadable) {
-                    io.github.luanfrombrazil.kvasir.log.Log.error("Sugestão do autor não lida: " + suggestion.key(), unreadable);
+                    theirs = Vault.cardOf(properties, yaml);
+                } catch (IOException unreadable) {
+                    Log.error("Sugestão do autor não lida: " + suggestion.key(), unreadable);
                     theirs = card;
                 }
             }

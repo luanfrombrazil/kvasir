@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.list.CardListView;
 import io.github.luanfrombrazil.kvasir.list.ListRow;
@@ -80,7 +81,7 @@ final class ListBridge {
                     .ifPresent(option -> cells.put(SELECTION + selection.id(),
                             new ListRow.Cell(option.name(), selection.options().indexOf(option), null)));
         }
-        TrackGraphBridge.Occurrence next = TrackGraphBridge.next(card, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
+        TrackGraphBridge.Occurrence next = TrackGraphBridge.next(card, CalendarSettings.today());
         if (next != null) {
             cells.put(NEXT_DATE, new ListRow.Cell(TrackGraphBridge.nextDate(card), next.day(), null).withIcon("calendar"));
         }

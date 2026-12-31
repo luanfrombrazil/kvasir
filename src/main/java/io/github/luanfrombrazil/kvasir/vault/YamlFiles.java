@@ -33,25 +33,25 @@ public final class YamlFiles {
     }
 
     public static Map<String, Object> read(Path file) throws IOException {
-        return parse(Files.readString(file, StandardCharsets.UTF_8), file);
+        return parse(Files.readString(file, StandardCharsets.UTF_8), file.getFileName().toString());
     }
 
     /** The data of a file's text, already read; the file only names it in an error. */
     @SuppressWarnings("unchecked")
-    public static Map<String, Object> parse(String text, Path file) throws IOException {
+    public static Map<String, Object> parse(String text, String name) throws IOException {
         Load load = new Load(LoadSettings.builder().build());
         Object data;
         try {
             data = load.loadFromString(text);
         } catch (YamlEngineException e) {
             // A typo, conflict marks of a git done outside: the file is named, the app does not close.
-            throw new IOException("O arquivo " + file.getFileName() + " tem um erro: " + firstLine(e.getMessage()), e);
+            throw new IOException("O arquivo " + name + " tem um erro: " + firstLine(e.getMessage()), e);
         }
         if (data == null) {
             return new LinkedHashMap<>();
         }
         if (!(data instanceof Map<?, ?>)) {
-            throw new IOException("O arquivo " + file.getFileName() + " não tem o formato esperado");
+            throw new IOException("O arquivo " + name + " não tem o formato esperado");
         }
         return (Map<String, Object>) data;
     }

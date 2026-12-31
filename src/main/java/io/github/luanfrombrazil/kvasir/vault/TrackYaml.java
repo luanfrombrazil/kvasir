@@ -4,15 +4,20 @@ import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.NoteColor;
 import io.github.luanfrombrazil.kvasir.card.NoteTape;
+import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.property.Properties;
 import io.github.luanfrombrazil.kvasir.property.Property;
 import io.github.luanfrombrazil.kvasir.track.Selection;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
+import java.io.IOException;
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** A track and a card as their YAML files hold them, and back: only the conversion, no disk. */
@@ -132,9 +137,26 @@ final class TrackYaml {
         return track;
     }
 
+    /**
+     * The card of its file; its inner cards and its place in the track come apart.
+     *
+     * @throws IOException when a value is not of the kind expected (a text for a list, a date that
+     *                     is not one, a point without its two numbers)
+     */
+    static Card card(Map<String, Object> data) throws IOException {
+        if (!(data.get("id") instanceof String)) {
+            throw new IOException("Card sem id");
+        }
+        try {
+            return readCard(data);
+        } catch (ClassCastException | IndexOutOfBoundsException | IllegalArgumentException | DateTimeException
+                 | NullPointerException wrong) {
+            throw new IOException("Card fora do formato: " + wrong.getMessage(), wrong);
+        }
+    }
+
     @SuppressWarnings("unchecked")
-    /** The card of its file; its inner cards and its place in the track come apart. */
-    static Card card(Map<String, Object> data) {
+    private static Card readCard(Map<String, Object> data) {
         Card card = new Card((String) data.get("id"), (String) data.get("title"), (String) data.get("note"));
         card.dependencies().addAll((List<String>) data.getOrDefault("dependencies", List.of()));
         card.links().addAll((List<String>) data.getOrDefault("links", List.of()));
@@ -155,7 +177,7 @@ final class TrackYaml {
             card.setColumn(column.intValue());
         }
         if (data.get("captured") instanceof String captured) {
-            card.setCaptured(java.time.LocalDateTime.parse(captured));
+            card.setCaptured(LocalDateTime.parse(captured));
         }
         for (Map<String, Object> entry : (List<Map<String, Object>>) data.getOrDefault("properties", List.of())) {
             Properties.fromData((String) entry.get("kind"), entry).ifPresent(card.properties()::add);
@@ -184,9 +206,9 @@ final class TrackYaml {
     /** A category this version does not know (of another branch, written by hand) counts as Disponível. */
     private static StateOption.Category category(Object saved) {
         try {
-            return StateOption.Category.valueOf(String.valueOf(saved).strip().toUpperCase(java.util.Locale.ROOT));
+            return StateOption.Category.valueOf(String.valueOf(saved).strip().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException unknown) {
-            io.github.luanfrombrazil.kvasir.log.Log.warn("Categoria de estado desconhecida: " + saved);
+            Log.warn("Categoria de estado desconhecida: " + saved);
             return StateOption.Category.AVAILABLE;
         }
     }

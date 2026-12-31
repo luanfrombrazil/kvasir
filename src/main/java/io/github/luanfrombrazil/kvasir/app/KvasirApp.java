@@ -165,7 +165,7 @@ public class KvasirApp extends Application {
         } catch (VaultInUseException e) {
             callOther(folder);
         } catch (IOException | RuntimeException e) {
-            io.github.luanfrombrazil.kvasir.log.Log.error("Abrir o acervo " + folder, e);
+            Log.error("Abrir o acervo " + folder, e);
             if (opened != null && opened != vault) {
                 try {
                     opened.close();

@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.filter.Field;
 import io.github.luanfrombrazil.kvasir.filter.Filter;
@@ -75,7 +76,7 @@ final class FilterBridge {
 
     /** Whether the card passes the filter today. */
     static boolean accepts(Filter.Condition filter, Track track, Card card, Set<String> fromAi) {
-        return Filter.isEmpty(filter) || Filter.accepts(filter, values(track, card, fromAi), io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
+        return Filter.isEmpty(filter) || Filter.accepts(filter, values(track, card, fromAi), CalendarSettings.today());
     }
 
     /**
@@ -95,7 +96,7 @@ final class FilterBridge {
             }
             Filter.Value value = own == null ? null : value(track, card, own, fromAi);
             return value instanceof Filter.Choice choice ? translated(choice, field(track, own), field(home, key)) : value;
-        }, io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
+        }, CalendarSettings.today());
     }
 
     private static java.util.Optional<Field> field(Track track, String key) {
@@ -131,7 +132,7 @@ final class FilterBridge {
             case TYPE -> new Filter.Choice(Set.of(TrackGraphBridge.shape(track, card).key()));
             case DATE -> {
                 // A repeating date counts on each day it comes back, up to two years from now.
-                LocalDate horizon = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today().plusYears(2);
+                LocalDate horizon = CalendarSettings.today().plusYears(2);
                 List<LocalDate> days = card.properties().stream().filter(DateProperty.class::isInstance)
                         .map(DateProperty.class::cast)
                         .flatMap(date -> date.recurrence() == null ? java.util.stream.Stream.of(date.day())

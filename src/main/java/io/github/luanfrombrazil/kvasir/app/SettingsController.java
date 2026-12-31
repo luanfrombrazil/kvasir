@@ -8,6 +8,7 @@ import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrop;
 import io.github.luanfrombrazil.kvasir.graph.view.backdrop.Backdrops;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
+import io.github.luanfrombrazil.kvasir.project.GitHubSource;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
@@ -267,7 +268,7 @@ final class SettingsController {
         executableRow.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         HBox token = SettingsPages.githubToken(secret -> {
             try {
-                return new io.github.luanfrombrazil.kvasir.project.GitHubSource().check(secret);
+                return new GitHubSource().check(secret);
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }

@@ -16,12 +16,14 @@ import io.github.luanfrombrazil.kvasir.property.TextProperty;
 import io.github.luanfrombrazil.kvasir.property.VideosProperty;
 import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
+import io.github.luanfrombrazil.kvasir.vault.Trash;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -29,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -291,7 +294,7 @@ public final class DraftApplier {
                 StateOption state = new StateOption(UUID.randomUUID().toString(), change.text("name"),
                         color != null && color.matches("#[0-9a-fA-F]{6}") ? color : DEFAULT_STATE_COLOR,
                         change.text("category") == null ? StateOption.Category.IN_PROGRESS
-                                : StateOption.Category.valueOf(change.text("category").toUpperCase(java.util.Locale.ROOT).replace('-', '_')));
+                                : StateOption.Category.valueOf(change.text("category").toUpperCase(Locale.ROOT).replace('-', '_')));
                 track.states().add(state);
                 vault.saveTrack(track);
                 yield state.id();
@@ -537,13 +540,13 @@ public final class DraftApplier {
             if (before.equals(content)) {
                 return;
             }
-            if (!before.isBlank() && !before.equals(io.github.luanfrombrazil.kvasir.vault.Vault.noteTemplate(track, card.title(), NoteFormat.of(card.notePath())))) {
+            if (!before.isBlank() && !before.equals(Vault.noteTemplate(track, card.title(), NoteFormat.of(card.notePath())))) {
                 try {
-                    io.github.luanfrombrazil.kvasir.vault.Trash.move(file);
+                    Trash.move(file);
                 } catch (IOException noTrash) {
                     // Without a trash, a copy beside it, out of the explorer (hidden).
                     Files.copy(file, file.resolveSibling("." + file.getFileName() + ".antes-da-ia"),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            StandardCopyOption.REPLACE_EXISTING);
                 }
             }
         }

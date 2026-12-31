@@ -12,6 +12,7 @@ import io.github.luanfrombrazil.kvasir.track.StateOption;
 import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,12 +63,15 @@ public final class Vault implements AutoCloseable {
         Migrations.name(root, APP_FOLDER);
         Files.createDirectories(app);
         Vault vault = new Vault(root, VaultLock.take(root, app));
+        boolean loaded = false;
         try {
             vault.load();
-        } catch (IOException | RuntimeException e) {
+            loaded = true;
+        } finally {
             // The lock was taken before reading: given back, so the vault can be opened again once fixed.
-            vault.close();
-            throw e instanceof IOException io ? io : new IOException(e.getMessage() == null ? e.toString() : e.getMessage(), e);
+            if (!loaded) {
+                vault.close();
+            }
         }
         return vault;
     }
@@ -856,9 +860,14 @@ public final class Vault implements AutoCloseable {
         try {
             Object id = YamlFiles.read(folder.resolve(PROPERTIES).resolve(TRACK_FILE)).get("id");
             return id instanceof String text ? text : null;
-        } catch (IOException | RuntimeException none) {
+        } catch (IOException none) {
             return null;
         }
+    }
+
+    /** A card as its .properties/cards file says, read from its text (as another version of it has it). */
+    public static Card cardOf(String file, String yaml) throws IOException {
+        return TrackYaml.card(YamlFiles.parse(yaml, file));
     }
 
     /**
@@ -866,13 +875,6 @@ public final class Vault implements AutoCloseable {
      * moved to the vault's root under a free name. Refused when the vault already has that track or
      * one of its cards.
      */
-    /** A card as its .properties/cards file says, read from its text (as another version of it has it). */
-    public static Card cardOf(String yaml) {
-        @SuppressWarnings("unchecked")
-        Map<String, Object> data = (Map<String, Object>) new org.snakeyaml.engine.v2.api.Load(
-                org.snakeyaml.engine.v2.api.LoadSettings.builder().build()).loadFromString(yaml);
-        return TrackYaml.card(data);
-    }
 
     public Track importTrack(Path folder) throws IOException {
         String id = trackId(folder);
@@ -989,7 +991,7 @@ public final class Vault implements AutoCloseable {
     private Map<String, Object> readKnown(Path file) throws IOException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
         known.put(key(file), text);
-        return YamlFiles.parse(text, file);
+        return YamlFiles.parse(text, file.getFileName().toString());
     }
 
     private void writeKnown(Path file, Map<String, Object> data) throws IOException {
@@ -1051,9 +1053,9 @@ public final class Vault implements AutoCloseable {
                 throw new IOException("O arquivo " + file.getFileName() + " não tem id");
             }
             return data;
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             unreadable.add(root.relativize(file).toString().replace('\\', '/'));
-            io.github.luanfrombrazil.kvasir.log.Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
+            Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
             return null;
         }
     }
@@ -1063,9 +1065,9 @@ public final class Vault implements AutoCloseable {
         Card card;
         try {
             card = TrackYaml.card(data);
-        } catch (RuntimeException e) {
+        } catch (IOException e) {
             unreadable.add(root.relativize(file).toString().replace('\\', '/'));
-            io.github.luanfrombrazil.kvasir.log.Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
+            Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
             return;
         }
         cards.put(card.id(), card);
@@ -1119,8 +1121,8 @@ public final class Vault implements AutoCloseable {
                         return file.getParent();
                     }
                 }
-            } catch (IOException | RuntimeException unreadable) {
-                // the root's folder, below
+            } catch (IOException | UncheckedIOException unreadable) {
+                // the root's folder, below (a folder that goes away while listed comes unchecked)
                 Log.error("Track folders not read", unreadable);
             }
         }

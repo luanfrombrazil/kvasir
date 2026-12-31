@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.ui;
 
+import javafx.animation.Transition;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -264,7 +265,7 @@ public final class Themes {
     public static javafx.util.Duration fade() {
         return javafx.util.Duration.seconds(fadeSeconds);
     }
-    private static final Map<Scene, javafx.animation.Transition> fades = new WeakHashMap<>();
+    private static final Map<Scene, Transition> fades = new WeakHashMap<>();
     /** The colors a scene shows now in the middle of a fade, to start the next one from them. */
     private static final Map<Scene, Map<String, javafx.scene.paint.Color>> showing = new WeakHashMap<>();
 
@@ -274,7 +275,7 @@ public final class Themes {
      * up at the end, when the classes of the new theme (already on it) give the same colors.
      */
     private static void stopFade(Scene scene) {
-        javafx.animation.Transition running = fades.remove(scene);
+        Transition running = fades.remove(scene);
         if (running != null) {
             running.stop();
             showing.remove(scene);
@@ -290,7 +291,7 @@ public final class Themes {
         if (root == null) {
             return;
         }
-        javafx.animation.Transition running = fades.remove(scene);
+        Transition running = fades.remove(scene);
         if (running != null) {
             running.stop();
         }
@@ -298,7 +299,7 @@ public final class Themes {
         Map<String, javafx.scene.paint.Color> end = colors(to, contrast);
         String own = root.getStyle() == null ? "" : root.getStyle().replaceAll("(?s)/\\*fade\\*/.*", "");
         double[] last = {-1};
-        javafx.animation.Transition fade = new javafx.animation.Transition() {
+        Transition fade = new Transition() {
             {
                 setCycleDuration(fade());
                 setInterpolator(javafx.animation.Interpolator.EASE_BOTH);

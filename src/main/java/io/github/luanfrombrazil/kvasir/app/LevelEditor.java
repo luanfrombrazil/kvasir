@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardShape;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
@@ -1291,7 +1292,7 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
             if (!done) {
                 state.setDoneOn(null);
             } else if (before == null) {
-                state.setDoneOn(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
+                state.setDoneOn(CalendarSettings.today());
             } else {
                 state.setDoneOn(before == java.time.LocalDate.MIN ? null : before);
             }

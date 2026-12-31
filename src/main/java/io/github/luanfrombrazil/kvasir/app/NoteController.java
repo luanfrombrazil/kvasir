@@ -8,12 +8,15 @@ import io.github.luanfrombrazil.kvasir.track.Track;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** O editor de notas (D-84): a nota em sua aba, as citações, os links entre notas e o que muda no disco por fora. */
 final class NoteController {
@@ -60,7 +63,7 @@ final class NoteController {
             main.noteEditor.setOnNoteLink(this::openNoteNamed);
             main.noteEditor.setOnOpenLink(main::openLink);
             Track track = main.editor.track();
-            main.noteEditor.setOnCited(citation -> main.attempt(() -> main.bibliography.write(track, java.util.Set.of(citation.key()))));
+            main.noteEditor.setOnCited(citation -> main.attempt(() -> main.bibliography.write(track, Set.of(citation.key()))));
             main.noteEditor.setBibliography((source, folder) -> main.attempt(() -> main.bibliography.prepare(track, source, folder)));
             // As in the screens: while writing, the graph gives way to the editor and the preview.
             // The note gives way first: the explorer and the card editor keep their width.
@@ -88,10 +91,10 @@ final class NoteController {
      * first, then the rest of the Biblioteca.
      */
     List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> citations(Card card) {
-        java.util.Set<String> ofCard = card.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
+        Set<String> ofCard = card.property(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.class)
                 .map(b -> b.works().stream().map(io.github.luanfrombrazil.kvasir.property.BibliographyProperty.Work::key)
-                        .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)))
-                .orElse(new java.util.LinkedHashSet<>());
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)))
+                .orElse(new LinkedHashSet<>());
         List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> linked = new ArrayList<>();
         List<io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> others = new ArrayList<>();
         Map<String, io.github.luanfrombrazil.kvasir.note.NoteEditorPane.Citation> byKey = new HashMap<>();
@@ -164,7 +167,7 @@ final class NoteController {
                 .toList());
         // Then the notes of the reader, whether they went to a trilha or not: one not yet a card here
         // shows beside this one as a ghost post-it.
-        java.util.Set<String> named = new java.util.HashSet<>(repeated.keySet());
+        Set<String> named = new java.util.HashSet<>(repeated.keySet());
         for (var note : main.library.bookNotes()) {
             if (named.add(note.id())) {
                 targets.add(new NoteLinks.Target(note.id(), bookNoteTitle(note.note())));
@@ -198,7 +201,7 @@ final class NoteController {
     }
 
     /** Files changed outside the app, in a burst: the open note is told when its own file is one. */
-    void changedOutside(java.util.Set<java.nio.file.Path> files) {
+    void changedOutside(Set<Path> files) {
         if (main.noteEditor != null && files.contains(main.noteEditor.texFile().toAbsolutePath().normalize())) {
             main.noteEditor.externalChange();
         }

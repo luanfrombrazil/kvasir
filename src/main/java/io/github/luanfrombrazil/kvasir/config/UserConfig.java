@@ -43,7 +43,7 @@ public final class UserConfig {
         try {
             Map<String, Object> data = YamlFiles.read(file);
             return data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             Log.error("User config not read: " + file, e);
             keepBroken(file);
             return new LinkedHashMap<>();
@@ -61,7 +61,7 @@ public final class UserConfig {
                 Files.copy(file, aside);
                 Log.warn("A configuração com erro foi guardada em " + aside);
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             Log.error("User config not kept aside: " + file, e);
         }
     }

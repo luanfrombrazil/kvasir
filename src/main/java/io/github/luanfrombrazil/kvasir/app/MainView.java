@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarView;
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.card.CardTree;
@@ -45,6 +46,8 @@ import javafx.util.StringConverter;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -257,7 +260,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 : library.libraryItems.stream().map(item -> BibliographyBridge.reference(item, library.libraryFolder)).toList());
         composer = new Composer(vault, graphView, graphArea, bibliography, new Composer.Host() {
             @Override
-            public void show(java.nio.file.Path pdf, io.github.luanfrombrazil.kvasir.note.PdfView.PointHandler point) {
+            public void show(Path pdf, io.github.luanfrombrazil.kvasir.note.PdfView.PointHandler point) {
                 NotePaper paper = NotePaper.document(pdf, () -> media.openOutside(pdf), () -> workspace.setRight(null));
                 paper.setOnPoint(point);
                 workspace.setRight(paper);
@@ -392,7 +395,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 });
         io.github.luanfrombrazil.kvasir.ui.WindowFrame.makeDraggable(moduleBar);
         ai.onRunningChanged(() -> moduleBar.setPulse(AI, ai.running() ? io.github.luanfrombrazil.kvasir.ui.Palette.AI_LIVE : null));
-        day = new DayBridge(vault, dayHost(), io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.now());
+        day = new DayBridge(vault, dayHost(), CalendarSettings.now());
         getChildren().add(day.board());
         homeView = new io.github.luanfrombrazil.kvasir.home.HomeView(home.homeActions());
         searchPanel = new io.github.luanfrombrazil.kvasir.search.SearchPanel(
@@ -542,7 +545,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The note of today in the Diário, made the first time it is asked for. */
     void openTodayNote() {
         attempt(() -> {
-            Card note = vault.diaryNote(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.today());
+            Card note = vault.diaryNote(CalendarSettings.today());
             explorerPane.rebuildExplorer();
             home.openCardNote(note.id());
         });
@@ -695,7 +698,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         });
     }
 
-    void showInFolder(java.nio.file.Path file) {
+    void showInFolder(Path file) {
         Thread.ofVirtual().start(() -> {
             try {
                 io.github.luanfrombrazil.kvasir.system.OperatingSystem.current().showInFolder(file);
@@ -890,7 +893,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                     } else if (ref instanceof Track track) {
                         attempt(() -> openTrack(track));
                         showView("graph");
-                    } else if (ref instanceof java.nio.file.Path file) {
+                    } else if (ref instanceof Path file) {
                         media.openOutside(file);
                     }
                 }
@@ -903,7 +906,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                         contextMenus.explorerCard(card.id(), at, screenX, screenY);
                     } else if (ref instanceof Track track && track != vault.inbox()) {
                         contextMenus.explorerTrack(track, at, screenX, screenY);
-                    } else if (ref instanceof java.nio.file.Path file) {
+                    } else if (ref instanceof Path file) {
                         Menus.menu(List.of(Menus.main("Abrir com o programa padrão", null, () -> media.openOutside(file)),
                                 Menus.item("Mostrar na pasta", () -> showInFolder(file)),
                                 Menus.item("Copiar caminho", () -> copyText(file.toString())))).show(at, screenX, screenY);
@@ -920,7 +923,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private Map<String, Object> explorerRefs = Map.of();
 
     void refreshExplorerView() {
-        java.nio.file.Path library;
+        Path library;
         try {
             library = vault.libraryFolder();
         } catch (IOException e) {
@@ -1039,7 +1042,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     /** The menu of the robot on the bar: the server, Conectar, the tracks and the proposals. */
     AiMenu aiMenu() {
         if (aiMenu == null) {
-            java.nio.file.Path home = java.nio.file.Path.of(System.getProperty("user.home"));
+            Path home = Path.of(System.getProperty("user.home"));
             aiMenu = new AiMenu(new AiMenu.Host() {
                 @Override
                 public boolean running() {
@@ -1199,7 +1202,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }
 
             @Override
-            public java.nio.file.Path libraryFolder() {
+            public Path libraryFolder() {
                 return library.libraryFolder;
             }
 
@@ -1324,8 +1327,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (editor == null) {
             return null;
         }
-        java.nio.file.Path folder = vault.root().resolve(editor.track().folder());
-        java.nio.file.Path note = vault.notePath(card);
+        Path folder = vault.root().resolve(editor.track().folder());
+        Path note = vault.notePath(card);
         return note != null && note.startsWith(folder) ? folder.relativize(note).toString().replace('\\', '/') : null;
     }
 
@@ -1398,13 +1401,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> versionLines() {
         List<io.github.luanfrombrazil.kvasir.versions.VaultVersions.Line> lines = new ArrayList<>();
         for (Track track : vault.tracks()) {
-            java.nio.file.Path folder = vault.root().resolve(track.folder());
+            Path folder = vault.root().resolve(track.folder());
             Map<String, String> notes = new HashMap<>();
             java.util.ArrayDeque<Card> pending = new java.util.ArrayDeque<>(track.cards());
             while (!pending.isEmpty()) {
                 Card card = pending.pop();
                 pending.addAll(card.innerCards());
-                java.nio.file.Path note = vault.notePath(card);
+                Path note = vault.notePath(card);
                 if (note.startsWith(folder)) {
                     notes.put(folder.relativize(note).toString().replace('\\', '/'), card.id());
                 }
@@ -1702,7 +1705,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 .forEach(this::closeDoc)), index == docs.size() - 1));
         items.add(Menus.item("Fechar todas", () -> List.copyOf(docs).forEach(this::closeDoc)));
         items.add(Menus.disabled(Menus.item("Reabrir aba fechada", Shortcuts.REOPEN_TAB, this::reopenDoc), closedDocs.isEmpty()));
-        java.nio.file.Path file = null;
+        Path file = null;
         if (doc.note()) {
             String id = doc.card().id();
             file = vault.notePath(doc.card());
@@ -1722,7 +1725,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             }));
         }
         if (file != null) {
-            java.nio.file.Path path = file;
+            Path path = file;
             items.add(Menus.item("Copiar caminho", Shortcuts.COPY_PATH, () -> copyText(path.toString())));
             items.add(Menus.item(MainView.SHOW_IN_FOLDER, Shortcuts.SHOW_IN_FOLDER, () -> showInFolder(path)));
         }
@@ -2440,7 +2443,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private List<TrackGraphBridge.PlacedDeck> placedDecks() {
         String parent = editor.parent() == null ? null : editor.parent().id();
         java.time.Instant now = java.time.Instant.now();
-        java.time.LocalDate today = now.atZone(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.appZone()).toLocalDate();
+        LocalDate today = now.atZone(CalendarSettings.appZone()).toLocalDate();
         List<TrackGraphBridge.PlacedDeck> placed = new ArrayList<>();
         for (var deck : decksOf(editor.track())) {
             var where = deck.placementIn(parent);
@@ -2499,7 +2502,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     private List<TrackGraphBridge.PlacedFile> placedFiles() {
         return vault.placedFiles(editor.track(), editor.parent()).stream()
                 .map(f -> {
-                    java.nio.file.Path file = vault.location(f);
+                    Path file = vault.location(f);
                     boolean exists = java.nio.file.Files.exists(file);
                     return new TrackGraphBridge.PlacedFile(f.id(), f.name(), f.point(), exists,
                             exists ? thumbnail(file) : null);
@@ -2508,22 +2511,22 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** Thumbnails of the files in the graph, made once in the background; the graph redraws when one is ready. */
-    private final Map<java.nio.file.Path, javafx.scene.image.Image> thumbnails = new HashMap<>();
-    private final java.util.Set<java.nio.file.Path> thumbnailsAsked = new java.util.HashSet<>();
+    private final Map<Path, javafx.scene.image.Image> thumbnails = new HashMap<>();
+    private final java.util.Set<Path> thumbnailsAsked = new java.util.HashSet<>();
     private final java.util.concurrent.ExecutorService thumbnailMaker = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "thumbnails");
         thread.setDaemon(true);
         return thread;
     });
 
-    private javafx.scene.image.Image thumbnail(java.nio.file.Path file) {
+    private javafx.scene.image.Image thumbnail(Path file) {
         javafx.scene.image.Image ready = thumbnails.get(file);
         if (ready != null || !thumbnailsAsked.add(file)) {
             return ready;
         }
-        java.nio.file.Path cache = vault.cacheFolder("covers");
+        Path cache = vault.cacheFolder("covers");
         thumbnailMaker.submit(() -> {
-            java.nio.file.Path picture = io.github.luanfrombrazil.kvasir.library.Covers.thumbnail(file, cache);
+            Path picture = io.github.luanfrombrazil.kvasir.library.Covers.thumbnail(file, cache);
             if (picture != null) {
                 javafx.scene.image.Image image = new javafx.scene.image.Image(picture.toUri().toString());
                 javafx.application.Platform.runLater(() -> {
@@ -2781,7 +2784,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 }
             }
         }
-        java.util.List<Doc> closed = new java.util.ArrayList<>(closedDocs);
+        List<Doc> closed = new ArrayList<>(closedDocs);
         closedDocs.clear();
         for (Doc doc : closed) {
             closedDocs.addLast(new Doc(doc.key(), current(doc.card()), doc.book()));
@@ -2835,7 +2838,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         if (vault.elements().containsKey(id)) {
-            java.nio.file.Path file = vault.location(vault.elements().get(id));
+            Path file = vault.location(vault.elements().get(id));
             if (CardActions.of(CardActions.Target.FILE) == CardActions.Action.OPEN_OUTSIDE
                     && java.nio.file.Files.exists(file)) {
                 media.openOutside(file);
@@ -2959,7 +2962,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 }
 
                 @Override
-                public java.nio.file.Path videoThumbnail(String file) {
+                public Path videoThumbnail(String file) {
                     return media.videoFetcher.thumbnails().resolve(file);
                 }
 
@@ -3089,7 +3092,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         if (element == null) {
             return;
         }
-        java.nio.file.Path file = vault.location(element);
+        Path file = vault.location(element);
         if (!java.nio.file.Files.exists(file)) {
             status.setText("Arquivo não encontrado: " + file);
             return;
@@ -3114,7 +3117,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     final MediaController media = new MediaController(this);
 
     @Override
-    public void filesDropped(String cardId, List<java.nio.file.Path> files, double worldX, double worldY) {
+    public void filesDropped(String cardId, List<Path> files, double worldX, double worldY) {
         Card card = cardId == null ? null
                 : editor.level().stream().filter(c -> c.id().equals(cardId)).findFirst().orElse(null);
         FileDrop choice = fileDrop == FileDrop.ASK ? askFileDrop() : fileDrop;
@@ -3122,7 +3125,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             return;
         }
         attempt(() -> {
-            List<java.nio.file.Path> contents = filesInside(files);
+            List<Path> contents = filesInside(files);
             if (contents.isEmpty()) {
                 status.setText("Nenhum arquivo para adicionar.");
                 return;
@@ -3137,9 +3140,9 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     }
 
     /** A dropped folder adds the files inside it, at any depth, and not the folder itself. */
-    private static List<java.nio.file.Path> filesInside(List<java.nio.file.Path> dropped) throws IOException {
-        List<java.nio.file.Path> files = new ArrayList<>();
-        for (java.nio.file.Path path : dropped) {
+    private static List<Path> filesInside(List<Path> dropped) throws IOException {
+        List<Path> files = new ArrayList<>();
+        for (Path path : dropped) {
             if (java.nio.file.Files.isDirectory(path)) {
                 try (var walk = java.nio.file.Files.walk(path)) {
                     walk.filter(java.nio.file.Files::isRegularFile).sorted().forEach(files::add);

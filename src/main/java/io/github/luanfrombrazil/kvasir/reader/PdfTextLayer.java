@@ -1,6 +1,8 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
 import io.github.luanfrombrazil.kvasir.ui.Palette;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -96,7 +98,7 @@ final class PdfTextLayer extends Pane {
     }
 
     /** For tests: the first line of text of the page, in this layer's coordinates, or null before it is read. */
-    javafx.geometry.Bounds firstLine() {
+    Bounds firstLine() {
         if (text == null || text.text().isEmpty()) {
             return null;
         }
@@ -105,7 +107,7 @@ final class PdfTextLayer extends Pane {
             return null;
         }
         PdfText.Box line = lines.getFirst();
-        return new javafx.geometry.BoundingBox(line.left() * width(), line.top() * height(),
+        return new BoundingBox(line.left() * width(), line.top() * height(),
                 (line.right() - line.left()) * width(), (line.bottom() - line.top()) * height());
     }
 
