@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.note;
 
 import io.github.luanfrombrazil.kvasir.log.Log;
 import io.github.luanfrombrazil.kvasir.shell.Shortcuts;
+import io.github.luanfrombrazil.kvasir.ui.AppDialog;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import io.github.luanfrombrazil.kvasir.ui.Menus;
 import io.github.luanfrombrazil.kvasir.ui.Palette;
@@ -1360,11 +1361,11 @@ public final class NoteEditorPane extends BorderPane {
             return;
         }
         typingPause.stop();
-        var alert = new io.github.luanfrombrazil.kvasir.ui.AppDialog(
+        var alert = new AppDialog(
                 getScene() == null ? null : getScene().getWindow(), "Nota alterada por fora");
         alert.text("A nota foi alterada fora do app. Recarregar a versão do disco ou manter a que está aqui?");
-        alert.button("keep", "Manter a minha versão", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.SECONDARY);
-        alert.button("reload", "Recarregar", io.github.luanfrombrazil.kvasir.ui.AppDialog.Kind.PRIMARY);
+        alert.button("keep", "Manter a minha versão", AppDialog.Kind.SECONDARY);
+        alert.button("reload", "Recarregar", AppDialog.Kind.PRIMARY);
         conflict = alert;
         java.util.function.Consumer<String> answered = result -> {
             conflict = null;
@@ -1402,10 +1403,10 @@ public final class NoteEditorPane extends BorderPane {
     /** The file as the app last read or wrote it: a change seen with this text is the app's own. */
     private String known;
     /** The question about a change from outside, while it is open: one at a time for the note. */
-    private io.github.luanfrombrazil.kvasir.ui.AppDialog conflict;
+    private AppDialog conflict;
 
     /** For tests: the question about a change from outside, or null. */
-    io.github.luanfrombrazil.kvasir.ui.AppDialog conflict() {
+    AppDialog conflict() {
         return conflict;
     }
 
@@ -1456,6 +1457,62 @@ public final class NoteEditorPane extends BorderPane {
         return conflict != null;
     }
 
+    /**
+     * Writes the note as its editor goes away: the tab closes, another view or note takes the
+     * center, the app quits. The question about a change from outside is asked only while the note
+     * is on screen: when it changed outside and the note leaves before the user could choose, what
+     * was typed goes to a copy beside it and the question is not asked any more. The file keeps the
+     * version from outside, and neither is lost.
+     *
+     * @return the copy, when the note changed outside
+     * @throws IOException when the copy could not be written either
+     */
+    public Optional<Path> saveLeaving() throws IOException {
+        boolean saved = save(true);
+        // Whatever happens, the question goes with the editor: never asked for a note no longer here.
+        AppDialog question = conflict;
+        conflict = null;
+        if (question != null && question.isShowing()) {
+            question.answer(null);
+        }
+        // The note of a card deleted is never written again, not even as a copy; and with nothing
+        // typed since the app last read or wrote it, the version from outside is all there is.
+        if (saved || question == null || !cardExists.getAsBoolean() || !typedSinceKnown()) {
+            return Optional.empty();
+        }
+        Path copy = copyBeside(texFile.get());
+        write(copy, fileText());
+        return Optional.of(copy);
+    }
+
+    /** Whether the editor holds something the file did not have when the app last read or wrote it. */
+    private boolean typedSinceKnown() {
+        if (known == null) {
+            return true;
+        }
+        String lastKnown = markdown ? known.strip() : NoteDocument.source(known);
+        return !lastKnown.equals(code.getText().strip());
+    }
+
+    /** "limites (minha versão).tex", or with a number when that one is taken. */
+    private static Path copyBeside(Path file) {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        for (int n = 1; ; n++) {
+            Path copy = file.resolveSibling(base + " (minha versão" + (n == 1 ? "" : " " + n) + ")" + extension);
+            if (!Files.exists(copy)) {
+                return copy;
+            }
+        }
+    }
+
+    /** The whole file as the editor has it: a .tex with its hidden preamble and title. */
+    private String fileText() {
+        return markdown ? code.getText() : NoteDocument.compose(preamble.get(), title.get(), code.getText());
+    }
+
     private boolean save(boolean tell) {
         typingPause.stop();
         if (!cardExists.getAsBoolean()) {
@@ -1464,7 +1521,7 @@ public final class NoteEditorPane extends BorderPane {
         }
         Path file = texFile.get();
         try {
-            String text = markdown ? code.getText() : NoteDocument.compose(preamble.get(), title.get(), code.getText());
+            String text = fileText();
             String onDisk = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
             // Changed outside since the app last read or wrote it: asked first, never written over.
             if (onDisk != null && known != null && !onDisk.equals(known) && !onDisk.equals(text)) {

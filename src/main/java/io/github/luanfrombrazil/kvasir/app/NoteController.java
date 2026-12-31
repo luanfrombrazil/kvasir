@@ -278,9 +278,20 @@ final class NoteController {
         main.workspace.setRight(main.cardEditor);
     }
 
+    /**
+     * The editor goes away, written first. A note that changed outside, and leaves the screen
+     * before the user could choose, keeps the version from outside; what was typed goes to a copy
+     * beside it.
+     */
     private void disposeNoteEditor() {
         if (main.noteEditor != null) {
-            main.noteEditor.saveNow();
+            try {
+                main.noteEditor.saveLeaving().ifPresent(copy -> main.status.setText(
+                        "A nota mudou fora do app: o que você escreveu ficou em " + copy.getFileName()));
+            } catch (IOException e) {
+                main.status.setText("A nota mudou fora do app e o que você escreveu não pôde ser guardado: "
+                        + e.getMessage());
+            }
             main.noteEditor = null;
             main.noteArea.setCenter(null);
             main.noteArea.setLeft(null);
