@@ -158,6 +158,15 @@ final class CalendarController implements CalendarSource {
         });
     }
 
+    /** Duplicar data: the card may be in any track or level. */
+    @Override
+    public void duplicateDate(String cardId, String dateUid) {
+        main.locate(cardId).ifPresent(found -> dateOf(found.card(), dateUid).ifPresent(date -> main.attempt(() -> {
+            main.editorFor(found.track()).addDate(found.card(), date.copy());
+            main.afterEdit();
+        })));
+    }
+
     /** A click and a drag on the week: the card goes to the open level, with a date from one time to the other. */
     @Override
     public void createCard(String title, java.time.LocalDate day, java.time.LocalTime start, java.time.LocalTime end) {

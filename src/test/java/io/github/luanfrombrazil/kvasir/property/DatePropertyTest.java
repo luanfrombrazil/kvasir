@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,16 @@ class DatePropertyTest {
         assertEquals(DAY.plusDays(2), trip.lastDay());
         assertEquals(null, DateProperty.at("Viagem", DAY, LocalTime.of(22, 0)).withEnd(0, LocalTime.of(9, 0)).end(),
                 "an end before the start is no end");
+    }
+
+    @Test
+    void aCopyKeepsEverythingButItsUid() {
+        DateProperty date = DateProperty.at("Aula", DAY, LocalTime.of(14, 0)).withEnd(LocalTime.of(16, 0))
+                .withRecurrence("FREQ=WEEKLY;BYDAY=FR").withAlarms(List.of(10, 60));
+        DateProperty copy = date.copy();
+        assertNotEquals(date.uid(), copy.uid());
+        assertEquals(List.of(date.name(), date.start(), date.end(), date.recurrence(), date.alarms(), date.timeZone()),
+                List.of(copy.name(), copy.start(), copy.end(), copy.recurrence(), copy.alarms(), copy.timeZone()));
     }
 
     @Test

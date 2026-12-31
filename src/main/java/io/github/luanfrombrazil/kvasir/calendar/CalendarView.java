@@ -437,7 +437,13 @@ public final class CalendarView extends BorderPane {
                 Menus.item("Mostrar no grafo", () -> source.showInGraph(id)),
                 Menus.line(),
                 Menus.item("Editar data…", () -> source.editDate(id, entry.dateUid())),
-                Menus.item("Duplicar data", () -> source.addDate(id, entry.day(), entry.time())),
+                Menus.item("Duplicar data", () -> {
+                    // At the same hour it falls over the date itself: refused when Configurações says so.
+                    if (entry.time() == null || !refuses(entry.day(), entry.time(),
+                            entry.end() == null ? settings().endOf(entry.time()) : entry.end(), null)) {
+                        source.duplicateDate(id, entry.dateUid());
+                    }
+                }),
                 Menus.line(),
                 Menus.item("Remover esta data", Shortcuts.DELETE, () -> source.removeDate(id, entry.dateUid()))));
     }

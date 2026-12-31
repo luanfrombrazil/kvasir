@@ -132,6 +132,12 @@ public record DateProperty(String uid, String name, String description, LocalDat
         return end.toLocalDate().isBefore(day()) ? day() : end.toLocalDate();
     }
 
+    /** The same date as a new one, with a uid of its own: Duplicar data. */
+    public DateProperty copy() {
+        return new DateProperty(UUID.randomUUID().toString(), name, description, start, end, allDay, timeZone, recurrence,
+                status, now(), 0, alarms);
+    }
+
     public DateProperty withName(String newName) {
         return new DateProperty(uid, newName, description, start, end, allDay, timeZone, recurrence, status,
                 now(), sequence, alarms);

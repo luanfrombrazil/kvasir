@@ -43,6 +43,10 @@ public interface CalendarSource {
         createCard(title, day, start);
     }
 
+    /** Duplicar data: the same date again on its card, with a uid of its own. */
+    default void duplicateDate(String cardId, String dateUid) {
+    }
+
     /**
      * The bottom edge of a date's block dragged on the week: the time it ends on the day of that block,
      * {@code days} after the day its occurrence starts.
