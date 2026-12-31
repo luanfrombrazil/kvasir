@@ -128,4 +128,17 @@ class ProposedCyclesTest {
         McpTools.Result result = change(limits, List.of(derivatives.id()));
         assertFalse(result.error(), text(result));
     }
+
+    @Test
+    void aLongNameInsideADateIsRefusedAsAtTheTop() {
+        McpTools.Result result = tools.call("propose_topic", Map.of("track_id", track.id(), "title", "Séries",
+                "dates", List.of(Map.of("name", "a".repeat(McpTools.MAX_TITLE + 1), "day", "2027-01-08"))));
+        assertTrue(result.error(), "a date name past the limit was taken: " + text(result));
+    }
+
+    @Test
+    void allGivenAsTextWithdrawsTheDraft() {
+        McpTools.Result result = tools.call("withdraw_proposal", Map.of("all", "true"));
+        assertFalse(result.error(), text(result));
+    }
 }

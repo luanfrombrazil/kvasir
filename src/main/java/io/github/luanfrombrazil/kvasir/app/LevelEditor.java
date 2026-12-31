@@ -938,7 +938,13 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
         perform(new Edit(
                 () -> {
                     card.setTitle(title);
-                    vault.renameNote(track, card, newBase);
+                    try {
+                        // Written with the note's new name; a rename refused leaves the title as it was.
+                        vault.renameNote(track, card, newBase);
+                    } catch (IOException refused) {
+                        card.setTitle(oldTitle);
+                        throw refused;
+                    }
                     String newPath = io.github.luanfrombrazil.kvasir.note.NoteFormat.stem(card.notePath());
                     rewritten.clear();
                     rewritten.addAll(vault.replaceLinks(track, linkRenames(oldPath, newPath, oldBase, newBase), null));

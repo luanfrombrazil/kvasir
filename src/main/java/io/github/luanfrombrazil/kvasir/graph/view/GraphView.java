@@ -1211,12 +1211,20 @@ public final class GraphView extends Region {
         dirty = true;
     }
 
+    /**
+     * The arrow or the link drawn under a point of the view, as {"1" for an arrow or "0" for a link,
+     * source, target}; null when none is drawn there.
+     */
+    String[] edgeAt(double x, double y) {
+        return renderer.edgeAt(this, camera, x, y);
+    }
+
     /** A button comes up: the end of a drag, a link or a move. */
     private void onMouseReleased(MouseEvent e) {
         // A right click on the empty space, without dragging, opens the menu to create a card there.
         if (picker == null && e.getButton() == MouseButton.SECONDARY && !dragged && connectingFrom == null
                 && renderer.cardAt(this, camera, e.getX(), e.getY()) == null) {
-            String[] edge = renderer.edgeAt(this, camera, e.getX(), e.getY());
+            String[] edge = edgeAt(e.getX(), e.getY());
             if (edge == null || editor == null
                     || !editor.edgeMenu("1".equals(edge[0]), edge[1], edge[2], e.getScreenX(), e.getScreenY())) {
                 showSpaceMenu(e.getX(), e.getY(), e.getScreenX(), e.getScreenY());

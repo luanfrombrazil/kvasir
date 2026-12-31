@@ -81,7 +81,7 @@ public final class ProposedCard {
             if (item instanceof Map<?, ?> map && map.get("key") instanceof String key) {
                 String title = map.get("title") instanceof String t ? t : key;
                 String author = map.get("author") instanceof String a && !a.isBlank() ? a : null;
-                works.add(new BibliographyProperty.Work(key, title, author, Boolean.TRUE.equals(map.get("main"))));
+                works.add(new BibliographyProperty.Work(key, title, author, McpTools.isTrue(map.get("main"))));
             }
         }
         return works;

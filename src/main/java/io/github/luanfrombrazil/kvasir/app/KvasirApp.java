@@ -158,9 +158,7 @@ public class KvasirApp extends Application {
             window.getScene().setRoot(mainView);
             window.setTitle("Kvasir · " + folder.getFileName());
             preferences.put(LAST_VAULT, folder.toString());
-            if (!vault.unreadable().isEmpty()) {
-                mainView.fail("Arquivos com erro ficaram de fora (veja o log): " + String.join(", ", vault.unreadable()), null);
-            }
+            mainView.warnUnreadable(vault.unreadable());
             stayInTray();
         } catch (VaultInUseException e) {
             callOther(folder);

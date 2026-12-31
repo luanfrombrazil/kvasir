@@ -169,6 +169,7 @@ final class TrackController {
                 Path temporary = TrackPackage.madeFolder(folder, temporaryFolder());
                 main.attempt(() -> {
                     Track track = main.vault.importTrack(folder);
+                    main.warnUnreadable(main.vault.unreadable(track));
                     main.deckController.reload();
                     main.status.setText("");
                     main.explorerPane.rebuildExplorer();

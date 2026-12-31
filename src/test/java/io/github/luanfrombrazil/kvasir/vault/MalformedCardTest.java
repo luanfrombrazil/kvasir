@@ -51,4 +51,21 @@ class MalformedCardTest {
             assertTrue(again.unreadable().stream().anyMatch(name -> name.endsWith(file.getFileName().toString())));
         }
     }
+
+    @Test
+    void theListOfBrokenFilesIsTheOneOfTheLastReading() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Card card = vault.createCard(track, null, "Limites");
+            Path file = root.resolve(track.folder()).resolve(".properties/cards/" + card.id() + ".yaml");
+            String good = Files.readString(file);
+            Files.writeString(file, good + "fixed: [1]\n");
+            vault.reloadTrack(track);
+            vault.reloadTrack(track);
+            assertEquals(1, vault.unreadable().size(), "read twice, listed twice: " + vault.unreadable());
+            Files.writeString(file, good);
+            vault.reloadTrack(track);
+            assertEquals(List.of(), vault.unreadable(), "mended and read again, still listed");
+        }
+    }
 }

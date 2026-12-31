@@ -125,10 +125,9 @@ public final class McpTools {
                 }
             }
             // A title or a name is a line, not a text: past this it would break the cards and the bars.
-            for (String key : List.of("title", "name")) {
-                if (given.get(key) instanceof String line && line.strip().length() > MAX_TITLE) {
-                    return Result.failure("O argumento " + key + " passa de " + MAX_TITLE + " caracteres");
-                }
+            String tooLong = tooLong(given);
+            if (tooLong != null) {
+                return Result.failure("O argumento " + tooLong + " passa de " + MAX_TITLE + " caracteres");
             }
             // A list given as one text (tasks: "a, b") would be dropped quietly.
             if (tool.schema().get("properties") instanceof Map<?, ?> known) {
@@ -145,6 +144,35 @@ public final class McpTools {
         } catch (RuntimeException e) {
             return Result.failure("Erro: " + e);
         }
+    }
+
+    /** The first title or name past the limit, at any depth (the name of a date, the title of a work), or null. */
+    private static String tooLong(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            for (var entry : map.entrySet()) {
+                if (("title".equals(entry.getKey()) || "name".equals(entry.getKey()))
+                        && entry.getValue() instanceof String line && line.strip().length() > MAX_TITLE) {
+                    return String.valueOf(entry.getKey());
+                }
+                String inside = tooLong(entry.getValue());
+                if (inside != null) {
+                    return entry.getKey() + "." + inside;
+                }
+            }
+        } else if (value instanceof List<?> list) {
+            for (Object item : list) {
+                String inside = tooLong(item);
+                if (inside != null) {
+                    return inside;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A yes of a call: true, or the text "true", as some clients send it. */
+    static boolean isTrue(Object value) {
+        return Boolean.TRUE.equals(value) || value instanceof String text && text.strip().equalsIgnoreCase("true");
     }
 
     /** The arguments of a call, checked as they are read. */
@@ -380,7 +408,7 @@ public final class McpTools {
                         "all", props("type", "boolean", "description", "true para retirar todo o rascunho, sem change_id"))), false,
                 a -> {
                     String change = a.optional("change_id");
-                    boolean all = Boolean.TRUE.equals(a.values.get("all"));
+                    boolean all = isTrue(a.values.get("all"));
                     if (change == null && !all) {
                         throw new McpException("Diga change_id, ou all: true para retirar todo o rascunho");
                     }

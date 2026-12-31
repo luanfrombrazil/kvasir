@@ -603,4 +603,16 @@ class LevelEditorTest {
         assertEquals(0, ViewsController.eyeOpacity(ViewsController.EYE_REACH + 1));
         assertTrue(ViewsController.eyeOpacity(150) > ViewsController.eyeOpacity(250));
     }
+
+    @Test
+    void aTitleNamedAsAFolderBesideTheNoteGivesTheNoteAnotherName() throws IOException {
+        Card card = editor.createCard("Limites", null);
+        Path note = vault.root().resolve(card.notePath());
+        // A folder of the same name beside it would become the note's inner graph.
+        Files.createDirectories(note.resolveSibling("derivadas"));
+        editor.setTitle(card, "Derivadas");
+        assertEquals("Derivadas", card.title());
+        assertFalse(Vault.baseName(card).equals("derivadas"), "the note took the name of the folder beside it");
+        assertTrue(Files.exists(vault.root().resolve(card.notePath())), "the note is not where the card says");
+    }
 }

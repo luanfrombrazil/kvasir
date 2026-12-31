@@ -613,7 +613,7 @@ public final class VaultAccess implements McpAccess {
             if (author != null && !author.isBlank()) {
                 work.put("author", author);
             }
-            if (Boolean.TRUE.equals(map.get("main"))) {
+            if (McpTools.isTrue(map.get("main"))) {
                 work.put("main", true);
             }
             works.add(work);

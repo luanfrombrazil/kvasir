@@ -8,10 +8,12 @@ import io.github.luanfrombrazil.kvasir.graph.layout.Layout;
 import io.github.luanfrombrazil.kvasir.graph.layout.Layouts;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphEditor;
 import io.github.luanfrombrazil.kvasir.graph.view.GraphView;
+import io.github.luanfrombrazil.kvasir.graph.view.Proposal;
 import io.github.luanfrombrazil.kvasir.graph.view.ViewParameters;
 import io.github.luanfrombrazil.kvasir.kanban.KanbanEditor;
 import io.github.luanfrombrazil.kvasir.kanban.KanbanView;
 import io.github.luanfrombrazil.kvasir.log.Log;
+import io.github.luanfrombrazil.kvasir.mcp.Draft;
 import io.github.luanfrombrazil.kvasir.note.NoteDocument;
 import io.github.luanfrombrazil.kvasir.note.NoteEditorPane;
 import io.github.luanfrombrazil.kvasir.note.NotePaper;
@@ -1520,12 +1522,14 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
             Set<String> changed = Set.of();
             if (trackId == null) {
                 vault.readNewTracks();
+                warnUnreadable(vault.unreadable());
             } else if (track != null) {
                 changed = vault.reloadTrack(track);
                 LevelEditor kept = editors.get(track);
                 if (kept != null) {
                     kept.readAgain(changed);
                 }
+                warnUnreadable(vault.unreadable(track));
             }
             // The decks first, so the level drawn again places them as they came.
             deckController.reload();
@@ -2432,8 +2436,8 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     @Override
     /** Between two cards, a dependency; with a file on either side, only a link. */
     public void connect(String sourceId, String targetId) {
-        if (sourceId.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)
-                || targetId.startsWith(io.github.luanfrombrazil.kvasir.mcp.Draft.REFERENCE)) {
+        // A ghost, of the AI or of the author of the track, is not a card yet: nothing links to it.
+        if (ghost(sourceId) || ghost(targetId)) {
             return;
         }
         if (sourceId.startsWith(TrackGraphBridge.DECK_NODE) != targetId.startsWith(TrackGraphBridge.DECK_NODE)) {
@@ -2463,6 +2467,17 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
                 afterEdit();
             }
         });
+    }
+
+    /** Files left out by the last reading: said once, the log has why. */
+    void warnUnreadable(List<String> files) {
+        if (!files.isEmpty()) {
+            fail("Arquivos com erro ficaram de fora (veja o log): " + String.join(", ", files), null);
+        }
+    }
+
+    private static boolean ghost(String id) {
+        return id.startsWith(Draft.REFERENCE) || id.startsWith(Proposal.AUTHOR);
     }
 
     Card cardIn(String id) {

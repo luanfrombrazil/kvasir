@@ -639,6 +639,36 @@ public final class GraphRenderer {
     // Arrows: straight in the radial and force layouts. In the dependency layout, curved when the
     // parent has several children or the child has several parents; otherwise straight.
 
+    /**
+     * How strong an arrow is drawn, 0 when it is not drawn at all: the click asks the same, so an
+     * arrow that is not seen is never the one under the mouse.
+     */
+    private double arrowOpacity(GraphView t, Camera c, Edge a, double width, double height) {
+        if (!t.showConnections) {
+            return 0;
+        }
+        String focus = t.hovered != null ? t.hovered : t.selected;
+        boolean highlight = focus != null && (a.source().equals(focus) || a.target().equals(focus));
+        if (t.level == ZoomLevel.FARTHEST && !highlight) {
+            return 0;
+        }
+        GraphView.Visual o = t.visuals.get(a.source());
+        GraphView.Visual d = t.visuals.get(a.target());
+        if (o == null || d == null || segmentOffScreen(c, o, d, width, height)) {
+            return 0;
+        }
+        boolean ofFocusedCard = touches(a, t.focus) || touches(a, t.selected) || touches(a, t.hovered);
+        return ofFocusedCard || t.level == ZoomLevel.FARTHEST ? 1 : Math.min(
+                closeness(c.screenX(o.x), c.screenY(o.y), width, height),
+                closeness(c.screenX(d.x), c.screenY(d.y), width, height));
+    }
+
+    /** Whether a link is drawn: near enough, with both of its cards on the screen. */
+    private boolean linkShown(GraphView t, Camera c, GraphView.Visual o, GraphView.Visual d, double width, double height) {
+        return t.showLinks && t.level == ZoomLevel.NEAR && o != null && d != null
+                && !offScreen(c, o, width, height) && !offScreen(c, d, width, height);
+    }
+
     private void drawConnections(GraphView t, GraphicsContext g, Camera c, double width, double height) {
         boolean dots = t.level == ZoomLevel.FARTHEST;
         String focus = t.hovered != null ? t.hovered : t.selected;
@@ -646,18 +676,9 @@ public final class GraphRenderer {
         double thickness = Math.clamp(base * c.scale(), base * 0.45, base * 1.2);
         for (Edge a : t.connections()) {
             boolean highlight = focus != null && (a.source().equals(focus) || a.target().equals(focus));
-            if (dots && !highlight) {
-                continue;
-            }
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
-            if (o == null || d == null || segmentOffScreen(c, o, d, width, height)) {
-                continue;
-            }
-            boolean ofFocusedCard = touches(a, t.focus) || touches(a, t.selected) || touches(a, t.hovered);
-            double opacity = ofFocusedCard || t.level == ZoomLevel.FARTHEST ? 1 : Math.min(
-                    closeness(c.screenX(o.x), c.screenY(o.y), width, height),
-                    closeness(c.screenX(d.x), c.screenY(d.y), width, height));
+            double opacity = arrowOpacity(t, c, a, width, height);
             if (opacity <= 0) {
                 continue;
             }
@@ -714,7 +735,7 @@ public final class GraphRenderer {
         for (Edge a : t.connections()) {
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
-            if (o == null || d == null) {
+            if (arrowOpacity(t, c, a, t.getWidth(), t.getHeight()) <= 0) {
                 continue;
             }
             double[] p = arrowEnds(t, c, a, o, d, dots);
@@ -732,7 +753,7 @@ public final class GraphRenderer {
         for (Edge a : t.graph.links()) {
             GraphView.Visual o = t.visuals.get(a.source());
             GraphView.Visual d = t.visuals.get(a.target());
-            if (o != null && d != null) {
+            if (linkShown(t, c, o, d, t.getWidth(), t.getHeight())) {
                 double distance = toSegment(screenX, screenY,
                         c.screenX(o.x), c.screenY(o.y), c.screenX(d.x), c.screenY(d.y));
                 if (distance < best) {
@@ -970,8 +991,7 @@ public final class GraphRenderer {
             GraphView.Visual d = t.visuals.get(a.target());
             // A link between two cards on the screen is a dashed line, the focused card's too; a chip
             // around the focused card stands only for a linked card off the screen.
-            if (o != null && d != null
-                    && !offScreen(c, o, width, height) && !offScreen(c, d, width, height)) {
+            if (linkShown(t, c, o, d, width, height)) {
                 g.strokeLine(c.screenX(o.x), c.screenY(o.y), c.screenX(d.x), c.screenY(d.y));
             }
         }

@@ -353,8 +353,10 @@ public final class Vault implements AutoCloseable {
     }
 
     /** Whether a note of either format already has this name in the folder. */
+    /** A note of that name, or a folder: a note named as a folder beside it would take it as its inner graph. */
     private static boolean noteTaken(Path folder, String slug) {
-        return NoteFormat.names(slug).stream().anyMatch(name -> Files.exists(folder.resolve(name)));
+        return Files.exists(folder.resolve(slug))
+                || NoteFormat.names(slug).stream().anyMatch(name -> Files.exists(folder.resolve(name)));
     }
 
     /** Gives an empty note the track's starting text, so that it can compile. */
@@ -1033,6 +1035,7 @@ public final class Vault implements AutoCloseable {
             throw new IOException("A trilha não está mais na pasta: " + folder);
         }
         forgetCardsIn(folder);
+        readingAgain(folder);
         CardsRead read = new CardsRead();
         Track track = readTrackFolder(folder, read);
         // Read again, each file there is known by its new text; one deleted outside is forgotten.
@@ -1067,6 +1070,7 @@ public final class Vault implements AutoCloseable {
                 if (id == null || id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
                     continue;
                 }
+                readingAgain(folder);
                 CardsRead read = new CardsRead();
                 Track track;
                 try {
@@ -1155,11 +1159,23 @@ public final class Vault implements AutoCloseable {
         return Optional.empty();
     }
 
-    /** The files that could not be read when the vault opened: kept as they are, and left out. */
+    /** The files that could not be read the last time they were read: kept as they are, and left out. */
     private final List<String> unreadable = new ArrayList<>();
 
     public List<String> unreadable() {
         return List.copyOf(unreadable);
+    }
+
+    /** The files of a track that could not be read the last time it was read. */
+    public List<String> unreadable(Track track) {
+        String folder = track.folder() + "/";
+        return unreadable.stream().filter(file -> file.startsWith(folder)).toList();
+    }
+
+    /** A folder about to be read again: what was left out of it before is listed again only if it still is. */
+    private void readingAgain(Path folder) {
+        String inside = root.relativize(folder).toString().replace('\\', '/') + "/";
+        unreadable.removeIf(file -> file.startsWith(inside));
     }
 
     /** A file that could not be read: listed, and left as it is. */

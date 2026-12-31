@@ -7,6 +7,7 @@ import io.github.luanfrombrazil.kvasir.vault.YamlFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -51,15 +52,23 @@ public final class UserConfig {
     }
 
     /**
-     * A file that cannot be read is kept aside (user.yaml.com-erro) before the next save writes a
-     * new one, so what was in it, the token among it, can still be recovered by hand.
+     * A file that cannot be read is kept aside (user.yaml.com-erro, then .com-erro-2...) before the
+     * next save writes a new one, so what was in it, the token among it, can still be recovered by
+     * hand. The same broken text read again is kept once.
      */
     private static void keepBroken(Path file) {
         try {
-            Path aside = file.resolveSibling(file.getFileName() + ".com-erro");
-            if (!Files.exists(aside)) {
-                Files.copy(file, aside);
-                Log.warn("A configuração com erro foi guardada em " + aside);
+            byte[] text = Files.readAllBytes(file);
+            for (int n = 1; ; n++) {
+                Path aside = file.resolveSibling(file.getFileName() + ".com-erro" + (n == 1 ? "" : "-" + n));
+                if (!Files.exists(aside)) {
+                    Files.write(aside, text);
+                    Log.warn("A configuração com erro foi guardada em " + aside);
+                    return;
+                }
+                if (Arrays.equals(Files.readAllBytes(aside), text)) {
+                    return;
+                }
             }
         } catch (IOException e) {
             Log.error("User config not kept aside: " + file, e);
