@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Exportar and Importar (5.11): one .baralho file, YAML, with the deck, its flashcards with their
@@ -62,10 +63,16 @@ public final class DeckExport {
             deck.flashcards().add(copy);
         }
         if (data.get("pictures") instanceof Map<?, ?> pictures) {
+            // Only the pictures its flashcards show, and only in the deck's folder: nothing else of the file is written.
+            Set<String> shown = DeckPictures.of(deck.flashcards());
             Path folder = kept.folder(track).toAbsolutePath().normalize();
             for (Map.Entry<?, ?> entry : pictures.entrySet()) {
+                String name = DeckPictures.name(String.valueOf(entry.getKey()));
+                if (!shown.contains(name) || !DeckPictures.isPicture(name)) {
+                    continue;
+                }
                 try {
-                    Path picture = folder.resolve(DeckPictures.name(String.valueOf(entry.getKey()))).normalize();
+                    Path picture = folder.resolve(name).normalize();
                     if (!folder.equals(picture.getParent()) || Files.exists(picture)) {
                         continue;
                     }

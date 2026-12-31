@@ -162,8 +162,14 @@ public final class DeckPictures {
     private Path before(String path) {
         Path file = root.resolve(path).toAbsolutePath().normalize();
         boolean ours = file.startsWith(root) || library != null && file.startsWith(library);
-        String name = file.getFileName() == null ? "" : file.getFileName().toString().toLowerCase(Locale.ROOT);
-        return ours && KINDS.stream().anyMatch(name::endsWith) && Files.isRegularFile(file) ? file : null;
+        return ours && file.getFileName() != null && isPicture(file.getFileName().toString())
+                && Files.isRegularFile(file) ? file : null;
+    }
+
+    /** Whether the file is of a kind of picture a flashcard shows: PNG or JPG. */
+    static boolean isPicture(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return KINDS.stream().anyMatch(lower::endsWith);
     }
 
     private static boolean isName(String picture) {
@@ -188,9 +194,13 @@ public final class DeckPictures {
         return changed;
     }
 
-    /** The name of the picture's file: the last part of a path, with / or \ as on any system. */
+    /**
+     * The name of the picture's file: the last part of a path, with / or \ as on any system, and
+     * after a drive (C:foto.png), so that a name never points out of the deck's folder.
+     */
     static String name(String path) {
-        return path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        int cut = Math.max(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')), path.lastIndexOf(':'));
+        return path.substring(cut + 1);
     }
 
     /** The pictures the flashcards show. */
