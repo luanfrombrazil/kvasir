@@ -42,6 +42,14 @@ final class NoteController {
     }
 
     void openNoteOf(Card given) {
+        if (main.locate(given.id()).isEmpty()) {
+            // A closed tab opened again, of a card deleted since.
+            if (main.docs.removeIf(doc -> doc.note() && doc.card().id().equals(given.id()))) {
+                main.showCenter(main.workspace.getCenter());
+            }
+            main.status.setText("O card desta nota foi excluído.");
+            return;
+        }
         // A tab may hold the card as it was before Baixar read the track again: the one the track has now.
         Card card = main.current(given);
         main.attempt(() -> {
@@ -230,8 +238,8 @@ final class NoteController {
      * Before those cards are deleted: the open note of one of them, or of a card inside one, is
      * saved and closed, so that it goes with them as it was last written.
      *
-     * @return false when the note changed outside and the user is asked which one stays: it stays
-     * open, and the cards are not deleted yet
+     * @return false when the note could not be saved (it changed outside and the user is asked
+     * which one stays, or the disk failed): it stays open, and the cards are not deleted
      */
     boolean closeNoteOf(Collection<String> cardIds) {
         boolean going = main.noteEditor != null && cardIds.stream().map(main::locate).flatMap(Optional::stream)
@@ -239,8 +247,10 @@ final class NoteController {
         if (!going) {
             return true;
         }
-        if (!main.noteEditor.saveQuietly() && main.noteEditor.asking()) {
-            main.status.setText("O card não foi excluído: a nota mudou fora do app e espera a sua escolha.");
+        if (!main.noteEditor.saveQuietly()) {
+            main.status.setText(main.noteEditor.asking()
+                    ? "O card não foi excluído: a nota mudou fora do app e espera a sua escolha."
+                    : "O card não foi excluído: a nota não pôde ser salva. Feche a nota para excluir o card sem o que foi escrito.");
             return false;
         }
         closeNoteEditor();
@@ -251,6 +261,10 @@ final class NoteController {
     void closeIfCardGone() {
         if (main.noteEditor != null && main.locate(noteCardId).isEmpty()) {
             closeNoteEditor();
+        }
+        // The tab of a note left behind, whose card is gone too.
+        if (main.docs.removeIf(doc -> doc.note() && main.locate(doc.card().id()).isEmpty())) {
+            main.showCenter(main.workspace.getCenter());
         }
     }
 

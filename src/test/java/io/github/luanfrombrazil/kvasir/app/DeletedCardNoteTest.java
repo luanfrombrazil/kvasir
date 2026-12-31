@@ -2,6 +2,7 @@ package io.github.luanfrombrazil.kvasir.app;
 
 import io.github.luanfrombrazil.kvasir.card.Card;
 import io.github.luanfrombrazil.kvasir.mcp.Draft;
+import io.github.luanfrombrazil.kvasir.shell.DocumentTabs;
 import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.vault.Vault;
 import javafx.application.Platform;
@@ -169,6 +170,46 @@ class DeletedCardNoteTest {
                     BIN.accept(view, limits);
                     assertTrue(view.editor.track().cards().stream().noneMatch(c -> c.id().equals(limits.id())),
                             "the card stayed although nothing was asked");
+                    assertFalse(Files.exists(note));
+                    view.close();
+                    done.complete(null);
+                } catch (Throwable e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            done.get(60, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void theTabOfANoteLeftBehindGoesWithItsCard() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            LevelEditor setup = new LevelEditor(vault, track);
+            Card limits = setup.createCard("Limites", null);
+            setup.createCard("Derivadas", null);
+            Path note = root.resolve(limits.notePath());
+            startFx();
+            CompletableFuture<Void> done = new CompletableFuture<>();
+            Platform.runLater(() -> {
+                try {
+                    MainView view = new MainView(vault);
+                    new Scene(view, 1400, 850);
+                    view.openCard(limits.id());
+                    view.home.openCardNote(limits.id());
+                    MainView.Doc tab = view.activeDoc;
+                    // The start page takes the center: the note is let go, its tab stays.
+                    view.openHome();
+                    assertNull(view.noteEditor);
+                    assertTrue(view.docs.contains(tab));
+                    view.deleteCard(limits.id());
+                    assertFalse(view.docs.contains(tab), "the tab of the deleted card's note stayed");
+                    DocumentTabs drawn = view.lookupAll("*").stream().filter(DocumentTabs.class::isInstance)
+                            .map(DocumentTabs.class::cast).findFirst().orElseThrow();
+                    assertTrue(drawn.tabs().stream().noneMatch(shown -> shown.key().equals(tab.key())),
+                            "the tab of the deleted card's note is still drawn");
+                    view.notes.openNoteOf(tab.card());
+                    assertNull(view.noteEditor, "a note of a deleted card opened");
                     assertFalse(Files.exists(note));
                     view.close();
                     done.complete(null);
