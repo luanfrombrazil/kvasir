@@ -187,13 +187,20 @@ final class ShelfBridge {
         };
     }
 
+    /** The track of the first card linked to the work, the one the shelf shows on it; null when none is. */
+    static Track track(Path file, String key, List<Track> tracks, Map<String, FileElement> elements,
+                       Function<FileElement, Path> location) {
+        List<Linked> linked = linkedCards(file, key, tracks, elements, location);
+        return linked.isEmpty() ? null : linked.getFirst().track();
+    }
+
     /**
      * The cards whose links point at the file (D-85: the notes only keep a link to it), and those
-     * whose Bibliografia has the work.
+     * whose Bibliografia has the work; a work with no file only has the latter.
      */
     private static List<Linked> linkedCards(Path file, String key, List<Track> tracks, Map<String, FileElement> elements,
                                             Function<FileElement, Path> location) {
-        List<String> ids = elements.values().stream()
+        List<String> ids = file == null ? List.of() : elements.values().stream()
                 .filter(element -> samePath(location.apply(element), file))
                 .map(FileElement::id)
                 .toList();

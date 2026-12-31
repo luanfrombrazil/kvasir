@@ -3,7 +3,7 @@
 #   extras.ps1 -Program tectonic -AppDir <pasta do Kvasir>
 #   extras.ps1 -Program git [-AllUsers]
 #
-# Pega sempre a versão mais nova publicada no GitHub de cada um.
+# Pega sempre a versão mais nova publicada no GitHub de cada um que traz o arquivo do Windows.
 param(
     [Parameter(Mandatory)][ValidateSet("tectonic", "git")][string]$Program,
     [string]$AppDir = "",
@@ -14,14 +14,21 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+# A mais nova que traz o arquivo: o Tectonic publica também uma versão de cada parte dele, sem
+# arquivos, e qualquer uma delas pode ser a "latest" do GitHub.
 function Get-LatestAsset([string]$Repository, [string]$Pattern) {
-    $release = Invoke-RestMethod -Headers @{ "User-Agent" = "Kvasir-installer" } `
-        "https://api.github.com/repos/$Repository/releases/latest"
-    $asset = $release.assets | Where-Object { $_.name -match $Pattern } | Select-Object -First 1
-    if (-not $asset) {
-        throw "Nenhum arquivo de $Repository combina com $Pattern"
+    $releases = Invoke-RestMethod -Headers @{ "User-Agent" = "Kvasir-installer" } `
+        "https://api.github.com/repos/$Repository/releases?per_page=100"
+    foreach ($release in $releases) {
+        if ($release.draft -or $release.prerelease) {
+            continue
+        }
+        $asset = $release.assets | Where-Object { $_.name -match $Pattern } | Select-Object -First 1
+        if ($asset) {
+            return $asset
+        }
     }
-    return $asset
+    throw "Nenhum arquivo de $Repository combina com $Pattern"
 }
 
 function Save-Asset($Asset) {

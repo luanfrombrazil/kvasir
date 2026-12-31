@@ -6,8 +6,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import io.github.luanfrombrazil.kvasir.library.LibraryItem;
 import io.github.luanfrombrazil.kvasir.reader.ReaderSettings;
 import io.github.luanfrombrazil.kvasir.reader.ReaderView;
+import io.github.luanfrombrazil.kvasir.track.Track;
 import io.github.luanfrombrazil.kvasir.ui.Themes;
 
 import java.io.IOException;
@@ -60,8 +62,13 @@ final class LibraryController {
 
                 @Override
                 public String citeKey(String id) {
+                    // The key of the track the shelf shows on the book; a book in no track, the one open.
+                    Track track = ShelfBridge.track(libraryItem(id).map(LibraryItem::file).orElse(null), id, main.vault.tracks(), main.vault.elements(), main.vault::location);
+                    if (track == null && main.editor != null) {
+                        track = main.editor.track();
+                    }
                     try {
-                        return main.bibliography.key(id, main.editor == null ? null : main.editor.track()).orElse(null);
+                        return main.bibliography.key(id, track).orElse(null);
                     } catch (IOException e) {
                         main.fail("Erro: " + e.getMessage(), e);
                         return null;

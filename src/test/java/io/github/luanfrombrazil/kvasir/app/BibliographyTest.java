@@ -96,6 +96,24 @@ class BibliographyTest {
     }
 
     @Test
+    void theShelfCitesABookByTheKeyOfTheTrackItIsIn() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            vault.createTrack("Álgebra");
+            Track topology = vault.createTrack("Topologia");
+            Reference work = new Reference("Livros/silva-b.pdf", "Topologia", "João Silva", null, "2020", null, null, false, true);
+            LevelEditor editor = new LevelEditor(vault, topology);
+            Card card = editor.createCard("Espaços métricos", null);
+            editor.add(card, PropertyKind.BIBLIOGRAPHY, p -> p.add(new Work(work.id(), work.title(), work.author(), false)));
+            BibFile bib = new BibFile("");
+            bib.add("topologia", work);
+            bib.save(vault.bibFile(topology));
+            Track shown = ShelfBridge.track(null, work.id(), vault.tracks(), vault.elements(), vault::location);
+            assertEquals(topology, shown);
+            assertEquals("topologia", new BibliographyBridge(vault, () -> List.of(work)).key(work.id(), shown).orElseThrow());
+        }
+    }
+
+    @Test
     void aWorkWhoseFileWentAwayIsAGhostWithNoLink() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");
