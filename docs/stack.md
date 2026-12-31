@@ -25,7 +25,7 @@ mvn javafx:run
 
 ## Instaladores
 
-O ícone mora só em `packaging/icon/`: `kvasir.ico` (Windows) e `kvasir.png` (Linux e a janela do app, que o Maven copia para os recursos). Para trocar o logo, basta trocar esses dois arquivos.
+O ícone mora só em `packaging/icon/`: `kvasir.svg` (o logo original), `kvasir.ico` (Windows, de 16 a 256 px) e `kvasir.png` (512 px, Linux e a janela do app, que o Maven copia para os recursos). Para trocar o logo, basta trocar esses arquivos.
 
 As opções comuns do `jpackage` (nome, classe inicial, módulos do Java embutido, opções da JVM) ficam em `packaging/jpackage.args`, usado pelos dois scripts. O programa roda pelo class path, começando em `app.Launcher` (o JavaFX não aceita começar do class path por uma classe que é `Application`).
 
