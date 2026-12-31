@@ -58,6 +58,29 @@ class CardMovesTest {
     }
 
     @Test
+    void undoingAMoveToAnotherTrackPutsTheCardBackInItsModulo() throws Exception {
+        try (Vault vault = Vault.open(root)) {
+            Track track = vault.createTrack("Cálculo");
+            Track other = vault.createTrack("Física");
+            LevelEditor editor = new LevelEditor(vault, track);
+            Card module = editor.createCard("Derivadas", null);
+            editor.open(module);
+            Card inside = editor.createCard("Regra da cadeia", null);
+            String notePath = inside.notePath();
+            Files.writeString(vault.notePath(inside), "a nota");
+            // A card of the same name at the root of the track, where the note went back before.
+            editor.open(null);
+            editor.createCard("Regra da cadeia", null);
+            editor.open(module);
+            assertTrue(editor.moveToTrack(module, inside, other));
+            assertTrue(editor.undo());
+            assertEquals(List.of(inside), module.innerCards());
+            assertEquals(notePath, inside.notePath(), "the note did not go back to the folder of the Módulo, by its name");
+            assertEquals("a nota", Files.readString(vault.notePath(inside)));
+        }
+    }
+
+    @Test
     void aCardCutGoesIntoAnotherCardAndBack() throws Exception {
         try (Vault vault = Vault.open(root)) {
             Track track = vault.createTrack("Cálculo");

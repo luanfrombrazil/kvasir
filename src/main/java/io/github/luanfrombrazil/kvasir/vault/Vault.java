@@ -673,10 +673,15 @@ public final class Vault implements AutoCloseable {
      * @param noteName the file name to use without ".tex" or ".md", or null for the card's own
      */
     public void moveCard(Track from, Card parent, Card card, Track to, String noteName) throws IOException {
+        moveCard(from, parent, card, to, null, noteName);
+    }
+
+    /** @param toParent the card of the other track whose inner graph receives it, or null for its root */
+    public void moveCard(Track from, Card parent, Card card, Track to, Card toParent, String noteName) throws IOException {
         if (!card.innerCards().isEmpty()) {
             throw new IOException("Card has an inner graph: " + card.id());
         }
-        Path folder = root.resolve(to.folder());
+        Path folder = toParent == null ? root.resolve(to.folder()) : root.resolve(withoutExtension(toParent.notePath()));
         Files.createDirectories(folder);
         String wanted = noteName != null ? noteName : baseName(card);
         String slug = Slug.unique(wanted, s -> noteTaken(folder, s));
@@ -687,8 +692,8 @@ public final class Vault implements AutoCloseable {
         }
         level(from, parent).remove(card);
         card.setNotePath(root.relativize(target).toString().replace('\\', '/'));
-        to.cards().add(card);
-        saveCard(to, card, null);
+        level(to, toParent).add(card);
+        saveCard(to, card, toParent);
     }
 
     /**

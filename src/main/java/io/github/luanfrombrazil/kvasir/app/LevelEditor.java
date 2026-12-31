@@ -880,12 +880,8 @@ public final class LevelEditor implements io.github.luanfrombrazil.kvasir.mcp.Dr
                     vault.saveCards(track, from);
                 },
                 () -> {
-                    vault.moveCard(to, null, card, track, noteBefore);
-                    // moveCard puts it at the root; an inner card goes back inside its owner.
-                    if (owner != null) {
-                        track.cards().remove(card);
-                        owner.innerCards().add(card);
-                    }
+                    // Back to its level, the folder of its Módulo, with the name its note had.
+                    vault.moveCard(to, null, card, track, owner, noteBefore);
                     card.properties().clear();
                     propertiesBefore.forEach(p -> Properties.fromData(p.kind(), p.data()).ifPresent(card.properties()::add));
                     card.setFixedPoint(fixedBefore);
