@@ -2,9 +2,12 @@ package io.github.luanfrombrazil.kvasir.reader;
 
 import io.github.luanfrombrazil.kvasir.library.LibraryItem;
 import io.github.luanfrombrazil.kvasir.library.LibraryScanner;
+import io.github.luanfrombrazil.kvasir.xml.Xml;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.w3c.dom.Node;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +38,34 @@ class XmlEntitiesTest {
         // A DTD of the computer, or of a site to send it to: never fetched, so one not there breaks nothing.
         String parameter = "<!DOCTYPE html [<!ENTITY % p SYSTEM \"" + temp.resolve("nao-existe.dtd").toUri() + "\"> %p;]>";
         assertTrue(text(parameter, "").contains("antes"), "the parser went to fetch a DTD outside the book");
+    }
+
+    @Test
+    void theNamesOfHtmlAreReadOnlyWhereTheyAreNames() throws Exception {
+        assertEquals("© 2020 <![CDATA[ &copy; ]]>", body("<p>&copy; 2020 <![CDATA[ &copy; ]]><!-- &eacute; --></p>")
+                .replace("\n", ""), "text as written in CDATA was changed");
+        assertFalse(body("<!DOCTYPE html [<!ENTITY copy \"Editora X\">]><p>&copy;</p>").contains("©"),
+                "the name the document declares itself took the meaning of HTML");
+        byte[] utf16 = "<html><body><p>caf&eacute;</p></body></html>".getBytes(StandardCharsets.UTF_16);
+        assertEquals("café", Xml.parse(new ByteArrayInputStream(utf16)).getDocumentElement().getTextContent());
+    }
+
+    /** The body as the parser reads it, its CDATA marked as such. */
+    private static String body(String page) throws IOException {
+        String xml = page.startsWith("<!DOCTYPE") ? page.replace("]><p>", "]><html><body><p>") + "</body></html>"
+                : "<html><body>" + page + "</body></html>";
+        StringBuilder text = new StringBuilder();
+        Node p = Xml.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).getElementsByTagName("p").item(0);
+        for (Node child = p.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child.getNodeType() == Node.CDATA_SECTION_NODE) {
+                text.append("<![CDATA[").append(child.getNodeValue()).append("]]>");
+            } else if (child.getNodeType() == Node.TEXT_NODE) {
+                text.append(child.getNodeValue());
+            } else if (child.getNodeType() == Node.ENTITY_REFERENCE_NODE) {
+                text.append(child.getTextContent());
+            }
+        }
+        return text.toString();
     }
 
     @Test

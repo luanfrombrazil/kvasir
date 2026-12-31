@@ -1,8 +1,10 @@
 package io.github.luanfrombrazil.kvasir.reader;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,6 +13,20 @@ class EpubBookTest {
 
     private static List<EpubBook.Block> blocks(String body) throws IOException {
         return EpubBook.blocks("<html xmlns=\"http://www.w3.org/1999/xhtml\"><body>" + body + "</body></html>");
+    }
+
+    @Test
+    void theNamedCharactersOfHtmlAreRead() throws IOException {
+        List<EpubBook.Block> read = EpubBook.blocks("<!DOCTYPE html><html xmlns=\"http://www.w3.org/1999/xhtml\"><body>"
+                + "<p>Caf&eacute; &mdash; p&atilde;o&nbsp;&amp; leite</p></body></html>");
+        assertEquals(List.of(new EpubBook.Block(0, "Café — pão & leite")), read);
+    }
+
+    @Test
+    void aChapterWithNamedCharactersKeepsItsPlace(@TempDir Path folder) throws Exception {
+        Path book = TestBooks.chapters(folder.resolve("livro.epub"), "<h1>Um</h1><p>Primeiro&nbsp;capítulo</p>",
+                "<h1>Dois</h1><p>Segundo capítulo</p>");
+        assertEquals(List.of("Um", "Dois"), EpubBook.read(book).stream().map(EpubBook.Chapter::title).toList());
     }
 
     @Test
