@@ -1,7 +1,6 @@
 package io.github.luanfrombrazil.kvasir.update;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.luanfrombrazil.kvasir.github.GitHubApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +56,7 @@ class AppUpdateTest {
 
     private AppUpdate update() {
         return new AppUpdate(Version.of("0.1").orElseThrow(), new Installation.WindowsSetup(folder),
-                new Releases(new GitHubApi(() -> null)));
+                new Releases(() -> "{}"));
     }
 
     @Test

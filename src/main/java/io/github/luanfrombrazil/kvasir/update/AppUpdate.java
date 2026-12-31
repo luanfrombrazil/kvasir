@@ -1,6 +1,5 @@
 package io.github.luanfrombrazil.kvasir.update;
 
-import io.github.luanfrombrazil.kvasir.github.GitHubApi;
 import io.github.luanfrombrazil.kvasir.net.Http;
 import io.github.luanfrombrazil.kvasir.system.OperatingSystem;
 
@@ -34,10 +33,15 @@ public final class AppUpdate {
 
     /** The update of this copy of the app; empty when it runs from Maven or cannot update itself. */
     public static Optional<AppUpdate> ofThisApp() {
-        Releases releases = new Releases(new GitHubApi(() -> null));
+        Releases releases = Releases.ofGitHub();
         return Version.of(System.getProperty(VERSION_PROPERTY)).flatMap(running ->
                 Installation.of(OperatingSystem.current(), System::getenv, Path.of(System.getProperty("java.io.tmpdir")))
                         .map(installation -> new AppUpdate(running, installation, releases)));
+    }
+
+    /** The version running now. */
+    public Version running() {
+        return running;
     }
 
     /** The latest Release when it is newer than this version. */

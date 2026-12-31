@@ -190,6 +190,7 @@ public class KvasirApp extends Application {
         if (update == null) {
             AppUpdate.ofThisApp().ifPresent(found -> {
                 update = new UpdateNotice(found, mainView.day(), this::closeThenRun);
+                mainView.useUpdates(update);
                 update.check();
             });
         }

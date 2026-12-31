@@ -462,6 +462,13 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
         return day;
     }
 
+    /** The update of the app, in Configurações › Geral; null where the app cannot update itself. */
+    UpdateNotice updates;
+
+    void useUpdates(UpdateNotice updates) {
+        this.updates = updates;
+    }
+
     /** The notices sit in the corner, over whatever the window shows. */
     @Override
     protected void layoutChildren() {
