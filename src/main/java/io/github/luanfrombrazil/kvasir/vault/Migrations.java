@@ -78,17 +78,18 @@ final class Migrations {
      * D-105: the shape was the type's and is now the card's. A card from before gets the shape
      * its type had, written to its file once. The types themselves are gone (D-117).
      */
-    static void typeShapes(Vault vault, Map<String, Map<String, Object>> cardData, Map<String, Card> cards,
-                           Map<String, Track> byId, Map<String, CardShape> shapes) throws IOException {
-        for (var entry : cardData.entrySet()) {
-            Card card = cards.get(entry.getKey());
+    static void typeShapes(Vault vault, Vault.CardsRead read, Map<String, Track> byId,
+                           Map<String, CardShape> shapes) throws IOException {
+        for (var entry : read.data.entrySet()) {
+            Card card = read.cards.get(entry.getKey());
             Track track = byId.get((String) entry.getValue().get("track"));
-            if (card.shape() != null || track == null) {
+            // One waiting for its broken parent is not written: it would lose the parent.
+            if (card.shape() != null || track == null || read.waitsForParent(entry.getKey())) {
                 continue;
             }
             Object type = entry.getValue().get("type");
             card.setShape(shapes.getOrDefault(track.id() + "/" + type, CardShape.TOPIC));
-            vault.saveCard(track, card, cards.get((String) entry.getValue().get("parent")));
+            vault.saveCard(track, card, read.cards.get((String) entry.getValue().get("parent")));
         }
     }
 

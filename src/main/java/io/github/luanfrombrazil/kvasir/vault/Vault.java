@@ -19,13 +19,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -300,6 +303,7 @@ public final class Vault implements AutoCloseable {
                 deleteKnown(file);
             }
         }
+        forgetCardsIn(folder);
         for (FileElement element : List.copyOf(elements.values())) {
             if (track.id().equals(element.trackId())) {
                 forgetFile(element);
@@ -695,12 +699,17 @@ public final class Vault implements AutoCloseable {
         saveCard(track, card, parent);
     }
 
-    /** Saves these cards, wherever they are in the track. */
+    /**
+     * Saves these cards, wherever they are in the track. One no longer in it (left from before the
+     * track was read again) is not written: it would come back without its place.
+     */
     public void saveCards(Track track, Collection<Card> cards) throws IOException {
         Map<Card, Card> parents = new HashMap<>();
         CardTree.walk(track.cards(), (parent, card) -> parents.put(card, parent));
         for (Card card : cards) {
-            saveCard(track, card, parents.get(card));
+            if (parents.containsKey(card)) {
+                saveCard(track, card, parents.get(card));
+            }
         }
     }
 
@@ -789,13 +798,12 @@ public final class Vault implements AutoCloseable {
             elements.put(element.id(), element);
         }
         Map<String, Track> byId = new HashMap<>(Map.of(INBOX, inbox));
-        Map<String, Card> cards = new HashMap<>();
-        Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
+        CardsRead read = new CardsRead();
         // Each track's folder with its .properties.
         try (Stream<Path> folders = Files.list(root)) {
             for (Path folder : folders.filter(Files::isDirectory).sorted().toList()) {
                 if (Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
-                    Track track = readTrackFolder(folder, cards, cardData);
+                    Track track = readTrackFolder(folder, read);
                     tracks.add(track);
                     byId.put(track.id(), track);
                 }
@@ -814,40 +822,89 @@ public final class Vault implements AutoCloseable {
         }
         for (Path file : yamlFiles(root.resolve(APP_FOLDER).resolve("cards"))) {
             Map<String, Object> data = readOrSkip(file);
-            if (data != null && !cards.containsKey((String) data.get("id"))) {
-                readInto(data, file, cards, cardData);
+            if (data == null) {
+                read.broken(file);
+            } else if (!read.cards.containsKey((String) data.get("id"))) {
+                read.add(data, file);
             }
         }
-        cardData.forEach((id, data) -> {
-            Card parent = cards.get((String) data.get("parent"));
-            Track track = byId.get((String) data.get("track"));
-            if (parent != null) {
-                parent.innerCards().add(cards.get(id));
-            } else if (track != null) {
-                track.cards().add(cards.get(id));
-            }
-        });
+        read.place(byId::get);
         if (!legacy.isEmpty()) {
             Migrations.toTrackFolders(this, legacy, root.resolve(APP_FOLDER));
         }
-        Migrations.typeShapes(this, cardData, cards, byId, legacyTypeShapes);
+        Migrations.typeShapes(this, read, byId, legacyTypeShapes);
+    }
+
+    /**
+     * The cards of one reading of the disk (the vault opening, a track read again or brought in),
+     * before each goes to its place.
+     */
+    final class CardsRead {
+        final Map<String, Card> cards = new HashMap<>();
+        final Map<String, Map<String, Object>> data = new LinkedHashMap<>();
+        /** The cards whose file could not be read, by the id in the file's name. */
+        private final Set<String> broken = new HashSet<>();
+
+        /** A card as its file says; one that makes no card is left out, and listed. */
+        void add(Map<String, Object> card, Path file) {
+            Card read;
+            try {
+                read = TrackYaml.card(card);
+            } catch (IOException e) {
+                unreadable.add(root.relativize(file).toString().replace('\\', '/'));
+                Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
+                broken(file);
+                return;
+            }
+            cards.put(read.id(), read);
+            data.put(read.id(), card);
+            cardFiles.put(read.id(), file);
+        }
+
+        /** A card file that could not be read at all. */
+        void broken(Path file) {
+            broken.add(file.getFileName().toString().replaceFirst("\\.yaml$", ""));
+        }
+
+        /**
+         * Whether the card waits for a parent whose file is broken: it stays out with all that is
+         * inside it, and its file is left as it is, so once the parent's file is fixed the inner
+         * graph is back where it was. A card whose parent is gone altogether goes to the root.
+         */
+        boolean waitsForParent(String id) {
+            return data.get(id).get("parent") instanceof String parent && !cards.containsKey(parent)
+                    && broken.contains(parent);
+        }
+
+        /** Puts each card inside its parent, or at the root of its track. */
+        void place(Function<String, Track> trackOf) {
+            data.forEach((id, card) -> {
+                Card parent = card.get("parent") instanceof String parentId ? cards.get(parentId) : null;
+                Track track = trackOf.apply((String) card.get("track"));
+                if (parent != null) {
+                    parent.innerCards().add(cards.get(id));
+                } else if (!waitsForParent(id) && track != null) {
+                    track.cards().add(cards.get(id));
+                }
+            });
+        }
     }
 
     /** A track's folder: its file and its cards. The folder is the track's, whatever the file says. */
-    private Track readTrackFolder(Path folder, Map<String, Card> cards, Map<String, Map<String, Object>> cardData)
-            throws IOException {
+    private Track readTrackFolder(Path folder, CardsRead into) throws IOException {
         Map<String, Object> data = new LinkedHashMap<>(readKnown(folder.resolve(PROPERTIES).resolve(TRACK_FILE)));
         data.put("folder", folder.getFileName().toString());
         Track track = TrackYaml.track(data, legacyTypeShapes);
         for (Path cardFile : yamlFiles(folder.resolve(PROPERTIES).resolve("cards"))) {
             Map<String, Object> read = readOrSkip(cardFile);
             if (read == null) {
+                into.broken(cardFile);
                 continue;
             }
             Map<String, Object> card = new LinkedHashMap<>(read);
             card.put("track", track.id());
             card.put("note", vaultNote(folder, (String) card.get("note")));
-            readInto(card, cardFile, cards, cardData);
+            into.add(card, cardFile);
         }
         return track;
     }
@@ -903,13 +960,9 @@ public final class Vault implements AutoCloseable {
         } catch (IOException otherDisk) {
             copyTree(folder, target);
         }
-        Map<String, Card> cards = new HashMap<>();
-        Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
-        Track track = readTrackFolder(target, cards, cardData);
-        cardData.forEach((cardId, card) -> {
-            Card parent = cards.get((String) card.get("parent"));
-            (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
-        });
+        CardsRead read = new CardsRead();
+        Track track = readTrackFolder(target, read);
+        read.place(trackId -> track);
         tracks.add(track);
         return track;
     }
@@ -928,17 +981,13 @@ public final class Vault implements AutoCloseable {
         if (!Files.isRegularFile(folder.resolve(PROPERTIES).resolve(TRACK_FILE))) {
             throw new IOException("A trilha não está mais na pasta: " + folder);
         }
-        forgetCards(old.cards());
-        Map<String, Card> cards = new HashMap<>();
-        Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
-        Track track = readTrackFolder(folder, cards, cardData);
+        forgetCardsIn(folder);
+        CardsRead read = new CardsRead();
+        Track track = readTrackFolder(folder, read);
         // Read again, each file there is known by its new text; one deleted outside is forgotten.
         Path data = key(folder.resolve(PROPERTIES));
         known.keySet().removeIf(file -> file.startsWith(data) && !Files.exists(file));
-        cardData.forEach((cardId, card) -> {
-            Card parent = cards.get((String) card.get("parent"));
-            (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
-        });
+        read.place(trackId -> track);
         tracks.set(at, track);
         return track;
     }
@@ -952,13 +1001,9 @@ public final class Vault implements AutoCloseable {
                 if (id == null || id.equals(INBOX) || tracks.stream().anyMatch(t -> t.id().equals(id))) {
                     continue;
                 }
-                Map<String, Card> cards = new HashMap<>();
-                Map<String, Map<String, Object>> cardData = new LinkedHashMap<>();
-                Track track = readTrackFolder(folder, cards, cardData);
-                cardData.forEach((cardId, card) -> {
-                    Card parent = cards.get((String) card.get("parent"));
-                    (parent != null ? parent.innerCards() : track.cards()).add(cards.get(cardId));
-                });
+                CardsRead read = new CardsRead();
+                Track track = readTrackFolder(folder, read);
+                read.place(trackId -> track);
                 tracks.add(track);
                 added.add(track);
             }
@@ -966,10 +1011,10 @@ public final class Vault implements AutoCloseable {
         return added;
     }
 
-    private void forgetCards(List<Card> cards) {
-        for (Card card : CardTree.all(cards)) {
-            cardFiles.remove(card.id());
-        }
+    /** The cards of a track's folder, also those left out waiting for a broken parent. */
+    private void forgetCardsIn(Path folder) {
+        Path data = key(folder.resolve(PROPERTIES));
+        cardFiles.values().removeIf(file -> key(file).startsWith(data));
     }
 
     /**
@@ -1058,21 +1103,6 @@ public final class Vault implements AutoCloseable {
             Log.error("Arquivo deixado de fora ao abrir o acervo: " + file, e);
             return null;
         }
-    }
-
-    private void readInto(Map<String, Object> data, Path file, Map<String, Card> cards,
-                          Map<String, Map<String, Object>> cardData) {
-        Card card;
-        try {
-            card = TrackYaml.card(data);
-        } catch (IOException e) {
-            unreadable.add(root.relativize(file).toString().replace('\\', '/'));
-            Log.error("Card deixado de fora ao abrir o acervo: " + file, e);
-            return;
-        }
-        cards.put(card.id(), card);
-        cardData.put(card.id(), data);
-        cardFiles.put(card.id(), file);
     }
 
     static void copyTree(Path from, Path to) throws IOException {
