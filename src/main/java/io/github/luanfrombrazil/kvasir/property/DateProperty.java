@@ -1,11 +1,11 @@
 package io.github.luanfrombrazil.kvasir.property;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -79,10 +79,10 @@ public record DateProperty(String uid, String name, String description, LocalDat
                 null, CONFIRMED, now(), 0);
     }
 
-    /** A new date at that day and time, in the machine's time zone. */
+    /** A new date at that day and time, in the app's time zone. */
     public static DateProperty at(String name, LocalDate day, LocalTime time) {
         return new DateProperty(UUID.randomUUID().toString(), name, "", day.atTime(time), null, false,
-                ZoneId.systemDefault().getId(), null, CONFIRMED, now(), 0);
+                CalendarSettings.appZone().getId(), null, CONFIRMED, now(), 0);
     }
 
     /** A new date from one time to another on that day, as a drag on the week creates. */
@@ -161,7 +161,7 @@ public record DateProperty(String uid, String name, String description, LocalDat
             newEnd = newStart.plus(Duration.between(start, end));
         }
         return new DateProperty(uid, name, description, newStart, newEnd, false,
-                timeZone == null ? ZoneId.systemDefault().getId() : timeZone, recurrence, status, now(), sequence + 1,
+                timeZone == null ? CalendarSettings.appZone().getId() : timeZone, recurrence, status, now(), sequence + 1,
                 alarmsFor(false));
     }
 

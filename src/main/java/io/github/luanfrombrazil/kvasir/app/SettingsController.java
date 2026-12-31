@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.app;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.calendar.CalendarView;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardSettings;
 import io.github.luanfrombrazil.kvasir.graph.layout.Layout;
@@ -23,6 +24,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -431,11 +433,16 @@ final class SettingsController {
 
     /** Calendário: the view it opens in, the week, the hours, the new dates, what it shows, the trilhas. */
     private Node calendarPage() {
-        var c = io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current();
-        java.util.function.Consumer<java.util.function.UnaryOperator<io.github.luanfrombrazil.kvasir.calendar.CalendarSettings>> keep =
+        var c = CalendarSettings.current();
+        java.util.function.Consumer<java.util.function.UnaryOperator<CalendarSettings>> keep =
                 change -> {
-                    io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.set(change.apply(
-                            io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.current()));
+                    ZoneId before = CalendarSettings.appZone();
+                    CalendarSettings.set(change.apply(
+                            CalendarSettings.current()));
+                    ZoneId after = CalendarSettings.appZone();
+                    if (!before.equals(after)) {
+                        main.day().zoneChanged(before, after);
+                    }
                     main.saveSettings();
                     main.calendarView.refresh();
                 };
@@ -466,9 +473,9 @@ final class SettingsController {
                 : io.github.luanfrombrazil.kvasir.property.AlarmText.span(m) + " antes"));
         reminder.setValue(c.reminderMinutes());
         reminder.setOnAction(e -> keep.accept(s -> s.withReminder(reminder.getValue())));
-        HBox overlap = SettingsPages.segmented(List.of(io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.ALLOW,
-                        io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.HIGHLIGHT,
-                        io.github.luanfrombrazil.kvasir.calendar.CalendarSettings.REFUSE),
+        HBox overlap = SettingsPages.segmented(List.of(CalendarSettings.ALLOW,
+                        CalendarSettings.HIGHLIGHT,
+                        CalendarSettings.REFUSE),
                 List.of("Permitir", "Destacar", "Recusar"), c.overlap(), List.of(),
                 chosen -> keep.accept(s -> s.withOverlap(chosen)));
         VBox shown = new VBox(0);

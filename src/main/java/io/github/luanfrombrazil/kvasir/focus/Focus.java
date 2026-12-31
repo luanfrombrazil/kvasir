@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.focus;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -57,7 +58,7 @@ public final class Focus {
 
             @Override
             public void start() {
-                session = new FocusSession(settings, LocalDateTime.now());
+                session = new FocusSession(settings, CalendarSettings.now());
                 refresh();
             }
 
@@ -67,7 +68,7 @@ public final class Focus {
                     session.pause();
                     host.released();
                 } else {
-                    session.resume(LocalDateTime.now());
+                    session.resume(CalendarSettings.now());
                 }
                 refresh();
             }

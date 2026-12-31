@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,51 @@ class NoticeQueueTest {
         queue.postpone(CALL, AT.plusMinutes(10));
         assertEquals(List.of(), queue.tick(AT.plusMinutes(9), false));
         assertEquals(1, queue.tick(AT.plusMinutes(10), false).size());
+    }
+
+    @Test
+    void theZoneGoingBackThreeHoursBringsEachNoticeOnce() {
+        // The dates keep their hours: what the clock shows changes, not them.
+        LocalDateTime seen = AT.minusHours(1);
+        List<LocalDateTime> dates = new ArrayList<>(List.of(seen));
+        NoticeQueue.Source wall = (after, upTo) -> dates.stream()
+                .filter(at -> at.isAfter(after) && !at.isAfter(upTo))
+                .map(at -> new Due(null, at.toString(), "Aviso", "Lembrete", null, at, false, at)).toList();
+        NoticeQueue queue = new NoticeQueue(wall, AT.minusHours(2), AT.minusHours(2));
+        assertEquals(1, queue.tick(AT, false).size(), "the one of 14:00");
+
+        queue.zoneChanged(ZoneOffset.UTC, ZoneOffset.ofHours(-3));
+        LocalDateTime now = AT.minusHours(3);
+        LocalDateTime put = now.plusMinutes(30);
+        dates.add(put);
+        assertEquals(List.of(), queue.tick(now, false));
+        List<Due> due = queue.tick(put, false);
+        assertEquals(1, due.size(), "a date put in the three hours the clock went back did not come");
+        assertEquals(put, due.getFirst().at());
+        assertEquals(List.of(), queue.tick(seen, false), "the one of 14:00 came again");
+        assertEquals(List.of(), queue.tick(AT.plusHours(4), false));
+    }
+
+    @Test
+    void theZoneGoingForwardBringsTheSkippedHoursAsMissed() {
+        LocalDateTime skipped = AT.plusHours(1);
+        NoticeQueue.Source wall = (after, upTo) -> skipped.isAfter(after) && !skipped.isAfter(upTo)
+                ? List.of(new Due(null, "d", "Aviso", "Lembrete", null, skipped, false, skipped)) : List.of();
+        NoticeQueue queue = new NoticeQueue(wall, AT, AT);
+        queue.tick(AT, false);
+        queue.zoneChanged(ZoneOffset.ofHours(-3), ZoneOffset.UTC);
+        assertEquals(1, queue.tick(AT.plusHours(3), false).size(), "the date of the hours skipped never came");
+        assertEquals(List.of(), queue.tick(AT.plusHours(4), false));
+    }
+
+    @Test
+    void aPostponedNoticeKeepsItsMomentWhenTheZoneChanges() {
+        NoticeQueue queue = new NoticeQueue(source, null, AT.minusMinutes(1));
+        queue.tick(AT, false);
+        queue.postpone(CALL, AT.plusMinutes(10));
+        queue.zoneChanged(ZoneOffset.UTC, ZoneOffset.ofHours(-3));
+        assertEquals(List.of(), queue.tick(AT.minusHours(3).plusMinutes(9), false));
+        assertEquals(1, queue.tick(AT.minusHours(3).plusMinutes(10), false).size());
     }
 
     @Test

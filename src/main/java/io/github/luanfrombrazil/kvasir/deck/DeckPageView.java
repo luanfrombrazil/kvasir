@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.deck;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.flashcard.Cloze;
 import io.github.luanfrombrazil.kvasir.flashcard.FlashcardType;
 import io.github.luanfrombrazil.kvasir.flashcard.Phase;
@@ -98,7 +99,7 @@ public final class DeckPageView extends BorderPane {
     };
     private Deck deck;
     private Instant now = Instant.now();
-    private ZoneId zone = ZoneId.systemDefault();
+    private ZoneId zone = CalendarSettings.appZone();
     private String selected;
     private final java.util.LinkedHashSet<String> chosen = new java.util.LinkedHashSet<>();
     private boolean history;

@@ -1799,7 +1799,7 @@ final class MainView extends BorderPane implements GraphEditor, KanbanEditor {
     void refreshHome() {
         java.util.function.Function<Card, java.time.Instant> changed = vault::lastChanged;
         homeView.show(HomeBridge.recent(vault.tracks(), changed, java.time.Instant.now()),
-                HomeBridge.upcoming(vault.tracks(), java.time.LocalDateTime.now()),
+                HomeBridge.upcoming(vault.tracks(), CalendarSettings.now()),
                 ShelfBridge.continueReading(library.shelfBooks(), library.reading, 3));
     }
 

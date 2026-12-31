@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -130,6 +131,17 @@ final class DayBridge {
 
     Focus focus() {
         return focus;
+    }
+
+    /** The app's time zone changed in Configurações › Calendário: the notices go by the new one. */
+    void zoneChanged(ZoneId from, ZoneId to) {
+        queue.zoneChanged(from, to);
+        // A loose reminder put off with Adiar comes at the same moment as before.
+        for (Reminder reminder : List.copyOf(reminders)) {
+            if (!reminder.done() && !reminder.notifyAt().equals(reminder.at())) {
+                change(reminder.uid(), r -> r.postponed(NoticeQueue.sameMoment(r.notifyAt(), from, to)));
+            }
+        }
     }
 
     NoticeBoard board() {

@@ -1,13 +1,16 @@
 package io.github.luanfrombrazil.kvasir.reminder;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -82,6 +85,9 @@ public final class NoticeQueue {
     private final List<Due> waiting = new ArrayList<>();
     private final List<Due> postponed = new ArrayList<>();
     private LocalDateTime last;
+    /** The notices of the hours the clock went back that were taken before: they do not come again. */
+    private final Set<String> taken = new HashSet<>();
+    private LocalDateTime takenUpTo;
 
     /** @param checked up to when the notices were taken the last time, or null */
     public NoticeQueue(Source source, LocalDateTime checked, LocalDateTime now) {
@@ -109,8 +115,12 @@ public final class NoticeQueue {
      */
     public List<Due> tick(LocalDateTime now, boolean silent) {
         if (now.isAfter(last)) {
-            waiting.addAll(source.between(last, now));
+            source.between(last, now).stream().filter(due -> !taken.remove(key(due))).forEach(waiting::add);
             last = now;
+            if (takenUpTo != null && !now.isBefore(takenUpTo)) {
+                taken.clear();
+                takenUpTo = null;
+            }
         }
         if (silent) {
             return List.of();
@@ -125,6 +135,31 @@ public final class NoticeQueue {
     /** The same notice again, later. */
     public void postpone(Due due, LocalDateTime to) {
         postponed.add(due.at(to));
+    }
+
+    /**
+     * The app's time zone changed. The dates keep their hours, the clock does not: when it goes
+     * back, the hours between come again, and of their notices only those not taken yet come (a
+     * date put there now); when it goes forward, the hours skipped come as the ones missed while
+     * the app was closed. A notice postponed comes at the same moment as before, in the new zone.
+     */
+    public void zoneChanged(ZoneId from, ZoneId to) {
+        LocalDateTime now = sameMoment(last, from, to);
+        if (now.isBefore(last)) {
+            source.between(now, last).forEach(due -> taken.add(key(due)));
+            takenUpTo = takenUpTo == null || last.isAfter(takenUpTo) ? last : takenUpTo;
+            last = now;
+        }
+        postponed.replaceAll(due -> due.at(sameMoment(due.at(), from, to)));
+    }
+
+    /** The time a clock in the other zone shows at the moment this one shows that time. */
+    public static LocalDateTime sameMoment(LocalDateTime time, ZoneId from, ZoneId to) {
+        return time.atZone(from).withZoneSameInstant(to).toLocalDateTime();
+    }
+
+    private static String key(Due due) {
+        return due.uid() + "@" + due.at();
     }
 
     /** How many notices a focus block is holding. */

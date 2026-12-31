@@ -1,5 +1,6 @@
 package io.github.luanfrombrazil.kvasir.focus;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import io.github.luanfrombrazil.kvasir.ui.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -13,7 +14,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /** The menu of the tomato: the clock with the session being built, or the one under way. */
@@ -69,7 +69,7 @@ final class FocusMenu extends HBox {
         title.setText(current.title());
         long seconds = Math.max(0, (current.left().toMillis() + 999) / 1000);
         left.setText("%02d:%02d".formatted(seconds / 60, seconds % 60));
-        until.setText(current.running() ? "até " + LocalDateTime.now().plusSeconds(seconds)
+        until.setText(current.running() ? "até " + CalendarSettings.now().plusSeconds(seconds)
                 .format(DateTimeFormatter.ofPattern("HH:mm")) : "");
         held.setText(waiting + (waiting == 1 ? " aviso na pausa" : " avisos na pausa"));
         held.setVisible(waiting > 0);

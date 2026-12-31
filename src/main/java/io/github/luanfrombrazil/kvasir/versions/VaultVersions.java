@@ -1,10 +1,10 @@
 package io.github.luanfrombrazil.kvasir.versions;
 
+import io.github.luanfrombrazil.kvasir.calendar.CalendarSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -1175,7 +1175,7 @@ public final class VaultVersions {
     static String message(String track, Status status) {
         String what = status.problem() == null && status.changed()
                 ? new Status(status.cards(), status.files(), 0, 0, true, null).text() : "";
-        return GitSettings.current().message(track, what, LocalDateTime.now());
+        return GitSettings.current().message(track, what, CalendarSettings.now());
     }
 
     /**
