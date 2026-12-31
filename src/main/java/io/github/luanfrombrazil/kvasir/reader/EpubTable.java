@@ -291,19 +291,31 @@ public record EpubTable(int first, int last, int rows, int columns, int headerRo
 
             private void characters(Element element, int cell) {
                 int here = numbers.getOrDefault(element, cell);
-                int[] look = {here, styles.italic(element) ? 1 : 0, styles.bold(element) ? 1 : 0};
+                int[] look = look(element, here);
                 for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
                     if (child instanceof Element inner) {
-                        if (!EpubBook.nameOf(inner).matches("script|style")) {
+                        // A power or the call of a note, as the blocks have it: in raised or lowered characters.
+                        String raised = EpubBook.script(inner);
+                        if (raised != null) {
+                            write(raised, look(inner, numbers.getOrDefault(inner, here)));
+                        } else if (!EpubBook.nameOf(inner).matches("script|style")) {
                             characters(inner, here);
                         }
                     } else if (child.getNodeType() == Node.TEXT_NODE || child.getNodeType() == Node.CDATA_SECTION_NODE) {
-                        for (char c : child.getTextContent().toCharArray()) {
-                            if (!isSpace(c)) {
-                                written.append(c);
-                                looks.add(look);
-                            }
-                        }
+                        write(child.getTextContent(), look);
+                    }
+                }
+            }
+
+            private int[] look(Element element, int cell) {
+                return new int[]{cell, styles.italic(element) ? 1 : 0, styles.bold(element) ? 1 : 0};
+            }
+
+            private void write(String text, int[] look) {
+                for (char c : text.toCharArray()) {
+                    if (!isSpace(c)) {
+                        written.append(c);
+                        looks.add(look);
                     }
                 }
             }

@@ -24,9 +24,26 @@ public final class TestBooks {
      * "Exercícios" at the end.
      */
     public static Path epub(Path file, String... titles) throws Exception {
+        String[] bodies = new String[titles.length];
+        for (int c = 0; c < titles.length; c++) {
+            StringBuilder body = new StringBuilder("<h1>" + titles[c] + "</h1><table><tr><th>Função</th><th>Derivada</th></tr>"
+                    + "<tr><td>seno de x</td><td>cosseno de x</td></tr></table>");
+            for (int i = 1; i <= 30; i++) {
+                body.append("<p>Parágrafo ").append(i).append(". Suponha que você precise derivar a função composta; ")
+                        .append("a regra da cadeia resolve: deriva-se a função de fora, avaliada na de dentro, ")
+                        .append("e multiplica-se pela derivada da função de dentro.</p>");
+            }
+            body.append("<h2>Exercícios</h2><p>Derive as funções da lista, uma por uma, e confira o resultado.</p>");
+            bodies[c] = body.toString();
+        }
+        return chapters(file, bodies);
+    }
+
+    /** An EPUB with one chapter for each body given, as written. */
+    public static Path chapters(Path file, String... bodies) throws Exception {
         StringBuilder items = new StringBuilder();
         StringBuilder spine = new StringBuilder();
-        for (int i = 1; i <= titles.length; i++) {
+        for (int i = 1; i <= bodies.length; i++) {
             items.append("<item id=\"c").append(i).append("\" href=\"c").append(i).append(".xhtml\" media-type=\"application/xhtml+xml\"/>");
             spine.append("<itemref idref=\"c").append(i).append("\"/>");
         }
@@ -44,18 +61,10 @@ public final class TestBooks {
                       <manifest>%s</manifest>
                       <spine>%s</spine>
                     </package>""".formatted(items, spine));
-            for (int c = 0; c < titles.length; c++) {
-                StringBuilder body = new StringBuilder("<h1>" + titles[c] + "</h1><table><tr><th>Função</th><th>Derivada</th></tr>"
-                        + "<tr><td>seno de x</td><td>cosseno de x</td></tr></table>");
-                for (int i = 1; i <= 30; i++) {
-                    body.append("<p>Parágrafo ").append(i).append(". Suponha que você precise derivar a função composta; ")
-                            .append("a regra da cadeia resolve: deriva-se a função de fora, avaliada na de dentro, ")
-                            .append("e multiplica-se pela derivada da função de dentro.</p>");
-                }
-                body.append("<h2>Exercícios</h2><p>Derive as funções da lista, uma por uma, e confira o resultado.</p>");
+            for (int c = 0; c < bodies.length; c++) {
                 put(zip, "OEBPS/c" + (c + 1) + ".xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                         + "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>1</title></head><body>"
-                        + body + "</body></html>");
+                        + bodies[c] + "</body></html>");
             }
         }
         return file;

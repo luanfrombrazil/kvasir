@@ -125,6 +125,14 @@ class EpubBookTest {
     }
 
     @Test
+    void powersAndNoteCallsInsideATableKeepItATable() throws IOException {
+        EpubBook.Page page = page("", "<table><tr><th>Grandeza</th><th>Unidade</th></tr>"
+                + "<tr><td>Área<sup>1</sup></td><td>m<sup>2</sup></td></tr>"
+                + "<tr><td>Água</td><td>H<sub>2</sub>O</td></tr></table><p>" + LONG + "</p>");
+        assertEquals(List.of("Grandeza | Unidade", "Área¹ | m²", "Água | H₂O"), rows(page));
+    }
+
+    @Test
     void boxesShownAsATableAreATable() throws IOException {
         EpubBook.Page page = page("<style>.t { display: table } .r { display: table-row } .c { display: table-cell }</style>",
                 "<div class=\"t\"><div class=\"r\"><div class=\"c\"><b>Nome</b></div><div class=\"c\"><b>Valor</b></div></div>"

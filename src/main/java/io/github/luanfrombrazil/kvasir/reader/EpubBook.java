@@ -342,11 +342,12 @@ public final class EpubBook {
     /**
      * The text of a sup or a sub in the raised or lowered characters of Unicode, as the reader
      * sets the text in one size: the call of a note ("TERROR³⁴"), a power, an index. Null when it
-     * is not one, or holds a character with no such form (it is then read as written).
+     * is not one, holds blocks, or holds a character with no such form (it is then read as
+     * written). The text of the blocks and the cells of a table both take it from here.
      */
-    private static String script(Node node) {
+    static String script(Node node) {
         String name = nameOf(node);
-        if (!name.equals("sup") && !name.equals("sub")) {
+        if (!name.equals("sup") && !name.equals("sub") || hasBlocks(node)) {
             return null;
         }
         String text = node.getTextContent().strip();
