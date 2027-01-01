@@ -55,12 +55,15 @@ Name: "{autodesktop}\Kvasir"; Filename: "{app}\Kvasir.exe"
 [Run]
 ; As caixinhas do fim, como as do DirectX e do VC++ nos jogos. Cada uma só aparece quando o
 ; programa ainda não está no computador.
+; O Inno Setup roda o que tem postinstall como o usuário que abriu o instalador, sem a elevação
+; da instalação para todos; runascurrentuser mantém a elevação, sem a qual o PowerShell não
+; grava em {app}\tools (em Arquivos de Programas) nem instala o Git para todos.
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\extras.ps1"" -Program tectonic -AppDir ""{app}"""; \
-  Description: "{cm:InstallTectonic}"; Flags: postinstall waituntilterminated; Check: NeedsTectonic
+  Description: "{cm:InstallTectonic}"; Flags: postinstall waituntilterminated runascurrentuser; Check: NeedsTectonic
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\extras.ps1"" -Program git -AppDir ""{app}"" {code:GitScope}"; \
-  Description: "{cm:InstallGit}"; Flags: postinstall waituntilterminated; Check: NeedsGit
+  Description: "{cm:InstallGit}"; Flags: postinstall waituntilterminated runascurrentuser; Check: NeedsGit
 Filename: "{app}\Kvasir.exe"; Description: "{cm:LaunchProgram,Kvasir}"; Flags: postinstall nowait skipifsilent unchecked
 
 [UninstallDelete]
