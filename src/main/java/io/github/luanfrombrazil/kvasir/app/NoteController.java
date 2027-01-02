@@ -153,14 +153,27 @@ final class NoteController {
             }
         } else if (main.library.libraryItem(key).isPresent()) {
             main.library.openBook(key);
-        } else if (workFound(key)) {
-            main.library.openInReader(main.library.libraryFolder.resolve(key));
+        } else {
+            libraryFile(main.library.libraryFolder, key).ifPresent(main.library::openInReader);
         }
     }
 
     /** Whether a work's file is still in the Biblioteca (D-85: a missing one is a ghost). */
     boolean workFound(String key) {
-        return main.bibliography.added(key) != null || main.library.libraryFolder != null && Files.exists(main.library.libraryFolder.resolve(key));
+        return main.bibliography.added(key) != null || libraryFile(main.library.libraryFolder, key).isPresent();
+    }
+
+    /**
+     * The file of a work in the Biblioteca, or empty when it is not there. A work outside the Biblioteca (M-33)
+     * has its title for key, not a path, and names no file: a title such as "Java: Como Programar" is not even
+     * a path on Windows.
+     */
+    static Optional<Path> libraryFile(Path library, String key) {
+        if (library == null || key.startsWith(io.github.luanfrombrazil.kvasir.mcp.ProposedCard.OUTSIDE)) {
+            return Optional.empty();
+        }
+        Path file = library.resolve(key);
+        return Files.exists(file) ? Optional.of(file) : Optional.empty();
     }
 
     /** The other cards of the open level, named by file name, or by path when the name repeats. */
