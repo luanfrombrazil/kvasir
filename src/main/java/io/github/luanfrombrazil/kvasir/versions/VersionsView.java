@@ -593,16 +593,18 @@ public final class VersionsView extends VBox {
                 List<String> missing = List.of();
                 if (line == null) {
                     missing = versions.download(folder);
-                } else if (versions.fromAuthor(folder)) {
-                    List<VaultVersions.Suggestion> suggestions = versions.downloadFromAuthor(line,
-                            cardId -> host.cardTitle(line.id(), cardId));
-                    Platform.runLater(() -> host.suggested(line.id(), suggestions));
                 } else {
                     try {
                         versions.download(line, cardId -> host.cardTitle(line.id(), cardId));
                     } catch (VaultVersions.ConflictsFound found) {
                         Platform.runLater(() -> conflictsFound(line.id(), found.conflicts()));
                         throw found;
+                    }
+                    // A track of another person: after the user's own news, the author's, as suggestions.
+                    if (versions.fromAuthor(folder)) {
+                        List<VaultVersions.Suggestion> suggestions = versions.downloadFromAuthor(line,
+                                cardId -> host.cardTitle(line.id(), cardId));
+                        Platform.runLater(() -> host.suggested(line.id(), suggestions));
                     }
                 }
                 Platform.runLater(() -> host.changed(row.id()));

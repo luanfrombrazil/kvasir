@@ -188,6 +188,7 @@ public final class VaultVersions {
             init(git);
         }
         ignore();
+        upgradeAuthorMarks(lines);
         for (Line line : lines) {
             attach(line);
         }
@@ -203,6 +204,7 @@ public final class VaultVersions {
             return;
         }
         ignore();
+        upgradeAuthorMarks(lines);
         for (Line line : lines) {
             if (!registered(line.folder())) {
                 attach(line);
@@ -255,7 +257,9 @@ public final class VaultVersions {
         if (registered(folder)) {
             return;
         }
-        String url = remoteUrl(track);
+        // An imported track not published yet is found by a clone of the vault at its author's.
+        String own = remoteUrl(track);
+        String url = own != null ? own : remoteUrl(track, AUTHOR);
         Git vault = git(root);
         Git.Result added = vault.run("submodule", "add", "-q", "--force", url == null ? "./" + name(folder) : url, name(folder));
         if (!added.ok()) {
@@ -283,16 +287,27 @@ public final class VaultVersions {
             return new Status(0, 0, 0, 0, false, "Ainda sem versões");
         }
         Status status = status(line.folder(), line.notes(), false, fetch);
+        if (status.problem() != null) {
+            return status;
+        }
         try {
-            if (status.ahead() > 0 && fromAuthor(line.folder())) {
-                // The versions saved here stay here: the author's repository is not the user's to send to.
-                return new Status(status.cards(), status.files(), 0, status.behind(), status.remote(), status.problem(),
-                        status.unsaved(), List.of(), status.incoming());
+            String ref = authorRef(line.folder());
+            if (ref == null) {
+                return status;
             }
+            // A track of another person: what Baixar brings is the user's own news and the author's.
+            Git git = git(line.folder());
+            int news = authorNews(git, ref, fetch);
+            if (news == 0) {
+                return status;
+            }
+            List<FileChange> incoming = new ArrayList<>(status.incoming());
+            incoming.addAll(between(git, "HEAD", ref, line.notes(), false));
+            return new Status(status.cards(), status.files(), status.ahead(), status.behind() + news, status.remote(),
+                    null, status.unsaved(), status.toSend(), incoming);
         } catch (IOException e) {
             return status;
         }
-        return status;
     }
 
     private Status status(Path folder, Map<String, String> notes, boolean vault, boolean fetch) {
@@ -320,7 +335,7 @@ public final class VaultVersions {
             }
             int ahead = 0;
             int behind = 0;
-            if (remote && git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
+            if (remote && hasUpstream(git)) {
                 ahead = count(git, "@{u}..HEAD");
                 behind = count(git, "HEAD..@{u}");
             } else if (remote) {
@@ -401,6 +416,11 @@ public final class VaultVersions {
             return path.substring(prefix.length(), path.length() - ".yaml".length());
         }
         return notes.get(path);
+    }
+
+    /** Whether the branch follows one of its remote, the one Baixar and Enviar use. */
+    private static boolean hasUpstream(Git git) throws IOException {
+        return git.run("rev-parse", "-q", "--verify", "@{u}").ok();
     }
 
     private static int count(Git git, String range) throws IOException {
@@ -656,17 +676,19 @@ public final class VaultVersions {
 
     /**
      * Baixar of a track: as {@link #download(Path)}, but when the same card changed here and there
-     * nothing changes and the conflicts come in {@link ConflictsFound}, to be chosen one by one. A
-     * track of another person brings the author's news instead, with {@link #fromAuthor}.
+     * nothing changes and the conflicts come in {@link ConflictsFound}, to be chosen one by one. The
+     * author's news of a track of another person come apart, with {@link #downloadFromAuthor}.
      *
      * @param titles the title of a card by its id, or null
      */
     public void download(Line line, java.util.function.Function<String, String> titles) throws IOException {
         Git git = git(line.folder());
         onBranch(git);
-        if (Files.exists(gitDir(line.folder()).resolve("shallow"))) {
-            git.run("fetch", "-q", "--unshallow", "origin");
+        if (!hasUpstream(git)) {
+            // Only the author's news, or none: nothing of the user's own to bring.
+            return;
         }
+        deepen(git, line.folder());
         if (git.run("pull", "-q", "--no-rebase", "--ff-only").ok()) {
             return;
         }
@@ -699,16 +721,73 @@ public final class VaultVersions {
 
     // A track of another person (G-4)
 
-    /** The mark, in the track's own git config (never sent), of a track brought from another person. */
+    /**
+     * The mark, in the track's own git config (never sent), of a track brought from another person:
+     * the branch of the author's repository its news come from.
+     */
     private static final String AUTHOR_KEY = "kvasir.author";
 
-    /** Marks a track imported from another person's repository: its news come as the author's. */
+    /** The remote of the author's repository; origin is left for the user's own, where Publicar sends. */
+    private static final String AUTHOR = "author";
+
+    /**
+     * Marks a track cloned from another person's repository: the link it came from becomes the
+     * author's, where Baixar brings the author's news from, and the track has no repository of the
+     * user's until Publicar.
+     */
     public static void markFromAuthor(Path folder) throws IOException {
-        new Git(folder, null).check("config", AUTHOR_KEY, "true");
+        Git git = new Git(folder, null);
+        Git.Result tracked = git.run("rev-parse", "-q", "--abbrev-ref", "--symbolic-full-name", "@{u}");
+        String upstream = tracked.ok() ? tracked.output().strip() : "";
+        String branch = upstream.startsWith("origin/") ? upstream.substring("origin/".length()) : BRANCH;
+        git.check("remote", "rename", "origin", AUTHOR);
+        git.run("branch", "-q", "--unset-upstream");
+        git.check("config", AUTHOR_KEY, "refs/remotes/" + AUTHOR + "/" + branch);
+    }
+
+    /**
+     * The tracks marked by an older Kvasir ("true"), whose origin was the author's repository, get
+     * their author's link apart, as {@link #markFromAuthor} does now.
+     */
+    private void upgradeAuthorMarks(List<Line> lines) throws IOException {
+        for (Line line : lines) {
+            if (Files.exists(line.folder().resolve(".git"))
+                    && "true".equals(git(line.folder()).run("config", "--get", AUTHOR_KEY).output().strip())) {
+                if (remoteUrl(git(line.folder())) == null) {
+                    git(line.folder()).check("config", "--unset", AUTHOR_KEY);
+                } else {
+                    markFromAuthor(line.folder());
+                }
+            }
+        }
     }
 
     public boolean fromAuthor(Path folder) throws IOException {
-        return Files.exists(folder.resolve(".git")) && "true".equals(git(folder).run("config", "--get", AUTHOR_KEY).output().strip());
+        return authorRef(folder) != null;
+    }
+
+    /** The author's branch a track of another person follows, or null for a track of the user's. */
+    private String authorRef(Path folder) throws IOException {
+        if (!Files.exists(folder.resolve(".git"))) {
+            return null;
+        }
+        String ref = git(folder).run("config", "--get", AUTHOR_KEY).output().strip();
+        return ref.startsWith("refs/") ? ref : null;
+    }
+
+    /** The author's versions not here yet; with fetch, asks the author's repository first. */
+    private static int authorNews(Git git, String ref, boolean fetch) throws IOException {
+        if (fetch) {
+            git.run("fetch", "-q", AUTHOR);
+        }
+        return git.run("rev-parse", "-q", "--verify", ref).ok() ? count(git, "HEAD.." + ref) : 0;
+    }
+
+    /** Importar trilha clones only the last version: joining versions, or sending them, needs the rest. */
+    private void deepen(Git git, Path folder) throws IOException {
+        if (Files.exists(gitDir(folder).resolve("shallow"))) {
+            git.run("fetch", "-q", "--unshallow", authorRef(folder) != null ? AUTHOR : "origin");
+        }
     }
 
     /**
@@ -726,18 +805,19 @@ public final class VaultVersions {
      * a card the user changed stays as it is, and the author's version comes back as a suggestion.
      */
     public List<Suggestion> downloadFromAuthor(Line line, java.util.function.Function<String, String> titles) throws IOException {
-        Git git = git(line.folder());
-        onBranch(git);
-        // Importar trilha clones only the last version: what the author and the user share needs the rest.
-        if (Files.exists(gitDir(line.folder()).resolve("shallow"))) {
-            git.run("fetch", "-q", "--unshallow", "origin");
-        }
-        git.check("fetch", "-q", "origin");
-        if (!git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
+        String ref = authorRef(line.folder());
+        if (ref == null) {
             return List.of();
         }
-        String base = git.check("merge-base", "HEAD", "@{u}").strip();
-        if (git.check("rev-parse", "@{u}").strip().equals(base)) {
+        Git git = git(line.folder());
+        onBranch(git);
+        deepen(git, line.folder());
+        git.check("fetch", "-q", AUTHOR);
+        if (!git.run("rev-parse", "-q", "--verify", ref).ok()) {
+            return List.of();
+        }
+        String base = git.check("merge-base", "HEAD", ref).strip();
+        if (git.check("rev-parse", ref).strip().equals(base)) {
             return List.of();
         }
         // The author's news are joined by git with what is saved: what is not saved yet would be
@@ -746,7 +826,7 @@ public final class VaultVersions {
             throw new IOException(UNSAVED);
         }
         if (git.check("rev-parse", "HEAD").strip().equals(base)) {
-            git.check("merge", "-q", "--ff-only", "@{u}");
+            git.check("merge", "-q", "--ff-only", ref);
             pointAt(line);
             return List.of();
         }
@@ -760,7 +840,7 @@ public final class VaultVersions {
         }
         Map<String, Map<String, String>> kept = new LinkedHashMap<>();
         Map<String, String> cardOfKey = new LinkedHashMap<>();
-        for (String path : git.check("diff", "--name-only", base, "@{u}").split("\n")) {
+        for (String path : git.check("diff", "--name-only", base, ref).split("\n")) {
             String file = unquote(path.strip());
             if (file.isEmpty()) {
                 continue;
@@ -768,13 +848,13 @@ public final class VaultVersions {
             String card = cardOf(file, line.notes());
             String key = card != null ? card : file;
             if (mine.contains(key)) {
-                kept.computeIfAbsent(key, k -> new LinkedHashMap<>()).put(file, show(git, "@{u}", file));
+                kept.computeIfAbsent(key, k -> new LinkedHashMap<>()).put(file, show(git, ref, file));
                 if (card != null) {
                     cardOfKey.put(key, card);
                 }
             }
         }
-        Git.Result merging = git.run("merge", "-q", "--no-commit", "--no-ff", "@{u}");
+        Git.Result merging = git.run("merge", "-q", "--no-commit", "--no-ff", ref);
         if (!merging.ok() && !Files.exists(gitDir(line.folder()).resolve("MERGE_HEAD"))) {
             // Not even started (git refused it): nothing to take or commit.
             throw new IOException(explained("Não foi possível juntar as novidades do autor", merging));
@@ -816,9 +896,7 @@ public final class VaultVersions {
     public List<String> download(Path folder) throws IOException {
         Git git = git(folder);
         onBranch(git);
-        if (Files.exists(gitDir(folder).resolve("shallow"))) {
-            git.run("fetch", "-q", "--unshallow", "origin");
-        }
+        deepen(git, folder);
         Git.Result fast = git.run("pull", "-q", "--no-rebase", "--ff-only");
         if (!fast.ok()) {
             Git.Result joined = git.run("pull", "-q", "--no-rebase", "--no-edit");
@@ -857,6 +935,7 @@ public final class VaultVersions {
     public void send(Path folder) throws IOException {
         Git git = git(folder);
         onBranch(git);
+        deepen(git, folder);
         git.check("push", "-q", "-u", "origin", "HEAD");
     }
 
@@ -872,6 +951,7 @@ public final class VaultVersions {
         }
         Git git = git(folder);
         onBranch(git);
+        deepen(git, folder);
         if (!hasCommits(git)) {
             git.check("add", "-A");
             commit(git, "Primeira versão", true);
@@ -966,7 +1046,7 @@ public final class VaultVersions {
                 failed.put("", notBrought(missing));
             }
             saveVault();
-            if (remoteUrl(git(root)) != null && git(root).run("rev-parse", "-q", "--verify", "@{u}").ok()
+            if (remoteUrl(git(root)) != null && hasUpstream(git(root))
                     && count(git(root), "@{u}..HEAD") > 0) {
                 send(root);
             }
@@ -980,26 +1060,21 @@ public final class VaultVersions {
     /** As sync, for a track: its conflicts are kept apart, and an author's news come as suggestions. */
     private void syncLine(Line line, java.util.function.Function<String, String> titles, Listener listener) throws IOException {
         Git git = git(line.folder());
-        if (remoteUrl(git) == null) {
-            return;
-        }
-        git.run("fetch", "-q", "origin");
-        if (git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
-            if (count(git, "HEAD..@{u}") > 0) {
-                if (fromAuthor(line.folder())) {
-                    List<Suggestion> suggestions = downloadFromAuthor(line, titles);
-                    if (!suggestions.isEmpty()) {
-                        listener.suggested(line, suggestions);
-                    }
-                    // A track of another person is only brought: it has no place of the user's to send to.
-                    return;
-                }
+        boolean own = remoteUrl(git) != null;
+        if (own) {
+            git.run("fetch", "-q", "origin");
+            if (hasUpstream(git) && count(git, "HEAD..@{u}") > 0) {
                 download(line, titles);
             }
-            if (count(git, "@{u}..HEAD") > 0 && !fromAuthor(line.folder())) {
-                send(line.folder());
+        }
+        if (fromAuthor(line.folder())) {
+            List<Suggestion> suggestions = downloadFromAuthor(line, titles);
+            if (!suggestions.isEmpty()) {
+                listener.suggested(line, suggestions);
             }
-        } else if (!fromAuthor(line.folder())) {
+        }
+        // Only to the user's own repository: a track of another person goes there once published.
+        if (own && (!hasUpstream(git) || count(git, "@{u}..HEAD") > 0)) {
             send(line.folder());
         }
     }
@@ -1012,7 +1087,7 @@ public final class VaultVersions {
         }
         git.run("fetch", "-q", "origin");
         List<String> missing = List.of();
-        if (git.run("rev-parse", "-q", "--verify", "@{u}").ok()) {
+        if (hasUpstream(git)) {
             if (count(git, "HEAD..@{u}") > 0) {
                 missing = download(folder);
             }
@@ -1103,7 +1178,11 @@ public final class VaultVersions {
     }
 
     static String remoteUrl(Git git) throws IOException {
-        Git.Result url = git.run("remote", "get-url", "origin");
+        return remoteUrl(git, "origin");
+    }
+
+    private static String remoteUrl(Git git, String name) throws IOException {
+        Git.Result url = git.run("remote", "get-url", name);
         return url.ok() && !url.output().isBlank() ? url.output().strip() : null;
     }
 
@@ -1184,14 +1263,18 @@ public final class VaultVersions {
      */
     public Map<String, Integer> authorNews(List<Line> lines) {
         Map<String, Integer> news = new java.util.LinkedHashMap<>();
+        try {
+            upgradeAuthorMarks(lines);
+        } catch (IOException e) {
+            // A track whose mark could not be upgraded is looked at as it is.
+        }
         for (Line line : lines) {
             try {
-                if (Files.isDirectory(line.folder().resolve(".git")) || Files.isRegularFile(line.folder().resolve(".git"))) {
-                    if (fromAuthor(line.folder())) {
-                        Status status = status(line.folder(), line.notes(), false, true);
-                        if (status.behind() > 0) {
-                            news.put(line.name(), status.behind());
-                        }
+                String ref = authorRef(line.folder());
+                if (ref != null) {
+                    int count = authorNews(git(line.folder()), ref, true);
+                    if (count > 0) {
+                        news.put(line.name(), count);
                     }
                 }
             } catch (IOException e) {
