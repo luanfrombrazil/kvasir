@@ -92,4 +92,28 @@ class VideoTest {
         assertEquals(new VideosProperty.Video(link.url(), "Regra da cadeia", "Canal", "2021-03-12", "dQw4w9WgXcQ.jpg"), found);
         assertArrayEquals(picture, Files.readAllBytes(cache.resolve("dQw4w9WgXcQ.jpg")));
     }
+
+    /**
+     * A track cloned to another computer has no thumbnails in its cache, so its videos are fetched again;
+     * what the page does not say this time (date, length) stays as the card had it.
+     */
+    @Test
+    void fetchingAgainKeepsWhatThePageDoesNotSay() throws Exception {
+        VideoSource pageWithoutDetails = new VideoSource() {
+            @Override
+            public Info fetch(String url) {
+                return new Info("Regra da cadeia", "Canal", null, "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+            }
+
+            @Override
+            public byte[] download(String url) {
+                return new byte[]{1};
+            }
+        };
+        VideoFetcher fetcher = new VideoFetcher(pageWithoutDetails, cache, Runnable::run);
+        VideosProperty.Video known = new VideosProperty.Video("https://youtu.be/dQw4w9WgXcQ", "Regra da cadeia",
+                "Canal", "2016-10-17", "dQw4w9WgXcQ.jpg", "24:47", true);
+        VideosProperty.Video found = fetcher.complete(known).get(5, TimeUnit.SECONDS).orElseThrow();
+        assertEquals(known, found);
+    }
 }

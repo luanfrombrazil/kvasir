@@ -77,8 +77,15 @@ public final class VideoFetcher {
                 // without its picture the video still has its title; the picture comes another time
             }
         }
-        return new VideosProperty.Video(video.url(), info.title(), info.channel(),
-                info.published() == null ? null : info.published().toString(), thumbnail, info.duration(), video.watched());
+        // The page does not always say everything (the date and the length come from scraping it): what it
+        // leaves out stays as the video had it, as when a cloned track fetches again for its thumbnails.
+        return new VideosProperty.Video(video.url(), or(info.title(), video.title()), or(info.channel(), video.channel()),
+                info.published() == null ? video.published() : info.published().toString(),
+                or(thumbnail, video.thumbnail()), or(info.duration(), video.duration()), video.watched());
+    }
+
+    private static String or(String found, String before) {
+        return found != null ? found : before;
     }
 
     private static String extension(String url) {
